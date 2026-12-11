@@ -13,6 +13,7 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 模拟进攻方|Attacker|Angriff
 战报尾号|Report ending|ID-Endung
 战报 ID|Report ID|Berichts-ID
+输入 19 位战报 ID|Enter the 19-digit report ID|19-stellige Berichts-ID eingeben
 截图识别|Scan image|Bild scannen
 导入 BIN|Import BIN|BIN importieren
 保存 BIN|Save BIN|BIN speichern
@@ -24,7 +25,7 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 原战力|Original power|Kampfkraft
 原战兵损|Troops lost|Verluste
 原战时长|Duration|Dauer
-点击英雄查看装备与技能|Select a hero for gear and skills|Held für Ausrüstung und Fähigkeiten auswählen
+点击英雄展开详细数据|Select a hero for details|Held für Details auswählen
 选中英雄，再点另一人交换站位|Select two heroes to swap positions|Zwei Helden zum Tauschen wählen
 已选|Selected|Auswahl
 再点取消|Select again to cancel|Erneut antippen zum Abbrechen
@@ -34,11 +35,11 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 无人机等级|Drone level|Drohnenstufe
 芯片总等级|Total chip level|Chip-Gesamtstufe
 英雄详情与装备|Heroes & gear|Helden und Ausrüstung
-装备互换与专武等级|Swap gear & adjust exclusive weapons|Ausrüstung tauschen und Spezialwaffen anpassen
+装备互换|Swap gear|Ausrüstung tauschen
+装备与详情|Gear & details|Ausrüstung & Details
 原战输出|Damage|Schaden
 暴击|Critical hits|Kritische Treffer
 专武原战力|Weapon power|Waffenkraft
-专武假设等级|Test weapon level|Teststufe der Waffe
 专武|Exclusive weapon|Spezialwaffe
 进阶码|Promotion code|Aufstiegscode
 同槽互换|Swap matching gear|Gleichen Platz tauschen
@@ -97,19 +98,29 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 后|Back |Hinten 
 星|Stars|Sterne
 阶|Tier|Stufe `.split('\n').map(x=>x.split('|'))
-phrases.push(["\u6bcf\u79d2\u540c\u65f6\u884c\u52a8\uff0c\u4f18\u5148\u968f\u673a\u653b\u51fb\u5b58\u6d3b\u524d\u6392\uff0c15% \u6982\u7387\u6539\u9009\u5168\u961f\u968f\u673a\u76ee\u6807\u3002\u57fa\u7840\u8f93\u51fa\u53d6\u539f\u6218\u6bcf\u540d\u82f1\u96c4\u4f24\u5bb3\u9664\u4ee5\u539f\u6218\u65f6\u957f\uff0c\u4e0e\u5168\u961f\u5747\u503c\u6309 7:3 \u6df7\u5408\u3002\u6bcf\u6b21\u8f93\u51fa\u6d6e\u52a8 \u00b120%\uff0c20% \u6982\u7387\u66b4\u51fb\u81f3 1.6 \u500d\u3002\u4e13\u6b66\u6bcf\u7ea7\u5dee\u5f71\u54cd\u8f93\u51fa 1%\u3002\u88c5\u5907\u8bc4\u5206\u4e3a\u7b49\u7ea7 + \u8fdb\u9636\u7801 + \u54c1\u8d28\u9996\u4f4d \u00d7 5\uff0c\u69fd 1\u30013 \u5f71\u54cd\u8f93\u51fa\uff0c2\u30014 \u5f71\u54cd\u751f\u547d\uff0c\u6bcf\u5206\u5dee 0.5%\u3002\u4ec5\u7528\u4e8e\u6bd4\u8f83\u5047\u8bbe\uff0c\u4e0d\u662f\u6e38\u620f\u516c\u5f0f\u3002\u79d1\u6280\u548c\u65e0\u4eba\u673a\u4ec5\u901a\u8fc7\u539f\u59cb\u6570\u636e\u95f4\u63a5\u4f53\u73b0\uff0c\u672a\u91cd\u6f14\u6280\u80fd\u3001\u63a7\u5236\u3001\u62a4\u76fe\u548c\u5175\u79cd\u514b\u5236\u3002120 \u79d2\u672a\u5206\u80dc\u8d1f\u8ba1\u5e73\u5c40\u3002",'Every second both teams act together. Targets are random front-line survivors, with a 15% chance to pick from all survivors. DPS blends original damage per second and team average 70:30. Variation ±20%, 20% chance of 1.6× critical damage. Each exclusive level changes damage by 1%. Gear score = level + promotion code + first quality digit × 5. Slots 1/3 affect damage and 2/4 HP by 0.5% per point. Tech and drones are implicit. Skills, control, shields and counters are omitted. Draw at 120 s. Experimental rules only.','Beide Seiten handeln jede Sekunde gleichzeitig. Zufälliges lebendes Ziel vorne, zu 15% aus allen Reihen. Schaden pro Sekunde aus Originalkampf und Teamdurchschnitt im Verhältnis 70:30. Schwankung ±20%, 20% Chance auf 1,6-fachen Schaden. Jede Spezialwaffenstufe ändert den Schaden um 1%. Ausrüstungswert = Stufe + Aufstiegscode + erste Qualitätsziffer × 5. Plätze 1/3 ändern Schaden, 2/4 LP um 0,5% pro Punkt. Forschung und Drohne nur indirekt. Keine Fähigkeiten, Kontrolle, Schilde oder Konter. Nach 120 s unentschieden. Experimentelle Regeln.'])
+phrases.push(["\u6bcf\u79d2\u540c\u65f6\u884c\u52a8\uff0c\u4f18\u5148\u968f\u673a\u653b\u51fb\u5b58\u6d3b\u524d\u6392\uff0c15% \u6982\u7387\u6539\u9009\u5168\u961f\u968f\u673a\u76ee\u6807\u3002\u57fa\u7840\u8f93\u51fa\u53d6\u539f\u6218\u6bcf\u540d\u82f1\u96c4\u4f24\u5bb3\u9664\u4ee5\u539f\u6218\u65f6\u957f\uff0c\u4e0e\u5168\u961f\u5747\u503c\u6309 7:3 \u6df7\u5408\u3002\u6bcf\u6b21\u8f93\u51fa\u6d6e\u52a8 \u00b120%\uff0c20% \u6982\u7387\u66b4\u51fb\u81f3 1.6 \u500d\u3002\u88c5\u5907\u8bc4\u5206\u4e3a\u7b49\u7ea7 + \u8fdb\u9636\u7801 + \u54c1\u8d28\u9996\u4f4d \u00d7 5\uff0c\u69fd 1\u30013 \u5f71\u54cd\u8f93\u51fa\uff0c2\u30014 \u5f71\u54cd\u751f\u547d\uff0c\u6bcf\u5206\u5dee 0.5%\u3002\u4ec5\u7528\u4e8e\u6bd4\u8f83\u5047\u8bbe\uff0c\u4e0d\u662f\u6e38\u620f\u516c\u5f0f\u3002\u79d1\u6280\u548c\u65e0\u4eba\u673a\u4ec5\u901a\u8fc7\u539f\u59cb\u6570\u636e\u95f4\u63a5\u4f53\u73b0\uff0c\u672a\u91cd\u6f14\u6280\u80fd\u3001\u63a7\u5236\u3001\u62a4\u76fe\u548c\u5175\u79cd\u514b\u5236\u3002120 \u79d2\u672a\u5206\u80dc\u8d1f\u8ba1\u5e73\u5c40\u3002",'Every second both teams act together. Targets are random front-line survivors, with a 15% chance to pick from all survivors. DPS blends original damage per second and team average 70:30. Variation ±20%, 20% chance of 1.6× critical damage. Gear score = level + promotion code + first quality digit × 5. Slots 1/3 affect damage and 2/4 HP by 0.5% per point. Tech and drones are implicit. Skills, control, shields and counters are omitted. Draw at 120 s. Experimental rules only.','Beide Seiten handeln jede Sekunde gleichzeitig. Zufälliges lebendes Ziel vorne, zu 15% aus allen Reihen. Schaden pro Sekunde aus Originalkampf und Teamdurchschnitt im Verhältnis 70:30. Schwankung ±20%, 20% Chance auf 1,6-fachen Schaden. Ausrüstungswert = Stufe + Aufstiegscode + erste Qualitätsziffer × 5. Plätze 1/3 ändern Schaden, 2/4 LP um 0,5% pro Punkt. Forschung und Drohne nur indirekt. Keine Fähigkeiten, Kontrolle, Schilde oder Konter. Nach 120 s unentschieden. Experimentelle Regeln.'])
+phrases.push(...`双方加成对比|Buff comparison|Buff-Vergleich
+加成明细|Buff details|Buff-Details
+科技加成|Research buffs|Forschungsbuffs
+装饰加成|Decoration buffs|Dekorationsbuffs
+皮肤加成|Skin buffs|Skin-Buffs
+战术卡加成|Tactics card buffs|Taktikkarten-Buffs
+其他加成|Other buffs|Sonstige Buffs
+额外加成|Extra buffs|Extra-Buffs
+单位加成|Unit buffs|Einheiten-Buffs`.split('\n').map(x=>x.split('|')))
 const dictionary=()=>new Map(phrases.map(row=>[row[0],row[['zh','en','de'].indexOf(language)]]))
 let dict=dictionary()
 const tokens=new RegExp([...dict.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')).join('|'),'g')
 export function tr(s){return language==='zh'?s:s.replace(tokens,k=>dict.get(k))}
 const selector=document.querySelector('#language')
 selector.value=language
-const originals=new WeakMap(),titleZh=document.title
+const originals=new WeakMap(),placeholders=new WeakMap(),titleZh=document.title
 selector.onchange=()=>{language=localStorage.warLang=selector.value;dict=dictionary();document.documentElement.lang=language;document.title=tr(titleZh);localize()}
 document.documentElement.lang=language
 export function localize(){
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT)
  for(let n;n=walker.nextNode();)if(!n.parentElement.closest('#language,script,style,[translate=no]')){if(!originals.has(n))originals.set(n,n.data);let v=tr(originals.get(n));if(n.data!==v)n.data=v}
  document.querySelectorAll('[aria-label]').forEach(e=>{if(!originals.has(e))originals.set(e,e.getAttribute('aria-label'));e.ariaLabel=tr(originals.get(e))})
+ document.querySelectorAll('[placeholder]').forEach(e=>{if(!placeholders.has(e))placeholders.set(e,e.getAttribute('placeholder'));e.placeholder=tr(placeholders.get(e))})
 }
 {document.title=tr(document.title);localize();new MutationObserver(localize).observe(document.body,{childList:true,subtree:true})}

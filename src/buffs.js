@@ -1,0 +1,76 @@
+import { esc, fmt } from './format.js'
+import { effects } from './dict/effects.js'
+
+// The battle mail folds every buff into its combat details, grouped by where it comes from.
+export const sources = [
+  ['science', '科技加成'],
+  ['deco', '装饰加成'],
+  ['skin', '皮肤加成'],
+  ['card', '战术卡加成'],
+  ['other', '其他加成'],
+  ['extra', '额外加成'],
+  ['unit', '单位加成']
+]
+
+export function buffName(id, lang = 'name') {
+  const e = effects[id]
+  return e ? (e[lang] || e.name || '#' + id) : '#' + id
+}
+
+// Type 1 and 2 are ratios the game prints as percentages; 0 and 5 are plain numbers.
+export function buffValue(id, val) {
+  if (val == null) return '—'
+  const ratio = [1, 2].includes(effects[id]?.type)
+  const n = ratio ? val * 100 : val
+  const text = ratio ? n.toFixed(2) + '%' : Math.round(n).toLocaleString('en-US')
+  const shown = ratio ? Number(n.toFixed(2)) : Math.round(n)
+  return (shown > 0 ? '+' : '') + text
+}
+
+// One row per effect and source; the same effect twice in one source adds up.
+// The report repeats some otherEffects entries in extraEffects and the mail counts them once.
+export function buffRows(sides) {
+  const seen = new Map()
+  const repeated = sides.map(side => new Set((side.buffs || [])
+    .filter(b => b.src === 'other')
+    .map(b => b.id + '|' + b.val)))
+  for (const [src] of sources) {
+    sides.forEach((side, index) => {
+      for (const b of side.buffs || []) {
+        if (b.src !== src) continue
+        if (src === 'extra' && repeated[index].has(b.id + '|' + b.val)) continue
+        const key = src + '|' + b.id
+        if (!seen.has(key)) seen.set(key, { src, id: b.id, sum: sides.map(() => 0), has: sides.map(() => false) })
+        const row = seen.get(key)
+        row.has[index] = true
+        row.sum[index] += b.val ?? 0
+      }
+    })
+  }
+  return [...seen.values()]
+}
+
+const power = (sides, src) => {
+  const values = sides.map(s => s.powers?.[src]).filter(v => typeof v === 'number' && v > 0)
+  return values.length ? ' · ' + values.map(fmt).join(' / ') : ''
+}
+
+// One side prints a single column; two or more compare the sides and bold the highest value.
+export function buffPanel(r, lang = 'name') {
+  const sides = r.sides || []
+  const rows = buffRows(sides)
+  if (!rows.length) return ''
+  const head = '<div class=bhead><span></span>' + sides.map(s => '<span translate=no>' + esc(s.name) + '</span>').join('') + '</div>'
+  const body = sources.map(([src, label]) => {
+    const list = rows.filter(x => x.src === src)
+    if (!list.length) return ''
+    const lines = list.map(row => {
+      const texts = row.sum.map((v, i) => row.has[i] ? buffValue(row.id, v) : '—')
+      const top = row.has.every(Boolean) && new Set(texts).size > 1 ? Math.max(...row.sum) : null
+      const cells = row.sum.map((v, i) => '<span class="' + (row.has[i] ? (top != null && v === top ? 'win' : '') : 'none') + '">' + texts[i] + '</span>').join('')
+      return '<div class=brow title="#' + row.id + '"><span class=n translate=no>' + esc(buffName(row.id, lang)) + '</span>' + cells + '</div>'
+    }).join('')
+    return '<h4>' + label + power(sides, src) + '</h4>' + lines
+  }).join('')
+  return '<div class="buffs n' + sides.length + '">' + head + body + '</div>'
+}
