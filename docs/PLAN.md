@@ -1,0 +1,127 @@
+# Warlog Battle Simulator - Implementation Plan
+
+> Status: discussion draft. No production code has been written yet.
+> Deployment target: unchanged, OpenAI sites worker.
+> Goals: (A) win-rate and loss prediction, (C) line-up and tech recommendations.
+
+## 0. Confirmed facts
+
+- Battle reports are server-authoritative, action-by-action logs (`LwBattleReport`, version 8 / type 8). The damage formula is not in the client and can only be approximated.
+- Measured on one 183 KB report: `player[2]`, `units[14]`, `summonUnits[1]`, `detail.actions[3640]`.
+- Unit types: `type=1` heroes (5v5), `type=2` (heroId 1000, no HP and no soldiers, uniquely carries `skillDamageMap`), `type=4` (heroId 1000000, has HP and soldiers, probably the Gorilla / dominator), `type=3` summoned units.
+- Action fields: `order / time / phase / casterIndex / skillId / effectId / targets[] / bulletIndex / actionParamType / casterState / summonUnit`.
+- **Per-hit damage numbers are not in the actions.** Only per-unit aggregates exist (`stat.damage / injured / critNum / critDamage / physicalDamage / magicDamage / dotDamage` and friends).
+- `core.js` currently skips the actions entirely and only counts them. That is the single biggest waste of available information.
+
+## 1. Target architecture
+
+Keep the `default.fetch` + `.openai/hosting.json` + `dist/server/index.js` deployment shape and restructure only the source:
+
+```
+src/
+  schema.js              256 protobuf message definitions (standalone module)
+  proto/read.js          schema-driven generic reader (keeps actions)
+  report/normalize.js    LwBattleReport -> Battle model
+  model/army.js          Army / Unit / Side types, validation, editability
+  sim/engine.js          round and phase state machine (rule skeleton)
+  sim/damage.js          calibrated damage model (coefficients + confidence)
+  sim/counterfactual.js  counterfactual runs (swap heroes, change tech)
+  dict/                  hero / skill / effect / science / card / soldier names and values
+  i18n/                  zh / en / de
+  ui/                    pages and interaction
+worker/index.js          fetch: / /report /app.js /data/:id /api/sample
+scripts/build.mjs        esbuild bundle -> dist/server/index.js
+tests/fixtures/          6 raw .bin reports + expected JSON
+docs/PLAN.md
+```
+
+The build moves from string concatenation in `assemble.mjs` to an esbuild bundle, with behaviour unchanged.
+
+## 2. Data model
+
+**Battle** (normalised report)
+
+- `meta`: uuid, version, type, fightResult, totalTime, battlePointInfo
+- `sides[2]`: power breakdown, soldier counts and loss detail, death and injury rates with `source_id` attribution, `progress` (science / equipId / three power values), battleCard, soldierEleven, chipTotalLevel, extraPowers
+- `units[]`: index, side, unitType, heroId, level, rank, weaponLevel, maxHp, soldiers[], skills[], equips[], effects[], stat{}
+- `summons[]`, `timeline.actions[]`
+
+**Army** (editable, required by C)
+
+- Derived from one side's units + soldiers + scienceEffects + cards + chips + soldierEleven
+- Supported edits: swap hero, change level / rank / weapon, upgrade a science tab, change battle cards, change troop mix
+- An edited army must still pass validation before it enters the simulator
+
+## 3. Simulator core
+
+### 3.0 Locked route: hybrid (rule skeleton + calibrated numbers)
+
+The skeleton follows rules: all structural knowledge of the combat flow is induced from the action log, with no subjective assumptions. Numbers come from regression.
+
+| Layer | Content | Source |
+|---|---|---|
+| Rule skeleton | phase and round structure, action order, target selection, skill timing, summon lifecycle, casualty and death rules | induced from the action log |
+| Calibrated numbers | damage coefficient per skillId / effectId, attacker strength mapping, defender mitigation mapping, crit rate and crit damage, damage-to-casualty conversion, duration | regression over the sample pool, with confidence intervals |
+
+Boundary rules:
+
+- Priority: induced from data > data tables > explicit assumption; every assumption must be labelled as such in the UI
+- Each rule records its source and sample size; when samples are thin, fall back to average behaviour and lower the confidence
+- Output is always a distribution (win rate + loss interval), never a single point value
+- Uncovered heroes and skills use the mean of comparable ones and are marked low confidence
+
+### 3.1 Rule skeleton (inducible from data)
+
+- Action order: `order` + `time` + `phase` give the full phase and initiative structure
+- Target selection: distribution of `targets[]` per skill (front row first / random / AOE)
+- Skill timing: release frequency and conditions per `skillId + phase`; anything that cannot be induced degrades to a fixed frequency
+- Casualties and deaths: `soldierLost` and HP changes
+
+### 3.2 Numeric layer (calibration)
+
+- Labels: per-unit `stat.damage / injured`, physical and magic damage, `critNum`, `soldierLost`, match `fightResult`, `totalTime`
+- Features: attacker attributes and effect list, defender maxHp and mitigation attributes, soldier counts and types
+- Form: start with an interpretable log-linear model (damage is roughly attacker strength x skill coefficient x (1 + sum of effects) divided by defender mitigation), then fit it on the sample pool
+- Randomness: crits (`critNum` / `critDamage` give crit rate and crit damage), target randomness, damage spread, all feeding a Monte Carlo run for intervals
+
+### 3.3 Counterfactual (C)
+
+- Input: baseline Army + a set of edits, re-simulate, then rank by delta win rate / delta losses / delta duration
+- Tech advice: `progress.science[{scienceTabId, progress}]` plus `scienceEffects[{id, val}]`, ranking the marginal gain of one extra level per tech (per-level deltas need the data tables)
+- **Trust boundary**: coefficients only cover heroes and skills seen in the sample pool; uncovered ones use comparable means and must be labelled low confidence in the UI, never presented as settled conclusions
+
+## 4. Cache and sample pool
+
+- Cache: store the .bin per report ID so the same ID does not hit the game CDN repeatedly; keep rate limiting conservative
+- Sample pool: store only the parsed structured Battle, **de-identified** (drop name / uid / allianceInfo / srcServerId / pointId)
+- Storage depends on hosting capabilities (see 7.1). If D1 and R2 are unavailable:
+  - online: in-memory LRU with a short TTL only
+  - anonymous samples compressed and committed to `data/samples/` in the private repo
+  - calibration runs locally or in CI; the artefact is a coefficient table in code, with no training online
+
+## 5. Calibration and validation
+
+- Backtest metrics: win/loss accuracy, per-unit damage MAPE, loss MAPE, duration error
+- Sample thresholds: at least N matches per heroId and M observations per skillId; below that, fall back to hero-level or global coefficients through hierarchical shrinkage
+- Version gate: alert and re-run calibration when the schema version or the data table version changes
+
+## 6. Milestones
+
+| Phase | Content | Acceptance |
+|---|---|---|
+| P0 | Node 20+, modularisation, esbuild, vitest, 6 fixtures | existing site behaviour unchanged, tests green |
+| P1 | full parsing (keep actions) + Battle and Army models | 6 reports export to JSON, actions intact, covered by unit tests |
+| P2 | data dictionary (names and values) | hero / skill / effect / science / card / soldier readable |
+| P3 | calibrated model + backtest | every win/loss correct, per-unit damage MAPE within threshold (suggested below 25 percent) |
+| P4 | simulator UI (A) | import both sides, get win rate, loss interval, duration |
+| P5 | counterfactual advice (C) | reproducible delta ranking for covered heroes, with confidence labels |
+| P6 | sample pool and continuous calibration | imports contribute automatically, version changes alert |
+
+## 7. Open questions and risks
+
+1. **Hosting capabilities**: `d1` and `r2` are null in `.openai/hosting.json`. Whether this platform can bind KV / D1 / R2 decides where the sample pool lives.
+2. **Local environment**: only Node 8.11.1 and Python 3.7.3 are installed, while the repo uses `??=` and optional chaining, so Node 20+ is required first.
+3. **Commit path**: the private repo has no shell git credentials. Commits go through the GitHub App tools, not `git push`.
+4. **Version drift**: schema and data tables change with game updates; both the parser and the coefficients must detect versions and degrade gracefully.
+5. **Privacy**: de-identification must be enforced before writing to the sample pool, not left to callers.
+6. **Ceiling of C**: advice quality depends entirely on sample coverage; early on it can only cover heroes that have actually been imported.
