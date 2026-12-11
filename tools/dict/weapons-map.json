@@ -1,0 +1,3 @@
+{
+  "_comment": "Hero id -> the four asset-pack cells of that hero's unique weapon, tier 1 to 4 (weapon level 1-9, 10-19, 20-29, 30+). Cell numbers refer to assets/weapons/cell_NN.webp and to the numbered contact sheet. Fill this in after the mapping is confirmed, then rerun tools/dict/build_weapons.py."
+}

@@ -2,7 +2,7 @@ import { esc, fmt, range } from './format.js'
 import { prefix } from './prefix.js'
 import { read, slot } from './read.js'
 import { scan } from './ocr.js'
-import { face, icon, iconImage, skills, gor } from './art.js'
+import { face, icon, iconImage, skills, gor, weaponTile } from './art.js'
 import { backup } from './backup.js'
 import { demo445 } from './sample445.js'
 import { demo520 } from './sample520.js'
@@ -30,7 +30,7 @@ export function panel(s,i){
  <div class=pair><small>${report?'点击英雄查看装备与技能':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'}</small>${report?'':'<button style="padding:4px 9px" onclick="change('+i+',sideReport('+i+'),'+j+')">还原阵容</button>'}</div>
  <div class=stats>${stat('兵力',fmt(x.soldiers))+stat('科技战力',fmt(x.tech))+stat('无人机等级',fmt(x.drone))+stat('芯片总等级',fmt(x.chip))}</div>
  <details ${report||pick!=null?'open':''}><summary>${report?'英雄详情与装备':'装备互换与专武等级'}</summary>
- ${h.map((u,k)=>`<details ${pick===k?'open':''}><summary style="padding:6px 0">${k+1}　${esc(u.name)}　·　${icon("star")}专武 Lv.${u.weapon}　·　HP ${fmt(u.hp)}</summary>
+ ${h.map((u,k)=>`<details ${pick===k?'open':''}><summary style="padding:6px 0">${k+1}　${esc(u.name)}　·　专武 ${weaponTile(u.id,u.weapon)}　·　HP ${fmt(u.hp)}</summary>
  <p>原战输出 ${fmt(u.damage)}　暴击 ${u.crit} 次　专武原战力 ${fmt(u.wp)}</p>
  ${report?'':'<div class=line>专武假设等级<input type=number style="flex:none;width:80px" min=0 max=50 value="'+u.weapon+'" onchange="weapon('+i+','+k+',this)"></div>'}
  ${u.gear.map((g,m)=>`<div class=line><span>${iconImage(gearIcon(g.equipId), slot(g))}槽 ${slot(g)} · ${esc(gearName(g.equipId))} · Lv.${g.equipLv||0} · ${gearRankText(g.promote)}</span>${report?'':`<select aria-label="同槽互换" onchange="swapGear(${i},${k},${m},this.value)"><option value="">交换给…</option>${h.map((v,l)=>k===l?'':'<option value="'+l+'">'+esc(v.name)+'</option>').join('')}</select>`}</div>`).join('')}
