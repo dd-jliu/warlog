@@ -31,3 +31,15 @@ game update only needs a rerun instead of hand edits.
 
 Names that resolve to a locale key (nameKey) still need the game's locale
 archive to become readable text.
+
+5. Assets come from the UI icon pack of the reverse-engineering repo
+   (Ogxcoders/last-war-survival-game-RE, release assets-1.0.328). Only the zip
+   directory and the wanted members are read:
+
+       python3 tools/dict/fetch_assets.py --out /tmp/portraits
+       cwebp -quiet -resize 64 64 -q 82 in.png -o assets/portraits/in.webp
+       python3 tools/dict/build_portraits.py
+       python3 tools/dict/build_assets_md.py
+
+   Gear, chip and research icons are built the same way into assets/icons
+   with tools/dict/build_icons.py.

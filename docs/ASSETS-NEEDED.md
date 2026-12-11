@@ -1,8 +1,9 @@
 # Assets still needed
 
-Icons the dictionaries reference but the repo does not ship yet. Everything else lives in
-assets/icons and is inlined by src/dict/icons.js. Rerun tools/dict/build_assets_md.py after
-changing the dictionaries.
+Asset names the dictionaries reference but the repo does not ship yet. Icons live in
+assets/icons (inlined by src/dict/icons.js) and hero portraits in assets/portraits
+(inlined by src/dict/portraits.js). Rerun tools/dict/build_assets_md.py after changing
+the dictionaries.
 
 ## Icons referenced but not shipped (4)
 
@@ -13,101 +14,40 @@ icon_530300  (equipment 530300)
 icon_530400  (equipment 530400)
 ```
 
-## Hero portraits (91 asset names)
+## Hero portraits referenced but not shipped (18 of 91)
 
-src/art.js still carries 16 inline portraits whose hero mapping was never verified. The
-authoritative asset names come from the icon field of src/dict/heroes.js:
+The asset names come from the icon field of src/dict/heroes.js. Awaken and unique
+variants fall back to the base portrait when their own file is absent.
 
 ```
-A_Monster_S2_mengma_daodan
-A_Monster_S2_mengma_tank
 DVA_Awaken/hero_icon_DVA_awaken
 McGregor_Unique/hero_icon_Ewan_McGregor_ur
 Nimitz_Unique/hero_icon_Nimitz_zw
 Tesla_Awaken/hero_icon_Tesla_awaken
-hero_icon000
 hero_icon013
 hero_icon116
-hero_icon_Adam
-hero_icon_Alex
-hero_icon_Alex_ur
-hero_icon_Audie_Murphy
-hero_icon_Audie_Murphy_zw
-hero_icon_Basilone
-hero_icon_Cage
-hero_icon_Carly
-hero_icon_Carly_zw
-hero_icon_Cruzo
-hero_icon_David_Stirling
-hero_icon_David_Stirling_ur
-hero_icon_Doctor_Poison
-hero_icon_Doctor_Poison3_ur
-hero_icon_Ewan_McGregor
-hero_icon_Farhad
-hero_icon_Fiona
-hero_icon_Gump
-hero_icon_Hyeok
-hero_icon_Katyusha
 hero_icon_Katyusha_awaken
-hero_icon_Katyusha_zw
-hero_icon_Kiliian
-hero_icon_Lucius
-hero_icon_MissHot
-hero_icon_MissHot_UR
-hero_icon_Monica
-hero_icon_Morrison
-hero_icon_Nimitz
-hero_icon_Revenger
-hero_icon_Rick
-hero_icon_Sally_Ride
-hero_icon_Stetman
-hero_icon_Tesla
-hero_icon_Tesla_zw
-hero_icon_Tom
-hero_icon_Tom_zw
-hero_icon_black_widow
-hero_icon_doss
-hero_icon_dva
-hero_icon_dva_zw
-hero_icon_elsa
-hero_icon_gump3
-hero_icon_hager
-hero_icon_lambo
 hero_icon_lambo_ur
-hero_icon_m_sara_ur
-hero_icon_richard
-hero_icon_sara
 ljq_saijis3_chuzheng_munaiyi
-mjc_S3_bossfeiji_datouxiang
-mjc_S3_bossjudian_datouxiang
 survivor/worker_icon_10008
-world_monster_boss_big_new_S1_daodan
-world_monster_boss_big_new_S1_feiji
-world_monster_boss_big_new_S1_tank
-world_monster_boss_big_new_S2
-wxy_zhuzai_zhanying_touxiang00
-wxy_zhuzai_zhanying_touxiang01
-wxy_zhuzai_zhanying_touxiang02
 wxy_zhuzai_zhanying_touxiang03
-wxy_zhuzai_zhanying_touxiang04
 wxy_zhuzai_zhanying_touxiang05
-zxl_zhuzai_touxiang_00
-zxl_zhuzai_touxiang_01
-zxl_zhuzai_touxiang_02
-zxl_zhuzai_touxiang_03
-zxl_zhuzai_touxiang_04
-zxl_zhuzai_touxiang_05
-zyf_BOSS_touxiang_4
-zyf_BOSS_touxiang_5
-zyf_BOSS_touxiang_6
-zyf_S3_bossjudian_datouxiang
-zyf_S4_jiutun_datouxiang
 zyf_S4_tiangou_datouxiang
 zyf_S4_wushi_datouxiang
-zyf_S5_huangmotufu_datouxiang
-zyf_S5_lieren_datouxiang
 zyf_S5_quanshou_datouxiang
 zyf_S6_boss_daodan_datouxiang
 zyf_S6_boss_feiji_datouxiang
 zyf_S6_boss_tanke_datouxiang
+```
+
+## Gorilla skill icons
+
+The asset pack ships 5 gorilla skill icons, mapped by skill slot:
+
+```
+ljq_zhuzai_jineng_xingxing_01  shipped
+ljq_zhuzai_jineng_xingxing_02  shipped
+ljq_zhuzai_jineng_xingxing_03  shipped
+ljq_zhuzai_jineng_xingxing_04  shipped
+ljq_zhuzai_jineng_xingxing_05  shipped
 ```

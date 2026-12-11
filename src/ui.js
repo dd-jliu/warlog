@@ -19,7 +19,7 @@ export function sideReport(i){return states[i].r}
 const stat=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>'
 export function panel(s,i){
  let {r,j,h,pick}=s,x=r.sides[j]
- const companion=x.gorilla?'<div class="tile companion">'+face(x.ape===58?'gold':'ape')+'<b>Gorilla</b><small translate="no">'+esc(x.gorilla.name||'Overlord')+'</small></div>':''
+ const companion=x.gorilla?'<div class="tile companion">'+face(x.gorilla.id)+'<b>Gorilla</b><small translate="no">'+esc(x.gorilla.name||'Overlord')+'</small></div>':''
  const tile=k=>'<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')">'+(face(h[k].id)||'<span class=badge>?</span>')+'<b>'+esc(h[k].name)+'</b><small>'+(k<2?'前':'后')+(k+1)+' · Lv.'+h[k].level+'</small></button>'
  const pickSide=r.sides.map((v,k)=>'<button class="'+(j===k?'active':'')+'" onclick="change('+i+',sideReport('+i+'),'+k+')">'+['原攻方','原守方'][k]+' · '+'<span translate=no>'+esc(v.name)+'</span></button>').join('')
  return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${report?'REPORT　/　查看一方':i?'B　/　模拟防守方':'A　/　模拟进攻方'}</span><span class=id>战报尾号 · ${r.id.slice(-6)}</span></div>
