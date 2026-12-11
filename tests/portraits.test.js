@@ -32,6 +32,7 @@ describe('hero portraits', () => {
     const html = gor(side)
     expect(html).toContain(portraits.ljq_zhuzai_jineng_xingxing_01)
     expect(html).toContain(portraits.ljq_zhuzai_jineng_xingxing_03)
-    expect(html.indexOf('800024')).toBeLessThan(html.indexOf('800014'))
+    expect(html.indexOf(portraits.ljq_zhuzai_jineng_xingxing_01)).toBeLessThan(html.indexOf(portraits.ljq_zhuzai_jineng_xingxing_03))
+    expect(html).not.toContain('800024')
   })
 })

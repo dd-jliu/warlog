@@ -12,5 +12,5 @@ export function portrait(name){
 }
 export function face(id){const src=portrait(heroes[id]?.icon);return src?'<img class=face alt="" src="'+src+'">':''}
 const gorillaSkill=slot=>portrait('ljq_zhuzai_jineng_xingxing_'+String(slot||0).padStart(2,'0'))
-export function skills(list=[],iconFor){return '<div class=skills>'+list.map(v=>{const src=iconFor?iconFor(v):'';return '<span>'+(src?'<img class="iconimg" alt="" src="'+src+'">':icon('skill'))+v.skillId+' · Lv.'+(v.skillLv||0)+'</span>'}).join('')+'</div>'}
-export function gor(x){let a=x.gorilla;return a?'<div class=gor>'+face(a.id)+'<div><b>Gorilla · <span translate=no>'+esc(a.name||'Overlord')+'</span></b><br>HP '+fmt(a.hp)+' · '+'原战输出'+' '+fmt(a.damage)+'<br>'+'原战力'+' '+fmt(a.power)+'</div>'+skills([...(a.skills||[])].sort((p,q)=>(p.slot||0)-(q.slot||0)),v=>gorillaSkill(v.slot))+'</div>':'<p>Gorilla · 未出战</p>'}
+export function skills(list=[],iconFor,label){return '<div class=skills>'+list.map(v=>{const src=iconFor?iconFor(v):'';return '<span>'+(src?'<img class="iconimg" alt="" src="'+src+'">':icon('skill'))+(label?label(v):v.skillId+' · Lv.'+(v.skillLv||0))+'</span>'}).join('')+'</div>'}
+export function gor(x){let a=x.gorilla;return a?'<div class=gor>'+face(a.id)+'<div><b>Gorilla · <span translate=no>'+esc(a.name||'Overlord')+'</span></b><br>HP '+fmt(a.hp)+' · '+'原战输出'+' '+fmt(a.damage)+'<br>'+'原战力'+' '+fmt(a.power)+'</div>'+skills([...(a.skills||[])].sort((p,q)=>(p.slot||0)-(q.slot||0)),v=>gorillaSkill(v.slot),v=>'Lv.'+(v.skillLv||0))+'</div>':'<p>Gorilla · 未出战</p>'}
