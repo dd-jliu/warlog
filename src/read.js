@@ -1,5 +1,6 @@
 import { schema } from './schema.js'
 import { heroes } from './dict/heroes.js'
+import { legacyHeroes } from './dict/legacy.js'
 export function read(bytes){
  let i=0;const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.length),string=new TextDecoder()
  function n(){let v=0n;for(let j=0;j<10&&i<bytes.length;j++){let b=bytes[i++];v|=BigInt(b&127)<<BigInt(7*j);if(b<128)return v}throw Error('数据不完整')}
@@ -26,7 +27,7 @@ export function read(bytes){
  let get=i=>r.units.find(x=>x.index===i),dr=get(11+j),ap=get(13+j),pr=p.progress||{}
  return {lost:p.soldierLost?.reduce((n,t)=>n+(t.lost||0),0),name:p.user?.name||['进攻方','防守方'][j],server:p.user?.srcServerId,power:p.totalHeroPower,tech:pr.sciencePower,science:pr.science,scienceEffects:pr.scienceEffects,decor:pr.decoPower,form:pr.formationEquipPower,chip:p.chipTotalLevel,drone:dr?.heroLevel,chips:dr?.skillChipInfos,ape:ap?.rankLv,gorilla:ap?.unitType===4?{name:ap.name,hp:ap.hpBeforeStart||ap.maxHp,damage:ap.stat?.damage,power:pr.dominator?.power,skills:ap.skillInfos}:null,soldiers:p.soldierCountBeforeStart,heroes:Array.from({length:5},(_,z)=>{
  const u=get(j*5+1+z);if(u?.unitType!==1)throw Error('不支持的阵容布局')
- return {id:u.heroId,name:heroes[u.heroId]?.name||'#'+u.heroId,level:u.heroLevel,star:u.rankLv,hp:Number(u.hpBeforeStart||u.maxHp),weapon:u.weaponLevel||0,wp:u.weaponPower,gear:(u.equipInfos||[]).sort((a,b)=>slot(a)-slot(b)),skills:u.skillInfos,effects:u.effects,damage:u.stat?.damage||0,crit:u.stat?.critNum||0}
+ return {id:u.heroId,name:(heroes[u.heroId]||legacyHeroes[u.heroId])?.name||'#'+u.heroId,level:u.heroLevel,star:u.rankLv,hp:Number(u.hpBeforeStart||u.maxHp),weapon:u.weaponLevel||0,wp:u.weaponPower,gear:(u.equipInfos||[]).sort((a,b)=>slot(a)-slot(b)),skills:u.skillInfos,effects:u.effects,damage:u.stat?.damage||0,crit:u.stat?.critNum||0}
  })}})}
 }
 export function slot(g){return Math.floor(g.equipId/100)%10}
