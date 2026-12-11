@@ -1,0 +1,2 @@
+Warlog
+Private PvP report explorer. Run node assemble.mjs before bash scripts/build.sh. The client decodes five-on-five v8 reports from user-selected IDs or local binary files. Screenshot templates only recognize full vertical English reports. Never parse IDs as JS numbers. Server limits apply per isolate. Sample squads are derived from the owner's two reports. The experimental model uses fixed assumptions shown in the UI. It is not calibrated.

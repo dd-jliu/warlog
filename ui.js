@@ -1,0 +1,81 @@
+const report=location.pathname.startsWith('/report'),main=document.querySelector('main'),msg=document.querySelector('#msg')
+document.querySelectorAll('nav a')[+report].className='on'
+const esc=s=>String(s??'—').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';'),fmt=n=>n==null?'—':Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':Number(n).toLocaleString('en-US'),range=n=>Array.from({length:n},(_,i)=>i)
+const cache=new Map([[demo520.id,demo520],[demo445.id,demo445]])
+let timer;function notice(s){msg.textContent=s;clearTimeout(timer);timer=setTimeout(()=>msg.textContent='',5000)}
+function init(r,j){return {r,j,h:structuredClone(r.sides[j].heroes),pick:null}}
+let states=[init(demo520,1),init(demo520,0)],out=''
+function change(i,r,j){states[i]=init(r,j);out='';draw()}
+const stat=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>'
+function panel(s,i){
+ let {r,j,h,pick}=s,x=r.sides[j]
+ const tile=k=>'<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')"><span class=badge>'+esc(h[k].name.slice(0,1))+'</span><b>'+esc(h[k].name)+'</b><small>'+(k<2?'前':'后')+(k+1)+' · Lv.'+h[k].level+'</small></button>'
+ const pickSide=r.sides.map((v,k)=>'<button class="'+(j===k?'active':'')+'" onclick="change('+i+',states['+i+'].r,'+k+')">'+['原攻方','原守方'][k]+' · '+esc(v.name)+'</button>').join('')
+ return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${report?'REPORT　/　查看一方':i?'B　/　模拟防守方':'A　/　模拟进攻方'}</span><span class=id>战报尾号 · ${r.id.slice(-6)}</span></div>
+ <form class=tools onsubmit="event.preventDefault();loadID(${i})"><input aria-label="战报 ID" inputmode=numeric id=id${i} value="${r.id}" onfocus="this.select()"><button class=go>读取</button>${['截图识别','导入 BIN'].map((t,k)=>'<label class=btn>'+t+'<input type=file class=file accept="'+(k?'.bin':'image/*')+'" onchange="importFile(this,'+i+','+k+')"></label>').join('')}</form>
+ <div id="retry${i}"></div><div class=select>${pickSide}</div>
+ <div class="pair controls"><h2>${esc(x.name)} <small>#${esc(x.server)}</small></h2><b>${fmt(x.power)} <small>原战力</small></b></div>
+ <p>原战兵损 ${fmt(x.lost)}　·　原战时长 ${r.duration.toFixed(1)} 秒</p><div class=pitch><div class=row>${tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
+ <div class=pair><small>${report?'点击英雄查看装备与技能':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'}</small>${report?'':'<button style="padding:4px 9px" onclick="change('+i+',states['+i+'].r,'+j+')">还原阵容</button>'}</div>
+ <div class=stats>${stat('兵力',fmt(x.soldiers))+stat('科技战力',fmt(x.tech))+stat('无人机等级',fmt(x.drone))+stat('芯片总等级',fmt(x.chip))}</div>
+ <details ${report||pick!=null?'open':''}><summary>${report?'英雄详情与装备':'装备互换与专武等级'}</summary>
+ ${h.map((u,k)=>`<details ${pick===k?'open':''}><summary style="padding:6px 0">${k+1}　${esc(u.name)}　·　专武 Lv.${u.weapon}　·　HP ${fmt(u.hp)}</summary>
+ <p>原战输出 ${fmt(u.damage)}　暴击 ${u.crit} 次　专武原战力 ${fmt(u.wp)}</p>
+ ${report?'':'<div class=line>专武假设等级<input type=number style="flex:none;width:80px" min=0 max=50 value="'+u.weapon+'" onchange="weapon('+i+','+k+',this)"></div>'}
+ ${u.gear.map((g,m)=>`<div class=line><span>槽 ${slot(g)} · #${g.equipId} · Lv.${g.equipLv||0} · 进阶码 ${g.promote||0}</span>${report?'':`<select aria-label="同槽互换" onchange="swapGear(${i},${k},${m},this.value)"><option value="">交换给…</option>${h.map((v,l)=>k===l?'':'<option value="'+l+'">'+esc(v.name)+'</option>').join('')}</select>`}</div>`).join('')}
+ <p>技能　${(u.skills||[]).map(v=>v.skillId+' / Lv.'+(v.skillLv||0)).join(' · ')}</p>
+ ${report?effects(u.effects):''}</details>`).join('')}</details>
+ <details ${report?'open':''}><summary>无人机与辅助单位</summary><p>无人机 Lv.${fmt(x.drone)}　·　霸主阶级码 ${fmt(x.ape)}</p>${(x.chips||[]).map(t=>'<div class=line>芯片 #'+t.cfgId+'<b>Lv.'+t.lv+' · '+(t.star||0)+' ★</b></div>').join('')||'无芯片记录'}</details>
+ <details><summary>科技进度与加成</summary>${(x.science||[]).map(t=>'<div class=line>科技分支 #'+t.scienceTabId+'<b>'+(t.progress||0)+'%</b></div>').join('')}${effects(x.scienceEffects)}</details>
+ <div class=stats>${stat('装饰战力',fmt(x.decor))+stat('阵型装备',fmt(x.form))}</div>
+ <small>已载入 ${r.id}</small> <button onclick="saveSide(${i})" style="padding:4px 8px">导出 JSON</button></section>`
+}
+function effects(list=[]){return '<details><summary>属性编号与数值 · '+list.length+'</summary>'+list.map(e=>'<div class=line>#'+e.effectId+'<b>'+Number(e.value||0).toPrecision(6)+'</b></div>').join('')+'</details>'}
+function saveSide(i){const s=states[i],a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({reportId:s.r.id,side:s.j,...s.r.sides[s.j],editedHeroes:s.h},null,2)],{type:'application/json'}));a.download=s.r.id+'-'+s.j+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+function choose(i,k){let s=states[i],p=s.pick;if(report||p==null)s.pick=p===k?null:k;else{[s.h[k],s.h[p]]=[s.h[p],s.h[k]];s.pick=null;out=''}draw()}
+function weapon(i,k,input){states[i].h[k].weapon=Math.max(0,Math.min(50,Math.round(+input.value)));states[i].pick=k;out='';draw()}
+function swapGear(i,k,m,v){if(!v)return;let h=states[i].h,g=h[k].gear,n=h[v].gear,t=n.findIndex(e=>slot(e)===slot(g[m]));if(t<0)return notice('对方无同槽装备');[n[t],g[m]]=[g[m],n[t]];states[i].pick=k;out='';draw()}
+function draw(){
+ document.querySelectorAll('input[inputmode]').forEach((e,i)=>states[i].draft=e.value)
+ main.innerHTML=`<div class="pair title"><div><h1>${report?'战报档案':'对战模拟'}</h1><p>${report?'输入战报 ID 或识别截图，再选择要查看的一方。':'两边可用不同战报。各选一方，调整站位和装备后试算。'}</p></div>${report?'<span class=tag>本地解析 · 不上传截图</span>':'<button class=go onclick="run()">▶　模拟 1,000 场</button>'}</div>
+ ${report?'':'<div id=result>'+out+'</div>'}<div class="${report?'report':'grid'}">${states.slice(0,report?1:2).map(panel).join('')}</div>
+ ${report?'':`<details open><summary>试算假设与限制</summary><p>每秒同时行动，优先随机攻击存活前排，15% 概率改选全队随机目标。基础输出取原战每名英雄伤害除以原战时长，与全队均值按 7:3 混合。每次输出浮动 ±20%，20% 概率暴击至 1.6 倍。专武每级差影响输出 1%。装备评分为等级 + 进阶码 + 品质首位 × 5，槽 1、3 影响输出，2、4 影响生命，每分差 0.5%。仅用于比较假设，不是游戏公式。科技和无人机仅通过原始数据间接体现，未重演技能、控制、护盾和兵种克制。120 秒未分胜负计平局。</p></details>`}
+ <p>默认展示两份样本。仅使用有权查看的战报。截图识别后请核对并点读取。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
+ states.forEach((s,i)=>{if(s.draft!=null&&document.getElementById('id'+i))document.getElementById('id'+i).value=s.draft})
+}
+async function importFile(el,i,bin){let f=el.files[0];if(!f)return;try{if(bin){let r=read(new Uint8Array(await f.arrayBuffer()));cache.set(r.id,r);document.querySelector('#id'+i).value=r.id;change(i,r,states[i].j);notice('已导入本地战报')}else{document.querySelector('#id'+i).value=await scan(f);notice('请核对识别的 ID，再点读取')}}catch(e){notice(e.message)}el.value=''}
+async function loadID(i){
+ let id=document.querySelector('#id'+i).value.trim()
+ if(!/^\d{19}$/.test(id))return notice('请填写 19 位战报 ID')
+ try{let r=cache.get(id)
+ if(!r){notice('正在读取战报…');let res=await fetch('/data/'+id);if(!res.ok)throw Error('读取失败 '+res.status+'，请检查 ID 或导入本地 BIN');r=read(new Uint8Array(await res.arrayBuffer()));if(r.id!==id)throw Error('编号校验失败');cache.set(id,r)}
+ if(document.querySelector('#id'+i).value.trim()!==id)return
+ change(i,r,states[i].j);notice('已读取 '+id+'，请选择原攻方或原守方')
+  }catch(e){notice(e.message);document.getElementById('retry'+i).innerHTML='<p style="margin-bottom:10px">可<a style="color:#125c50;padding:0" target="_blank" rel="noreferrer" href="https://lastwar-fight-report-s3.akamaized.net/report/'+prefix(id)+'/'+id+'.bin"> 直接下载战报 </a>后导入 BIN。</p>'}
+}
+function run(){
+ if(states.some((s,i)=>s.r.id!==document.querySelector("#id"+i).value.trim()))return notice("请先读取新编号或恢复已载入的 ID")
+ const score=(u,k)=>u.gear.filter(g=>slot(g)%2===k).reduce((s,g)=>s+(g.equipLv||0)+(g.promote||0)+Math.floor(g.equipId/100000)*5,0)
+ let seed=1397
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ const base=states.map(s=>s.h.map(u=>{
+ const orig=s.r.sides[s.j].heroes.find(v=>v.id===u.id),avg=s.h.reduce((a,h)=>a+h.damage,0)/5
+ return [u.hp*(1+.005*(score(u,0)-score(orig,0))),(.7*u.damage+.3*avg)/s.r.duration*(1+.01*(u.weapon-orig.weapon)+.005*(score(u,1)-score(orig,1)))]}))
+ let wins=[0,0,0],seconds=0
+ for(let n=0;n<1000;n++){
+ let hp=base.map(b=>b.map(u=>u[0])),t=0
+ for(;t<120&&hp.every(b=>b.some(v=>v>0));t++){
+ let delta=[[0,0,0,0,0],[0,0,0,0,0]]
+ for(let j of [0,1]){
+ let live=[0,1,2,3,4].filter(k=>hp[1-j][k]>0),front=live.filter(k=>k<2)
+ for(let k=0;k<5;k++)if(hp[j][k]>0){let pool=front.length&&rand()>.15?front:live
+ delta[1-j][pool[Math.floor(rand()*pool.length)]]+=base[j][k][1]*(.8+.4*rand())*(rand()<.2?1.6:1)}
+ }
+ for(let j of [0,1])for(let k=0;k<5;k++)hp[j][k]-=delta[j][k]
+ }
+ let [a,b]=hp.map(r=>r.some(v=>v>0));wins[a===b?2:a?0:1]++;seconds+=t
+ }
+ out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>固定随机种子 · 平均 ${(seconds/1000).toFixed(1)} 秒</small></div><div class=pair><b class=score>A　${wins[0]/10}%</b><small>平局 ${wins[2]}</small><b class=score>${wins[1]/10}%　B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${wins[1]/10}%,#ddd 0)"><div style="width:${wins[0]/10}%"></div></div><p>实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。原战伤害受对手影响，见下方假设。</p></div>`
+ draw();window.scrollTo(0,0)
+}
+draw()
