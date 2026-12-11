@@ -1,6 +1,7 @@
 import { schema } from './schema.js'
 import { heroes } from './dict/heroes.js'
 import { legacyHeroes } from './dict/legacy.js'
+import { gearSlot } from './gear.js'
 export function read(bytes){
  let i=0;const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.length),string=new TextDecoder()
  function n(){let v=0n;for(let j=0;j<10&&i<bytes.length;j++){let b=bytes[i++];v|=BigInt(b&127)<<BigInt(7*j);if(b<128)return v}throw Error('数据不完整')}
@@ -25,12 +26,18 @@ export function read(bytes){
  if(!r.uuid||r.player?.length!==2||r.units?.filter(x=>x.unitType===1).length!==10)throw Error('仅支持双方各 5 名英雄的单场 PvP 回放')
  return {id:r.uuid,duration:(r.totalTime||r.detail?.actions?.at(-1)?.time||60000)/1000,sides:r.player.map((p,j)=>{
  let get=i=>r.units.find(x=>x.index===i),dr=get(11+j),ap=get(13+j),pr=p.progress||{}
- return {lost:p.soldierLost?.reduce((n,t)=>n+(t.lost||0),0),name:p.user?.name||['进攻方','防守方'][j],server:p.user?.srcServerId,power:p.totalHeroPower,tech:pr.sciencePower,science:pr.science,scienceEffects:pr.scienceEffects,buffs:buffs(p,pr),powers:{science:pr.sciencePower,deco:pr.decoPower,honor:pr.honorPower,skin:pr.skinProgress?.power,card:Number(p.battleCard?.power)||0,formation:pr.formationEquipPower,soldier:p.soldierPower,dominator:pr.dominator?.power},decor:pr.decoPower,form:pr.formationEquipPower,chip:p.chipTotalLevel,drone:dr?.heroLevel,chips:dr?.skillChipInfos,ape:ap?.rankLv,gorilla:ap?.unitType===4?{id:ap.heroId,name:ap.name,hp:ap.hpBeforeStart||ap.maxHp,damage:ap.stat?.damage,power:pr.dominator?.power,skills:ap.skillInfos}:null,soldiers:p.soldierCountBeforeStart,heroes:Array.from({length:5},(_,z)=>{
+ return {lost:p.soldierLost?.reduce((n,t)=>n+(t.lost||0),0),name:p.user?.name||['进攻方','防守方'][j],server:p.user?.srcServerId,power:p.totalHeroPower,tech:pr.sciencePower,science:pr.science,scienceEffects:pr.scienceEffects,buffs:buffs(p,pr),powers:{science:pr.sciencePower,deco:pr.decoPower,honor:pr.honorPower,skin:pr.skinProgress?.power,card:Number(p.battleCard?.power)||0,formation:pr.formationEquipPower,soldier:p.soldierPower,dominator:pr.dominator?.power},decor:pr.decoPower,form:pr.formationEquipPower,chip:p.chipTotalLevel,drone:dr?.heroLevel,chips:dr?.skillChipInfos,components:droneComponents(pr),ape:ap?.rankLv,gorilla:ap?.unitType===4?{id:ap.heroId,name:ap.name,hp:ap.hpBeforeStart||ap.maxHp,damage:ap.stat?.damage,power:pr.dominator?.power,skills:ap.skillInfos}:null,soldiers:p.soldierCountBeforeStart,heroes:Array.from({length:5},(_,z)=>{
  const u=get(j*5+1+z);if(u?.unitType!==1)throw Error('不支持的阵容布局')
  return {id:u.heroId,name:(heroes[u.heroId]||legacyHeroes[u.heroId])?.name||'#'+u.heroId,level:u.heroLevel,star:u.rankLv,hp:Number(u.hpBeforeStart||u.maxHp),weapon:u.weaponLevel||0,wp:u.weaponPower,gear:(u.equipInfos||[]).sort((a,b)=>slot(a)-slot(b)),skills:u.skillInfos,effects:u.effects,damage:u.stat?.damage||0,crit:u.stat?.critNum||0}
  })}})}
 }
-export function slot(g){return Math.floor(g.equipId/100)%10}
+export const slot=gearSlot
+// The six drone components travel as ids in progress.equipId, in no particular
+// order, with the matching experience in progress.exp. An id is slot * 100 + level.
+export function droneComponents(pr={}){
+ const exp=pr.exp||[]
+ return (pr.equipId||[]).map((id,k)=>({id,slot:Math.floor(id/100)%10,level:id%100,exp:exp[k]||0})).sort((a,b)=>a.slot-b.slot)
+}
 // Every source the battle mail folds into its combat details, tagged so the view can group them.
 const SOURCES=[['science',(pr,p)=>pr.scienceEffects],['deco',pr=>pr.decoEffects],['skin',pr=>pr.skinProgress?.skinEffects],['other',pr=>(pr.otherEffects||[]).flatMap(t=>t.effects||[])],['extra',pr=>pr.extraEffects],['card',(pr,p)=>p.battleCard?.effects],['unit',(pr,p)=>p.soldierEleven?.effects]]
 export function buffs(p,pr={}){return SOURCES.flatMap(([src,pick])=>(pick(pr,p)||[]).map(e=>({id:e.id,val:e.val,src})))}

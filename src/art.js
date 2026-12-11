@@ -4,8 +4,10 @@ import { heroes } from './dict/heroes.js'
 import { portraits } from './dict/portraits.js'
 import { skills as skillTable } from './dict/skills.js'
 import { skillIcons } from './dict/skillicons.js'
+import { weaponSkillCaps } from './dict/weaponcaps.js'
 import { weaponFaces } from './dict/weaponfaces.js'
 import { equipment } from './dict/equipment.js'
+import { components } from './dict/components.js'
 import { gearRank } from './gear.js'
 export const paths={1:'M3 18l5-7 2 2L20 3l2 2-10 10 2 2-7 4z',2:'M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM12 6v12',3:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M2 9h3m-3 6h3m4 4v3m6-3v3m4-13h3m-3 6h3',4:'M12 12l8-6A10 10 0 1 1 15 3M12 7a5 5 0 1 0 5 5',skill:'M14 2L4 14h7l-1 8 10-12h-7z',tech:'M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',star:'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'}
 export function iconImage(name, kind){return icons[name]?'<img class="iconimg" alt="" src="'+icons[name]+'">':icon(kind)}
@@ -23,30 +25,59 @@ export function face(id,weaponLevel){
  const src=(special&&portrait(special))||portrait(heroes[id]?.icon)
  return src?'<img class=face alt="" src="'+src+'">':''
 }
-// Weapons: icon with the star row underneath. The game packs stars and tier
-// into one promotion code and draws five slots, one star per five steps.
+// Weapons: icon with the promotion row underneath. The game packs stars and
+// tier into one promotion code and draws five slots, one gem per five steps.
 export const gearStars=promote=>Math.min(5,Math.max(0,gearRank(promote).stars))
-export function gearTile(g){
+export function gearTile(g,attrs){
  const e=equipment[g.equipId]||{},src=icons[e.icon]||'',stars=gearStars(g.promote)
  const row=Array.from({length:5},(_,i)=>'<i'+(i<stars?'':' class=off')+'></i>').join('')
- return '<span class="gtile q'+(e.quality||0)+'">'+(src?'<img alt="" src="'+src+'">':'')+'<span class=stars>'+row+'</span></span>'
+ const a=typeof attrs==='function'?attrs(g):attrs||null,cls='gtile q'+(e.quality||0)+(a&&a.chosen?' chosen':'')
+ const inner=(src?'<img alt="" src="'+src+'">':'')+'<span class=pips>'+row+'</span>'
+ return a&&a.onclick?'<button type=button class="'+cls+'" onclick="'+a.onclick+'">'+inner+'</button>':'<span class="'+cls+'">'+inner+'</span>'
 }
-// The two star sprites are inlined once as CSS variables, so a tile only
-// carries five empty tags instead of five data URLs.
-export function starStyle(){
- const on=icons.Common_icon_stars,off=icons.cfm_xinshou_xingxing_1
- return on&&off?'.gtiles{--star-on:url('+on+');--star-off:url('+off+')}':''
+// The promotion gem from the game's equipment atlas is inlined once as a CSS
+// variable, so a tile only carries five empty tags instead of five data URLs.
+// Empty slots reuse the same sprite, dimmed by the stylesheet.
+export function pipStyle(){
+ const gem=icons.equip_promote_gem
+ return gem?'.gtiles{--gear-gem:url('+gem+')}':''
 }
-export function gearTiles(list=[]){return '<div class=gtiles>'+list.map(gearTile).join('')+'</div>'}
+export function gearTiles(list=[],attrs){return '<div class=gtiles>'+list.map((g,i)=>gearTile(g,attrs?attrs(g,i):null)).join('')+'</div>'}
+// Drone components reuse the gear tile without the promotion row: icon plus level.
+// The report carries the experience earned inside the current level, and the table
+// says how much the next level needs. Levels 1-7 upgrade with materials only and
+// level 12 is the cap, so those have no progress and return null.
+export function componentPercent(c){
+ const need=components[c.id]?.need||0
+ return need>0&&c.exp!=null?Math.min(100,Math.max(0,Math.round(c.exp/need*100))):null
+}
+export function componentTile(c,name){
+ const info=components[c.id]||{},src=icons[info.icon]||'',level=c.level||info.level||0,pct=componentPercent(c)
+ const tip=[name,'Lv.'+level,pct==null?'':pct+'%'].filter(Boolean).join(' · ')
+ return '<span class="gtile q'+(info.quality||0)+'"'+(tip?' title="'+esc(tip)+'"':'')+'>'+(src?'<img alt="" src="'+src+'">':'')+'<em>Lv.'+level+'</em>'+(pct==null?'':'<b class=pct>'+pct+'%</b>')+'</span>'
+}
+export function componentTiles(list=[],nameFor){return '<div class=gtiles>'+list.map(c=>componentTile(c,nameFor?nameFor(c):'')).join('')+'</div>'}
 // The report carries every skill the hero has, including the ones the unique
 // weapon adds later. The game shows slots 1 to 4 only.
 export const heroSkillSlots=list=>(list||[]).filter(v=>(v.slot||0)>=1&&(v.slot||0)<=4).sort((a,b)=>(a.slot||0)-(b.slot||0))
-// Skills: icon with the level underneath, nothing else.
-export function skillTile(v){
- const info=skillTable[v.skillId]||[0,0,0],src=skillIcons[info[2]]
- return '<span class=stile>'+(src?'<img alt="" src="'+src+'">':'<span class=noimg></span>')+'<em>Lv.'+(v.skillLv||0)+'</em></span>'
+// Skills: icon with the level underneath, nothing else. The unique weapon
+// raises the cap of the hero's first three skills, and the weapon table carries
+// that cap per weapon level; without a weapon the skill's own maxLevel applies.
+// The last slot is the hero's one-level skill, so that tile always reads MAX.
+export function skillCap(weaponLevel,skillId){
+ const own=skillTable[skillId]?.[0]||0
+ if(!weaponLevel)return own
+ return weaponSkillCaps[weaponLevel]||Math.max(...Object.values(weaponSkillCaps))
 }
-export function skillTiles(list=[]){return '<div class=stiles>'+heroSkillSlots(list).map(skillTile).join('')+'</div>'}
+export function skillTile(v,isLast,cap){
+ const info=skillTable[v.skillId]||[0,0,''],src=skillIcons[info[2]]
+ const maxed=isLast||(cap>0&&(v.skillLv||0)>=cap)
+ return '<span class=stile>'+(src?'<img alt="" src="'+src+'">':'<span class=noimg></span>')+'<em>'+(maxed?'MAX':'Lv.'+(v.skillLv||0))+'</em></span>'
+}
+export function skillTiles(list=[],weaponLevel){
+ const slots=heroSkillSlots(list)
+ return '<div class=stiles>'+slots.map((v,i)=>{const last=i===slots.length-1;return skillTile(v,last,last?0:skillCap(weaponLevel,v.skillId))}).join('')+'</div>'
+}
 const gorillaSkill=slot=>portrait('ljq_zhuzai_jineng_xingxing_'+String(slot||0).padStart(2,'0'))
 export function skills(list=[],iconFor,label){return '<div class=skills>'+list.map(v=>{const src=iconFor?iconFor(v):'';return '<span>'+(src?'<img class="iconimg" alt="" src="'+src+'">':icon('skill'))+(label?label(v):v.skillId+' · Lv.'+(v.skillLv||0))+'</span>'}).join('')+'</div>'}
-export function gor(x){let a=x.gorilla;return a?'<div class=gor>'+face(a.id)+'<div><b>Gorilla · <span translate=no>'+esc(a.name||'Overlord')+'</span></b><br>HP '+fmt(a.hp)+' · '+'原战输出'+' '+fmt(a.damage)+'<br>'+'原战力'+' '+fmt(a.power)+'</div>'+skills([...(a.skills||[])].sort((p,q)=>(p.slot||0)-(q.slot||0)),v=>gorillaSkill(v.slot),v=>'Lv.'+(v.skillLv||0))+'</div>':'<p>Gorilla · 未出战</p>'}
+export function gor(x){let a=x.gorilla;return a?'<div class=gor>'+face(a.id)+'<div><b>Gorilla · <span translate=no>'+esc(a.name||'Overlord')+'</span></b><br>HP '+fmt(a.hp)+'<br>'+'原战力'+' '+fmt(a.power)+'</div>'+skills([...(a.skills||[])].sort((p,q)=>(p.slot||0)-(q.slot||0)),v=>gorillaSkill(v.slot),v=>'Lv.'+(v.skillLv||0))+'</div>':'<p>Gorilla · 未出战</p>'}

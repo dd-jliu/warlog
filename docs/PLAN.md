@@ -93,10 +93,11 @@ Boundary rules:
 ## 4. Cache and sample pool
 
 - Cache: store the .bin per report ID so the same ID does not hit the game CDN repeatedly; keep rate limiting conservative
-- Sample pool: store only the parsed structured Battle, **de-identified** (drop name / uid / allianceInfo / srcServerId / pointId)
+- Sample pool: store only the parsed structured Battle, **de-identified**. De-identification covers identity fields only: drop `name` / `uid` / `allianceInfo` / `srcServerId` / `pointId`, and nothing else
+- **Battle outcome data is never de-identified.** `duration` (`totalTime`), per-side troops lost (`soldierLost[].lost / injured / wounded / dead`), per-unit `stat.damage / injured / critNum / critDamage / physicalDamage / magicDamage / dotDamage`, `fightResult`, soldier counts and HP before and after, and the full `detail.actions` list are stored verbatim. They are results, not identifiers: the same line-up produces different numbers in every battle, so they cannot single anyone out, and the calibration in section 3 cannot run without them. A de-identification step that drops, masks or rounds an outcome field is a bug; the drop list is exactly the five identity fields above
 - Storage depends on hosting capabilities (see 7.1). If D1 and R2 are unavailable:
   - online: in-memory LRU with a short TTL only
-  - anonymous samples compressed and committed to `data/samples/` in the private repo
+  - samples with those five identity fields removed, compressed and committed to `data/samples/` in the private repo
   - calibration runs locally or in CI; the artefact is a coefficient table in code, with no training online
 
 ## 5. Calibration and validation
@@ -123,5 +124,5 @@ Boundary rules:
 2. **Local environment**: only Node 8.11.1 and Python 3.7.3 are installed, while the repo uses `??=` and optional chaining, so Node 20+ is required first.
 3. **Commit path**: the private repo has no shell git credentials. Commits go through the GitHub App tools, not `git push`.
 4. **Version drift**: schema and data tables change with game updates; both the parser and the coefficients must detect versions and degrade gracefully.
-5. **Privacy**: de-identification must be enforced before writing to the sample pool, not left to callers.
+5. **Privacy**: de-identification must be enforced before writing to the sample pool, not left to callers. It applies to identity fields only; battle outcome fields (duration, troops lost, per-unit damage and crit numbers, actions) are results that differ in every battle and must be kept in full.
 6. **Ceiling of C**: advice quality depends entirely on sample coverage; early on it can only cover heroes that have actually been imported.

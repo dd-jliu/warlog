@@ -4,6 +4,8 @@ import { heroes } from '../src/dict/heroes.js'
 import { legacyHeroes } from '../src/dict/legacy.js'
 import { equipment } from '../src/dict/equipment.js'
 import { chips } from '../src/dict/chips.js'
+import { skills } from '../src/dict/skills.js'
+import { skillIcons } from '../src/dict/skillicons.js'
 import { read } from '../src/read.js'
 import { backup } from '../src/backup.js'
 
@@ -42,6 +44,24 @@ describe('equipment dictionary', () => {
       for (const side of r.sides) for (const hero of side.heroes) for (const g of hero.gear) ids.add(g.equipId)
     }
     expect([...ids].filter(id => !equipment[id] || !equipment[id].name)).toEqual([])
+  })
+})
+
+describe('hero skill icons', () => {
+  it('has an icon for every skill the embedded reports show', () => {
+    const missing = new Set()
+    for (const r of reports()) {
+      for (const side of r.sides) {
+        for (const hero of side.heroes) {
+          for (const v of hero.skills || []) {
+            if (v.slot < 1 || v.slot > 4) continue
+            const sprite = skills[v.skillId]?.[2]
+            if (!sprite || !skillIcons[sprite]) missing.add(v.skillId)
+          }
+        }
+      }
+    }
+    expect([...missing]).toEqual([])
   })
 })
 

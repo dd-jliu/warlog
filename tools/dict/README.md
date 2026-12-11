@@ -43,3 +43,21 @@ archive to become readable text.
 
    Gear, chip and research icons are built the same way into assets/icons
    with tools/dict/build_icons.py.
+
+6. Hero skill icons need the Lua table. The JSON dump drops the table's own
+   vExt pool, and the icon column is only an index into that pool, so an index
+   from one table version points at a different sprite in another one:
+
+       python3 tools/dict/parse_skill_lua.py <lw_hero_skill.lua> tools/dict/skill-sprites.json
+       python3 tools/dict/build_skills.py --table dict/lw_hero_skill.json \
+         --sprites tools/dict/skill-sprites.json
+       python3 tools/dict/build_skillicons.py
+
+   The sprites themselves come from the same UI icon pack into assets/skills.
+   A skill whose sprite is missing from the pack keeps its name in the
+   dictionary and falls back to a blank tile in the view.
+
+7. The unique weapon raises the cap of a hero's first three skills, and the
+   curve lives in the unique weapon table:
+
+       python3 tools/dict/build_weapon_caps.py --tables <json dir>

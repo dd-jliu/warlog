@@ -6,6 +6,7 @@
     "build": "bash scripts/build.sh",
     "validate": "node scripts/validate-artifact.mjs",
     "start": "node scripts/serve.mjs",
+    "export-static": "node scripts/export-static.mjs",
     "test": "npm run build && vitest run"
   },
   "devDependencies": {

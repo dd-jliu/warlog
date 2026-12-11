@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { face, gearStars, gearTile, gearTiles, heroSkillSlots, skillTile, skillTiles, starStyle, weaponMaxed } from '../src/art.js'
+import { face, gearStars, gearTile, gearTiles, heroSkillSlots, pipStyle, skillCap, skillTile, skillTiles, weaponMaxed } from '../src/art.js'
 import { icons } from '../src/dict/icons.js'
 import { portraits } from '../src/dict/portraits.js'
 import { skillIcons } from '../src/dict/skillicons.js'
@@ -24,12 +24,12 @@ describe('weapon tiles', () => {
   const slots = html => html.match(/<i(?: class=off)?>/g) || []
   const filled = html => (html.match(/<i>/g) || []).length
 
-  it('shows the icon and the star row only', () => {
+  it('shows the icon and the promotion row only', () => {
     const html = gearTile({ equipId: 410100, equipLv: 40, promote: 25 })
     expect(html).toContain('class="gtile q5"')
     expect(html).toContain(icons.icon_410100)
+    expect(html).toContain('<span class=pips>')
     expect(html).not.toContain('Lv.')
-    expect(html).not.toContain('class=pips')
   })
 
   it('always draws five slots and fills one per star', () => {
@@ -45,15 +45,25 @@ describe('weapon tiles', () => {
     }
   })
 
-  it('inlines both star sprites once as CSS variables', () => {
-    const css = starStyle()
-    expect(css).toContain(icons.Common_icon_stars)
-    expect(css).toContain(icons.cfm_xinshou_xingxing_1)
+  it('inlines the promotion gem once as a CSS variable', () => {
+    expect(pipStyle()).toContain(icons.equip_promote_gem)
   })
 
   it('renders one tile per slot', () => {
     const html = gearTiles([{ equipId: 410100, equipLv: 1, promote: 0 }, { equipId: 410200, equipLv: 2, promote: 5 }])
     expect(html.match(/class="gtile /g).length).toBe(2)
+  })
+
+  it('becomes a button when the simulator passes an action', () => {
+    const html = gearTile({ equipId: 410100, equipLv: 40, promote: 25 }, () => ({ onclick: 'pickGear(0,1,2)', chosen: true }))
+    expect(html).toContain('<button type=button class="gtile q5 chosen" onclick="pickGear(0,1,2)">')
+    expect(html).toContain('</button>')
+  })
+
+  it('passes the slot index to the action', () => {
+    const html = gearTiles([{ equipId: 410100, equipLv: 1, promote: 0 }, { equipId: 410200, equipLv: 2, promote: 5 }], (g, i) => ({ onclick: 'pickGear(0,0,' + i + ')' }))
+    expect(html).toContain('pickGear(0,0,0)')
+    expect(html).toContain('pickGear(0,0,1)')
   })
 })
 
@@ -89,5 +99,29 @@ describe('hero skills', () => {
 
   it('renders four tiles for a full hero', () => {
     expect(skillTiles(list).match(/<span class=stile>/g).length).toBe(4)
+  })
+
+  const labels = html => [...html.matchAll(/<em>([^<]+)<\/em>/g)].map(m => m[1])
+  const atLevel = (level, slot) => list.map(v => v.slot <= slot ? { ...v, skillLv: level } : v)
+
+  it('shows MAX on the last slot', () => {
+    expect(labels(skillTiles(list))[3]).toBe('MAX')
+    expect(skillTile({ skillId: 502230, skillLv: 1, slot: 4 }, true)).toContain('<em>MAX</em>')
+  })
+
+  it('marks the first three skills MAX once they reach the weapon cap', () => {
+    expect(labels(skillTiles(atLevel(40, 3), 30))).toEqual(['MAX', 'MAX', 'MAX', 'MAX'])
+    expect(labels(skillTiles(atLevel(39, 3), 30))).toEqual(['Lv.39', 'Lv.39', 'Lv.39', 'MAX'])
+    expect(labels(skillTiles(atLevel(35, 3), 15))).toEqual(['MAX', 'MAX', 'MAX', 'MAX'])
+    expect(labels(skillTiles(atLevel(34, 3), 15))).toEqual(['Lv.34', 'Lv.34', 'Lv.34', 'MAX'])
+  })
+
+  it('reads the cap from the weapon table', () => {
+    expect(skillCap(15, 502245)).toBe(35)
+    expect(skillCap(20, 502245)).toBe(36)
+    expect(skillCap(30, 502245)).toBe(40)
+    expect(skillCap(99, 502245)).toBe(40)
+    expect(skillCap(0, 502245)).toBe(30)
+    expect(skillCap(undefined, 99999999)).toBe(0)
   })
 })

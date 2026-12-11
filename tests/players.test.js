@@ -1,0 +1,65 @@
+import { describe, it, expect } from 'vitest'
+import { toPlayer, isPlayer, parsePlayers, mergePlayers, dropPlayer, playerKey, playerLabel } from '../src/players.js'
+import { demo520 } from '../src/sample520.js'
+
+describe('player records', () => {
+  it('drops every battle outcome field', () => {
+    const p = toPlayer(demo520, 0)
+    expect(p.lost).toBeUndefined()
+    expect(p.duration).toBeUndefined()
+    expect(p.heroes.every(h => h.damage === undefined && h.crit === undefined)).toBe(true)
+    expect(JSON.stringify(p)).not.toMatch(/"(lost|damage|crit|duration)"/)
+  })
+
+  it('keeps the army the player brought', () => {
+    const side = demo520.sides[1]
+    const p = toPlayer(demo520, 1)
+    expect(p.reportId).toBe(demo520.id)
+    expect(p.side).toBe(1)
+    expect(p.name).toBe(side.name)
+    expect(p.power).toBe(side.power)
+    expect(p.soldiers).toBe(side.soldiers)
+    expect(p.heroes).toHaveLength(5)
+    expect(p.heroes[0].gear).toEqual(side.heroes[0].gear)
+    expect(p.heroes[0].skills).toEqual(side.heroes[0].skills)
+    expect(p.heroes[0].hp).toBe(side.heroes[0].hp)
+  })
+
+  it('keys a player by name, line-up initials and power', () => {
+    const p = toPlayer(demo520, 1)
+    expect(playerKey(p)).toBe('j3ndou_ASMLT_57.71')
+    expect(p.key).toBe('j3ndou_ASMLT_57.71')
+    expect(playerLabel(p)).toBe('J3ndou #' + demo520.sides[1].server + ' · ASMLT · 57.71')
+  })
+
+  it('collapses the same army seen in another report', () => {
+    const a = toPlayer(demo520, 1)
+    const same = { ...structuredClone(a), reportId: '1447880376000610445', side: 0 }
+    const merged = mergePlayers([a], [same])
+    expect(merged).toHaveLength(1)
+    expect(merged[0].reportId).toBe('1447880376000610445')
+    expect(dropPlayer(merged, a.key)).toHaveLength(0)
+  })
+
+  it('keeps a different army as a different player', () => {
+    const a = toPlayer(demo520, 0), b = toPlayer(demo520, 1)
+    expect(mergePlayers([a], [b, a])).toHaveLength(2)
+    expect(mergePlayers([a], [{ ...a, name: 'Edited' }])).toHaveLength(2)
+    expect(dropPlayer([a, b], a.key)).toEqual([b])
+  })
+
+  it('reads an exported library and skips what is not a player', () => {
+    const p = toPlayer(demo520, 1)
+    expect(parsePlayers(JSON.stringify({ v: 1, players: [p] }))).toHaveLength(1)
+    expect(parsePlayers(JSON.stringify([p, p, { reportId: '1', side: 0, heroes: [] }]))).toHaveLength(1)
+    expect(() => parsePlayers('not json')).toThrow()
+    expect(() => parsePlayers('{"v":1}')).toThrow()
+  })
+
+  it('rejects records that are not players', () => {
+    expect(isPlayer(null)).toBe(false)
+    expect(isPlayer({ reportId: '123', side: 0, heroes: [] })).toBe(false)
+    expect(isPlayer({ reportId: demo520.id, side: 2, heroes: toPlayer(demo520, 0).heroes })).toBe(false)
+    expect(isPlayer(toPlayer(demo520, 0))).toBe(true)
+  })
+})

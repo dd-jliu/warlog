@@ -35,6 +35,7 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | src/schema.js | protobuf message definitions (256 messages) that drive the parser |
 | src/prefix.js | first byte of MD5(report id), used as the CDN directory |
 | src/read.js | schema-driven protobuf reader plus report normalisation (read, slot) |
+| src/players.js | player records (one report side without the battle outcome) and the local library |
 | src/ocr.js | reads a 19-digit report ID out of a screenshot |
 | src/fonts.js | digit templates used by the OCR |
 | src/art.js | hero portraits (data URLs) and the small inline SVG icons |
@@ -62,6 +63,17 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
     npm run build     # dist/server/index.js and dist/.openai/hosting.json
     npm test          # builds, then runs vitest
     npm start         # serves the built worker on http://127.0.0.1:8787
+
+## Player library
+
+A player is one side of a report with the battle outcome removed: no duration, no troops lost, no
+damage. Loading a report asks which of its two players to take; the chosen player is saved in
+`localStorage` (`warlog.players.v1`) and shows up in the dropdown on both pages. The key is the
+lower-cased name, the first letter of each hero in position order and the power in millions with two
+decimals (`j3ndou_ASMLT_57.71`), so the same army met in another report is stored and listed once. The six embedded
+reports seed the library once. Export and import write and read a JSON file (`{ "v": 1,
+"players": [...] }`) so the library can move between devices. The trial model reads hero attributes
+only, so a saved player is enough to run it.
 
 ## Tests
 

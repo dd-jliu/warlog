@@ -4,8 +4,8 @@ export let language=['en','de','zh'].includes(savedLang)?savedLang:['zh','de'].i
 export const phrases=`战报实验室|Battle lab|Kampflabor
 战报档案|Reports|Berichte
 对战模拟|Simulator|Simulator
-输入战报 ID 或识别截图，再选择要查看的一方。|Enter a report ID or scan a screenshot, then select a side.|Berichts-ID eingeben oder Screenshot scannen und eine Seite wählen.
-两边可用不同战报。各选一方，调整站位和装备后试算。|Choose a side from each report, then adjust positions and gear.|Pro Bericht eine Seite wählen und Positionen und Ausrüstung anpassen.
+输入战报 ID 或识别截图，再选择要导入的玩家。|Enter a report ID or scan a screenshot, then choose a player to import.|Berichts-ID eingeben oder Screenshot scannen und einen Spieler zum Import wählen.
+两边各选一名玩家：可从已保存的玩家里挑，也可输入战报 ID 导入。|Pick one player per side from the saved players, or import by report ID.|Pro Seite einen Spieler wählen: aus den gespeicherten oder per Berichts-ID importieren.
 本地解析 · 不上传截图|Screenshots stay on your device|Screenshots bleiben auf deinem Gerät
 模拟 1,000 场|Run 1,000 battles|1.000 Kämpfe starten
 查看一方|Select side|Seite wählen
@@ -23,10 +23,10 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 原攻方|Attacker|Angriff
 原守方|Defender|Abwehr
 原战力|Original power|Kampfkraft
-原战兵损|Troops lost|Verluste
-原战时长|Duration|Dauer
 点击英雄展开详细数据|Select a hero for details|Held für Details auswählen
 选中英雄，再点另一人交换站位|Select two heroes to swap positions|Zwei Helden zum Tauschen wählen
+点击两个同类型武器可互换|Click two weapons of the same type to swap them|Zwei Waffen desselben Typs anklicken, um sie zu tauschen
+只能交换同类型的武器|Only weapons of the same type can be swapped|Nur Waffen desselben Typs können getauscht werden
 已选|Selected|Auswahl
 再点取消|Select again to cancel|Erneut antippen zum Abbrechen
 还原阵容|Reset lineup|Zurücksetzen
@@ -37,7 +37,6 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 英雄详情与装备|Heroes & gear|Helden und Ausrüstung
 装备互换|Swap gear|Ausrüstung tauschen
 装备与详情|Gear & details|Ausrüstung & Details
-原战输出|Damage|Schaden
 暴击|Critical hits|Kritische Treffer
 专武原战力|Weapon power|Waffenkraft
 专武|Exclusive weapon|Spezialwaffe
@@ -50,6 +49,7 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 未出战|Not deployed|Nicht eingesetzt
 无人机|Drone|Drohne
 无芯片记录|No chips recorded|Keine Chips erfasst
+无人机组件|Drone components|Drohnenkomponenten
 芯片|Chip|Chip
 科技进度与加成|Research progress|Forschungsfortschritt
 科技分支|Research branch|Forschungszweig
@@ -78,7 +78,7 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 实验试算 · 1,000 场|Trial · 1,000 battles|Test · 1.000 Kämpfe
 固定随机种子 · 平均|Fixed seed · Average|Fester Startwert · Mittel
 平局|Draws|Unentschieden
-实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。原战伤害受对手影响，见下方假设。|Uncalibrated simulation. Outcomes may reverse in game. These shares apply only to the simplified rules. Prior damage depends on the opponent.|Unkalibrierte Simulation. Im Spiel kann das Ergebnis umgekehrt sein. Anteile gelten nur für die vereinfachten Regeln. Ursprünglicher Schaden hängt vom Gegner ab.
+实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。输出基准只来自英雄自身属性，见下方假设。|Uncalibrated simulation. Outcomes may reverse in game. These shares apply only to the simplified rules. The damage baseline comes from hero attributes only.|Unkalibrierte Simulation. Im Spiel kann das Ergebnis umgekehrt sein. Anteile gelten nur für die vereinfachten Regeln. Die Schadensbasis stammt nur aus Heldenattributen.
 无法加载预设，请手动导入战报|Import a report manually. Preset unavailable.|Vorgabe nicht verfügbar. Bericht manuell importieren.
 数据不完整|Incomplete data|Unvollständige Daten
 格式不支持|Unsupported format|Format nicht unterstützt
@@ -91,6 +91,23 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 进攻方|Attacker|Angriff
 防守方|Defender|Verteidigung
 读取|Load|Laden
+导入|Import|Importieren
+选择要导入的玩家|Choose a player to import|Zu importierenden Spieler wählen
+选择已保存的玩家|Select a saved player|Gespeicherten Spieler wählen
+已保存的玩家|Saved players|Gespeicherte Spieler
+删除|Remove|Entfernen
+导出玩家库|Export players|Spieler exportieren
+导入玩家库|Import players|Spieler importieren
+取消|Cancel|Abbrechen
+已导入并保存|Imported and saved|Importiert und gespeichert
+已从玩家库删除|Removed from the library|Aus der Bibliothek entfernt
+该玩家不在玩家库里|Not in the player library|Nicht in der Spielerbibliothek
+玩家库是空的|Player library is empty|Spielerbibliothek ist leer
+玩家库保存失败：浏览器存储空间不足|Library save failed: browser storage is full|Speichern fehlgeschlagen: Browserspeicher voll
+名玩家|players|Spieler
+文件不是有效的 JSON|Not a valid JSON file|Keine gültige JSON-Datei
+文件里没有玩家列表|No player list in the file|Keine Spielerliste in der Datei
+文件里没有可用的玩家数据|No usable player data in the file|Keine nutzbaren Spieldaten in der Datei
 次||
 秒|s|s
 槽|Slot|Platz
@@ -98,7 +115,7 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 后|Back |Hinten 
 星|Stars|Sterne
 阶|Tier|Stufe `.split('\n').map(x=>x.split('|'))
-phrases.push(["\u6bcf\u79d2\u540c\u65f6\u884c\u52a8\uff0c\u4f18\u5148\u968f\u673a\u653b\u51fb\u5b58\u6d3b\u524d\u6392\uff0c15% \u6982\u7387\u6539\u9009\u5168\u961f\u968f\u673a\u76ee\u6807\u3002\u57fa\u7840\u8f93\u51fa\u53d6\u539f\u6218\u6bcf\u540d\u82f1\u96c4\u4f24\u5bb3\u9664\u4ee5\u539f\u6218\u65f6\u957f\uff0c\u4e0e\u5168\u961f\u5747\u503c\u6309 7:3 \u6df7\u5408\u3002\u6bcf\u6b21\u8f93\u51fa\u6d6e\u52a8 \u00b120%\uff0c20% \u6982\u7387\u66b4\u51fb\u81f3 1.6 \u500d\u3002\u88c5\u5907\u8bc4\u5206\u4e3a\u7b49\u7ea7 + \u8fdb\u9636\u7801 + \u54c1\u8d28\u9996\u4f4d \u00d7 5\uff0c\u69fd 1\u30013 \u5f71\u54cd\u8f93\u51fa\uff0c2\u30014 \u5f71\u54cd\u751f\u547d\uff0c\u6bcf\u5206\u5dee 0.5%\u3002\u4ec5\u7528\u4e8e\u6bd4\u8f83\u5047\u8bbe\uff0c\u4e0d\u662f\u6e38\u620f\u516c\u5f0f\u3002\u79d1\u6280\u548c\u65e0\u4eba\u673a\u4ec5\u901a\u8fc7\u539f\u59cb\u6570\u636e\u95f4\u63a5\u4f53\u73b0\uff0c\u672a\u91cd\u6f14\u6280\u80fd\u3001\u63a7\u5236\u3001\u62a4\u76fe\u548c\u5175\u79cd\u514b\u5236\u3002120 \u79d2\u672a\u5206\u80dc\u8d1f\u8ba1\u5e73\u5c40\u3002",'Every second both teams act together. Targets are random front-line survivors, with a 15% chance to pick from all survivors. DPS blends original damage per second and team average 70:30. Variation ±20%, 20% chance of 1.6× critical damage. Gear score = level + promotion code + first quality digit × 5. Slots 1/3 affect damage and 2/4 HP by 0.5% per point. Tech and drones are implicit. Skills, control, shields and counters are omitted. Draw at 120 s. Experimental rules only.','Beide Seiten handeln jede Sekunde gleichzeitig. Zufälliges lebendes Ziel vorne, zu 15% aus allen Reihen. Schaden pro Sekunde aus Originalkampf und Teamdurchschnitt im Verhältnis 70:30. Schwankung ±20%, 20% Chance auf 1,6-fachen Schaden. Ausrüstungswert = Stufe + Aufstiegscode + erste Qualitätsziffer × 5. Plätze 1/3 ändern Schaden, 2/4 LP um 0,5% pro Punkt. Forschung und Drohne nur indirekt. Keine Fähigkeiten, Kontrolle, Schilde oder Konter. Nach 120 s unentschieden. Experimentelle Regeln.'])
+phrases.push(["每秒同时行动，优先随机攻击存活前排，15% 概率改选全队随机目标。输出基准 = 英雄战前 HP ×（1 + 专武等级/100）×（1 + 装备评分/200），与全队均值按 7:3 混合后除以固定 60 秒；不使用原战时长、兵损和伤害。每次输出浮动 ±20%，20% 概率暴击至 1.6 倍。装备评分为等级 + 进阶码 + 品质首位 × 5，槽 1、3 影响输出，2、4 影响生命，每分 0.5%。仅用于比较假设，不是游戏公式。科技和无人机仅通过战力间接体现，未重演技能、控制、护盾和兵种克制。120 秒未分胜负计平局。",'Every second both teams act together. Targets are random front-line survivors, with a 15% chance to pick from all survivors. Damage per second = pre-battle HP x (1 + weapon level/100) x (1 + gear score/200), blended with the team average 70:30 and divided by a fixed 60 s. The original duration, troops lost and damage are not used. Variation +/-20%, 20% chance of 1.6x critical damage. Gear score = level + promotion code + first quality digit x 5. Slots 1/3 affect damage and 2/4 HP by 0.5% per point. Tech and drones only count through power. Skills, control, shields and counters are omitted. Draw at 120 s. Experimental rules only.','Beide Seiten handeln jede Sekunde gleichzeitig. Zufälliges lebendes Ziel vorne, zu 15% aus allen Reihen. Schaden pro Sekunde = LP vor dem Kampf x (1 + Waffenstufe/100) x (1 + Ausrüstungswert/200), mit dem Teamdurchschnitt 70:30 gemischt und durch feste 60 s geteilt. Ursprüngliche Dauer, Verluste und Schaden werden nicht verwendet. Schwankung +/-20%, 20% Chance auf 1,6-fachen Schaden. Ausrüstungswert = Stufe + Aufstiegscode + erste Qualitätsziffer x 5. Plätze 1/3 ändern Schaden, 2/4 LP um 0,5% pro Punkt. Forschung und Drohne nur über Kampfkraft. Keine Fähigkeiten, Kontrolle, Schilde oder Konter. Nach 120 s unentschieden. Experimentelle Regeln.'])
 phrases.push(...`双方加成对比|Buff comparison|Buff-Vergleich
 加成明细|Buff details|Buff-Details
 科技加成|Research buffs|Forschungsbuffs
@@ -107,7 +124,10 @@ phrases.push(...`双方加成对比|Buff comparison|Buff-Vergleich
 战术卡加成|Tactics card buffs|Taktikkarten-Buffs
 其他加成|Other buffs|Sonstige Buffs
 额外加成|Extra buffs|Extra-Buffs
-单位加成|Unit buffs|Einheiten-Buffs`.split('\n').map(x=>x.split('|')))
+单位加成|Unit buffs|Einheiten-Buffs
+本页面不代为下载战报。请下载下面的文件，再用「导入 BIN」选择它。|This page does not download reports for you. Download the file below, then pick it with "Import BIN".|Diese Seite lädt Berichte nicht für dich herunter. Lade die Datei unten herunter und wähle sie dann mit „BIN importieren“.
+↗ 下载战报文件|↗ Download the report file|↗ Berichtsdatei herunterladen
+请先下载战报文件，再导入|Download the report file first, then import it|Lade zuerst die Berichtsdatei herunter und importiere sie`.split('\n').map(x=>x.split('|')))
 const dictionary=()=>new Map(phrases.map(row=>[row[0],row[['zh','en','de'].indexOf(language)]]))
 let dict=dictionary()
 const tokens=new RegExp([...dict.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')).join('|'),'g')
