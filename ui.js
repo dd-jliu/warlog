@@ -112,4 +112,4 @@ function run(){
  out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>固定随机种子 · 平均 ${(seconds/1000).toFixed(1)} 秒</small></div><div class=pair><b class=score>A　${wins[0]/10}%</b><small>平局 ${wins[2]}</small><b class=score>${wins[1]/10}%　B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${wins[1]/10}%,#ddd 0)"><div style="width:${wins[0]/10}%"></div></div><p>实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。原战伤害受对手影响，见下方假设。</p></div>`
  draw();window.scrollTo(0,0)
 }
-draw()
+if(report)draw();else{const params=new URLSearchParams(location.search);Promise.all(["left","right"].map(async(key,i)=>{let id=params.get(key)||["1447880376000610520","1447880387786606626"][i];if(!backup[id])return;await getBin(id);states[i]=init(cache.get(id),params.get(key+"Side")==="attack"?0:1)})).catch(()=>notice("无法加载预设，请手动导入战报")).finally(draw)}
