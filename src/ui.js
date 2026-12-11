@@ -7,6 +7,7 @@ import { backup } from './backup.js'
 import { demo445 } from './sample445.js'
 import { demo520 } from './sample520.js'
 import { gearName, gearRankText } from './gear.js'
+import { chipName, scienceName } from './lookup.js'
 const report=location.pathname.startsWith('/report'),main=document.querySelector('main'),msg=document.querySelector('#msg')
 document.querySelectorAll('nav a')[+report].className='on'
 const cache=new Map([[demo520.id,demo520],[demo445.id,demo445]])
@@ -35,8 +36,8 @@ export function panel(s,i){
  ${u.gear.map((g,m)=>`<div class=line><span>${icon(slot(g))}槽 ${slot(g)} · ${esc(gearName(g.equipId))} · Lv.${g.equipLv||0} · ${gearRankText(g.promote)}</span>${report?'':`<select aria-label="同槽互换" onchange="swapGear(${i},${k},${m},this.value)"><option value="">交换给…</option>${h.map((v,l)=>k===l?'':'<option value="'+l+'">'+esc(v.name)+'</option>').join('')}</select>`}</div>`).join('')}
  <p>技能</p>${skills(u.skills)}
  ${report?effects(u.effects):''}</details>`).join('')}</details>
- <details ${report?'open':''}><summary>无人机与辅助单位</summary>${gor(x)}<p>无人机 Lv.${fmt(x.drone)}</p>${(x.chips||[]).map(t=>'<div class=line><span>'+icon(3)+'芯片 #'+t.cfgId+'</span><b>Lv.'+t.lv+' · '+(t.star||0)+' ★</b></div>').join('')||'无芯片记录'}</details>
- <details><summary>科技进度与加成</summary>${(x.science||[]).map(t=>'<div class=line><span>'+icon('tech')+'科技分支 #'+t.scienceTabId+'</span><b>'+(t.progress||0)+'%</b></div>').join('')}${effects(x.scienceEffects)}</details>
+ <details ${report?'open':''}><summary>无人机与辅助单位</summary>${gor(x)}<p>无人机 Lv.${fmt(x.drone)}</p>${(x.chips||[]).map(t=>'<div class=line><span>'+icon(3)+esc(chipName(t.cfgId))+'</span><b>Lv.'+t.lv+' · '+(t.star||0)+' ★</b></div>').join('')||'无芯片记录'}</details>
+ <details><summary>科技进度与加成</summary>${(x.science||[]).map(t=>'<div class=line><span>'+icon('tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%</b></div>').join('')}${effects(x.scienceEffects)}</details>
  <div class=stats>${stat('装饰战力',fmt(x.decor))+stat('阵型装备',fmt(x.form))}</div>
  <small>已载入 ${r.id}</small> <button onclick="saveSide(${i})" style="padding:4px 8px">导出 JSON</button></section>`
 }

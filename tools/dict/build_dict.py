@@ -207,6 +207,28 @@ def build_chips(tables, ref_internal, locale):
     return out
 
 
+def build_science(tables, locale):
+    """Research branches as a report names them: aps_science_tab id -> name and icon."""
+    path = os.path.join(tables, 'aps_science_tab.json')
+    if not os.path.exists(path):
+        return {}
+    t = json.load(open(path, encoding='utf-8'))
+    cols, data = cols_of(t), rows_of(t)
+    out = {}
+    for rid, row in data.items():
+        key = field(row, cols, 'name')
+        names = localized(locale, str(key) if key is not None else None)
+        out[rid] = {
+            'name': (names or {}).get('en'),
+            'zh': (names or {}).get('zh'),
+            'de': (names or {}).get('de'),
+            'nameKey': key,
+            'icon': field(row, cols, 'icon'),
+            'order': field(row, cols, 'order'),
+        }
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--tables', required=True)
@@ -220,10 +242,12 @@ def main():
     heroes = build_heroes(args.tables, ref_internal, ref_id, locale)
     equipment = build_equipment(args.tables, ref_internal, locale)
     chips = build_chips(args.tables, ref_internal, locale)
+    science = build_science(args.tables, locale)
 
     for name, const, payload in (('heroes', 'heroes', heroes),
                                  ('equipment', 'equipment', equipment),
-                                 ('chips', 'chips', chips)):
+                                 ('chips', 'chips', chips),
+                                 ('science', 'science', science)):
         path, count = write_module(name, const, payload)
         named = sum(1 for v in payload.values() if v.get('name'))
         localized_count = sum(1 for v in payload.values() if v.get('zh') and v.get('de'))
