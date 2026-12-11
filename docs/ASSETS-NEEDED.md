@@ -1,21 +1,33 @@
-# Assets needed for the report dictionary
+# Assets still needed
 
-Asset names come from the game data tables and are the names the client uses for its
-own icons. They live in the game asset bundles, so the practical way to obtain them is to
-extract them from the APK by name. Regenerate this file with
-tools/dict/build_assets_md.py after rebuilding the dictionaries.
+Icons the dictionaries reference but the repo does not ship yet. Everything else lives in
+assets/icons and is inlined by src/dict/icons.js. Rerun tools/dict/build_assets_md.py after
+changing the dictionaries.
 
-## Hero portraits (72)
-
-one per hero in src/dict/heroes.js, keyed by the hero appearance id.
+## Icons referenced but not shipped (4)
 
 ```
+icon_530100  (equipment 530100)
+icon_530200  (equipment 530200)
+icon_530300  (equipment 530300)
+icon_530400  (equipment 530400)
+```
+
+## Hero portraits (91 asset names)
+
+src/art.js still carries 16 inline portraits whose hero mapping was never verified. The
+authoritative asset names come from the icon field of src/dict/heroes.js:
+
+```
+A_Monster_S2_mengma_daodan
+A_Monster_S2_mengma_tank
 DVA_Awaken/hero_icon_DVA_awaken
 McGregor_Unique/hero_icon_Ewan_McGregor_ur
 Nimitz_Unique/hero_icon_Nimitz_zw
 Tesla_Awaken/hero_icon_Tesla_awaken
 hero_icon000
 hero_icon013
+hero_icon116
 hero_icon_Adam
 hero_icon_Alex
 hero_icon_Alex_ur
@@ -66,10 +78,13 @@ hero_icon_m_sara_ur
 hero_icon_richard
 hero_icon_sara
 ljq_saijis3_chuzheng_munaiyi
+mjc_S3_bossfeiji_datouxiang
+mjc_S3_bossjudian_datouxiang
 survivor/worker_icon_10008
 world_monster_boss_big_new_S1_daodan
 world_monster_boss_big_new_S1_feiji
 world_monster_boss_big_new_S1_tank
+world_monster_boss_big_new_S2
 wxy_zhuzai_zhanying_touxiang00
 wxy_zhuzai_zhanying_touxiang01
 wxy_zhuzai_zhanying_touxiang02
@@ -82,82 +97,17 @@ zxl_zhuzai_touxiang_02
 zxl_zhuzai_touxiang_03
 zxl_zhuzai_touxiang_04
 zxl_zhuzai_touxiang_05
+zyf_BOSS_touxiang_4
+zyf_BOSS_touxiang_5
+zyf_BOSS_touxiang_6
+zyf_S3_bossjudian_datouxiang
+zyf_S4_jiutun_datouxiang
+zyf_S4_tiangou_datouxiang
+zyf_S4_wushi_datouxiang
+zyf_S5_huangmotufu_datouxiang
+zyf_S5_lieren_datouxiang
+zyf_S5_quanshou_datouxiang
+zyf_S6_boss_daodan_datouxiang
+zyf_S6_boss_feiji_datouxiang
+zyf_S6_boss_tanke_datouxiang
 ```
-
-## Equipment icons (24)
-
-one per equipment id in src/dict/equipment.js.
-
-```
-icon_210100
-icon_210200
-icon_210300
-icon_210400
-icon_310100
-icon_310200
-icon_310300
-icon_310400
-icon_410100
-icon_410200
-icon_410300
-icon_410400
-icon_510100
-icon_510200
-icon_510300
-icon_510400
-icon_520100
-icon_520200
-icon_520300
-icon_520400
-icon_530100
-icon_530200
-icon_530300
-icon_530400
-```
-
-## Drone chip icons (32)
-
-one per chip id in src/dict/chips.js.
-
-```
-ljq_icon_wurenji_jineng_1
-ljq_icon_wurenji_jineng_10
-ljq_icon_wurenji_jineng_11
-ljq_icon_wurenji_jineng_13
-ljq_icon_wurenji_jineng_14
-ljq_icon_wurenji_jineng_15
-ljq_icon_wurenji_jineng_16
-ljq_icon_wurenji_jineng_17
-ljq_icon_wurenji_jineng_19
-ljq_icon_wurenji_jineng_20
-ljq_icon_wurenji_jineng_21
-ljq_icon_wurenji_jineng_23
-ljq_icon_wurenji_jineng_24
-ljq_icon_wurenji_jineng_25
-ljq_icon_wurenji_jineng_26
-ljq_icon_wurenji_jineng_27
-ljq_icon_wurenji_jineng_29
-ljq_icon_wurenji_jineng_3
-ljq_icon_wurenji_jineng_30
-ljq_icon_wurenji_jineng_31
-ljq_icon_wurenji_jineng_33
-ljq_icon_wurenji_jineng_34
-ljq_icon_wurenji_jineng_35
-ljq_icon_wurenji_jineng_36
-ljq_icon_wurenji_jineng_37
-ljq_icon_wurenji_jineng_39
-ljq_icon_wurenji_jineng_40
-ljq_icon_wurenji_jineng_41
-ljq_icon_wurenji_jineng_43
-ljq_icon_wurenji_jineng_44
-ljq_icon_wurenji_jineng_45
-ljq_icon_wurenji_jineng_9
-```
-
-## Not listed yet
-
-- Hero skills: lw_hero_skill resolves every skill id in a report, but its icon column is a
-  numeric id that still needs an icon table, and its name column is a locale key.
-- Research tabs: a report names its tabs through the tab column of APS_science, but each tab
-  holds many research items, so the branch name and icon need the tab table, which does not
-  load yet.

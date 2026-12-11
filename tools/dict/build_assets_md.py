@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write docs/ASSETS-NEEDED.md from the generated dictionaries.
+"""Write docs/ASSETS-NEEDED.md: the asset names the dictionaries reference but the repo lacks.
 
 Usage: python3 tools/dict/build_assets_md.py
 """
@@ -15,49 +15,52 @@ def load(name):
     return json.loads(src[src.index('{'): src.rindex('}') + 1])
 
 
-def icons(entries):
-    return sorted({v.get('icon') for v in entries.values() if isinstance(v.get('icon'), str)})
-
-
-def block(title, items, note):
-    return ['## %s (%d)' % (title, len(items)), '', note, '', '```'] + items + ['```', '']
-
-
 def main():
+    icons = load('icons')
     heroes = load('heroes')
-    equipment = load('equipment')
-    chips = load('chips')
+
+    missing = {}
+    for name in ('equipment', 'chips', 'science'):
+        for rid, entry in load(name).items():
+            icon = entry.get('icon')
+            if isinstance(icon, str) and icon not in icons:
+                missing.setdefault(icon, []).append('%s %s' % (name, rid))
+
+    portraits = sorted({v.get('icon') for v in heroes.values() if isinstance(v.get('icon'), str)})
 
     lines = [
-        '# Assets needed for the report dictionary',
+        '# Assets still needed',
         '',
-        'Asset names come from the game data tables and are the names the client uses for its',
-        'own icons. They live in the game asset bundles, so the practical way to obtain them is to',
-        'extract them from the APK by name. Regenerate this file with',
-        'tools/dict/build_assets_md.py after rebuilding the dictionaries.',
+        'Icons the dictionaries reference but the repo does not ship yet. Everything else lives in',
+        'assets/icons and is inlined by src/dict/icons.js. Rerun tools/dict/build_assets_md.py after',
+        'changing the dictionaries.',
+        '',
+        '## Icons referenced but not shipped (%d)' % len(missing),
         '',
     ]
-    lines += block('Hero portraits', icons(heroes),
-                   'one per hero in src/dict/heroes.js, keyed by the hero appearance id.')
-    lines += block('Equipment icons', icons(equipment),
-                   'one per equipment id in src/dict/equipment.js.')
-    lines += block('Drone chip icons', icons(chips),
-                   'one per chip id in src/dict/chips.js.')
+    if missing:
+        lines.append('```')
+        for icon in sorted(missing):
+            lines.append('%s  (%s)' % (icon, ', '.join(missing[icon][:4])))
+        lines.append('```')
+    else:
+        lines.append('None.')
     lines += [
-        '## Not listed yet',
         '',
-        '- Hero skills: lw_hero_skill resolves every skill id in a report, but its icon column is a',
-        '  numeric id that still needs an icon table, and its name column is a locale key.',
-        '- Research tabs: a report names its tabs through the tab column of APS_science, but each tab',
-        '  holds many research items, so the branch name and icon need the tab table, which does not',
-        '  load yet.',
+        '## Hero portraits (%d asset names)' % len(portraits),
         '',
+        'src/art.js still carries 16 inline portraits whose hero mapping was never verified. The',
+        'authoritative asset names come from the icon field of src/dict/heroes.js:',
+        '',
+        '```',
     ]
+    lines += portraits
+    lines += ['```', '']
 
     path = os.path.join(ROOT, 'docs', 'ASSETS-NEEDED.md')
     open(path, 'w', encoding='utf-8').write('\n'.join(lines))
-    print('wrote %s (heroes %d, equipment %d, chips %d)' % (
-        os.path.relpath(path, ROOT), len(icons(heroes)), len(icons(equipment)), len(icons(chips))))
+    print('wrote %s (missing icons %d, hero portraits %d)' % (
+        os.path.relpath(path, ROOT), len(missing), len(portraits)))
 
 
 if __name__ == '__main__':
