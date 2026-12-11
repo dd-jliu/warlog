@@ -9,13 +9,14 @@ function change(i,r,j){states[i]=init(r,j);out='';draw()}
 const stat=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>'
 function panel(s,i){
  let {r,j,h,pick}=s,x=r.sides[j]
+ const companion=x.gorilla?'<div class="tile companion">'+face(x.ape===58?'gold':'ape')+'<b>Gorilla</b><small translate="no">'+esc(x.gorilla.name||'Overlord')+'</small></div>':''
  const tile=k=>'<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')">'+(face(h[k].id)||'<span class=badge>?</span>')+'<b>'+esc(h[k].name)+'</b><small>'+(k<2?'前':'后')+(k+1)+' · Lv.'+h[k].level+'</small></button>'
  const pickSide=r.sides.map((v,k)=>'<button class="'+(j===k?'active':'')+'" onclick="change('+i+',states['+i+'].r,'+k+')">'+['原攻方','原守方'][k]+' · '+'<span translate=no>'+esc(v.name)+'</span></button>').join('')
  return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${report?'REPORT　/　查看一方':i?'B　/　模拟防守方':'A　/　模拟进攻方'}</span><span class=id>战报尾号 · ${r.id.slice(-6)}</span></div>
  <form class=tools onsubmit="event.preventDefault();loadID(${i})"><input aria-label="战报 ID" inputmode=numeric id=id${i} value="${r.id}" onfocus="this.select()"><button class=go>读取</button>${['截图识别','导入 BIN'].map((t,k)=>'<label class=btn>'+t+'<input type=file class=file accept="'+(k?'.bin':'image/*')+'" onchange="importFile(this,'+i+','+k+')"></label>').join('')}</form>
  <div id="retry${i}" role=status></div><div class="tools"><select aria-label="载入已保存战报" style="flex:1" onchange="if(this.value){document.getElementById('id${i}').value=this.value;loadID(${i})}"><option value="">已保存的 6 场战报</option>${Object.keys(backup).map(k=>'<option>'+k+'</option>').join('')}</select><button type=button onclick="downloadBin(${i})">保存 BIN</button></div><div class=links><a href="https://lastwar-fight-report-s3.akamaized.net/report/${prefix(r.id)}/${r.id}.bin" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${r.id}</a></div><div class=select>${pickSide}</div>
  <div class="pair controls"><h2><span translate=no>${esc(x.name)}</span> <small>#${esc(x.server)}</small></h2><b>${fmt(x.power)} <small>原战力</small></b></div>
- <p>原战兵损 ${fmt(x.lost)}　·　原战时长 ${r.duration.toFixed(1)} 秒</p><div class=pitch><div class=row>${tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
+ <p>原战兵损 ${fmt(x.lost)}　·　原战时长 ${r.duration.toFixed(1)} 秒</p><div class=pitch><div class=row>${companion+tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
  <div class=pair><small>${report?'点击英雄查看装备与技能':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'}</small>${report?'':'<button style="padding:4px 9px" onclick="change('+i+',states['+i+'].r,'+j+')">还原阵容</button>'}</div>
  <div class=stats>${stat('兵力',fmt(x.soldiers))+stat('科技战力',fmt(x.tech))+stat('无人机等级',fmt(x.drone))+stat('芯片总等级',fmt(x.chip))}</div>
  <details ${report||pick!=null?'open':''}><summary>${report?'英雄详情与装备':'装备互换与专武等级'}</summary>
