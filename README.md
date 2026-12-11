@@ -72,3 +72,15 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 ## Documentation
 
 - docs/PLAN.md - implementation plan for the battle simulator
+
+## Acknowledgements
+
+The dictionaries, names, icons and hero portraits in this repo are generated from the
+reverse-engineering work of **Ogxcoders** (Gautam Singh), who publishes the extracted data
+tables, locale files and asset packs of Last War: Survival in
+[Ogxcoders/last-war-survival-game-RE](https://github.com/Ogxcoders/last-war-survival-game-RE).
+
+This project uses that repository for the hero, equipment, drone chip and research tables, the
+English, Chinese and German locale files, and the UI icon pack of release assets-1.0.328. Thank
+you for making that research available: without it this site could not name a single hero or
+show a single icon.
