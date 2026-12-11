@@ -9,28 +9,28 @@ function change(i,r,j){states[i]=init(r,j);out='';draw()}
 const stat=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>'
 function panel(s,i){
  let {r,j,h,pick}=s,x=r.sides[j]
- const tile=k=>'<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')"><span class=badge>'+esc(h[k].name.slice(0,1))+'</span><b>'+esc(h[k].name)+'</b><small>'+(k<2?'前':'后')+(k+1)+' · Lv.'+h[k].level+'</small></button>'
- const pickSide=r.sides.map((v,k)=>'<button class="'+(j===k?'active':'')+'" onclick="change('+i+',states['+i+'].r,'+k+')">'+['原攻方','原守方'][k]+' · '+esc(v.name)+'</button>').join('')
+ const tile=k=>'<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')">'+(face(h[k].id)||'<span class=badge>?</span>')+'<b>'+esc(h[k].name)+'</b><small>'+(k<2?'前':'后')+(k+1)+' · Lv.'+h[k].level+'</small></button>'
+ const pickSide=r.sides.map((v,k)=>'<button class="'+(j===k?'active':'')+'" onclick="change('+i+',states['+i+'].r,'+k+')">'+['原攻方','原守方'][k]+' · '+'<span translate=no>'+esc(v.name)+'</span></button>').join('')
  return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${report?'REPORT　/　查看一方':i?'B　/　模拟防守方':'A　/　模拟进攻方'}</span><span class=id>战报尾号 · ${r.id.slice(-6)}</span></div>
  <form class=tools onsubmit="event.preventDefault();loadID(${i})"><input aria-label="战报 ID" inputmode=numeric id=id${i} value="${r.id}" onfocus="this.select()"><button class=go>读取</button>${['截图识别','导入 BIN'].map((t,k)=>'<label class=btn>'+t+'<input type=file class=file accept="'+(k?'.bin':'image/*')+'" onchange="importFile(this,'+i+','+k+')"></label>').join('')}</form>
- <div id="retry${i}" role=status></div><div class="tools"><select aria-label="载入已保存战报" style="flex:1" onchange="if(this.value){document.getElementById('id${i}').value=this.value;loadID(${i})}"><option value="">已保存的 6 场战报</option>${Object.keys(backup).map(k=>'<option>'+k+'</option>').join('')}</select><button type=button onclick="downloadBin(${i})">保存 BIN</button></div><div class=select>${pickSide}</div>
- <div class="pair controls"><h2>${esc(x.name)} <small>#${esc(x.server)}</small></h2><b>${fmt(x.power)} <small>原战力</small></b></div>
+ <div id="retry${i}" role=status></div><div class="tools"><select aria-label="载入已保存战报" style="flex:1" onchange="if(this.value){document.getElementById('id${i}').value=this.value;loadID(${i})}"><option value="">已保存的 6 场战报</option>${Object.keys(backup).map(k=>'<option>'+k+'</option>').join('')}</select><button type=button onclick="downloadBin(${i})">保存 BIN</button></div><div class=links><a href="https://lastwar-fight-report-s3.akamaized.net/report/${prefix(r.id)}/${r.id}.bin" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${r.id}</a></div><div class=select>${pickSide}</div>
+ <div class="pair controls"><h2><span translate=no>${esc(x.name)}</span> <small>#${esc(x.server)}</small></h2><b>${fmt(x.power)} <small>原战力</small></b></div>
  <p>原战兵损 ${fmt(x.lost)}　·　原战时长 ${r.duration.toFixed(1)} 秒</p><div class=pitch><div class=row>${tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
  <div class=pair><small>${report?'点击英雄查看装备与技能':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'}</small>${report?'':'<button style="padding:4px 9px" onclick="change('+i+',states['+i+'].r,'+j+')">还原阵容</button>'}</div>
  <div class=stats>${stat('兵力',fmt(x.soldiers))+stat('科技战力',fmt(x.tech))+stat('无人机等级',fmt(x.drone))+stat('芯片总等级',fmt(x.chip))}</div>
  <details ${report||pick!=null?'open':''}><summary>${report?'英雄详情与装备':'装备互换与专武等级'}</summary>
- ${h.map((u,k)=>`<details ${pick===k?'open':''}><summary style="padding:6px 0">${k+1}　${esc(u.name)}　·　专武 Lv.${u.weapon}　·　HP ${fmt(u.hp)}</summary>
+ ${h.map((u,k)=>`<details ${pick===k?'open':''}><summary style="padding:6px 0">${k+1}　${esc(u.name)}　·　${icon("star")}专武 Lv.${u.weapon}　·　HP ${fmt(u.hp)}</summary>
  <p>原战输出 ${fmt(u.damage)}　暴击 ${u.crit} 次　专武原战力 ${fmt(u.wp)}</p>
  ${report?'':'<div class=line>专武假设等级<input type=number style="flex:none;width:80px" min=0 max=50 value="'+u.weapon+'" onchange="weapon('+i+','+k+',this)"></div>'}
- ${u.gear.map((g,m)=>`<div class=line><span>槽 ${slot(g)} · #${g.equipId} · Lv.${g.equipLv||0} · 进阶码 ${g.promote||0}</span>${report?'':`<select aria-label="同槽互换" onchange="swapGear(${i},${k},${m},this.value)"><option value="">交换给…</option>${h.map((v,l)=>k===l?'':'<option value="'+l+'">'+esc(v.name)+'</option>').join('')}</select>`}</div>`).join('')}
- <p>技能　${(u.skills||[]).map(v=>v.skillId+' / Lv.'+(v.skillLv||0)).join(' · ')}</p>
+ ${u.gear.map((g,m)=>`<div class=line><span>${icon(slot(g))}槽 ${slot(g)} · #${g.equipId} · Lv.${g.equipLv||0} · 进阶码 ${g.promote||0}</span>${report?'':`<select aria-label="同槽互换" onchange="swapGear(${i},${k},${m},this.value)"><option value="">交换给…</option>${h.map((v,l)=>k===l?'':'<option value="'+l+'">'+esc(v.name)+'</option>').join('')}</select>`}</div>`).join('')}
+ <p>技能</p>${skills(u.skills)}
  ${report?effects(u.effects):''}</details>`).join('')}</details>
- <details ${report?'open':''}><summary>无人机与辅助单位</summary><p>无人机 Lv.${fmt(x.drone)}　·　霸主阶级码 ${fmt(x.ape)}</p>${(x.chips||[]).map(t=>'<div class=line>芯片 #'+t.cfgId+'<b>Lv.'+t.lv+' · '+(t.star||0)+' ★</b></div>').join('')||'无芯片记录'}</details>
- <details><summary>科技进度与加成</summary>${(x.science||[]).map(t=>'<div class=line>科技分支 #'+t.scienceTabId+'<b>'+(t.progress||0)+'%</b></div>').join('')}${effects(x.scienceEffects)}</details>
+ <details ${report?'open':''}><summary>无人机与辅助单位</summary>${gor(x)}<p>无人机 Lv.${fmt(x.drone)}</p>${(x.chips||[]).map(t=>'<div class=line><span>'+icon(3)+'芯片 #'+t.cfgId+'</span><b>Lv.'+t.lv+' · '+(t.star||0)+' ★</b></div>').join('')||'无芯片记录'}</details>
+ <details><summary>科技进度与加成</summary>${(x.science||[]).map(t=>'<div class=line><span>'+icon('tech')+'科技分支 #'+t.scienceTabId+'</span><b>'+(t.progress||0)+'%</b></div>').join('')}${effects(x.scienceEffects)}</details>
  <div class=stats>${stat('装饰战力',fmt(x.decor))+stat('阵型装备',fmt(x.form))}</div>
  <small>已载入 ${r.id}</small> <button onclick="saveSide(${i})" style="padding:4px 8px">导出 JSON</button></section>`
 }
-function effects(list=[]){return '<details><summary>属性编号与数值 · '+list.length+'</summary>'+list.map(e=>'<div class=line>#'+e.effectId+'<b>'+Number(e.value||0).toPrecision(6)+'</b></div>').join('')+'</details>'}
+function effects(){return ''}
 function saveSide(i){const s=states[i],a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({reportId:s.r.id,side:s.j,...s.r.sides[s.j],editedHeroes:s.h},null,2)],{type:'application/json'}));a.download=s.r.id+'-'+s.j+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
 function choose(i,k){let s=states[i],p=s.pick;if(report||p==null)s.pick=p===k?null:k;else{[s.h[k],s.h[p]]=[s.h[p],s.h[k]];s.pick=null;out=''}draw()}
 function weapon(i,k,input){states[i].h[k].weapon=Math.max(0,Math.min(50,Math.round(+input.value)));states[i].pick=k;out='';draw()}
@@ -112,4 +112,4 @@ function run(){
  out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>固定随机种子 · 平均 ${(seconds/1000).toFixed(1)} 秒</small></div><div class=pair><b class=score>A　${wins[0]/10}%</b><small>平局 ${wins[2]}</small><b class=score>${wins[1]/10}%　B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${wins[1]/10}%,#ddd 0)"><div style="width:${wins[0]/10}%"></div></div><p>实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。原战伤害受对手影响，见下方假设。</p></div>`
  draw();window.scrollTo(0,0)
 }
-if(report)draw();else{const params=new URLSearchParams(location.search);Promise.all(["left","right"].map(async(key,i)=>{let id=params.get(key)||["1447880376000610520","1447880387786606626"][i];if(!backup[id])return;await getBin(id);states[i]=init(cache.get(id),params.get(key+"Side")==="attack"?0:1)})).catch(()=>notice("无法加载预设，请手动导入战报")).finally(draw)}
+if(report)getBin(demo520.id).then(()=>change(0,cache.get(demo520.id),1)).catch(draw);else{const params=new URLSearchParams(location.search);Promise.all(["left","right"].map(async(key,i)=>{let id=params.get(key)||["1447880376000610520","1447880387786606626"][i];if(!backup[id])return;await getBin(id);states[i]=init(cache.get(id),params.get(key+"Side")==="attack"?0:1)})).catch(()=>notice("无法加载预设，请手动导入战报")).finally(draw)}

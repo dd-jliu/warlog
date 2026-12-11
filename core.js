@@ -33,7 +33,7 @@ function read(bytes){
  if(!r.uuid||r.player?.length!==2||r.units?.filter(x=>x.unitType===1).length!==10)throw Error('仅支持双方各 5 名英雄的单场 PvP 回放')
  return {id:r.uuid,duration:(r.totalTime||r.detail?.actions?.at(-1)?.time||60000)/1000,sides:r.player.map((p,j)=>{
  let get=i=>r.units.find(x=>x.index===i),dr=get(11+j),ap=get(13+j),pr=p.progress||{}
- return {lost:p.soldierLost?.reduce((n,t)=>n+(t.lost||0),0),name:p.user?.name||['进攻方','防守方'][j],server:p.user?.srcServerId,power:p.totalHeroPower,tech:pr.sciencePower,science:pr.science,scienceEffects:pr.scienceEffects,decor:pr.decoPower,form:pr.formationEquipPower,chip:p.chipTotalLevel,drone:dr?.heroLevel,chips:dr?.skillChipInfos,ape:ap?.rankLv,soldiers:p.soldierCountBeforeStart,heroes:Array.from({length:5},(_,z)=>{
+ return {lost:p.soldierLost?.reduce((n,t)=>n+(t.lost||0),0),name:p.user?.name||['进攻方','防守方'][j],server:p.user?.srcServerId,power:p.totalHeroPower,tech:pr.sciencePower,science:pr.science,scienceEffects:pr.scienceEffects,decor:pr.decoPower,form:pr.formationEquipPower,chip:p.chipTotalLevel,drone:dr?.heroLevel,chips:dr?.skillChipInfos,ape:ap?.rankLv,gorilla:ap?.unitType===4?{name:ap.name,hp:ap.hpBeforeStart||ap.maxHp,damage:ap.stat?.damage,power:pr.dominator?.power,skills:ap.skillInfos}:null,soldiers:p.soldierCountBeforeStart,heroes:Array.from({length:5},(_,z)=>{
  const u=get(j*5+1+z);if(u?.unitType!==1)throw Error('不支持的阵容布局')
  return {id:u.heroId,name:names[u.heroId]||'#'+u.heroId,level:u.heroLevel,star:u.rankLv,hp:Number(u.hpBeforeStart||u.maxHp),weapon:u.weaponLevel||0,wp:u.weaponPower,gear:(u.equipInfos||[]).sort((a,b)=>slot(a)-slot(b)),skills:u.skillInfos,effects:u.effects,damage:u.stat?.damage||0,crit:u.stat?.critNum||0}
  })}})}
