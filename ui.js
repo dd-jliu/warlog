@@ -20,14 +20,14 @@ function panel(s,i){
  <div class=pair><small>${report?'点击英雄查看装备与技能':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'}</small>${report?'':'<button style="padding:4px 9px" onclick="change('+i+',states['+i+'].r,'+j+')">还原阵容</button>'}</div>
  <div class=stats>${stat('兵力',fmt(x.soldiers))+stat('科技战力',fmt(x.tech))+stat('无人机等级',fmt(x.drone))+stat('芯片总等级',fmt(x.chip))}</div>
  <details ${report||pick!=null?'open':''}><summary>${report?'英雄详情与装备':'装备互换与专武等级'}</summary>
- ${h.map((u,k)=>`<details ${pick===k?'open':''}><summary style="padding:6px 0">${k+1}　${esc(u.name)}　·　${(u.weapon&&reportImage("w"+u.id)||icon("star"))}专武 Lv.${u.weapon}　·　HP ${fmt(u.hp)}</summary>
+ ${h.map((u,k)=>`<details ${pick===k?'open':''}><summary style="padding:6px 0">${k+1}　${esc(u.name)}　·　${icon("star")}专武 Lv.${u.weapon}　·　HP ${fmt(u.hp)}</summary>
  <p>原战输出 ${fmt(u.damage)}　暴击 ${u.crit} 次　专武原战力 ${fmt(u.wp)}</p>
  ${report?'':'<div class=line>专武假设等级<input type=number style="flex:none;width:80px" min=0 max=50 value="'+u.weapon+'" onchange="weapon('+i+','+k+',this)"></div>'}
- ${u.gear.map((g,m)=>`<div class=line><span>${(reportImage('g'+g.equipId)||icon(slot(g)))}${esc(gearNames[g.equipId]||'#'+g.equipId)} · Lv.${g.equipLv||0} · 进阶码 ${g.promote||0}</span>${report?'':`<select aria-label="同槽互换" onchange="swapGear(${i},${k},${m},this.value)"><option value="">交换给…</option>${h.map((v,l)=>k===l?'':'<option value="'+l+'">'+esc(v.name)+'</option>').join('')}</select>`}</div>`).join('')}
- <p>技能</p>${skills(u.skills,u.id)}
+ ${u.gear.map((g,m)=>`<div class=line><span>${icon(slot(g))}槽 ${slot(g)} · #${g.equipId} · Lv.${g.equipLv||0} · 进阶码 ${g.promote||0}</span>${report?'':`<select aria-label="同槽互换" onchange="swapGear(${i},${k},${m},this.value)"><option value="">交换给…</option>${h.map((v,l)=>k===l?'':'<option value="'+l+'">'+esc(v.name)+'</option>').join('')}</select>`}</div>`).join('')}
+ <p>技能</p>${skills(u.skills)}
  ${report?effects(u.effects):''}</details>`).join('')}</details>
- <details ${report?'open':''}><summary>无人机与辅助单位</summary>${gor(x)}<p>${reportImage("d"+x.droneSkin)}无人机 Lv.${fmt(x.drone)}</p>${(x.chips||[]).map(t=>'<div class=line><span>'+(reportImage('c'+t.cfgId)||icon(3))+'芯片 #'+t.cfgId+'</span><b>Lv.'+t.lv+' · '+(t.star||0)+' ★</b></div>').join('')||'无芯片记录'}</details>
- <details><summary>科技进度与加成</summary>${(x.science||[]).map(t=>'<div class=line><span>'+(reportImage('r'+t.scienceTabId)||icon('tech'))+esc(researchNames[t.scienceTabId]||'科技分支 #'+t.scienceTabId)+'</span><b>'+(t.progress||0)+'%</b></div>').join('')}${effects(x.scienceEffects)}</details>
+ <details ${report?'open':''}><summary>无人机与辅助单位</summary>${gor(x)}<p>无人机 Lv.${fmt(x.drone)}</p>${(x.chips||[]).map(t=>'<div class=line><span>'+icon(3)+'芯片 #'+t.cfgId+'</span><b>Lv.'+t.lv+' · '+(t.star||0)+' ★</b></div>').join('')||'无芯片记录'}</details>
+ <details><summary>科技进度与加成</summary>${(x.science||[]).map(t=>'<div class=line><span>'+icon('tech')+'科技分支 #'+t.scienceTabId+'</span><b>'+(t.progress||0)+'%</b></div>').join('')}${effects(x.scienceEffects)}</details>
  <div class=stats>${stat('装饰战力',fmt(x.decor))+stat('阵型装备',fmt(x.form))}</div>
  <small>已载入 ${r.id}</small> <button onclick="saveSide(${i})" style="padding:4px 8px">导出 JSON</button></section>`
 }
