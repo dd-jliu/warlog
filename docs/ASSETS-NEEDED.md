@@ -1,8 +1,88 @@
 # Assets needed for the report dictionary
 
-Asset names below come from the game data tables (version 41102) and are the names the
-client uses for its own icons. They live in the game asset bundles, so the practical way
-to obtain them is to extract them from the APK by name.
+Asset names come from the game data tables and are the names the client uses for its
+own icons. They live in the game asset bundles, so the practical way to obtain them is to
+extract them from the APK by name. Regenerate this file with
+tools/dict/build_assets_md.py after rebuilding the dictionaries.
+
+## Hero portraits (72)
+
+one per hero in src/dict/heroes.js, keyed by the hero appearance id.
+
+```
+DVA_Awaken/hero_icon_DVA_awaken
+McGregor_Unique/hero_icon_Ewan_McGregor_ur
+Nimitz_Unique/hero_icon_Nimitz_zw
+Tesla_Awaken/hero_icon_Tesla_awaken
+hero_icon000
+hero_icon013
+hero_icon_Adam
+hero_icon_Alex
+hero_icon_Alex_ur
+hero_icon_Audie_Murphy
+hero_icon_Audie_Murphy_zw
+hero_icon_Basilone
+hero_icon_Cage
+hero_icon_Carly
+hero_icon_Carly_zw
+hero_icon_Cruzo
+hero_icon_David_Stirling
+hero_icon_David_Stirling_ur
+hero_icon_Doctor_Poison
+hero_icon_Doctor_Poison3_ur
+hero_icon_Ewan_McGregor
+hero_icon_Farhad
+hero_icon_Fiona
+hero_icon_Gump
+hero_icon_Hyeok
+hero_icon_Katyusha
+hero_icon_Katyusha_awaken
+hero_icon_Katyusha_zw
+hero_icon_Kiliian
+hero_icon_Lucius
+hero_icon_MissHot
+hero_icon_MissHot_UR
+hero_icon_Monica
+hero_icon_Morrison
+hero_icon_Nimitz
+hero_icon_Revenger
+hero_icon_Rick
+hero_icon_Sally_Ride
+hero_icon_Stetman
+hero_icon_Tesla
+hero_icon_Tesla_zw
+hero_icon_Tom
+hero_icon_Tom_zw
+hero_icon_black_widow
+hero_icon_doss
+hero_icon_dva
+hero_icon_dva_zw
+hero_icon_elsa
+hero_icon_gump3
+hero_icon_hager
+hero_icon_lambo
+hero_icon_lambo_ur
+hero_icon_m_sara_ur
+hero_icon_richard
+hero_icon_sara
+ljq_saijis3_chuzheng_munaiyi
+survivor/worker_icon_10008
+world_monster_boss_big_new_S1_daodan
+world_monster_boss_big_new_S1_feiji
+world_monster_boss_big_new_S1_tank
+wxy_zhuzai_zhanying_touxiang00
+wxy_zhuzai_zhanying_touxiang01
+wxy_zhuzai_zhanying_touxiang02
+wxy_zhuzai_zhanying_touxiang03
+wxy_zhuzai_zhanying_touxiang04
+wxy_zhuzai_zhanying_touxiang05
+zxl_zhuzai_touxiang_00
+zxl_zhuzai_touxiang_01
+zxl_zhuzai_touxiang_02
+zxl_zhuzai_touxiang_03
+zxl_zhuzai_touxiang_04
+zxl_zhuzai_touxiang_05
+```
 
 ## Equipment icons (24)
 
@@ -74,109 +154,10 @@ ljq_icon_wurenji_jineng_45
 ljq_icon_wurenji_jineng_9
 ```
 
-## Research branch icons (11)
+## Not listed yet
 
-from the alliance research table (alScienceTab).
-
-```
-UITechnology_icon_01
-UITechnology_icon_02
-UITechnology_icon_03
-UITechnology_icon_11
-UITechnology_icon_13
-UITechnology_icon_22
-UITechnology_icon_24
-UITechnology_icon_26
-UITechnology_icon_28
-UITechnology_icon_30
-UITechnology_icon_40
-```
-
-## Skill icons (39)
-
-from the generic skill table; hero skill ids still need their own table.
-
-```
-
-skill_icon_001
-skill_icon_002
-skill_icon_003
-skill_icon_004
-skill_icon_005
-skill_icon_006
-skill_icon_007
-skill_icon_008
-skill_icon_009
-skill_icon_010
-skill_icon_011
-skill_icon_012
-skill_icon_013
-skill_icon_014
-skill_icon_015
-skill_icon_016
-skill_icon_017
-skill_icon_019
-skill_icon_020
-skill_icon_022
-skill_icon_023
-skill_icon_027
-skill_icon_028
-skill_icon_029
-skill_icon_031
-skill_icon_032
-skill_icon_033
-skill_icon_034
-skill_icon_035
-skill_icon_036
-skill_icon_037
-skill_icon_1001
-skill_icon_1002
-skill_icon_1003
-skill_icon_1004
-skill_icon__024
-skill_icon__025
-skill_icon__026
-```
-
-## Battle card skill icons (12)
-
-from battle_card_skill.
-
-```
-FX_zhanshukapai_skill_01
-fx_zhanshukapai_kill_01
-fx_zhanshukapai_kill_10
-fx_zhanshukapai_kill_11
-fx_zhanshukapai_kill_2
-fx_zhanshukapai_kill_3
-fx_zhanshukapai_kill_4
-fx_zhanshukapai_kill_5
-fx_zhanshukapai_kill_6
-fx_zhanshukapai_kill_7
-fx_zhanshukapai_kill_8
-icon_mastery_lijijianzao
-```
-
-## Hero portraits currently bundled (16)
-
-These are already inline in src/art.js as data URLs. Their id-to-portrait mapping was
-never verified against the game, which is why the report page can show the wrong face.
-
-```
-50006
-50007
-50008
-50009
-50010
-50013
-50014
-50015
-50016
-50017
-50018
-50019
-50021
-50022
-50026
-50027
-```
+- Hero skills: lw_hero_skill resolves every skill id in a report, but its icon column is a
+  numeric id that still needs an icon table, and its name column is a locale key.
+- Research tabs: a report names its tabs through the tab column of APS_science, but each tab
+  holds many research items, so the branch name and icon need the tab table, which does not
+  load yet.

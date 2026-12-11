@@ -37,6 +37,8 @@ def cols_of(table):
 
 
 def field(row, cols, name):
+    if isinstance(row, dict):
+        return row.get(name)
     i = cols.get(name)
     return row[i] if i is not None and i < len(row) else None
 
@@ -74,7 +76,22 @@ def write_module(name, const, payload):
     return path, len(payload)
 
 
-def hero_entry(rid, row, cols, ref_internal, ref_id):
+def load_appearance_icons(tables):
+    """appearance id -> portrait asset name, from lw_hero_appearance."""
+    path = os.path.join(tables, 'lw_hero_appearance.json')
+    if not os.path.exists(path):
+        return {}
+    t = json.load(open(path, encoding='utf-8'))
+    cols, data = cols_of(t), rows_of(t)
+    out = {}
+    for rid, row in data.items():
+        icon = field(row, cols, 'half_icon_path') or field(row, cols, 'queue_icon_path')
+        if isinstance(icon, str):
+            out[rid] = icon
+    return out
+
+
+def hero_entry(rid, row, cols, ref_internal, ref_id, icons):
     last = field(row, cols, 'last_name')
     name = None
     if isinstance(last, str) and last.startswith('hero_show_name_'):
@@ -93,10 +110,12 @@ def hero_entry(rid, row, cols, ref_internal, ref_id):
             name = ref_id[rid]
     if not name:
         return None
+    appearance = field(row, cols, 'appearance')
     return {
         'name': name,
         'quality': field(row, cols, 'quality'),
-        'appearance': field(row, cols, 'appearance'),
+        'appearance': appearance,
+        'icon': icons.get(str(appearance)) if appearance is not None else None,
         'weapon': field(row, cols, 'weapon'),
         'army': field(row, cols, 'army_type'),
         'job': field(row, cols, 'army_job'),
@@ -105,6 +124,7 @@ def hero_entry(rid, row, cols, ref_internal, ref_id):
 
 def build_heroes(tables, ref_internal, ref_id):
     """lw_hero first, then lw_hero-dev for ids the live table no longer carries."""
+    icons = load_appearance_icons(tables)
     out = {}
     for table_name in ('lw_hero', 'lw_hero-dev'):
         path = os.path.join(tables, table_name + '.json')
@@ -115,7 +135,7 @@ def build_heroes(tables, ref_internal, ref_id):
         for rid, row in data.items():
             if rid in out:
                 continue
-            entry = hero_entry(rid, row, cols, ref_internal, ref_id)
+            entry = hero_entry(rid, row, cols, ref_internal, ref_id, icons)
             if entry:
                 out[rid] = entry
     return out
