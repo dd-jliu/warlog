@@ -127,20 +127,38 @@ phrases.push(...`双方加成对比|Buff comparison|Buff-Vergleich
 单位加成|Unit buffs|Einheiten-Buffs
 本页面不代为下载战报。请下载下面的文件，再用「导入 BIN」选择它。|This page does not download reports for you. Download the file below, then pick it with "Import BIN".|Diese Seite lädt Berichte nicht für dich herunter. Lade die Datei unten herunter und wähle sie dann mit „BIN importieren“.
 ↗ 下载战报文件|↗ Download the report file|↗ Berichtsdatei herunterladen
-请先下载战报文件，再导入|Download the report file first, then import it|Lade zuerst die Berichtsdatei herunter und importiere sie`.split('\n').map(x=>x.split('|')))
+请先下载战报文件，再导入|Download the report file first, then import it|Lade zuerst die Berichtsdatei herunter und importiere sie
+双方都导入|Import both|Beide importieren
+云端同步|Cloud sync|Cloud-Sync
+玩家库加密后存到云端；地址、密钥和口令只保存在这个浏览器。|The library is encrypted before it leaves this browser; URL, key and passphrase stay on this device.|Die Bibliothek wird vor dem Hochladen verschlüsselt; URL, Schlüssel und Passwort bleiben auf diesem Gerät.
+Supabase 项目地址|Supabase project URL|Supabase-Projekt-URL
+匿名密钥|anon public key|Öffentlicher anon-Schlüssel
+库口令|Library passphrase|Bibliotheks-Passwort
+连接并同步|Connect and sync|Verbinden und synchronisieren
+关闭|Close|Schließen
+请填地址、密钥和口令|Fill in the URL, key and passphrase|URL, Schlüssel und Passwort ausfüllen
+云端同步完成，共|Cloud sync done,|Cloud-Sync fertig,
+云端读取失败|Cloud read failed|Cloud-Lesen fehlgeschlagen
+云端写入失败|Cloud write failed|Cloud-Schreiben fehlgeschlagen
+加载中…|Loading…|Wird geladen…`.split('\n').map(x=>x.split('|')))
 const dictionary=()=>new Map(phrases.map(row=>[row[0],row[['zh','en','de'].indexOf(language)]]))
 let dict=dictionary()
 const tokens=new RegExp([...dict.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')).join('|'),'g')
 export function tr(s){return language==='zh'?s:s.replace(tokens,k=>dict.get(k))}
 const selector=document.querySelector('#language')
 selector.value=language
-const originals=new WeakMap(),placeholders=new WeakMap(),titleZh=document.title
+// The inline script in page.html may already have painted the header and title; keep the Chinese source.
+const zh=window.__WARLOG_ZH__||null
+const originals=new WeakMap(),placeholders=new WeakMap(),titleZh=(zh&&zh.title)||document.title
 selector.onchange=()=>{language=localStorage.warLang=selector.value;dict=dictionary();document.documentElement.lang=language;document.title=tr(titleZh);localize()}
 document.documentElement.lang=language
 export function localize(){
+ const navZh=zh&&zh.nav
+ // Write only on a change: every write is a mutation that calls localize again.
+ if(navZh)document.querySelectorAll('nav a').forEach((a,i)=>{if(navZh[i]==null)return;const v=tr(navZh[i]);if(a.textContent!==v)a.textContent=v})
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT)
- for(let n;n=walker.nextNode();)if(!n.parentElement.closest('#language,script,style,[translate=no]')){if(!originals.has(n))originals.set(n,n.data);let v=tr(originals.get(n));if(n.data!==v)n.data=v}
+ for(let n;n=walker.nextNode();)if(!n.parentElement.closest('#language,script,style,[translate=no]'+(navZh?',nav a':''))){if(!originals.has(n))originals.set(n,n.data);let v=tr(originals.get(n));if(n.data!==v)n.data=v}
  document.querySelectorAll('[aria-label]').forEach(e=>{if(!originals.has(e))originals.set(e,e.getAttribute('aria-label'));e.ariaLabel=tr(originals.get(e))})
  document.querySelectorAll('[placeholder]').forEach(e=>{if(!placeholders.has(e))placeholders.set(e,e.getAttribute('placeholder'));e.placeholder=tr(placeholders.get(e))})
 }
-{document.title=tr(document.title);localize();new MutationObserver(localize).observe(document.body,{childList:true,subtree:true})}
+{document.title=tr(titleZh);localize();new MutationObserver(localize).observe(document.body,{childList:true,subtree:true})}

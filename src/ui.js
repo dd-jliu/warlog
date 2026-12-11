@@ -12,9 +12,12 @@ import { swapGear } from './gear.js'
 import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
 import { toPlayer, loadPlayers, savePlayers, mergePlayers, dropPlayer, parsePlayers, playerLabel, isSeeded, markSeeded } from './players.js'
+import { loadConfig, saveConfig, pull, push } from './cloud.js'
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
-const report=location.pathname.startsWith('/report')||window.__WARLOG_REPORT__===true,main=document.querySelector('main'),msg=document.querySelector('#msg')
-document.querySelectorAll('nav a')[+report].className='on'
+let report=location.pathname.startsWith('/report')||window.__WARLOG_REPORT__===true
+const main=document.querySelector('main'),msg=document.querySelector('#msg'),navLinks=[...document.querySelectorAll('nav a')]
+function markNav(){navLinks.forEach((a,k)=>{a.className=k===+report?'on':''})}
+markNav()
 const pipCss=document.createElement('style');pipCss.textContent=pipStyle();document.head.appendChild(pipCss)
 const pickBox=document.createElement('div');pickBox.id='pick';pickBox.hidden=true;document.body.appendChild(pickBox)
 const cache=new Map([[demo520.id,demo520],[demo445.id,demo445]])
@@ -36,7 +39,7 @@ export function panel(s,i){
  return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${report?'REPORT　/　查看一方':i?'B　/　模拟防守方':'A　/　模拟进攻方'}</span><span class=id>战报尾号 · ${p.reportId.slice(-6)}</span></div>
  <form class=tools onsubmit="event.preventDefault();loadID(${i})"><input aria-label="战报 ID" placeholder="输入 19 位战报 ID" inputmode=numeric id=id${i} value="${esc(s.draft??p.reportId)}" onfocus="this.select()" oninput="draft(${i},this.value)"><button class=go>导入</button>${['截图识别','导入 BIN'].map((t,k)=>'<label class=btn>'+t+'<input type=file class=file accept="'+(k?'.bin':'image/*')+'" onchange="importFile(this,'+i+','+k+')"></label>').join('')}</form>
  <div id="retry${i}" role=status></div><div class=tools><select aria-label="已保存的玩家" style="flex:1" onchange="pickPlayer(${i},this.value)"><option value="">选择已保存的玩家</option>${options}</select><button type=button onclick="removePlayer(${i})">删除</button><button type=button onclick="downloadBin(${i})">保存 BIN</button></div>
- <div class=tools><button type=button onclick="exportPlayers()">导出玩家库</button><label class=btn>导入玩家库<input type=file class=file accept=".json,application/json" onchange="importPlayers(this)"></label></div><div class=links><a href="https://lastwar-fight-report-s3.akamaized.net/report/${prefix(p.reportId)}/${p.reportId}.bin" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>
+ <div class=tools><button type=button onclick="exportPlayers()">导出玩家库</button><label class=btn>导入玩家库<input type=file class=file accept=".json,application/json" onchange="importPlayers(this)"></label><button type=button onclick="cloudDialog()">云端同步</button></div><div class=links><a href="https://lastwar-fight-report-s3.akamaized.net/report/${prefix(p.reportId)}/${p.reportId}.bin" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>
  <div class="pair controls"><h2><span translate=no>${esc(p.name)}</span> <small>#${esc(p.server)}</small></h2><b>${fmt(p.power)} <small>原战力</small></b></div>
  <div class=pitch><div class=row>${companion+tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
  <div class=pair><small>${report?'':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'}${report?'':'　·　点击两个同类型武器可互换'}</small>${report?'':'<button style="padding:4px 9px" onclick="resetLineup('+i+')">还原阵容</button>'}</div>
@@ -117,20 +120,34 @@ export function failure(i,id,e){
  let a=document.createElement('a');a.textContent='查看该编号的 CDN 原始响应';a.href=cdnUrl(id);a.rel='noreferrer';a.target='_blank';a.style='display:block;color:#125c50;padding:8px';el.append(a)
 }
 // A report holds two players; importing asks which one to take, then saves it to the library.
+// A side that is a monster has no player to import, so the dialog leaves it out.
+const importable=(r,k)=>!r.sides[k].monster&&!r.sides[k].npc
 let pending=null
 function askPlayer(i,r){
  pending={i,r}
- pickBox.innerHTML='<div class=pickcard role=dialog aria-modal=true aria-label="选择要导入的玩家"><h3>选择要导入的玩家</h3><p>战报 ID '+r.id+'</p>'+r.sides.map((x,k)=>'<button type=button class=pickrow onclick="choosePlayer('+i+','+k+')"><b>'+['进攻方','防守方'][k]+'</b><span translate=no>'+esc(x.name)+'</span><small>#'+esc(x.server)+' · '+fmt(x.power)+'</small></button>').join('')+'<button type=button class=pickcancel onclick="closeDialog()">取消</button></div>'
+ const sides=[0,1].filter(k=>importable(r,k))
+ pickBox.innerHTML='<div class=pickcard role=dialog aria-modal=true aria-label="选择要导入的玩家"><h3>选择要导入的玩家</h3><p>战报 ID '+r.id+'</p>'+sides.map(k=>{const x=r.sides[k];return '<button type=button class=pickrow onclick="choosePlayer('+i+','+k+')"><b>'+['进攻方','防守方'][k]+'</b><span translate=no>'+esc(x.name)+'</span><small>'+(x.server!=null?'#'+esc(x.server)+' · ':'')+fmt(x.power)+'</small></button>'}).join('')+(sides.length>1?'<button type=button class=pickrow onclick="chooseBoth('+i+')"><b>双方都导入</b></button>':'')+'<button type=button class=pickcancel onclick="closeDialog()">取消</button></div>'
  pickBox.hidden=false
 }
 export function choosePlayer(i,k){
  const r=pending&&pending.r
  closeDialog()
- if(!r)return
+ if(!r||!importable(r,k))return
  const p=toPlayer(r,k)
  store(mergePlayers(library,[p]))
  show(i,p)
  notice('已导入并保存 '+p.name)
+}
+// Import every importable side at once; the panel shows the first one, the dropdown has the rest.
+export function chooseBoth(i){
+ const r=pending&&pending.r
+ closeDialog()
+ if(!r)return
+ const list=[0,1].filter(k=>importable(r,k)).map(k=>toPlayer(r,k))
+ if(!list.length)return
+ store(mergePlayers(library,list))
+ show(i,list[0])
+ notice('已导入并保存 '+list.map(p=>p.name).join('、'))
 }
 export function closeDialog(){pending=null;pickBox.hidden=true;pickBox.innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pickBox.hidden)closeDialog()})
@@ -185,11 +202,35 @@ export function run(){
  out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>固定随机种子 · 平均 ${(seconds/1000).toFixed(1)} 秒</small></div><div class=pair><b class=score>A　${wins[0]/10}%</b><small>平局 ${wins[2]}</small><b class=score>${wins[1]/10}%　B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${wins[1]/10}%,#ddd 0)"><div style="width:${wins[0]/10}%"></div></div><p>实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。输出基准只来自英雄自身属性，见下方假设。</p></div>`
  draw();window.scrollTo(0,0)
 }
+// Cloud sync: the library is encrypted here and stored as one row in Supabase.
+export function cloudDialog(){
+ const c=loadConfig()||{url:'',key:'',pass:''}
+ pickBox.innerHTML='<div class=pickcard role=dialog aria-modal=true aria-label="云端同步"><h3>云端同步</h3><p>玩家库加密后存到云端；地址、密钥和口令只保存在这个浏览器。</p><input id=cloudUrl placeholder="Supabase 项目地址" value="'+esc(c.url)+'"><input id=cloudKey placeholder="匿名密钥" value="'+esc(c.key)+'"><input id=cloudPass type=password placeholder="库口令" value="'+esc(c.pass)+'"><button type=button class=pickrow onclick="cloudSync()"><b>连接并同步</b></button><button type=button class=pickcancel onclick="closeDialog()">关闭</button></div>'
+ pickBox.hidden=false
+}
+export async function cloudSync(){
+ const c={url:document.getElementById('cloudUrl').value.trim(),key:document.getElementById('cloudKey').value.trim(),pass:document.getElementById('cloudPass').value}
+ if(!c.url||!c.key||!c.pass)return notice('请填地址、密钥和口令')
+ try{
+  const merged=await syncLibrary(c)
+  saveConfig(c);closeDialog();draw()
+  notice('云端同步完成，共 '+merged.length+' 名玩家')
+ }catch(e){notice(e.message)}
+}
+// Pull, merge with what this browser already has, then write the union back.
+async function syncLibrary(c){
+ const remote=await pull(c)
+ const merged=remote?mergePlayers(library,remote):library
+ store(merged)
+ await push(c,merged)
+ return merged
+}
+async function autoSync(){const c=loadConfig();if(!c)return;try{await syncLibrary(c);draw()}catch{}}
 // The six embedded reports seed the library once, so the dropdown is useful on first run.
 async function seed(){
  if(isSeeded())return
  const list=[]
- for(const id of Object.keys(backup)){try{await getBin(id);const r=cache.get(id);if(r)list.push(toPlayer(r,0),toPlayer(r,1))}catch{}}
+ for(const id of Object.keys(backup)){try{await getBin(id);const r=cache.get(id);if(r)for(const k of [0,1])if(importable(r,k))list.push(toPlayer(r,k))}catch{}}
  if(list.length)store(mergePlayers(library,list))
  markSeeded()
  draw()
@@ -197,8 +238,17 @@ async function seed(){
 // Dictionary-backed labels are rendered per language, so redraw when the language changes.
 document.querySelector('#language').addEventListener('change',draw)
 draw()
+// Switching pages never reloads: app.js is 1.8 MB and the host sends it with no-store.
+navLinks.forEach((a,k)=>a.addEventListener('click',e=>{
+ if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+ e.preventDefault()
+ history.pushState({page:k},'',a.href)
+ report=!!k;markNav();out='';draw()
+}))
+// The first history entry carries no state, so fall back to the URL it landed on.
+addEventListener('popstate',e=>{report=e.state?!!e.state.page:/report/.test(location.pathname);markNav();out='';draw()})
 const params=new URLSearchParams(location.search)
 const ready=report
  ?getBin(demo520.id).then(()=>{states[0]=init(toPlayer(cache.get(demo520.id),1))}).catch(()=>{})
  :Promise.all(['left','right'].map(async(key,i)=>{const id=params.get(key)||['1447880376000610520','1447880387786606626'][i];if(!backup[id])return;await getBin(id);states[i]=init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1))})).catch(()=>notice('无法加载预设，请手动导入战报'))
-ready.finally(()=>{draw();seed()})
+ready.finally(()=>{draw();seed().then(autoSync)})
