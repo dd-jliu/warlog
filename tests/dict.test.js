@@ -1,0 +1,52 @@
+import { describe, it, expect } from 'vitest'
+import { gunzipSync } from 'node:zlib'
+import { heroes } from '../src/dict/heroes.js'
+import { equipment } from '../src/dict/equipment.js'
+import { chips } from '../src/dict/chips.js'
+import { read } from '../src/read.js'
+import { backup } from '../src/backup.js'
+
+// 50026 and 50027 only appear in older saved reports; the live game table no longer carries them.
+const legacy = new Set([50026, 50027])
+
+const reports = () => Object.keys(backup).map(id =>
+  read(new Uint8Array(gunzipSync(Buffer.from(backup[id], 'base64')))))
+
+describe('hero dictionary', () => {
+  it('maps the ids the hand-written table got wrong', () => {
+    expect(heroes[50019].name).toBe('Carlie')
+    expect(heroes[50020].name).toBe('Morrison')
+  })
+
+  it('covers every hero in the embedded reports', () => {
+    const missing = new Set()
+    for (const r of reports()) {
+      for (const side of r.sides) {
+        for (const hero of side.heroes) {
+          if (!heroes[hero.id] && !legacy.has(hero.id)) missing.add(hero.id)
+        }
+      }
+    }
+    expect([...missing]).toEqual([])
+  })
+})
+
+describe('equipment dictionary', () => {
+  it('names every gear id in the embedded reports', () => {
+    const ids = new Set()
+    for (const r of reports()) {
+      for (const side of r.sides) for (const hero of side.heroes) for (const g of hero.gear) ids.add(g.equipId)
+    }
+    expect([...ids].filter(id => !equipment[id] || !equipment[id].name)).toEqual([])
+  })
+})
+
+describe('chip dictionary', () => {
+  it('has an icon for every chip id in the embedded reports', () => {
+    const ids = new Set()
+    for (const r of reports()) {
+      for (const side of r.sides) for (const c of side.chips || []) ids.add(c.cfgId)
+    }
+    expect([...ids].filter(id => !chips[id] || !chips[id].icon)).toEqual([])
+  })
+})
