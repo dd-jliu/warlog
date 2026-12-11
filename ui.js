@@ -13,7 +13,7 @@ function panel(s,i){
  const pickSide=r.sides.map((v,k)=>'<button class="'+(j===k?'active':'')+'" onclick="change('+i+',states['+i+'].r,'+k+')">'+['原攻方','原守方'][k]+' · '+esc(v.name)+'</button>').join('')
  return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${report?'REPORT　/　查看一方':i?'B　/　模拟防守方':'A　/　模拟进攻方'}</span><span class=id>战报尾号 · ${r.id.slice(-6)}</span></div>
  <form class=tools onsubmit="event.preventDefault();loadID(${i})"><input aria-label="战报 ID" inputmode=numeric id=id${i} value="${r.id}" onfocus="this.select()"><button class=go>读取</button>${['截图识别','导入 BIN'].map((t,k)=>'<label class=btn>'+t+'<input type=file class=file accept="'+(k?'.bin':'image/*')+'" onchange="importFile(this,'+i+','+k+')"></label>').join('')}</form>
- <div id="retry${i}"></div><div class=select>${pickSide}</div>
+ <div id="retry${i}" role=status></div><div class="tools"><select aria-label="载入已保存战报" style="flex:1" onchange="if(this.value){document.getElementById('id${i}').value=this.value;loadID(${i})}"><option value="">已保存的 6 场战报</option>${Object.keys(backup).map(k=>'<option>'+k+'</option>').join('')}</select><button type=button onclick="downloadBin(${i})">保存 BIN</button></div><div class=select>${pickSide}</div>
  <div class="pair controls"><h2>${esc(x.name)} <small>#${esc(x.server)}</small></h2><b>${fmt(x.power)} <small>原战力</small></b></div>
  <p>原战兵损 ${fmt(x.lost)}　·　原战时长 ${r.duration.toFixed(1)} 秒</p><div class=pitch><div class=row>${tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
  <div class=pair><small>${report?'点击英雄查看装备与技能':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'}</small>${report?'':'<button style="padding:4px 9px" onclick="change('+i+',states['+i+'].r,'+j+')">还原阵容</button>'}</div>
@@ -43,16 +43,50 @@ function draw(){
  <p>默认展示两份样本。仅使用有权查看的战报。截图识别后请核对并点读取。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
  states.forEach((s,i)=>{if(s.draft!=null&&document.getElementById('id'+i))document.getElementById('id'+i).value=s.draft})
 }
-async function importFile(el,i,bin){let f=el.files[0];if(!f)return;try{if(bin){let r=read(new Uint8Array(await f.arrayBuffer()));cache.set(r.id,r);document.querySelector('#id'+i).value=r.id;change(i,r,states[i].j);notice('已导入本地战报')}else{document.querySelector('#id'+i).value=await scan(f);notice('请核对识别的 ID，再点读取')}}catch(e){notice(e.message)}el.value=''}
-async function loadID(i){
- let id=document.querySelector('#id'+i).value.trim()
- if(!/^\d{19}$/.test(id))return notice('请填写 19 位战报 ID')
- try{let r=cache.get(id)
- if(!r){notice('正在读取战报…');let res=await fetch('/data/'+id);if(!res.ok)throw Error('读取失败 '+res.status+'，请检查 ID 或导入本地 BIN');r=read(new Uint8Array(await res.arrayBuffer()));if(r.id!==id)throw Error('编号校验失败');cache.set(id,r)}
- if(document.querySelector('#id'+i).value.trim()!==id)return
- change(i,r,states[i].j);notice('已读取 '+id+'，请选择原攻方或原守方')
-  }catch(e){notice(e.message);document.getElementById('retry'+i).innerHTML='<p style="margin-bottom:10px">可<a style="color:#125c50;padding:0" target="_blank" rel="noreferrer" href="https://lastwar-fight-report-s3.akamaized.net/report/'+prefix(id)+'/'+id+'.bin"> 直接下载战报 </a>后导入 BIN。</p>'}
+async function importFile(el,i,bin){let f=el.files[0];if(!f)return;try{if(bin){let bytes=new Uint8Array(await f.arrayBuffer()),r=read(bytes);binaries.set(r.id,bytes);cache.set(r.id,r);document.querySelector('#id'+i).value=r.id;change(i,r,states[i].j);notice('已导入本地战报')}else{document.querySelector('#id'+i).value=await scan(f);notice('请核对识别的 ID，再点读取')}}catch(e){notice(e.message)}el.value=''}
+const binaries=new Map()
+async function getBin(id){
+ if(binaries.has(id))return binaries.get(id)
+ let data
+ if(backup[id]){
+ const blob=new Blob([Uint8Array.from(atob(backup[id]),c=>c.charCodeAt(0))])
+ data=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ }else{
+ const res=await fetch('/data/'+id)
+ if(!res.ok){
+ const cdn=(await res.json().catch(()=>({})))?.source==='cdn'
+ if(res.status===429)throw Error('请求过频，请等一分钟再试。')
+ if(cdn)throw Error('战报 CDN 返回 '+res.status+'。请核对完整编号，文件也可能已失效或受限。')
+ throw Error('网站访问失败 '+res.status+'，请刷新页面并检查登录状态。')
+ }
+ if(res.headers.get('content-type')?.includes('text/html'))throw Error('请刷新页面并重新登录。')
+ data=await res.arrayBuffer()
+ }
+ const bytes=new Uint8Array(data),r=read(bytes)
+ if(r.id!==id)throw Error('战报编号校验失败')
+ binaries.set(id,bytes);cache.set(id,r);return bytes
 }
+function failure(i,id,e){
+ notice(e.message)
+ const el=document.getElementById('retry'+i)
+ el.innerHTML='<p style="padding:12px;background:#fff0df;color:#8c3514">'+esc(e.message)+'</p>'
+ if(!/^\d{19}$/.test(id))return
+ const similar=Object.keys(backup).find(k=>k!==id&&k.slice(0,6)===id.slice(0,6)&&Array.from({length:14},(_,j)=>k.slice(j,j+6)).some(x=>id.slice(6).includes(x)))
+ if(similar){let btn=document.createElement('button');btn.textContent='是否要选之前的 '+similar+'？';btn.onclick=()=>{document.getElementById('id'+i).value=similar;loadID(i)};el.append(btn)}
+ let a=document.createElement('a');a.textContent='查看该编号的 CDN 原始响应';a.href='https://lastwar-fight-report-s3.akamaized.net/report/'+prefix(id)+'/'+id+'.bin';a.rel='noreferrer';a.target='_blank';a.style='display:block;color:#125c50;padding:8px';el.append(a)
+}
+async function loadID(i,download=false){
+ const input=document.getElementById('id'+i),id=input.value.trim()
+ if(!/^\d{19}$/.test(id))return failure(i,id,Error('请输入完整的 19 位数字。'))
+ try{
+ notice('正在读取战报…')
+ const data=await getBin(id)
+ if(document.getElementById('id'+i).value.trim()!==id)return
+ if(download){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.download=id+'.bin';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+ change(i,cache.get(id),states[i].j);notice((backup[id]?'已读取私有副本 ':'已读取 ')+id)
+ }catch(e){failure(i,id,e)}
+}
+function downloadBin(i){loadID(i,true)}
 function run(){
  if(states.some((s,i)=>s.r.id!==document.querySelector("#id"+i).value.trim()))return notice("请先读取新编号或恢复已载入的 ID")
  const score=(u,k)=>u.gear.filter(g=>slot(g)%2===k).reduce((s,g)=>s+(g.equipLv||0)+(g.promote||0)+Math.floor(g.equipId/100000)*5,0)

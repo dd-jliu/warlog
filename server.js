@@ -10,7 +10,7 @@ export default {async fetch(req){
  recent.set(id,now)
  try{
  const res=await fetch('https://lastwar-fight-report-s3.akamaized.net/report/'+prefix(id)+'/'+id+'.bin',{redirect:'error'})
- if(!res.ok)return new Response(null,{status:res.status})
+ if(!res.ok)return Response.json({source:'cdn',status:res.status},{status:res.status,headers:{'cache-control':'no-store'}})
  return new Response(res.body,{headers:{'content-type':'application/octet-stream','cache-control':'private, max-age=3600'}})
  }catch{return new Response(null,{status:502})}
 }}
