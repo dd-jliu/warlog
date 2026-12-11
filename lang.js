@@ -1,4 +1,6 @@
-let language=localStorage.warLang||'zh'
+const browserLang=(navigator.language||'en').toLowerCase().split(/[-_]/)[0]
+const savedLang=localStorage.getItem('warLang')
+let language=['en','de','zh'].includes(savedLang)?savedLang:['zh','de'].includes(browserLang)?browserLang:'en'
 const phrases=`战报实验室|Battle lab|Kampflabor
 战报档案|Reports|Berichte
 对战模拟|Simulator|Simulator
