@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Build src/dict/*.js from the game's own data tables.
+"""Build src/dict/*.js from the game's own data tables and locale files.
 
 Pipeline (see tools/dict/README.md):
   1. download the table archive named by the game's check-version endpoint
-  2. patch the archive entries' Lua 5.3 header (the game writes format byte 1
-     and only four size bytes) so a stock Lua 5.3 can load them
+  2. patch the archive entries' Lua 5.3 header so a stock Lua 5.3 can load them
   3. dump the needed tables to JSON with tools/dict/dump.lua
   4. run this script
 
 Usage:
-  python3 tools/dict/build_dict.py --tables <json dir> --reference <entity-id-reference.mdx>
+  python3 tools/dict/build_dict.py --tables <json dir> \
+    --reference <entity-id-reference.mdx> --locale <dir with en.json, zh_CN.json, de.json>
 """
 import argparse
 import json
@@ -18,6 +18,7 @@ import re
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'src', 'dict')
+LANGS = (('en', 'en.json'), ('zh', 'zh_CN.json'), ('de', 'de.json'))
 
 
 def rows_of(table):
@@ -41,6 +42,28 @@ def field(row, cols, name):
         return row.get(name)
     i = cols.get(name)
     return row[i] if i is not None and i < len(row) else None
+
+
+def load_locale(directory):
+    """locale key -> {en, zh, de}."""
+    out = {}
+    if not directory:
+        return out
+    for lang, filename in LANGS:
+        path = os.path.join(directory, filename)
+        if not os.path.exists(path):
+            continue
+        for key, text in json.load(open(path, encoding='utf-8')).items():
+            out.setdefault(key, {})[lang] = text
+    return out
+
+
+def localized(locale, *keys):
+    """The first key the locale resolves, as {en, zh, de}."""
+    for key in keys:
+        if isinstance(key, str) and key in locale:
+            return locale[key]
+    return None
 
 
 def load_reference(path):
@@ -91,28 +114,32 @@ def load_appearance_icons(tables):
     return out
 
 
-def hero_entry(rid, row, cols, ref_internal, ref_id, icons):
-    last = field(row, cols, 'last_name')
-    name = None
-    if isinstance(last, str) and last.startswith('hero_show_name_'):
-        name = last[len('hero_show_name_'):]
-    else:
-        for f in ('title_name', 'first_name'):
-            key = field(row, cols, f)
-            if isinstance(key, str):
-                if key in ref_internal:
-                    name = ref_internal[key]
-                    break
-                if key in ref_id:
-                    name = ref_id[key]
-                    break
-        if name is None and rid in ref_id:
-            name = ref_id[rid]
+def hero_entry(rid, row, cols, ref_internal, ref_id, icons, locale):
+    names = localized(locale, field(row, cols, 'first_name'), field(row, cols, 'last_name'))
+    name = names.get('en') if names else None
+    if not name:
+        last = field(row, cols, 'last_name')
+        if isinstance(last, str) and last.startswith('hero_show_name_'):
+            name = last[len('hero_show_name_'):]
+        else:
+            for f in ('title_name', 'first_name'):
+                key = field(row, cols, f)
+                if isinstance(key, str):
+                    if key in ref_internal:
+                        name = ref_internal[key]
+                        break
+                    if key in ref_id:
+                        name = ref_id[key]
+                        break
+            if name is None and rid in ref_id:
+                name = ref_id[rid]
     if not name:
         return None
     appearance = field(row, cols, 'appearance')
     return {
         'name': name,
+        'zh': names.get('zh') if names else None,
+        'de': names.get('de') if names else None,
         'quality': field(row, cols, 'quality'),
         'appearance': appearance,
         'icon': icons.get(str(appearance)) if appearance is not None else None,
@@ -122,7 +149,7 @@ def hero_entry(rid, row, cols, ref_internal, ref_id, icons):
     }
 
 
-def build_heroes(tables, ref_internal, ref_id):
+def build_heroes(tables, ref_internal, ref_id, locale):
     """lw_hero first, then lw_hero-dev for ids the live table no longer carries."""
     icons = load_appearance_icons(tables)
     out = {}
@@ -135,21 +162,25 @@ def build_heroes(tables, ref_internal, ref_id):
         for rid, row in data.items():
             if rid in out:
                 continue
-            entry = hero_entry(rid, row, cols, ref_internal, ref_id, icons)
+            entry = hero_entry(rid, row, cols, ref_internal, ref_id, icons, locale)
             if entry:
                 out[rid] = entry
     return out
 
 
-def build_equipment(tables, ref_internal):
+def build_equipment(tables, ref_internal, locale):
     t = json.load(open(os.path.join(tables, 'lw_equip.json'), encoding='utf-8'))
     cols, data = cols_of(t), rows_of(t)
     out = {}
     for rid, row in data.items():
         icon = field(row, cols, 'icon')
+        key = field(row, cols, 'name')
+        names = localized(locale, key)
         out[rid] = {
-            'name': ref_internal.get(icon) if isinstance(icon, str) else None,
-            'nameKey': field(row, cols, 'name'),
+            'name': (names or {}).get('en') or (ref_internal.get(icon) if isinstance(icon, str) else None),
+            'zh': (names or {}).get('zh'),
+            'de': (names or {}).get('de'),
+            'nameKey': key,
             'icon': icon,
             'quality': field(row, cols, 'quality'),
             'slot': field(row, cols, 'slot'),
@@ -157,14 +188,17 @@ def build_equipment(tables, ref_internal):
     return out
 
 
-def build_chips(tables, ref_internal):
+def build_chips(tables, ref_internal, locale):
     t = json.load(open(os.path.join(tables, 'lw_drone_skillchip.json'), encoding='utf-8'))
     cols, data = cols_of(t), rows_of(t)
     out = {}
     for rid, row in data.items():
         key = field(row, cols, 'name')
+        names = localized(locale, key)
         out[rid] = {
-            'name': ref_internal.get(key) if isinstance(key, str) else None,
+            'name': (names or {}).get('en') or (ref_internal.get(key) if isinstance(key, str) else None),
+            'zh': (names or {}).get('zh'),
+            'de': (names or {}).get('de'),
             'nameKey': key,
             'icon': field(row, cols, 'icon'),
             'quality': field(row, cols, 'quality'),
@@ -177,21 +211,24 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--tables', required=True)
     ap.add_argument('--reference')
+    ap.add_argument('--locale')
     args = ap.parse_args()
 
     ref_internal, ref_id = load_reference(args.reference)
+    locale = load_locale(args.locale)
 
-    heroes = build_heroes(args.tables, ref_internal, ref_id)
-    equipment = build_equipment(args.tables, ref_internal)
-    chips = build_chips(args.tables, ref_internal)
+    heroes = build_heroes(args.tables, ref_internal, ref_id, locale)
+    equipment = build_equipment(args.tables, ref_internal, locale)
+    chips = build_chips(args.tables, ref_internal, locale)
 
     for name, const, payload in (('heroes', 'heroes', heroes),
                                  ('equipment', 'equipment', equipment),
                                  ('chips', 'chips', chips)):
         path, count = write_module(name, const, payload)
         named = sum(1 for v in payload.values() if v.get('name'))
-        print('%-10s %4d entries (%d with a resolved name) -> %s' % (
-            name, count, named, os.path.relpath(path, ROOT)))
+        localized_count = sum(1 for v in payload.values() if v.get('zh') and v.get('de'))
+        print('%-10s %4d entries (%d named, %d localized) -> %s' % (
+            name, count, named, localized_count, os.path.relpath(path, ROOT)))
 
 
 if __name__ == '__main__':

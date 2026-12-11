@@ -16,6 +16,12 @@ describe('hero dictionary', () => {
     expect(heroes[50020].name).toBe('Morrison')
   })
 
+  it('carries the localized names from the game locale', () => {
+    expect(heroes[50006].name).toBe('Murphy')
+    expect(heroes[50006].zh).toBeTruthy()
+    expect(heroes[50006].de).toBeTruthy()
+  })
+
   it('covers every hero in the embedded reports', () => {
     const missing = new Set()
     for (const r of reports()) {
