@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { toPlayer, isPlayer, parsePlayers, mergePlayers, dropPlayer, playerKey, playerLabel } from '../src/players.js'
+import { toPlayer, isPlayer, parsePlayers, mergePlayers, dropPlayer, playerKey, playerLabel, armyLabel, armyMajority } from '../src/players.js'
+import { heroes } from '../src/dict/heroes.js'
 import { demo520 } from '../src/sample520.js'
 
 describe('player records', () => {
@@ -54,6 +55,20 @@ describe('player records', () => {
     expect(parsePlayers(JSON.stringify([p, p, { reportId: '1', side: 0, heroes: [] }]))).toHaveLength(1)
     expect(() => parsePlayers('not json')).toThrow()
     expect(() => parsePlayers('{"v":1}')).toThrow()
+  })
+
+  it('marks the troop type of a line-up', () => {
+    const idOf = name => Number(Object.keys(heroes).find(id => heroes[id].name === name))
+    const line = ids => ({ heroes: ids.map(id => ({ id })) })
+    const M = idOf('Tesla'), A = idOf('DVA'), T = idOf('Mason')
+    expect(armyLabel(line([M, M, M, M, M]))).toBe('missile')
+    expect(armyLabel(line([M, M, M, M, A]))).toBe('4M+1A')
+    expect(armyLabel(line([M, M, M, A, T]))).toBe('3M+1A+1T')
+    expect(armyLabel(line([M, M, A, A, T]))).toBe('2M+2A+1T')
+    expect(armyLabel(line([T, T, T, T, 999999999]))).toBe('4T+1?')
+    expect(armyMajority(line([M, M, M, A, T]))).toEqual(['missile'])
+    expect(armyMajority(line([M, M, A, A, T]))).toEqual(['missile', 'air'])
+    expect(armyMajority(line([T, T, T, T, T]))).toEqual(['tank'])
   })
 
   it('rejects records that are not players', () => {

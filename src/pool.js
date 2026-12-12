@@ -23,8 +23,17 @@ export function configured(env) {
   return !!(env && env.SUPABASE_URL && env.SUPABASE_KEY)
 }
 
-// One row per report id; the same report uploaded twice is stored once.
+// A report of two players. A side that fights a monster or an NPC carries no second line-up,
+// so such a report cannot calibrate the model and is not kept in the pool.
+export function isPvP(report) {
+  const sides = report?.sides
+  return Array.isArray(sides) && sides.length === 2 && sides.every(s => !s.monster && !s.npc)
+}
+
+// One row per report id; the same report uploaded twice is stored once. Returns null when the
+// report is not player versus player: nothing is written in that case.
 export async function saveReport(env, report) {
+  if (!isPvP(report)) return null
   const row = { id: report.id, version: report.version ?? null, payload: JSON.stringify(deidentify(report)), created_at: new Date().toISOString() }
   const res = await fetch(endpoint(env, 'reports', 'on_conflict=id'), {
     method: 'POST',
@@ -41,7 +50,8 @@ export async function readReports(env) {
   const res = await fetch(endpoint(env, 'reports', 'select=payload&order=created_at.asc'), { headers: headers(env.SUPABASE_KEY) })
   if (!res.ok) throw Error('database read failed with ' + res.status)
   const rows = await res.json()
-  return rows.map(r => { try { return JSON.parse(r.payload) } catch { return null } }).filter(Boolean)
+  // Rows stored before this rule existed stay out of the fitter as well.
+  return rows.map(r => { try { return JSON.parse(r.payload) } catch { return null } }).filter(Boolean).filter(isPvP)
 }
 
 export async function activeModel(env) {

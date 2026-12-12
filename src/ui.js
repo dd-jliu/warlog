@@ -11,7 +11,7 @@ import { demo520 } from './sample520.js'
 import { swapGear } from './gear.js'
 import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
-import { toPlayer, loadPlayers, savePlayers, mergePlayers, dropPlayer, parsePlayers, playerLabel, isPlayer, isSeeded, markSeeded } from './players.js'
+import { toPlayer, loadPlayers, savePlayers, mergePlayers, dropPlayer, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
 import { loadReports, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { simulate, builtinModel } from './sim.js'
 import { loadConfig, saveConfig, pull, push } from './cloud.js'
@@ -35,7 +35,7 @@ let library=loadPlayers()
 let model=builtinModel
 let timer;export function notice(s){msg.textContent=s;clearTimeout(timer);timer=setTimeout(()=>msg.textContent='',5000)}
 // One panel shows one player; h is the working copy that positions and gear swaps edit.
-export function init(p){return {player:p,h:structuredClone(p.heroes),pick:null,gearPick:null}}
+export function init(p){return {player:p,h:structuredClone(p.heroes),pick:null,gearPick:null,query:''}}
 let states=[init(toPlayer(demo520,1)),init(toPlayer(demo520,0))],out=''
 function store(list){library=list;if(!savePlayers(list))notice('玩家库保存失败：浏览器存储空间不足');upload()}
 // Worker build: the server owns the library. Reads are public, writes need the token.
@@ -43,20 +43,50 @@ const TOKEN='warlog.token.v1'
 const token=()=>{try{return localStorage.getItem(TOKEN)||''}catch{return ''}}
 let poolWarned=false
 let uploadChain=Promise.resolve()
+let syncing=false
 // Writes are chained, so two quick changes cannot reach the server out of order.
 function upload(){
- const t=token()
- if(!SERVER||!t)return
- uploadChain=uploadChain.then(async()=>{
-  const res=await fetch('/players',{method:'PUT',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({v:1,players:library})})
-  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
- }).catch(e=>notice('云端写入失败 '+e.message))
+ if(SERVER){
+  const t=token()
+  if(!t)return
+  uploadChain=uploadChain.then(async()=>{
+   const res=await fetch('/players',{method:'PUT',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({v:1,players:library})})
+   if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
+  }).catch(e=>notice('云端写入失败 '+e.message))
+  return
+ }
+ // Other builds keep the library in the encrypted cloud row: write it on every change, so an
+ // imported player is saved without opening the sync dialog. A manual sync writes once itself.
+ const c=loadConfig()
+ if(!c||syncing)return
+ uploadChain=uploadChain.then(()=>push(c,library)).catch(e=>notice('云端写入失败 '+e.message))
 }
 function show(i,p){states[i]=init(p);out='';draw()}
 const stat=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>'
 const cdnUrl=id=>'https://lastwar-fight-report-s3.akamaized.net/report/'+prefix(id)+'/'+id+'.bin'
 // A report holds two players; a side that is a monster has no player to import.
 const importable=(r,k)=>!r.sides[k].monster&&!r.sides[k].npc
+// A search matches the name, the server, the line-up initials, the power and the troop type:
+// typing missile finds a 4M+1A line-up as well, because missile is what it is mostly made of.
+const playerMatches=(p,q)=>{
+ const k=playerParts(p)
+ return [p.name,p.server,k.heroes,k.power,armyLabel(p),...armyMajority(p)].join(' ').toLowerCase().includes(q)
+}
+// The dropdown of one panel, with the troop type mark on every entry. The player shown stays in
+// the list, so a search never moves the selection.
+const playerOptions=s=>{
+ const q=(s.query||'').trim().toLowerCase()
+ const list=library.filter(p=>!q||p.key===s.player.key||playerMatches(p,q))
+ return '<option value="">选择已保存的玩家</option>'+list.map(p=>{const m=armyLabel(p);return '<option value="'+esc(p.key)+'"'+(p.key===s.player.key?' selected':'')+'>'+esc(playerLabel(p)+(m?' · '+m:''))+'</option>'}).join('')
+}
+// Filtering in place: a full redraw would drop the caret out of the search box.
+export function searchPlayer(i,v){
+ const s=states[i]
+ if(!s)return
+ s.query=v
+ const sel=document.getElementById('playerSelect'+i)
+ if(sel)sel.innerHTML=playerOptions(s)
+}
 // view renders a read-only panel for the analysis tab; otherwise the panel is a simulator side.
 // solo adds what the squad tab shows for one player: hero data, research progress and buffs.
 export function panel(s,i,view=false,solo=false){
@@ -64,12 +94,12 @@ export function panel(s,i,view=false,solo=false){
  const companion=p.gorilla?'<div class="tile companion">'+face(p.gorilla.id,0)+'<b>Gorilla</b><small translate="no">'+esc(p.gorilla.name||'Overlord')+'</small></div>':''
  const tile=k=>'<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')">'+(face(h[k].id,h[k].weapon)||'<span class=badge>?</span>')+'<b>'+esc(h[k].name)+'</b><small>'+(k<2?'前':'后')+(k+1)+' · Lv.'+h[k].level+'</small></button>'
  const gearAttrs=k=>view?null:(g,m)=>({onclick:'pickGear('+i+','+k+','+m+')',chosen:!!s.gearPick&&s.gearPick.k===k&&s.gearPick.m===m})
- const options=library.map(q=>'<option value="'+esc(q.key)+'"'+(q.key===p.key?' selected':'')+'>'+esc(playerLabel(q))+'</option>').join('')
+ const options=playerOptions(s)
  return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${solo?'阵容':view?(i?'防守方':'进攻方'):i?'B / 模拟防守方':'A / 模拟进攻方'}</span><span class=id>战报尾号 · ${p.reportId.slice(-6)}</span></div>
- ${view?'':'<div class=tools><button type=button class=go onclick="openUpload('+i+')">上传战报</button></div>'}
- ${view?'':'<div class=tools><select aria-label="已保存的玩家" style="flex:1" onchange="pickPlayer('+i+',this.value)"><option value="">选择已保存的玩家</option>'+options+'</select><button type=button onclick="removePlayer('+i+')">删除</button><button type=button onclick="downloadBin('+i+')">保存 BIN</button></div>'}
- ${view?'':'<div class=tools><button type=button onclick="exportPlayers()">导出玩家库</button><label class=btn>导入玩家库<input type=file class=file accept=".json,application/json" onchange="importPlayers(this)"></label>'+(SERVER?'<button type=button onclick="tokenDialog()">云端口令</button>':'<button type=button onclick="cloudDialog()">云端同步</button>')+'</div>'}<div class=links><a href="${cdnUrl(p.reportId)}" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>
- <div class="pair controls"><h2><span translate=no>${esc(p.name)}</span> <small>#${esc(p.server)}</small></h2><b>${fmt(p.power)} <small>原战力</small></b></div>
+ 
+ ${view?'':'<div class=tools><input aria-label="搜索玩家" placeholder="名字 / 服务器 / 兵种" value="'+esc(s.query||'')+'" oninput="searchPlayer('+i+',this.value)"><select id="playerSelect'+i+'" aria-label="已保存的玩家" style="flex:1" onchange="pickPlayer('+i+',this.value)">'+options+'</select><button type=button onclick="removePlayer('+i+')">删除</button></div>'}
+ <div class=links><a href="${cdnUrl(p.reportId)}" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>
+ <div class="pair controls"><h2><span translate=no>${esc(p.name)}</span> <small>#${esc(p.server)}</small>${armyLabel(p)?' <small>'+esc(armyLabel(p))+'</small>':''}</h2><b>${fmt(p.power)} <small>原战力</small></b></div>
  <div class=pitch><div class=row>${companion+tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
  <div class=pair><small>${view?'':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'+(view?'':' · 点击两个同类型武器可互换')}</small>${view?'':'<button style="padding:4px 9px" onclick="resetLineup('+i+')">还原阵容</button>'}</div>
  <div class=stats>${stat('兵力',fmt(p.soldiers))+stat('科技战力',fmt(p.tech))+stat('无人机等级',fmt(p.drone))+stat('芯片总等级',fmt(p.chip))}</div>
@@ -303,7 +333,13 @@ export function draw(){
  <details open><summary>试算假设与限制</summary><p>每秒同时行动，优先随机攻击存活前排，15% 概率改选全队随机目标。输出基准 = 英雄战前 HP ×（1 + 专武等级/100）×（1 + 装备评分/200），与全队均值按 7:3 混合后除以固定 60 秒；不使用原战时长、兵损和伤害。每次输出浮动 ±20%，20% 概率暴击至 1.6 倍。装备评分为等级 + 进阶码 + 品质首位 × 5，槽 1、3 影响输出，2、4 影响生命，每分 0.5%。仅用于比较假设，不是游戏公式。科技和无人机仅通过战力间接体现，未重演技能、控制、护盾和兵种克制。120 秒未分胜负计平局。</p></details>
  <p>默认展示两份样本。仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
 }
-export function pickPlayer(i,key){const p=library.find(q=>q.key===key);if(p)show(i,p)}
+export function pickPlayer(i,key){
+ const p=library.find(q=>q.key===key)
+ if(!p)return
+ // The search text survives the pick, so a second player can be chosen from the same list.
+ const query=states[i].query
+ states[i]=init(p);states[i].query=query;out='';draw()
+}
 export function removePlayer(i){
  const p=states[i].player
  if(!library.some(q=>q.key===p.key))return notice('该玩家不在玩家库里')
@@ -354,7 +390,8 @@ export async function cloudSync(){
 async function syncLibrary(c){
  const remote=await pull(c)
  const merged=remote?mergePlayers(library,remote):library
- store(merged)
+ syncing=true
+ try{store(merged)}finally{syncing=false}
  await push(c,merged)
  return merged
 }

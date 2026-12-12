@@ -43,7 +43,11 @@ async function pool(req, env) {
   if (bytes.length > 8e6) return json({ error: 'The report is too large.' }, 413)
   let report
   try { report = read(bytes) } catch (e) { return json({ error: e.message }, 400) }
-  try { return json({ v: 1, id: await saveReport(env, report) }) } catch (e) { return json({ error: e.message }, 502) }
+  try {
+    const id = await saveReport(env, report)
+    // A report against a monster or an NPC is parsed and then dropped: nothing is stored.
+    return json(id ? { v: 1, id } : { v: 1, id: null, skipped: 'not a player-versus-player report' })
+  } catch (e) { return json({ error: e.message }, 502) }
 }
 // The model the page simulates with; null until a fitted model is active.
 async function model(req, env) {

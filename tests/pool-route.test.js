@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { backup } from '../src/backup.js'
+import { isPvP, saveReport, readReports } from '../src/pool.js'
 
 let worker
 beforeAll(async () => {
@@ -112,5 +113,34 @@ describe('sample pool route', () => {
   it('serves no model when none is active', async () => {
     stub([])
     expect((await (await worker.fetch(new Request('https://warlog.test/model'), env)).json()).model).toBe(null)
+  })
+})
+
+describe('player-versus-player rule', () => {
+  const player = { monster: 0, npc: false }
+  const report = (a, b) => ({ id: 'x', sides: [a, b] })
+
+  it('recognises a report of two players', () => {
+    expect(isPvP(report(player, player))).toBe(true)
+    expect(isPvP(report(player, { monster: 1001, npc: false }))).toBe(false)
+    expect(isPvP(report(player, { monster: 0, npc: true }))).toBe(false)
+    expect(isPvP({ id: 'x' })).toBe(false)
+  })
+
+  it('writes nothing for a report against a monster', async () => {
+    const calls = stub([])
+    expect(await saveReport(env, report(player, { monster: 1001, npc: false }))).toBe(null)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('drops stored rows that are not player versus player', async () => {
+    stub([
+      { payload: JSON.stringify(report(player, player)) },
+      { payload: JSON.stringify(report(player, { monster: 1001, npc: false })) },
+      { payload: 'not json' }
+    ])
+    const rows = await readReports(env)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].id).toBe('x')
   })
 })

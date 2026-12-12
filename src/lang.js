@@ -96,6 +96,8 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 导入|Import|Importieren
 选择要导入的玩家|Choose a player to import|Zu importierenden Spieler wählen
 选择已保存的玩家|Select a saved player|Gespeicherten Spieler wählen
+搜索玩家|Search players|Spieler suchen
+名字 / 服务器 / 兵种|Name / server / troop type|Name / Server / Truppentyp
 已保存的玩家|Saved players|Gespeicherte Spieler
 删除|Remove|Entfernen
 导出玩家库|Export players|Spieler exportieren

@@ -29,7 +29,7 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | GET | /data/<19-digit id> | proxies the report .bin from the game CDN, limited to 8 per minute per isolate. The worker build has no such route, and the page no longer calls it: the player downloads the .bin from the CDN |
 | GET | /players | the player library from Postgres, read over PostgREST. 503 until SUPABASE_URL and SUPABASE_KEY are set |
 | PUT | /players | replaces the library; needs `Authorization: Bearer <WARLOG_TOKEN>` |
-| POST | /reports | an uploaded .bin; needs `Authorization: Bearer <WARLOG_POOL_TOKEN>`, or WARLOG_TOKEN when no pool token is set. The worker parses it, removes the five identity fields and stores it in the sample pool. 503 until SUPABASE_URL, SUPABASE_KEY and a write token are set |
+| POST | /reports | an uploaded .bin; needs `Authorization: Bearer <WARLOG_POOL_TOKEN>`, or WARLOG_TOKEN when no pool token is set. The worker parses it, removes the five identity fields and stores it in the sample pool; a report against a monster or an NPC is answered with `skipped` and not stored. 503 until SUPABASE_URL, SUPABASE_KEY and a write token are set |
 | GET | /model | the active fitted model, or `null` when none is active |
 | GET | anything else | 404 |
 | non-GET | any except PUT /players | 405 |
@@ -195,6 +195,9 @@ nothing else; with `SUPABASE_SERVICE_KEY` on the worker the writes bypass RLS an
 be dropped too. Only `name`, `uid`, `allianceInfo`, `srcServerId` and `pointId` are removed from a
 report; the outcome, the damage and the action log stay, because the calibration cannot run
 without them.
+Only player-versus-player reports are kept: a side that is a monster or an NPC leaves no second
+line-up to compare, so such a report is not stored, and rows that are already in the table are
+skipped by the fitter.
 The page posts every report it imports; the worker does the stripping, not the browser.
 
 The fitter (`node scripts/fit.mjs`) reads the pool, fits the global parameters on two thirds of

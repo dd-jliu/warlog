@@ -2,6 +2,8 @@
 // A record keeps the army as it entered the fight, so it can be saved, shared and
 // reloaded without carrying duration, troops lost or damage.
 
+import { heroArmy } from './lookup.js'
+
 const KEY = 'warlog.players.v1'
 const SEEDED = 'warlog.players.seeded'
 const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffects', 'buffs', 'powers', 'decor', 'form', 'chip', 'drone', 'chips', 'components', 'ape', 'gorilla', 'soldiers']
@@ -98,4 +100,33 @@ export function markSeeded() {
 export function playerLabel(p) {
   const k = playerParts(p)
   return (p.name || '#' + p.reportId) + ' #' + (p.server ?? '—') + ' · ' + k.heroes + ' · ' + k.power
+}
+
+// Troop types, in the order a mixed line-up is written.
+export const ARMY_ORDER = ['missile', 'air', 'tank']
+const ARMY_LETTER = { missile: 'M', air: 'A', tank: 'T' }
+
+// How many heroes of each troop type a player brought; a hero the dictionary does not know counts as "other".
+export function armyMix(p) {
+  const mix = { missile: 0, air: 0, tank: 0, other: 0 }
+  for (const h of p.heroes || []) mix[heroArmy(h.id) || 'other']++
+  return mix
+}
+
+// "missile" when the whole line-up is one type, otherwise "4M+1A" or "3M+1A+1T", largest group first.
+export function armyLabel(p) {
+  const mix = armyMix(p)
+  const types = ARMY_ORDER.filter(t => mix[t] > 0).sort((a, b) => mix[b] - mix[a] || ARMY_ORDER.indexOf(a) - ARMY_ORDER.indexOf(b))
+  if (!types.length) return ''
+  if (types.length === 1 && !mix.other) return types[0]
+  const parts = types.map(t => mix[t] + ARMY_LETTER[t])
+  if (mix.other) parts.push(mix.other + '?')
+  return parts.join('+')
+}
+
+// The troop types that make up most of the line-up; a tie keeps both.
+export function armyMajority(p) {
+  const mix = armyMix(p)
+  const top = Math.max(mix.missile, mix.air, mix.tank)
+  return top ? ARMY_ORDER.filter(t => mix[t] === top) : []
 }
