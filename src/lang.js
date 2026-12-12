@@ -78,7 +78,7 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 已读取|Loaded|Geladen
 请先读取新编号或恢复已载入的 ID|Load the new ID or restore the current ID first|Neue ID laden oder bisherige ID wiederherstellen
 实验试算 · 1,000 场|Trial · 1,000 battles|Test · 1.000 Kämpfe
-固定随机种子 · 平均|Fixed seed · Average|Fester Startwert · Mittel
+随机种子 · 平均|Random seed · Average|Zufälliger Startwert · Mittel
 平局|Draws|Unentschieden
 实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。输出基准只来自英雄自身属性，见下方假设。|Uncalibrated simulation. Outcomes may reverse in game. These shares apply only to the simplified rules. The damage baseline comes from hero attributes only.|Unkalibrierte Simulation. Im Spiel kann das Ergebnis umgekehrt sein. Anteile gelten nur für die vereinfachten Regeln. Die Schadensbasis stammt nur aus Heldenattributen.
 无法加载预设，请手动导入战报|Import a report manually. Preset unavailable.|Vorgabe nicht verfügbar. Bericht manuell importieren.
@@ -206,8 +206,8 @@ phrases.push(...`战报上传|Upload report|Bericht hochladen
 选择导入哪一方|Choose which side to import|Zu importierende Seite wählen
 读完文件后可选。|Available once the file is read.|Verfügbar, sobald die Datei gelesen ist.
 确认导入|Confirm import|Import bestätigen
+只上传战报|Upload the report only|Nur den Bericht hochladen
 请先上传 .bin 文件|Upload the .bin file first|Zuerst die .bin-Datei hochladen
-请选择要导入的一方|Choose a side to import|Eine Seite zum Import wählen
 已保存战报|Report saved|Bericht gespeichert
 战报保存失败：浏览器存储空间不足|Report not saved: browser storage is full|Bericht nicht gespeichert: Browserspeicher voll
 并导入|and imported|und importiert

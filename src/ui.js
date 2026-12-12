@@ -157,7 +157,7 @@ function renderUpload(){
  const row=(k,label,name,power)=>'<button type=button class="pickrow'+(u.side===k?' chosen':'')+'" onclick="uploadPick('+arg(k)+')"><b>'+label+'</b>'+(name?'<span translate=no>'+esc(name)+'</span><small>'+fmt(power)+'</small>':'')+'</button>'
  const sides=u.report?[0,1].filter(k=>importable(u.report,k)):[]
  const step3=u.report
-  ?'<div class=step><b>3</b><div><h4>选择导入哪一方</h4>'+sides.map(k=>row(k,['进攻方','防守方'][k],u.report.sides[k].name,u.report.sides[k].power)).join('')+(sides.length>1?row('both','双方都导入'):'')+'<button type=button class=go onclick="uploadConfirm()">确认导入</button></div></div>'
+  ?'<div class=step><b>3</b><div><h4>选择导入哪一方</h4>'+sides.map(k=>row(k,['进攻方','防守方'][k],u.report.sides[k].name,u.report.sides[k].power)).join('')+(sides.length>1?row('both','双方都导入'):'')+'<button type=button class=go onclick="uploadConfirm()">'+(u.side==null?'只上传战报':'确认导入')+'</button></div></div>'
   :'<div class="step off"><b>3</b><div><h4>选择导入哪一方</h4><small>读完文件后可选。</small></div></div>'
  pickBox.innerHTML='<div class="pickcard wide" role=dialog aria-modal=true aria-label="上传战报"><h3>上传战报</h3>'+step1+step2+step3+'<button type=button class=pickcancel onclick="closeDialog()">取消</button></div>'
  pickBox.hidden=false
@@ -186,12 +186,12 @@ export async function uploadBin(el){
  renderUpload()
 }
 export function uploadPick(k){if(up){up.side=k==='both'?'both':+k;renderUpload()}}
-// Confirm saves the report in localStorage and the chosen side in the player library.
+// Confirm saves the report in localStorage and, when a side was picked, that side in the player
+// library. Without a side the report is only stored and sent to the sample pool.
 export function uploadConfirm(){
  const u=up
  if(!u||!u.report)return notice('请先上传 .bin 文件')
  const r=u.report,sides=[0,1].filter(k=>importable(r,k))
- if(sides.length&&u.side==null)return notice('请选择要导入的一方')
  const saved=saveReport({id:r.id,side:sides.length?(u.side==='both'?null:u.side):null,at:Date.now(),bin:toBase64(u.bytes),names:[r.sides[0].name,r.sides[1].name]})
  cache.set(r.id,r);binaries.set(r.id,u.bytes)
  // The de-identified copy goes to the sample pool; the server strips the identity fields and
@@ -327,10 +327,12 @@ export async function downloadBin(i){
  }catch(e){notice(e.message)}
 }
 // The trial model reads hero attributes only, so saved players carry no battle outcome.
+// Every click draws a new seed, so two runs of the same line-up differ a little. The fitter and
+// the backtest keep the model's own seed: comparing two models needs the same random stream.
 export function run(){
- const sim=simulate(states[0].h,states[1].h,model,1000)
+ const sim=simulate(states[0].h,states[1].h,{...model,seed:(Math.random()*4294967296)>>>0},1000)
  const w=sim.wins
- out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>固定随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span translate=no>${esc(model.id)}</span></small></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${w[1]/10}%,#ddd 0)"><div style="width:${w[0]/10}%"></div></div><p>实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。输出基准只来自英雄自身属性，见下方假设。</p></div>`
+ out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span translate=no>${esc(model.id)}</span></small></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${w[1]/10}%,#ddd 0)"><div style="width:${w[0]/10}%"></div></div><p>实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。输出基准只来自英雄自身属性，见下方假设。</p></div>`
  draw();window.scrollTo(0,0)
 }
 // Cloud sync: the library is encrypted here and stored as one row in Supabase.
