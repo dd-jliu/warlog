@@ -1,6 +1,7 @@
 # Cloudflare Workers deployment of the worker build.
 #   npm run build:worker && npx wrangler@latest deploy
-# The worker build never proxies a report, so this host never requests the game CDN.
+# This build fetches reports for the page like the default build does; the pause in
+# src/fetchguard.js keeps the address out of the game CDN's limits.
 name = "warlog"
 main = "dist/server/index.js"
 compatibility_date = "2025-01-01"
@@ -10,6 +11,11 @@ keep_vars = true
 
 [observability]
 enabled = true
+
+# The report-fetch pause lives in KV, so a throttled answer stops every isolate.
+[[kv_namespaces]]
+binding = "WARLOG_KV"
+id = "be220061b2e640d38735b8fdbb96e5b8"
 
 # Secrets, never in this file:
 #   npx wrangler secret put SUPABASE_URL   https://<ref>.supabase.co

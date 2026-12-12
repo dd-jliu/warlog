@@ -2,14 +2,47 @@ import html from './page.html'
 import js from './.build/client.txt'
 import ocrAssets from './.build/ocr-assets.js'
 import { prefix } from './prefix.js'
-import { configured, readLibrary, writeLibrary, cleanPlayers } from './library.js'
+import { configured, readLibrary, writeLibrary, cleanPlayers, readState, writeState } from './library.js'
+import { createGuard } from './fetchguard.js'
 import { read } from './read.js'
 import { configured as poolConfigured, saveReport, activeModel } from './pool.js'
 
-// The default build proxies report downloads. The worker build (--worker) does not, so the
-// hosting IP never requests the game CDN: the player downloads the .bin and imports it.
-const PROXY = typeof __WARLOG_PROXY__ === 'undefined' || __WARLOG_PROXY__
+// Report downloads. Both builds serve /data: the page asks the host to fetch a .bin, and the
+// pause in fetchguard.js is what keeps the host address inside the CDN's limits. A report the
+// host already fetched is answered from memory, so the same ID never reaches the CDN twice.
 const recent = new Map()
+const fetched = new Map()
+let fetchedBytes = 0
+const FETCHED_BUDGET = 24e6
+const remember = (id, bytes) => {
+  fetched.set(id, bytes)
+  fetchedBytes += bytes.length
+  while (fetchedBytes > FETCHED_BUDGET && fetched.size > 1) {
+    const [key, value] = fetched.entries().next().value
+    fetched.delete(key)
+    fetchedBytes -= value.length
+  }
+}
+const bin = (bytes, source) => new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'private, max-age=3600', 'x-warlog-source': source } })
+
+// The pause is global: Cloudflare KV when the deployment binds WARLOG_KV, otherwise a reserved
+// row of the Postgres table the player library uses, otherwise this isolate only.
+const GUARD_KEY = 'report-fetch-pause'
+const GUARD_ROW = 'fetch-guard'
+const guard = createGuard({
+  read: env => (env.WARLOG_KV ? env.WARLOG_KV.get(GUARD_KEY, 'json') : configured(env) ? readState(env, GUARD_ROW) : null),
+  write: async (env, state) => {
+    const value = { v: 1, ...state }
+    if (env.WARLOG_KV) {
+      // The key expires with the pause, so nothing has to clean it up.
+      const ttl = Math.ceil((state.blockedUntil - Date.now()) / 1000)
+      await env.WARLOG_KV.put(GUARD_KEY, JSON.stringify(value), ttl > 60 ? { expirationTtl: ttl } : undefined)
+      return
+    }
+    if (configured(env)) await writeState(env, GUARD_ROW, value)
+  }
+})
+const pausedByHost = env => env.WARLOG_FETCH === 'off'
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } })
 // GET and PUT are both public: the library is shared, so no browser needs a credential to read it
 // or to add a player to it. Anyone can replace it, so an empty library is refused instead of
@@ -72,16 +105,32 @@ export default {async fetch(req,env={}){
  if(req.method!=='GET')return new Response(null,{status:405})
  if(path.startsWith('/ocr/'))return ocr(path)
  if(path==='/app.js'||path==='/'||path==='/report'||path==='/analysis'||path==='/squad')return new Response(path==='/app.js'?js:html,{headers:{'content-type':path==='/app.js'?'application/javascript; charset=utf-8':'text/html; charset=utf-8','cache-control':'private,no-store'}})
- // The worker build returns here, so the bundle carries no request to the game CDN at all.
- if(!PROXY)return new Response(null,{status:404})
+ // The pause, so a browser can offer the manual download instead of asking for a fetch.
+ if(path==='/data/status'){
+  if(pausedByHost(env))return json({v:1,paused:true,blockedUntil:0,retryIn:0,trips:0,reason:'switched off by the host'})
+  return json({v:1,...(await guard.sync(env))})
+ }
  const id=path.match(/^\/data\/(\d{19})$/)?.[1]
  if(!id)return new Response(null,{status:404})
+ const cached=fetched.get(id)
+ if(cached)return bin(cached,'cache')
+ if(pausedByHost(env))return json({source:'paused',paused:true,retryIn:0,reason:'switched off by the host'},503)
+ // A pause set by any browser stops this one before a request leaves the host.
+ const state=await guard.sync(env)
+ if(state.paused)return json({source:'paused',...state},503)
  const now=Date.now(); for(const [k,t] of recent)if(now-t>60000)recent.delete(k)
- if(recent.size>=8||recent.has(id))return new Response(null,{status:429})
+ if(recent.size>=8||recent.has(id))return json({source:'limit',retryIn:60},429)
  recent.set(id,now)
  try{
  const res=await fetch('https://lastwar-fight-report-s3.akamaized.net/report/'+prefix(id)+'/'+id+'.bin',{redirect:'error'})
- if(!res.ok)return Response.json({source:'cdn',status:res.status},{status:res.status,headers:{'cache-control':'no-store'}})
- return new Response(res.body,{headers:{'content-type':'application/octet-stream','cache-control':'private, max-age=3600'}})
- }catch{return new Response(null,{status:502})}
+ // A throttled answer pauses fetching for everyone, not only for this request.
+ if(res.status===429||res.status===503)return json({source:'cdn',status:res.status,...(await guard.trip(env,'the game CDN answered '+res.status))},503)
+ if(!res.ok)return json({source:'cdn',status:res.status},res.status)
+ const bytes=new Uint8Array(await res.arrayBuffer())
+ let report
+ try{report=read(bytes)}catch(e){return json({source:'parse',error:e.message},422)}
+ if(report.id!==id)return json({source:'parse',error:'战报编号校验失败'},422)
+ remember(id,bytes)
+ return bin(bytes,'cdn')
+ }catch{return json({source:'network'},502)}
 }}

@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // --static (or WARLOG_STATIC=1) builds a client that never fetches a report: the player
 // downloads the .bin from the game CDN and imports the file. The default build keeps the proxy.
-// --worker builds the Cloudflare Workers bundle: the client never requests a report and the
-// server keeps the player library in Postgres instead of proxying the game CDN.
+// --worker builds the Cloudflare Workers bundle: the server keeps the player library in
+// Postgres. Both builds fetch a report for the page; the pause in src/fetchguard.js is what
+// keeps the host address inside the game CDN's limits.
 const worker = process.argv.includes('--worker') || process.env.WARLOG_WORKER === '1'
 const staticClient = worker || process.argv.includes('--static') || process.env.WARLOG_STATIC === '1'
 const p = (...parts) => resolve(root, ...parts)
@@ -52,7 +53,6 @@ await build({
   format: 'esm',
   platform: 'neutral',
   target: ['es2022'],
-  define: { __WARLOG_PROXY__: String(!worker) },
   loader: { '.html': 'text', '.txt': 'text' },
   outfile: p('dist/server/index.js'),
   legalComments: 'none',
@@ -60,4 +60,4 @@ await build({
 })
 
 await copyFile(p('.openai/hosting.json'), p('dist/.openai/hosting.json'))
-console.log('Built dist/server/index.js' + (worker ? ' for Cloudflare Workers (no report proxy, server library)' : staticClient ? ' with a static client' : ''))
+console.log('Built dist/server/index.js' + (worker ? ' for Cloudflare Workers (server library)' : staticClient ? ' with a static client' : ''))

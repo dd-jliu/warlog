@@ -154,20 +154,40 @@ async function ensureReport(id){
  if(backup[id]){await getBin(id);return cache.get(id)}
  throw Error('这份战报不在本机，请先上传 .bin 文件')
 }
-// One dialog for every upload: the player downloads the .bin from the CDN, the file is read
-// here, and the confirm step saves the report and the chosen side in this browser.
+// One dialog for every upload. As soon as the ID is complete the host fetches the .bin, unless
+// fetching is paused for everyone; then the player downloads it and the file is read here. The
+// confirm step saves the report and the chosen side in this browser.
 let up=null
+// The host answers whether it may fetch a report. A pause is global: once the game CDN has
+// throttled the host, every browser falls back to the manual download instead of asking again.
+let fetchState={known:false,paused:false,blockedUntil:0,retryIn:0,reason:''}
+async function refreshFetchState(){
+ try{
+  const res=await fetch('/data/status',{cache:'no-store'})
+  if(!res.ok)return fetchState
+  const d=await res.json()
+  fetchState={known:true,paused:!!d.paused,blockedUntil:d.blockedUntil||0,retryIn:d.retryIn||0,reason:d.reason||''}
+ }catch{}
+ return fetchState
+}
 export function openUpload(target){
  const box=document.getElementById('uploadId')
- up={target,id:box?box.value.trim():'',clicked:false,report:null,bytes:null,file:'',side:null}
+ up={target,id:box?box.value.trim():'',clicked:false,report:null,bytes:null,file:'',side:null,fetching:false,tried:'',status:refreshFetchState()}
  renderUpload()
+ maybeFetch()
 }
 function renderUpload(){
  const u=up,ok=isReportId(u.id)
+ // The host fetches the report itself while it is allowed to; the manual link stays either way.
+ const auto=u.report?'':(u.fetching?'<small>正在自动获取战报…</small>'
+  :fetchState.paused?'<small>自动获取已暂停，请手动下载战报后上传。</small>'
+  :fetchState.known&&ok?'<small>ID 完整后会自动获取；也可以手动下载。</small>'+(u.tried===u.id?'<button type=button onclick="uploadFetch()">重新获取</button>':'')
+  :'')
  const step1='<div class=step><b>1</b><div><h4>下载战报文件</h4>'
   +'<input aria-label="战报 ID" placeholder="输入 19 位战报 ID" inputmode=numeric value="'+esc(u.id)+'" onchange="uploadId(this.value)">'
   +'<label class=btn>截图识别<input type=file class=file accept="image/*" onchange="uploadScan(this)"></label>'
   +(ok?'<a class=dl href="'+cdnUrl(u.id)+'" target="_blank" rel="noreferrer" onclick="uploadClicked()">↗ 下载 '+u.id+'.bin</a>'+(u.clicked?'<span class=ok>✅ 已点击下载</span>':''):'<small>先填完整的 19 位战报 ID。</small>')
+  +auto
   +'</div></div>'
  const step2='<div class=step><b>2</b><div><h4>上传 .bin 文件</h4><label class=btn>选择文件<input type=file class=file accept=".bin" onchange="uploadBin(this)"></label>'
   +(u.report?'<small>已读取 '+esc(u.file)+' · 战报 ID '+u.report.id+' · '+u.report.duration.toFixed(1)+' 秒</small>':'<small>把第 1 步下载的文件选进来。</small>')
@@ -186,6 +206,7 @@ export function uploadId(v){
  up.id=v.trim();up.clicked=false
  const box=document.getElementById('uploadId');if(box)box.value=up.id
  renderUpload()
+ maybeFetch()
 }
 export function uploadClicked(){if(up){up.clicked=true;renderUpload()}}
 export async function uploadScan(el){
@@ -193,6 +214,7 @@ export async function uploadScan(el){
  try{up.id=await scan(f);up.clicked=false;const box=document.getElementById('uploadId');if(box)box.value=up.id}catch(e){notice(e.message)}
  el.value=''
  renderUpload()
+ maybeFetch()
 }
 export async function uploadBin(el){
  const f=el.files[0];if(!f||!up)return
@@ -204,6 +226,49 @@ export async function uploadBin(el){
  el.value=''
  renderUpload()
 }
+// A report the browser already has costs no request; otherwise the host fetches it. A paused
+// host, a throttled answer and a plain failure all end in the manual download.
+async function maybeFetch(force){
+ const u=up
+ if(!u||!isReportId(u.id)||u.report||u.fetching)return
+ if(!force&&u.tried===u.id)return
+ u.fetching=true
+ renderUpload()
+ try{
+  const local=loadReports().find(e=>e.id===u.id)
+  if(local){
+   const bytes=fromBase64(local.bin),r=read(bytes)
+   u.report=r;u.bytes=bytes;u.file=u.id+'.bin';u.side=null;u.tried=u.id
+   return
+  }
+  if(backup[u.id]){
+   const bytes=await getBin(u.id),r=read(bytes)
+   u.report=r;u.bytes=bytes;u.file=u.id+'.bin';u.side=null;u.tried=u.id
+   return
+  }
+  await u.status
+  if(up!==u)return
+  if(!fetchState.known||fetchState.paused)return
+  u.tried=u.id
+  const res=await fetch('/data/'+u.id,{cache:'no-store'})
+  if(up!==u)return
+  if(res.ok){
+   const bytes=new Uint8Array(await res.arrayBuffer()),r=read(bytes)
+   if(r.id!==u.id)throw Error('战报编号校验失败')
+   u.report=r;u.bytes=bytes;u.file=u.id+'.bin';u.side=null
+   return
+  }
+  const info=await res.json().catch(()=>({}))
+  if((info.source==='cdn'&&(res.status===429||res.status===503))||info.source==='paused'){
+   fetchState={known:true,paused:true,blockedUntil:info.blockedUntil||0,retryIn:info.retryIn||0,reason:info.reason||''}
+   notice(info.source==='cdn'?'游戏 CDN 限流，自动获取已暂停，请手动下载战报后上传。':'自动获取已暂停，请手动下载战报后上传。')
+  }else if(info.source==='limit')notice('自动获取太频繁，请手动下载战报后上传。')
+  else if(info.source==='cdn')notice('战报 CDN 返回 '+res.status+'。请核对完整编号，文件也可能已失效或受限。')
+  else notice('自动获取失败，请手动下载战报后上传。')
+ }catch(e){notice(e.message)}
+ finally{if(up===u){u.fetching=false;renderUpload()}}
+}
+export function uploadFetch(){maybeFetch(true)}
 export function uploadPick(k){if(up){up.side=k==='both'?'both':+k;renderUpload()}}
 // Confirm saves the report in localStorage and, when a side was picked, that side in the player
 // library. Without a side the report is only stored and sent to the sample pool.
@@ -286,7 +351,7 @@ function analysisHtml(){
   +'<section class="card">'+detailCompare(r,language)+'</section>'
 }
 function uploadHtml(){
- return '<div class="pair title"><div><h1>战报上传</h1><p>输入战报 ID，点上传，然后按弹窗里的三步完成导入。</p></div></div>'
+ return '<div class="pair title"><div><h1>战报上传</h1><p>输入战报 ID 或识别截图，点上传：服务器会自动获取并解析战报；自动获取不可用时，再手动下载文件上传。</p></div></div>'
   +'<section class="card"><form class=tools onsubmit="event.preventDefault();openUpload(-1)"><input aria-label="战报 ID" placeholder="输入 19 位战报 ID" inputmode=numeric id=uploadId onfocus="this.select()"><button class=go>上传</button></form>'
   +'<div class=tools><button type=button onclick="reloadHeroes()">重新载入已保存的英雄</button><small>重新读取玩家库，每小时也会自动刷新一次。</small></div></section>'
 }

@@ -12,6 +12,25 @@ import { isPlayer, mergePlayers } from './players.js'
 const headers = (key, extra = {}) => ({ apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', ...extra })
 const endpoint = (url, query) => url.replace(/\/+$/, '') + '/rest/v1/libraries' + (query ? '?' + query : '')
 
+// A small piece of shared host state in the same table, under its own row id. The row is plain
+// JSON, so it never goes through the encrypted library format.
+export async function readState(env, id) {
+  const res = await fetch(endpoint(env.SUPABASE_URL, 'id=eq.' + encodeURIComponent(id) + '&select=blob'), { headers: headers(env.SUPABASE_KEY) })
+  if (!res.ok) throw Error('database read failed with ' + res.status)
+  const rows = await res.json()
+  if (!rows.length) return null
+  try { return JSON.parse(rows[0].blob) } catch { return null }
+}
+
+export async function writeState(env, id, value) {
+  const res = await fetch(endpoint(env.SUPABASE_URL, 'on_conflict=id'), {
+    method: 'POST',
+    headers: headers(env.SUPABASE_KEY, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+    body: JSON.stringify([{ id, blob: JSON.stringify(value), updated_at: new Date().toISOString() }])
+  })
+  if (!res.ok) throw Error('database write failed with ' + res.status)
+}
+
 // One library per deployment: the encrypted format keys the row by passphrase, the plain one by WARLOG_ROW.
 export async function libraryRow(env) {
   return env.WARLOG_PASS ? rowId(env.WARLOG_PASS) : (env.WARLOG_ROW || 'default')

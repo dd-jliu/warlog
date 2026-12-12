@@ -1,7 +1,7 @@
 # Warlog
 
 Private PvP report explorer for Last War: Survival. The browser decodes five-on-five v8 battle
-reports (protobuf .bin files) that the player downloads from the game CDN and renders both sides.
+reports (protobuf .bin files) from the game CDN and renders both sides.
 A small worker serves the page.
 
 ## Deploy contract (read this first)
@@ -27,7 +27,8 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | GET | /squad | the same HTML (the squad viewer) |
 | GET | /app.js | the bundled browser script |
 | GET | /ocr/worker.min.js, /ocr/tesseract-core-simd-lstm.wasm.js, /ocr/eng.traineddata.gz | the engine files the in-browser screenshot scanner loads, embedded in the worker at build time. Any other /ocr/ path is 404 |
-| GET | /data/<19-digit id> | proxies the report .bin from the game CDN, limited to 8 per minute per isolate. The worker build has no such route, and the page no longer calls it: the player downloads the .bin from the CDN |
+| GET | /data/status | whether the host may fetch a report: `{ "v": 1, "paused": false, "retryIn": 0 }` while it may, `paused: true` with `retryIn` in seconds once the game CDN has throttled it |
+| GET | /data/<19-digit id> | the report .bin, fetched by the host from the game CDN: at most 8 IDs per minute per isolate, a report already fetched is answered from memory, and a throttled answer (429 or 503) pauses fetching for everyone. 503 `{"source":"paused"}` while paused, 429 `{"source":"limit"}` over the budget, 422 `{"source":"parse"}` when the bytes are not a report |
 | GET | /players | the player library from Postgres, read over PostgREST. 503 until SUPABASE_URL and SUPABASE_KEY are set |
 | PUT | /players | replaces the library. No credential: the library is shared, so anyone who can reach the page can also replace it |
 | POST | /reports | an uploaded .bin, no credential. The worker parses it, removes the five identity fields and stores it in the sample pool; a report against a monster or an NPC is answered with `skipped` and not stored. 503 until SUPABASE_URL and SUPABASE_KEY are set |
@@ -53,6 +54,7 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | src/lang.js | zh / en / de phrase table and DOM localisation |
 | src/ui.js | all rendering and interaction |
 | src/client.js | browser entry: imports lang.js then ui.js and publishes the inline handlers |
+| src/fetchguard.js | the global pause after the game CDN throttles the host, and how long each further throttled answer keeps it |
 | src/server.js | worker entry |
 | src/page.html | page shell with inline CSS |
 | src/backup.js | six embedded report snapshots (gzip + base64) used when the CDN refuses |
@@ -88,11 +90,22 @@ only, so a saved player is enough to run it.
 ## Uploading a report
 
 The Upload tab has one input and one button. Pressing Upload opens a dialog with three steps on
-one page: a CDN link for the report ID that the player downloads (a green check appears after the
-click), the .bin file, and the side to import. Confirming saves the report in `localStorage`
+one page: the report ID (typed or read from a screenshot), the .bin file, and the side to import.
+As soon as the ID is complete the host fetches the .bin and the dialog moves on to the side to
+import. A report this browser already holds costs no request at all: an upload in `localStorage`
+or one of the six embedded samples is read locally. Confirming saves the report in `localStorage`
 (`warlog.reports.v1`, the original .bin as base64 plus the imported side) and the chosen side in
-the player library. The simulator uses the same dialog for both sides. The site itself never
-requests the game CDN.
+the player library. The simulator uses the same dialog for both sides.
+
+Fetching is a shared resource, because every request leaves from the same host address. The host
+fetches at most 8 IDs per minute, answers a report it already fetched from memory, and pauses
+fetching for everyone as soon as the game CDN answers 429 or 503: 30 minutes at first, then 2, 12
+and 24 hours for a second, third and fourth throttled answer, and back to 30 minutes after a quiet
+day. A browser that sees the pause offers the manual download (a CDN link the player clicks, then
+the .bin file) instead of asking again, so one throttled answer does not turn into a second one.
+The pause is mirrored outside the isolate that was throttled: Cloudflare KV when the deployment
+binds `WARLOG_KV`, otherwise a reserved row (`fetch-guard`) of the `libraries` table. Set
+`WARLOG_FETCH=off` to switch host fetching off entirely.
 
 The tab also carries a **Reload saved heroes** button. The player library is re-read from the server
 (worker build) or the encrypted cloud row when it is pressed, and once an hour on its own, so
@@ -149,8 +162,14 @@ the same matchup with a different result lines up row by row; the change column 
     npm run build:worker          # dist/server/index.js for Workers: no report proxy, /players enabled
     npx wrangler@latest deploy    # uploads dist/server/index.js; wrangler.toml is at the repo root
 
-The worker build never requests the game CDN: a report ID only gives the player a CDN download link,
-and the .bin is imported in the upload dialog. The hosting IP therefore stays out of the CDN's limits.
+The worker build serves `/data` as well, so the page fetches a report the same way there, and the
+pause in src/fetchguard.js keeps the address out of the CDN's limits. Bind a KV namespace as
+`WARLOG_KV` and the pause lives in KV, where the key expires together with the pause:
+
+    npx wrangler kv namespace create WARLOG_KV   # then uncomment the binding in wrangler.toml
+
+Without the binding the pause is mirrored in the `libraries` table, and without Postgres it stays
+in the isolate that was throttled.
 
 The player library lives in Postgres and is read over PostgREST, so the browser never sees a
 credential. Reads and writes are both open: the page saves a player without asking for anything,
@@ -236,6 +255,8 @@ from many match-ups, not six, to get there.
 - tests/artifact.test.js - the built worker: export shape and routing
 - tests/ocr.test.js - the ID extraction and the crop box
 - tests/ocr-route.test.js - the embedded engine files on /ocr/
+- tests/fetchguard.test.js - the global pause after a throttled answer, and its escalation
+- tests/data-route.test.js - /data/status and /data/<id>: cache, budget, pause, KV and Postgres
 
 ## Documentation
 
