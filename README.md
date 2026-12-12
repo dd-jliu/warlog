@@ -29,7 +29,7 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | GET | /data/<19-digit id> | proxies the report .bin from the game CDN, limited to 8 per minute per isolate. The worker build has no such route, and the page no longer calls it: the player downloads the .bin from the CDN |
 | GET | /players | the player library from Postgres, read over PostgREST. 503 until SUPABASE_URL and SUPABASE_KEY are set |
 | PUT | /players | replaces the library; needs `Authorization: Bearer <WARLOG_TOKEN>` |
-| POST | /reports | an uploaded .bin; the worker parses it, removes the five identity fields and stores it in the sample pool. 503 until SUPABASE_URL and SUPABASE_KEY are set |
+| POST | /reports | an uploaded .bin; needs `Authorization: Bearer <WARLOG_POOL_TOKEN>`, or WARLOG_TOKEN when no pool token is set. The worker parses it, removes the five identity fields and stores it in the sample pool. 503 until SUPABASE_URL, SUPABASE_KEY and a write token are set |
 | GET | /model | the active fitted model, or `null` when none is active |
 | GET | anything else | 404 |
 | non-GET | any except PUT /players | 405 |
@@ -188,8 +188,11 @@ Tables:
     create policy "anon insert reports" on public.reports for insert to anon with check (true);
     create policy "anon read models" on public.models for select to anon using (true);
 
+The route is closed unless a write token is configured: `WARLOG_POOL_TOKEN`, or `WARLOG_TOKEN`
+when no pool token is set. The page sends the token it already keeps for the player library.
 A report that is already in the pool is left as it is, so the anon role needs an INSERT policy and
-nothing else. Only `name`, `uid`, `allianceInfo`, `srcServerId` and `pointId` are removed from a
+nothing else; with `SUPABASE_SERVICE_KEY` on the worker the writes bypass RLS and that policy can
+be dropped too. Only `name`, `uid`, `allianceInfo`, `srcServerId` and `pointId` are removed from a
 report; the outcome, the damage and the action log stay, because the calibration cannot run
 without them.
 The page posts every report it imports; the worker does the stripping, not the browser.

@@ -15,5 +15,7 @@ enabled = true
 #   npx wrangler secret put SUPABASE_URL   https://<ref>.supabase.co
 #   npx wrangler secret put SUPABASE_KEY   anon public key (the RLS policies allow it)
 #   npx wrangler secret put WARLOG_TOKEN   any long random string; the page asks for it once
+#   npx wrangler secret put WARLOG_POOL_TOKEN  optional: upload token for POST /reports; falls back to WARLOG_TOKEN
+#   npx wrangler secret put SUPABASE_SERVICE_KEY  optional: write reports with the service key, so the anon insert policy can go
 #   npx wrangler secret put WARLOG_ROW     optional row id, defaults to "default"
 #   npx wrangler secret put WARLOG_PASS    optional: keep the encrypted blob format of the static site

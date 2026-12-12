@@ -28,8 +28,9 @@ export async function saveReport(env, report) {
   const row = { id: report.id, version: report.version ?? null, payload: JSON.stringify(deidentify(report)), created_at: new Date().toISOString() }
   const res = await fetch(endpoint(env, 'reports', 'on_conflict=id'), {
     method: 'POST',
-    // A report that is already stored is left alone: the anon role may insert but not update.
-    headers: headers(env.SUPABASE_KEY, { Prefer: 'resolution=ignore-duplicates,return=minimal' }),
+    // A report that is already stored is left alone, so no UPDATE policy is needed. A service
+    // key bypasses RLS, which lets the anon INSERT policy be dropped as well.
+    headers: headers(env.SUPABASE_SERVICE_KEY || env.SUPABASE_KEY, { Prefer: 'resolution=ignore-duplicates,return=minimal' }),
     body: JSON.stringify([row])
   })
   if (!res.ok) throw Error('database write failed with ' + res.status)

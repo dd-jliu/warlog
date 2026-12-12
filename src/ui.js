@@ -41,6 +41,7 @@ function store(list){library=list;if(!savePlayers(list))notice('玩家库保存�
 // Worker build: the server owns the library. Reads are public, writes need the token.
 const TOKEN='warlog.token.v1'
 const token=()=>{try{return localStorage.getItem(TOKEN)||''}catch{return ''}}
+let poolWarned=false
 let uploadChain=Promise.resolve()
 // Writes are chained, so two quick changes cannot reach the server out of order.
 function upload(){
@@ -193,8 +194,9 @@ export function uploadConfirm(){
  if(sides.length&&u.side==null)return notice('请选择要导入的一方')
  const saved=saveReport({id:r.id,side:sides.length?(u.side==='both'?null:u.side):null,at:Date.now(),bin:toBase64(u.bytes),names:[r.sides[0].name,r.sides[1].name]})
  cache.set(r.id,r);binaries.set(r.id,u.bytes)
- // The de-identified copy goes to the sample pool; the server strips the identity fields.
- fetch('/reports',{method:'POST',headers:{'content-type':'application/octet-stream'},body:u.bytes}).catch(()=>{})
+ // The de-identified copy goes to the sample pool; the server strips the identity fields and
+ // wants the write token. A browser without the right one is told once, not on every upload.
+ fetch('/reports',{method:'POST',headers:{'content-type':'application/octet-stream',authorization:'Bearer '+token()},body:u.bytes}).then(r=>{if(r.status===401&&!poolWarned){poolWarned=true;notice('样本池上传失败：需要先填写云端口令')}}).catch(()=>{})
  // The analysis tab shows the report that was just uploaded.
  analysisId=r.id;analysisSide=u.side==='both'||u.side==null?0:u.side;compareId=''
  const list=(u.side==='both'?sides:sides.filter(k=>k===u.side)).map(k=>toPlayer(r,k))

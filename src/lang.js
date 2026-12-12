@@ -256,7 +256,8 @@ phrases.push(...`阵容|Squad|Trupp
 等级|Level|Stufe
 星级|Stars|Sterne
 专武战力|Weapon power|Waffenkraft`.split('\n').map(x=>x.split('|')))
-phrases.push(...`模型|Model|Modell`.split('\n').map(x=>x.split('|')))
+phrases.push(...`模型|Model|Modell
+样本池上传失败：需要先填写云端口令|Sample pool upload failed: set the cloud token first|Upload in den Sample-Pool fehlgeschlagen: zuerst das Cloud-Token eintragen`.split('\n').map(x=>x.split('|')))
 const dictionary=()=>new Map(phrases.map(row=>[row[0],row[['zh','en','de'].indexOf(language)]]))
 let dict=dictionary()
 const tokens=new RegExp([...dict.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')).join('|'),'g')
