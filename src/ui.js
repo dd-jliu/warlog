@@ -11,8 +11,11 @@ import { demo520 } from './sample520.js'
 import { swapGear } from './gear.js'
 import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
-import { toPlayer, loadPlayers, savePlayers, mergePlayers, dropPlayer, parsePlayers, playerLabel, isSeeded, markSeeded } from './players.js'
+import { toPlayer, loadPlayers, savePlayers, mergePlayers, dropPlayer, parsePlayers, playerLabel, isPlayer, isSeeded, markSeeded } from './players.js'
 import { loadConfig, saveConfig, pull, push } from './cloud.js'
+// The worker build (--worker) never fetches a report and keeps the library in its own database:
+// the page reads /players on load and writes it back with a token. Other builds use cloud sync.
+const SERVER=typeof __WARLOG_LIBRARY__!=='undefined'&&__WARLOG_LIBRARY__==='server'
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
 let report=location.pathname.startsWith('/report')||window.__WARLOG_REPORT__===true
 const main=document.querySelector('main'),msg=document.querySelector('#msg'),navLinks=[...document.querySelectorAll('nav a')]
@@ -27,7 +30,20 @@ let timer;export function notice(s){msg.textContent=s;clearTimeout(timer);timer=
 // One panel shows one player; h is the working copy that positions and gear swaps edit.
 export function init(p){return {player:p,h:structuredClone(p.heroes),pick:null,gearPick:null,draft:null}}
 let states=[init(toPlayer(demo520,1)),init(toPlayer(demo520,0))],out=''
-function store(list){library=list;if(!savePlayers(list))notice('玩家库保存失败：浏览器存储空间不足')}
+function store(list){library=list;if(!savePlayers(list))notice('玩家库保存失败：浏览器存储空间不足');upload()}
+// Worker build: the server owns the library. Reads are public, writes need the token.
+const TOKEN='warlog.token.v1'
+const token=()=>{try{return localStorage.getItem(TOKEN)||''}catch{return ''}}
+let uploadChain=Promise.resolve()
+// Writes are chained, so two quick changes cannot reach the server out of order.
+function upload(){
+ const t=token()
+ if(!SERVER||!t)return
+ uploadChain=uploadChain.then(async()=>{
+  const res=await fetch('/players',{method:'PUT',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({v:1,players:library})})
+  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
+ }).catch(e=>notice('云端写入失败 '+e.message))
+}
 function show(i,p){states[i]=init(p);out='';draw()}
 const stat=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>'
 export function panel(s,i){
@@ -39,7 +55,7 @@ export function panel(s,i){
  return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${report?'REPORT　/　查看一方':i?'B　/　模拟防守方':'A　/　模拟进攻方'}</span><span class=id>战报尾号 · ${p.reportId.slice(-6)}</span></div>
  <form class=tools onsubmit="event.preventDefault();loadID(${i})"><input aria-label="战报 ID" placeholder="输入 19 位战报 ID" inputmode=numeric id=id${i} value="${esc(s.draft??p.reportId)}" onfocus="this.select()" oninput="draft(${i},this.value)"><button class=go>导入</button>${['截图识别','导入 BIN'].map((t,k)=>'<label class=btn>'+t+'<input type=file class=file accept="'+(k?'.bin':'image/*')+'" onchange="importFile(this,'+i+','+k+')"></label>').join('')}</form>
  <div id="retry${i}" role=status></div><div class=tools><select aria-label="已保存的玩家" style="flex:1" onchange="pickPlayer(${i},this.value)"><option value="">选择已保存的玩家</option>${options}</select><button type=button onclick="removePlayer(${i})">删除</button><button type=button onclick="downloadBin(${i})">保存 BIN</button></div>
- <div class=tools><button type=button onclick="exportPlayers()">导出玩家库</button><label class=btn>导入玩家库<input type=file class=file accept=".json,application/json" onchange="importPlayers(this)"></label><button type=button onclick="cloudDialog()">云端同步</button></div><div class=links><a href="https://lastwar-fight-report-s3.akamaized.net/report/${prefix(p.reportId)}/${p.reportId}.bin" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>
+ <div class=tools><button type=button onclick="exportPlayers()">导出玩家库</button><label class=btn>导入玩家库<input type=file class=file accept=".json,application/json" onchange="importPlayers(this)"></label>${SERVER?'<button type=button onclick="tokenDialog()">云端口令</button>':'<button type=button onclick="cloudDialog()">云端同步</button>'}</div><div class=links><a href="https://lastwar-fight-report-s3.akamaized.net/report/${prefix(p.reportId)}/${p.reportId}.bin" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>
  <div class="pair controls"><h2><span translate=no>${esc(p.name)}</span> <small>#${esc(p.server)}</small></h2><b>${fmt(p.power)} <small>原战力</small></b></div>
  <div class=pitch><div class=row>${companion+tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
  <div class=pair><small>${report?'':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'}${report?'':'　·　点击两个同类型武器可互换'}</small>${report?'':'<button style="padding:4px 9px" onclick="resetLineup('+i+')">还原阵容</button>'}</div>
@@ -226,6 +242,29 @@ async function syncLibrary(c){
  return merged
 }
 async function autoSync(){const c=loadConfig();if(!c)return;try{await syncLibrary(c);draw()}catch{}}
+// Worker build: the token that allows writing the library; it stays in this browser.
+export function tokenDialog(){
+ pickBox.innerHTML='<div class=pickcard role=dialog aria-modal=true aria-label="云端口令"><h3>云端口令</h3><p>写入玩家库需要口令；只保存在这个浏览器。</p><input id=libToken type=password placeholder="写入口令" value="'+esc(token())+'"><button type=button class=pickrow onclick="tokenSave()"><b>保存并同步</b></button><button type=button class=pickcancel onclick="closeDialog()">关闭</button></div>'
+ pickBox.hidden=false
+}
+export function tokenSave(){
+ const v=document.getElementById('libToken').value.trim()
+ try{localStorage.setItem(TOKEN,v)}catch{}
+ closeDialog()
+ notice(v?'已保存口令，正在同步':'已清除口令')
+ if(v)upload()
+}
+// The library comes from the server on every load; a local-only player is pushed on the next change.
+async function pullServer(){
+ try{
+  const res=await fetch('/players')
+  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
+  const list=((await res.json()).players||[]).filter(isPlayer)
+  const merged=mergePlayers(library,list)
+  if(merged.length===library.length)return
+  store(merged);draw()
+ }catch(e){notice('云端读取失败 '+e.message)}
+}
 // The six embedded reports seed the library once, so the dropdown is useful on first run.
 async function seed(){
  if(isSeeded())return
@@ -251,4 +290,4 @@ const params=new URLSearchParams(location.search)
 const ready=report
  ?getBin(demo520.id).then(()=>{states[0]=init(toPlayer(cache.get(demo520.id),1))}).catch(()=>{})
  :Promise.all(['left','right'].map(async(key,i)=>{const id=params.get(key)||['1447880376000610520','1447880387786606626'][i];if(!backup[id])return;await getBin(id);states[i]=init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1))})).catch(()=>notice('无法加载预设，请手动导入战报'))
-ready.finally(()=>{draw();seed().then(autoSync)})
+ready.finally(()=>{draw();seed().then(SERVER?pullServer:autoSync)})

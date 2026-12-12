@@ -139,7 +139,7 @@ Supabase 项目地址|Supabase project URL|Supabase-Projekt-URL
 请填地址、密钥和口令|Fill in the URL, key and passphrase|URL, Schlüssel und Passwort ausfüllen
 云端同步完成，共|Cloud sync done,|Cloud-Sync fertig,
 云端读取失败|Cloud read failed|Cloud-Lesen fehlgeschlagen
-云端写入失败|Cloud write failed|Cloud-Schreiben fehlgeschlagen
+云端写入失败|Cloud write failed|Cloud-Schreiben fehlgeschlagen\n云端口令|Cloud token|Cloud-Token\n写入玩家库需要口令；只保存在这个浏览器。|Writing to the library needs a token; it stays on this device.|Schreiben in die Bibliothek braucht ein Token; es bleibt auf diesem Gerät.\n写入口令|Write token|Schreib-Token\n保存并同步|Save and sync|Speichern und synchronisieren\n已保存口令，正在同步|Token saved, syncing|Token gespeichert, wird synchronisiert\n已清除口令|Token cleared|Token gelöscht
 加载中…|Loading…|Wird geladen…`.split('\n').map(x=>x.split('|')))
 const dictionary=()=>new Map(phrases.map(row=>[row[0],row[['zh','en','de'].indexOf(language)]]))
 let dict=dictionary()

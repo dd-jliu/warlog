@@ -24,9 +24,11 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | GET | / | src/page.html (the client routes on location.pathname) |
 | GET | /report | the same HTML |
 | GET | /app.js | the bundled browser script |
-| GET | /data/<19-digit id> | proxies the report .bin from the game CDN, limited to 8 per minute per isolate |
+| GET | /data/<19-digit id> | proxies the report .bin from the game CDN, limited to 8 per minute per isolate. The worker build has no such route |
+| GET | /players | the player library from Postgres, read over PostgREST. 503 until SUPABASE_URL and SUPABASE_KEY are set |
+| PUT | /players | replaces the library; needs `Authorization: Bearer <WARLOG_TOKEN>` |
 | GET | anything else | 404 |
-| non-GET | any | 405 |
+| non-GET | any except PUT /players | 405 |
 
 ## Source layout
 
@@ -74,6 +76,39 @@ decimals (`j3ndou_ASMLT_57.71`), so the same army met in another report is store
 reports seed the library once. Export and import write and read a JSON file (`{ "v": 1,
 "players": [...] }`) so the library can move between devices. The trial model reads hero attributes
 only, so a saved player is enough to run it.
+
+## Cloudflare Workers (free plan)
+
+    npm run build:worker          # dist/server/index.js for Workers: no report proxy, /players enabled
+    npx wrangler@latest deploy    # uploads dist/server/index.js; wrangler.toml is at the repo root
+
+The worker build never requests the game CDN: a report ID only gives the player a CDN download link,
+and the .bin is imported with "Import BIN". The hosting IP therefore stays out of the CDN's limits.
+
+The player library lives in Postgres and is read over PostgREST, so the browser never sees a
+credential. Set the secrets once:
+
+    npx wrangler secret put SUPABASE_URL    # https://<ref>.supabase.co
+    npx wrangler secret put SUPABASE_KEY    # anon public key; the RLS policies below allow it
+    npx wrangler secret put WARLOG_TOKEN    # any long random string; the page asks for it once
+
+The table is the one the static site uses:
+
+    create table public.libraries (
+      id text primary key,
+      blob text not null,
+      updated_at timestamptz not null default now()
+    );
+    alter table public.libraries enable row level security;
+    create policy "anon read" on public.libraries for select to anon using (true);
+    create policy "anon insert" on public.libraries for insert to anon with check (true);
+    create policy "anon update" on public.libraries for update to anon using (true) with check (true);
+
+`GET /players` is public and returns `{ "v": 1, "players": [...] }`; the page merges it into the
+library on load. `PUT /players` replaces the row and needs the bearer token. The row id is
+`WARLOG_ROW` (default `default`). Set `WARLOG_PASS` instead to keep the encrypted blob format that
+src/cloud.js writes for the static site; that format derives a key with PBKDF2, which may exceed the
+10 ms CPU budget of the free plan.
 
 ## Tests
 

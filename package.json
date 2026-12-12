@@ -7,6 +7,8 @@
     "validate": "node scripts/validate-artifact.mjs",
     "start": "node scripts/serve.mjs",
     "export-static": "node scripts/export-static.mjs",
+    "build:worker": "node scripts/build.mjs --worker",
+    "deploy:worker": "npm run build:worker && npx wrangler@latest deploy",
     "test": "npm run build && vitest run"
   },
   "devDependencies": {

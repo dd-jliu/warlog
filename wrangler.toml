@@ -1,0 +1,17 @@
+# Cloudflare Workers deployment of the worker build.
+#   npm run build:worker && npx wrangler@latest deploy
+# The worker build never proxies a report, so this host never requests the game CDN.
+name = "warlog"
+main = "dist/server/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+# Secrets, never in this file:
+#   npx wrangler secret put SUPABASE_URL   https://<ref>.supabase.co
+#   npx wrangler secret put SUPABASE_KEY   anon public key (the RLS policies allow it)
+#   npx wrangler secret put WARLOG_TOKEN   any long random string; the page asks for it once
+#   npx wrangler secret put WARLOG_ROW     optional row id, defaults to "default"
+#   npx wrangler secret put WARLOG_PASS    optional: keep the encrypted blob format of the static site
