@@ -13,6 +13,7 @@ import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
 import { toPlayer, loadPlayers, savePlayers, mergePlayers, dropPlayer, parsePlayers, playerLabel, isPlayer, isSeeded, markSeeded } from './players.js'
 import { loadReports, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
+import { simulate, builtinModel } from './sim.js'
 import { loadConfig, saveConfig, pull, push } from './cloud.js'
 // The worker build (--worker) keeps the library in its own database: the page reads /players
 // on load and writes it back with a token. Other builds use cloud sync.
@@ -30,6 +31,8 @@ const pickBox=document.createElement('div');pickBox.id='pick';pickBox.hidden=tru
 const cache=new Map()
 const binaries=new Map()
 let library=loadPlayers()
+// The trial model the page simulates with; a fitted model from the server replaces it.
+let model=builtinModel
 let timer;export function notice(s){msg.textContent=s;clearTimeout(timer);timer=setTimeout(()=>msg.textContent='',5000)}
 // One panel shows one player; h is the working copy that positions and gear swaps edit.
 export function init(p){return {player:p,h:structuredClone(p.heroes),pick:null,gearPick:null}}
@@ -190,6 +193,8 @@ export function uploadConfirm(){
  if(sides.length&&u.side==null)return notice('请选择要导入的一方')
  const saved=saveReport({id:r.id,side:sides.length?(u.side==='both'?null:u.side):null,at:Date.now(),bin:toBase64(u.bytes),names:[r.sides[0].name,r.sides[1].name]})
  cache.set(r.id,r);binaries.set(r.id,u.bytes)
+ // The de-identified copy goes to the sample pool; the server strips the identity fields.
+ fetch('/reports',{method:'POST',headers:{'content-type':'application/octet-stream'},body:u.bytes}).catch(()=>{})
  // The analysis tab shows the report that was just uploaded.
  analysisId=r.id;analysisSide=u.side==='both'||u.side==null?0:u.side;compareId=''
  const list=(u.side==='both'?sides:sides.filter(k=>k===u.side)).map(k=>toPlayer(r,k))
@@ -321,26 +326,9 @@ export async function downloadBin(i){
 }
 // The trial model reads hero attributes only, so saved players carry no battle outcome.
 export function run(){
- const score=(u,k)=>u.gear.filter(g=>slot(g)%2===k).reduce((s,g)=>s+(g.equipLv||0)+(g.promote||0)+Math.floor(g.equipId/100000)*5,0)
- const atk=u=>u.hp*(1+(u.weapon||0)/100)*(1+.005*score(u,1))
- let seed=1397
- const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- const base=states.map(s=>{const avg=s.h.reduce((a,h)=>a+atk(h),0)/5;return s.h.map(u=>[u.hp*(1+.005*score(u,0)),(.7*atk(u)+.3*avg)/60])})
- let wins=[0,0,0],seconds=0
- for(let n=0;n<1000;n++){
- let hp=base.map(b=>b.map(u=>u[0])),t=0
- for(;t<120&&hp.every(b=>b.some(v=>v>0));t++){
- let delta=[[0,0,0,0,0],[0,0,0,0,0]]
- for(let j of [0,1]){
- let live=[0,1,2,3,4].filter(k=>hp[1-j][k]>0),front=live.filter(k=>k<2)
- for(let k=0;k<5;k++)if(hp[j][k]>0){let pool=front.length&&rand()>.15?front:live
- delta[1-j][pool[Math.floor(rand()*pool.length)]]+=base[j][k][1]*(.8+.4*rand())*(rand()<.2?1.6:1)}
- }
- for(let j of [0,1])for(let k=0;k<5;k++)hp[j][k]-=delta[j][k]
- }
- let [a,b]=hp.map(r=>r.some(v=>v>0));wins[a===b?2:a?0:1]++;seconds+=t
- }
- out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>固定随机种子 · 平均 ${(seconds/1000).toFixed(1)} 秒</small></div><div class=pair><b class=score>A ${wins[0]/10}%</b><small>平局 ${wins[2]}</small><b class=score>${wins[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${wins[1]/10}%,#ddd 0)"><div style="width:${wins[0]/10}%"></div></div><p>实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。输出基准只来自英雄自身属性，见下方假设。</p></div>`
+ const sim=simulate(states[0].h,states[1].h,model,1000)
+ const w=sim.wins
+ out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>固定随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span translate=no>${esc(model.id)}</span></small></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${w[1]/10}%,#ddd 0)"><div style="width:${w[0]/10}%"></div></div><p>实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。输出基准只来自英雄自身属性，见下方假设。</p></div>`
  draw();window.scrollTo(0,0)
 }
 // Cloud sync: the library is encrypted here and stored as one row in Supabase.
@@ -439,5 +427,7 @@ const ready=page===2
   ?Promise.resolve()
   :Promise.all(['left','right'].map(async(key,i)=>{const id=params.get(key)||['1447880376000610520','1447880387786606626'][i];if(!backup[id])return;await getBin(id);states[i]=init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1))})).catch(()=>notice('无法加载预设，请手动上传战报'))
 ready.finally(()=>{draw();seed().then(SERVER?pullServer:autoSync)})
+// A fitted model is data, not code: the page asks for it, so a new model needs no redeploy.
+fetch('/model').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.model)model=d.model}).catch(()=>{})
 // Players synced from another browser show up without a reload.
 setInterval(()=>{refreshLibrary().then(changed=>{if(changed)draw()}).catch(()=>{})},3600000)

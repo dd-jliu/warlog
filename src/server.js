@@ -2,6 +2,8 @@ import html from './page.html'
 import js from './.build/client.txt'
 import { prefix } from './prefix.js'
 import { configured, readLibrary, writeLibrary, cleanPlayers } from './library.js'
+import { read } from './read.js'
+import { configured as poolConfigured, saveReport, activeModel } from './pool.js'
 
 // The default build proxies report downloads. The worker build (--worker) does not, so the
 // hosting IP never requests the game CDN: the player downloads the .bin and imports it.
@@ -29,9 +31,30 @@ async function players(req, env) {
   catch (e) { return json({ error: e.message }, 502) }
 }
 
+// The sample pool: an uploaded report is parsed here, de-identified here and stored here.
+async function pool(req, env) {
+  if (!poolConfigured(env)) return json({ error: 'The sample pool is not configured on this host.' }, 503)
+  if (req.method !== 'POST') return new Response(null, { status: 405 })
+  const bytes = new Uint8Array(await req.arrayBuffer())
+  if (bytes.length > 8e6) return json({ error: 'The report is too large.' }, 413)
+  let report
+  try { report = read(bytes) } catch (e) { return json({ error: e.message }, 400) }
+  try { return json({ v: 1, id: await saveReport(env, report) }) } catch (e) { return json({ error: e.message }, 502) }
+}
+// The model the page simulates with; null until a fitted model is active.
+async function model(req, env) {
+  if (!poolConfigured(env)) return json({ error: 'The sample pool is not configured on this host.' }, 503)
+  try {
+    const active = await activeModel(env)
+    return json({ v: 1, model: active?.model ?? null, id: active?.id ?? null, metrics: active?.metrics ?? null })
+  } catch (e) { return json({ error: e.message }, 502) }
+}
+
 export default {async fetch(req,env={}){
  const path=new URL(req.url).pathname
  if(path==='/players')return players(req,env)
+ if(path==='/reports')return pool(req,env)
+ if(path==='/model')return model(req,env)
  if(req.method!=='GET')return new Response(null,{status:405})
  if(path==='/app.js'||path==='/'||path==='/report'||path==='/analysis'||path==='/squad')return new Response(path==='/app.js'?js:html,{headers:{'content-type':path==='/app.js'?'application/javascript; charset=utf-8':'text/html; charset=utf-8','cache-control':'private,no-store'}})
  // The worker build returns here, so the bundle carries no request to the game CDN at all.

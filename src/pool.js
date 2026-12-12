@@ -1,0 +1,70 @@
+// Sample pool: de-identified battle reports and fitted models, in Postgres over PostgREST.
+// The worker parses and stores an uploaded report and serves the active model; the fitter
+// reads the reports and writes a new model. Nothing here needs a redeploy to change.
+const headers = (key, extra = {}) => ({ apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', ...extra })
+const endpoint = (env, table, query) => env.SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/' + table + (query ? '?' + query : '')
+
+// The identity fields of a report. Only these are removed: every battle result stays,
+// because the calibration cannot run without the outcome, the damage and the action log.
+const IDENTITY = ['uid', 'allianceInfo', 'srcServerId', 'pointId']
+
+export function deidentify(report) {
+  const r = structuredClone(report)
+  for (const s of r.sides || []) { delete s.name; delete s.server }
+  const walk = o => {
+    if (!o || typeof o !== 'object') return
+    for (const k of Object.keys(o)) { if (IDENTITY.includes(k)) delete o[k]; else walk(o[k]) }
+  }
+  walk(r)
+  return r
+}
+
+export function configured(env) {
+  return !!(env && env.SUPABASE_URL && env.SUPABASE_KEY)
+}
+
+// One row per report id; the same report uploaded twice is stored once.
+export async function saveReport(env, report) {
+  const row = { id: report.id, version: report.version ?? null, payload: JSON.stringify(deidentify(report)), created_at: new Date().toISOString() }
+  const res = await fetch(endpoint(env, 'reports', 'on_conflict=id'), {
+    method: 'POST',
+    // A report that is already stored is left alone: the anon role may insert but not update.
+    headers: headers(env.SUPABASE_KEY, { Prefer: 'resolution=ignore-duplicates,return=minimal' }),
+    body: JSON.stringify([row])
+  })
+  if (!res.ok) throw Error('database write failed with ' + res.status)
+  return row.id
+}
+
+export async function readReports(env) {
+  const res = await fetch(endpoint(env, 'reports', 'select=payload&order=created_at.asc'), { headers: headers(env.SUPABASE_KEY) })
+  if (!res.ok) throw Error('database read failed with ' + res.status)
+  const rows = await res.json()
+  return rows.map(r => { try { return JSON.parse(r.payload) } catch { return null } }).filter(Boolean)
+}
+
+export async function activeModel(env) {
+  const res = await fetch(endpoint(env, 'models', 'active=eq.true&select=id,payload,metrics&limit=1'), { headers: headers(env.SUPABASE_KEY) })
+  if (!res.ok) throw Error('database read failed with ' + res.status)
+  const rows = await res.json()
+  if (!rows.length) return null
+  try { return { id: rows[0].id, model: JSON.parse(rows[0].payload), metrics: JSON.parse(rows[0].metrics || 'null') } } catch { return null }
+}
+
+// Stores a fitted model and makes it the active one; older models stay for reference.
+export async function saveModel(env, model, metrics) {
+  const row = { id: model.id, payload: JSON.stringify(model), metrics: JSON.stringify(metrics), active: true, created_at: new Date().toISOString() }
+  const res = await fetch(endpoint(env, 'models', 'on_conflict=id'), {
+    method: 'POST',
+    headers: headers(env.SUPABASE_KEY, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+    body: JSON.stringify([row])
+  })
+  if (!res.ok) throw Error('database write failed with ' + res.status)
+  const off = await fetch(endpoint(env, 'models', 'active=eq.true&id=neq.' + encodeURIComponent(model.id)), {
+    method: 'PATCH',
+    headers: headers(env.SUPABASE_KEY, { Prefer: 'return=minimal' }),
+    body: JSON.stringify({ active: false })
+  })
+  if (!off.ok) throw Error('database write failed with ' + off.status)
+  return row.id
+}

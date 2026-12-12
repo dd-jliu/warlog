@@ -29,6 +29,8 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | GET | /data/<19-digit id> | proxies the report .bin from the game CDN, limited to 8 per minute per isolate. The worker build has no such route, and the page no longer calls it: the player downloads the .bin from the CDN |
 | GET | /players | the player library from Postgres, read over PostgREST. 503 until SUPABASE_URL and SUPABASE_KEY are set |
 | PUT | /players | replaces the library; needs `Authorization: Bearer <WARLOG_TOKEN>` |
+| POST | /reports | an uploaded .bin; the worker parses it, removes the five identity fields and stores it in the sample pool. 503 until SUPABASE_URL and SUPABASE_KEY are set |
+| GET | /model | the active fitted model, or `null` when none is active |
 | GET | anything else | 404 |
 | non-GET | any except PUT /players | 405 |
 
@@ -157,6 +159,50 @@ library on load, once an hour afterwards, and when **Reload saved heroes** is pr
 `WARLOG_ROW` (default `default`). Set `WARLOG_PASS` instead to keep the encrypted blob format that
 src/cloud.js writes for the static site; that format derives a key with PBKDF2, which may exceed the
 10 ms CPU budget of the free plan.
+
+## Sample pool and fitted model
+
+The simulator is a pure function of two line-ups and a model (`src/sim.js`), so a model is data:
+the page asks for it with `GET /model` and a better model needs no redeploy.
+
+    upload .bin -> POST /reports -> worker parses and de-identifies -> reports table
+    fitter (hourly) reads reports -> fits -> backtests -> models table -> GET /model
+
+Tables:
+
+    create table public.reports (
+      id text primary key,
+      version int,
+      payload text not null,
+      created_at timestamptz not null default now()
+    );
+    create table public.models (
+      id text primary key,
+      payload text not null,
+      metrics text not null,
+      active boolean not null default false,
+      created_at timestamptz not null default now()
+    );
+    alter table public.reports enable row level security;
+    alter table public.models enable row level security;
+    create policy "anon insert reports" on public.reports for insert to anon with check (true);
+    create policy "anon read models" on public.models for select to anon using (true);
+
+A report that is already in the pool is left as it is, so the anon role needs an INSERT policy and
+nothing else. Only `name`, `uid`, `allianceInfo`, `srcServerId` and `pointId` are removed from a
+report; the outcome, the damage and the action log stay, because the calibration cannot run
+without them.
+The page posts every report it imports; the worker does the stripping, not the browser.
+
+The fitter (`node scripts/fit.mjs`) reads the pool, fits the global parameters on two thirds of
+the reports, backtests on the held-out third and activates the new model only when its held-out
+loss (Brier score plus damage-share error) beats the active one. `.github/workflows/fit.yml`
+runs it hourly; it needs the repository secrets `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`.
+
+`node scripts/evaluate.mjs` prints the baseline the fitter has to beat. On the six embedded
+reports the built-in model scores 16.7% win accuracy, a Brier score of 0.718, a damage-share
+MAPE of 182% and a duration error of 19 s, so there is a lot to gain and it will take reports
+from many match-ups, not six, to get there.
 
 ## Tests
 
