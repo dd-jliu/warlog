@@ -31,7 +31,9 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 再点取消|Select again to cancel|Erneut antippen zum Abbrechen
 还原阵容|Reset lineup|Zurücksetzen
 兵力|Troops|Truppen
+英雄战力|Hero power|Heldenkraft
 科技战力|Tech power|Forschungskraft
+专武等级|Exclusive weapon level|Spezialwaffenstufe
 无人机等级|Drone level|Drohnenstufe
 芯片总等级|Total chip level|Chip-Gesamtstufe
 英雄详情与装备|Heroes & gear|Helden und Ausrüstung
@@ -141,6 +143,55 @@ Supabase 项目地址|Supabase project URL|Supabase-Projekt-URL
 云端读取失败|Cloud read failed|Cloud-Lesen fehlgeschlagen
 云端写入失败|Cloud write failed|Cloud-Schreiben fehlgeschlagen\n云端口令|Cloud token|Cloud-Token\n写入玩家库需要口令；只保存在这个浏览器。|Writing to the library needs a token; it stays on this device.|Schreiben in die Bibliothek braucht ein Token; es bleibt auf diesem Gerät.\n写入口令|Write token|Schreib-Token\n保存并同步|Save and sync|Speichern und synchronisieren\n已保存口令，正在同步|Token saved, syncing|Token gespeichert, wird synchronisiert\n已清除口令|Token cleared|Token gelöscht
 加载中…|Loading…|Wird geladen…`.split('\n').map(x=>x.split('|')))
+phrases.push(...`战报分析|Battle analysis|Kampf-Analyse
+时长|Duration|Dauer
+获胜|wins|gewinnt
+胜负未判定|Undecided|Nicht entschieden
+双方都还有兵力|Both sides still have troops|Beide Seiten haben noch Truppen
+英雄|Hero|Held
+输出|Damage|Schaden
+占比|Share|Anteil
+承伤|Damage taken|Erlittener Schaden
+暴击率|Crit rate|Krit-Quote
+被控|Controlled|Kontrolliert
+主要技能|Top skills|Top-Fähigkeiten
+其他|Other|Sonstige
+观察|Observations|Beobachtungen
+总输出|Total damage|Gesamtschaden
+支援单位输出占比|Support damage share|Anteil Unterstützungsschaden
+兵力剩余|Troops left|Verbleibende Truppen
+落后|behind|zurück
+输出集中在|Damage concentrated on|Schaden konzentriert auf
+被控制次数|Times controlled|Kontrollanzahl
+前排承伤占比|Front-line damage share|Anteil Frontlinie
+暴击率更高|higher crit rate|höhere Krit-Quote
+对方|the other side|die andere Seite
+召唤物|Summons|Beschwörungen
+未归属伤害|Unattributed damage|Nicht zugeordneter Schaden
+怪物|Monster|Monster
+建议|Advice|Empfehlungen
+同英雄对比|Same hero on both sides|Derselbe Held auf beiden Seiten
+你|you|du
+等级 · 星级|Level · Stars|Stufe · Sterne
+装备评分|Gear score|Ausrüstungswert
+输出占比|Damage share|Schadensanteil
+战报对比|Report comparison|Berichtsvergleich
+指标|Metric|Kennzahl
+变化|Change|Änderung
+胜|win|Sieg
+负|loss|Niederlage
+未判定|undecided|unentschieden
+领先|ahead|vorn
+选择另一份战报对比|Compare with another report|Mit einem anderen Bericht vergleichen
+建议培养第二输出点|build a second damage dealer|einen zweiten Schadensverursacher aufbauen
+输出占比仅|damage share only|Schadensanteil nur
+全场没有造成伤害|dealt no damage at all|hat überhaupt keinen Schaden verursacht
+检查是否被控制或站位|check control and positioning|Kontrolle und Positionierung prüfen
+技能释放次数|skill casts|Fähigkeitseinsätze
+以下建议来自这份战报的数值对比，不是游戏公式的结论。|This advice comes from the numbers in this report, not from the game's formulas.|Diese Empfehlungen stammen aus den Zahlen dieses Berichts, nicht aus den Spielformeln.
+两份战报里没有同名玩家，无法按玩家对比。|The two reports share no player name, so they cannot be compared per player.|Die beiden Berichte haben keinen gemeinsamen Spielernamen, daher ist kein Vergleich pro Spieler möglich.
+变化 = B 减 A；只列出两份战报里同名的玩家与英雄。|Change = B minus A; only players and heroes that appear in both reports are listed.|Änderung = B minus A; nur Spieler und Helden, die in beiden Berichten vorkommen.
+数据来自这份战报的动作日志与每单位统计，只描述数值，不解释游戏规则。|Numbers come from this report's action log and per-unit totals. They describe what happened; they do not explain the game's rules.|Die Zahlen stammen aus dem Aktionsprotokoll und den Einheitenwerten dieses Berichts. Sie beschreiben, was passiert ist, und erklären keine Spielregeln.`.split('\n').map(x=>x.split('|')))
 const dictionary=()=>new Map(phrases.map(row=>[row[0],row[['zh','en','de'].indexOf(language)]]))
 let dict=dictionary()
 const tokens=new RegExp([...dict.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')).join('|'),'g')

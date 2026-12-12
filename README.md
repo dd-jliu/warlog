@@ -38,6 +38,8 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | src/prefix.js | first byte of MD5(report id), used as the CDN directory |
 | src/read.js | schema-driven protobuf reader plus report normalisation (read, slot) |
 | src/players.js | player records (one report side without the battle outcome) and the local library |
+| src/analyze.js | battle analysis: per-unit damage, skill damage, control, win/loss, advice and report comparison |
+| src/analysis.js | renders the analysis card and the two-report comparison |
 | src/ocr.js | reads a 19-digit report ID out of a screenshot |
 | src/fonts.js | digit templates used by the OCR |
 | src/art.js | hero portraits (data URLs) and the small inline SVG icons |
@@ -77,6 +79,18 @@ reports seed the library once. Export and import write and read a JSON file (`{ 
 "players": [...] }`) so the library can move between devices. The trial model reads hero attributes
 only, so a saved player is enough to run it.
 
+## Battle analysis
+
+The report page shows an analysis card when the whole report is in the browser cache (it needs
+the action log, so a slim pre-parsed sample is re-read first). It lists observations, advice for
+the side you imported, the same hero on both sides, and one table per side. Advice compares the
+numbers of this report only; it is not derived from the game's formulas. Skill names are not in
+the data, so top skills show icons and damage. Damage per unit comes from the per-unit totals, and
+the per-skill split is scaled to those totals, because the action log and the totals differ.
+
+A second report can be picked below the card. The two reports are matched by player name, so
+the same matchup with a different result lines up row by row; the change column is B minus A.
+
 ## Cloudflare Workers (free plan)
 
     npm run build:worker          # dist/server/index.js for Workers: no report proxy, /players enabled
@@ -114,6 +128,7 @@ src/cloud.js writes for the static site; that format derives a key with PBKDF2, 
 
 - tests/prefix.test.js - the CDN prefix against a real MD5 and against the six verified IDs
 - tests/read.test.js - the parser against the six embedded reports
+- tests/analyze.test.js - the analysis, advice, same-hero comparison and two-report comparison
 - tests/artifact.test.js - the built worker: export shape and routing
 
 ## Documentation

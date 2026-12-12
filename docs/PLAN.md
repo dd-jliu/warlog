@@ -10,8 +10,8 @@
 - Measured on one 183 KB report: `player[2]`, `units[14]`, `summonUnits[1]`, `detail.actions[3640]`.
 - Unit types: `type=1` heroes (5v5), `type=2` (heroId 1000, no HP and no soldiers, uniquely carries `skillDamageMap`), `type=4` (heroId 1000000, has HP and soldiers, probably the Gorilla / dominator), `type=3` summoned units.
 - Action fields: `order / time / phase / casterIndex / skillId / effectId / targets[] / bulletIndex / actionParamType / casterState / summonUnit`.
-- **Per-hit damage numbers are not in the actions.** Only per-unit aggregates exist (`stat.damage / injured / critNum / critDamage / physicalDamage / magicDamage / dotDamage` and friends).
-- `core.js` currently skips the actions entirely and only counts them. That is the single biggest waste of available information.
+- **Per-hit damage numbers are in the actions.** Every `targets[]` entry is a `.protobuf.TargetHit` carrying `damage / crit / miss / shieldChange / shieldTotal / dotDamageOnce / buffChanges / attackBack`. Measured on the built-in report `1447880387786606626`: 3640 actions, 2811 of them with targets, 4412 hits in total — 1716 with `damage`, 229 with `crit`, 765 with `shieldChange / shieldTotal`, 108 with `dotDamageOnce`, 873 with `buffChanges`, 94 with `attackBack`. Hit damage sums to 186,750,011, against 171,214,550 from the 10 heroes' `stat.damage`. The per-unit aggregates (`stat.damage / injured / critNum / critDamage / physicalDamage / magicDamage / dotDamage` and friends) still exist and stay the reconciliation target.
+- `src/read.js` already parses `detail.actions` and keeps every action (711–4955 per report). Nothing is skipped any more, so the old "biggest waste" is closed; what remains is turning the kept actions into the normalised timeline that the rule skeleton and the calibration consume.
 
 ## 1. Target architecture
 

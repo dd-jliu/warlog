@@ -14,7 +14,7 @@ export function read(bytes){
  else if(w===5){v=t===2?dv.getFloat32(i,true):dv.getUint32(i,true);i+=4}
  else if(w===1){v=dv.getFloat64(i,true);i+=8}
  else if(w===2){let len=Number(n()),stop=i+len;if(stop>end)throw Error('文件长度错误')
- if(k==='actions'){o.count=(o.count||0)+1;i=stop;continue}
+ if(k==='actions'){if((o.actions?.length||0)<20000)(o.actions??=[]).push(parse(stop,sub,level+1));else o.dropped=(o.dropped||0)+1;i=stop;continue}
  if(t===11)v=parse(stop,sub,level+1)
  else if(t===9)v=string.decode(bytes.subarray(i,stop))
  else if(multi&&[3,4,5,13,14].includes(t)){while(i<stop)(o[k]??=[]).push(Number(n()));continue}
@@ -24,11 +24,11 @@ export function read(bytes){
  }return o}
  let r=parse(bytes.length,'.protobuf.LwBattleReport')
  if(!r.uuid||r.player?.length!==2||r.units?.filter(x=>x.unitType===1).length!==10)throw Error('仅支持双方各 5 名英雄的单场 PvP 回放')
- return {id:r.uuid,duration:(r.totalTime||r.detail?.actions?.at(-1)?.time||60000)/1000,sides:r.player.map((p,j)=>{
+ return {id:r.uuid,version:r.version,type:r.type,fightResult:r.fightResult,duration:(r.totalTime||r.detail?.actions?.at(-1)?.time||60000)/1000,actions:r.detail?.actions||[],units:(r.units||[]).map(u=>({index:u.index,unitType:u.unitType,heroId:u.heroId,name:u.name,hp:Number(u.hpBeforeStart||u.maxHp||0),hpAfter:u.hp==null?null:Number(u.hp),soldiers:Number(u.maxSoldierCount||0),stat:u.stat||null})),sides:r.player.map((p,j)=>{
  let get=i=>r.units.find(x=>x.index===i),dr=get(11+j),ap=get(13+j),pr=p.progress||{}
- return {lost:p.soldierLost?.reduce((n,t)=>n+(t.lost||0),0),monster:p.monsterId||0,npc:!p.user,name:p.user?.name||['进攻方','防守方'][j],server:p.user?.srcServerId,power:p.totalHeroPower,tech:pr.sciencePower,science:pr.science,scienceEffects:pr.scienceEffects,buffs:buffs(p,pr),powers:{science:pr.sciencePower,deco:pr.decoPower,honor:pr.honorPower,skin:pr.skinProgress?.power,card:Number(p.battleCard?.power)||0,formation:pr.formationEquipPower,soldier:p.soldierPower,dominator:pr.dominator?.power},decor:pr.decoPower,form:pr.formationEquipPower,chip:p.chipTotalLevel,drone:dr?.heroLevel,chips:dr?.skillChipInfos,components:droneComponents(pr),ape:ap?.rankLv,gorilla:ap?.unitType===4?{id:ap.heroId,name:ap.name,hp:ap.hpBeforeStart||ap.maxHp,damage:ap.stat?.damage,power:pr.dominator?.power,skills:ap.skillInfos}:null,soldiers:p.soldierCountBeforeStart,heroes:Array.from({length:5},(_,z)=>{
+ return {lost:p.soldierLost?.reduce((n,t)=>n+(t.lost||0),0),monster:p.monsterId||0,npc:!p.user,name:p.user?.name||['进攻方','防守方'][j],server:p.user?.srcServerId,power:p.totalHeroPower,tech:pr.sciencePower,science:pr.science,scienceEffects:pr.scienceEffects,buffs:buffs(p,pr),powers:{science:pr.sciencePower,deco:pr.decoPower,honor:pr.honorPower,skin:pr.skinProgress?.power,card:Number(p.battleCard?.power)||0,formation:pr.formationEquipPower,soldier:p.soldierPower,dominator:pr.dominator?.power},decor:pr.decoPower,form:pr.formationEquipPower,chip:p.chipTotalLevel,drone:dr?.heroLevel,chips:dr?.skillChipInfos,components:droneComponents(pr),ape:ap?.rankLv,gorilla:ap?.unitType===4?{id:ap.heroId,name:ap.name,hp:ap.hpBeforeStart||ap.maxHp,damage:ap.stat?.damage,power:pr.dominator?.power,skills:ap.skillInfos}:null,soldiers:p.soldierCountBeforeStart,lostDetail:p.soldierLost||[],deadRate:p.deadRate,soldierPower:p.soldierPowerBeforeStart??p.soldierPower,card:p.battleCard?{power:Number(p.battleCard.power)||0,cards:p.battleCard.cards||[],effects:p.battleCard.effects||null}:null,heroes:Array.from({length:5},(_,z)=>{
  const u=get(j*5+1+z);if(u?.unitType!==1)throw Error('不支持的阵容布局')
- return {id:u.heroId,name:(heroes[u.heroId]||legacyHeroes[u.heroId])?.name||'#'+u.heroId,level:u.heroLevel,star:u.rankLv,hp:Number(u.hpBeforeStart||u.maxHp),weapon:u.weaponLevel||0,wp:u.weaponPower,gear:(u.equipInfos||[]).sort((a,b)=>slot(a)-slot(b)),skills:u.skillInfos,effects:u.effects,damage:u.stat?.damage||0,crit:u.stat?.critNum||0}
+ return {id:u.heroId,name:(heroes[u.heroId]||legacyHeroes[u.heroId])?.name||'#'+u.heroId,level:u.heroLevel,star:u.rankLv,hp:Number(u.hpBeforeStart||u.maxHp),weapon:u.weaponLevel||0,wp:u.weaponPower,gear:(u.equipInfos||[]).sort((a,b)=>slot(a)-slot(b)),skills:u.skillInfos,effects:u.effects,damage:u.stat?.damage||0,crit:u.stat?.critNum||0,stat:u.stat||null,unitIndex:u.index,soldiers:(u.soldierBeforeStart||[]).map(e=>e.value||e),maxHp:Number(u.maxHp||0),hpAfter:u.hp==null?null:Number(u.hp)}
  })}})}
 }
 export const slot=gearSlot

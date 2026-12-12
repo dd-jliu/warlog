@@ -4,6 +4,7 @@ import { read, slot } from './read.js'
 import { scan } from './ocr.js'
 import { face, iconImage, gor, gearTiles, skillTiles, componentTiles, pipStyle } from './art.js'
 import { buffPanel } from './buffs.js'
+import { analysisPanel, comparePanel } from './analysis.js'
 import { language } from './lang.js'
 import { backup } from './backup.js'
 import { demo445 } from './sample445.js'
@@ -75,6 +76,25 @@ function buffBlock(sides){
  if(!html)return ''
  return '<details open><summary>'+(sides.length>1?'双方加成对比':'加成明细')+'</summary>'+html+'</details>'
 }
+// The analysis needs the whole report, so it only shows when that report is still in the cache.
+// The second report comes from the same cache: every report loaded or imported is kept there.
+let compareId=''
+// A built-in sample starts as a slim record without the action log, so re-read it before comparing.
+export function pickCompare(v){
+ compareId=v
+ const r=v&&cache.get(v)
+ if(r&&!r.actions&&backup[v])getBin(v).then(draw).catch(()=>{compareId='';draw()})
+ draw()
+}
+function analysisCard(){
+ const id=states[0].player.reportId,r=cache.get(id)
+ if(!r||!r.actions)return ''
+ const options='<option value="">选择另一份战报对比</option>'+[...cache.keys()].filter(k=>k!==id&&(cache.get(k).actions||backup[k])).map(k=>{const x=cache.get(k);return '<option value="'+esc(k)+'"'+(k===compareId?' selected':'')+'>'+esc(k.slice(-6)+' · '+(x.sides[0].name||'')+' vs '+(x.sides[1].name||''))+'</option>'}).join('')
+ const second=compareId&&compareId!==id&&cache.get(compareId)?.actions?cache.get(compareId):null
+ return '<section class="card">'+analysisPanel(r,states[0].player.side)
+  +'<div class=tools><select aria-label="选择另一份战报对比" style="flex:1" onchange="pickCompare(this.value)">'+options+'</select></div>'
+  +(second?comparePanel(r,second):'')+'</section>'
+}
 export function draft(i,v){states[i].draft=v}
 export function saveSide(i){const p=states[i].player,a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,players:[p]},null,2)],{type:'application/json'}));a.download=p.reportId+'-'+p.side+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
 export function choose(i,k){let s=states[i],p=s.pick;s.gearPick=null;if(report||p==null)s.pick=p===k?null:k;else{[s.h[k],s.h[p]]=[s.h[p],s.h[k]];s.pick=null;out=''}draw()}
@@ -93,6 +113,7 @@ export function draw(){
  main.innerHTML=`<div class="pair title"><div><h1>${report?'战报档案':'对战模拟'}</h1><p>${report?'输入战报 ID 或识别截图，再选择要导入的玩家。':'两边各选一名玩家：可从已保存的玩家里挑，也可输入战报 ID 导入。'}</p></div>${report?'<span class=tag>本地解析 · 不上传截图</span>':'<button class=go onclick="run()">▶　模拟 1,000 场</button>'}</div>
  ${report?'':'<div id=result>'+out+'</div>'}<div class="${report?'report':'grid'}">${states.slice(0,report?1:2).map(panel).join('')}</div>
  ${report?'':`<section class="card">${buffBlock(states.map(s=>s.player))}</section>`}
+ ${report?analysisCard():''}
  ${report?'':`<details open><summary>试算假设与限制</summary><p>每秒同时行动，优先随机攻击存活前排，15% 概率改选全队随机目标。输出基准 = 英雄战前 HP ×（1 + 专武等级/100）×（1 + 装备评分/200），与全队均值按 7:3 混合后除以固定 60 秒；不使用原战时长、兵损和伤害。每次输出浮动 ±20%，20% 概率暴击至 1.6 倍。装备评分为等级 + 进阶码 + 品质首位 × 5，槽 1、3 影响输出，2、4 影响生命，每分 0.5%。仅用于比较假设，不是游戏公式。科技和无人机仅通过战力间接体现，未重演技能、控制、护盾和兵种克制。120 秒未分胜负计平局。</p></details>`}
  <p>默认展示两份样本。仅使用有权查看的战报。截图识别后请核对并点读取。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
 }
