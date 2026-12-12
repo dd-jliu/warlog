@@ -90,6 +90,7 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 不支持的阵容布局|Unsupported formation|Formation nicht unterstützt
 请先裁剪战报截图|Crop the screenshot first|Screenshot zuerst zuschneiden
 没有识别到 19 位 ID，请使用含底部编号的完整竖屏战报截图或手动输入|ID missing. Use a full portrait screenshot with ID at the bottom or enter it manually.|ID fehlt. Vollständiges Hochformat mit ID unten verwenden oder manuell eingeben.
+截图识别组件加载失败，请手动输入 ID|The scanner could not load. Please enter the ID manually.|Die Scan-Komponente konnte nicht geladen werden. Bitte die ID manuell eingeben.
 进攻方|Attacker|Angriff
 防守方|Defender|Verteidigung
 读取|Load|Laden

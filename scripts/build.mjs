@@ -1,5 +1,5 @@
 import { build } from 'esbuild'
-import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -26,6 +26,17 @@ await build({
   legalComments: 'none',
   logLevel: 'warning'
 })
+
+// The OCR engine files are embedded as base64, so the deployed server stays one self-contained
+// file and the page never asks a CDN for them.
+const ocrFiles = {
+  'worker.min.js': p('node_modules/tesseract.js/dist/worker.min.js'),
+  'tesseract-core-simd-lstm.wasm.js': p('node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js'),
+  'eng.traineddata.gz': p('node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz')
+}
+const ocrAssets = {}
+for (const [name, file] of Object.entries(ocrFiles)) ocrAssets[name] = (await readFile(file)).toString('base64')
+await writeFile(p('src/.build/ocr-assets.js'), 'export default ' + JSON.stringify(ocrAssets) + '\n')
 
 // export-static.mjs reads this flag so it can refuse a client that is not self-contained.
 // A worker build is static about reports but still calls /players, so it is not exportable.

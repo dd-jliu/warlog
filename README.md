@@ -26,6 +26,7 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | GET | /analysis | the same HTML (the battle analysis) |
 | GET | /squad | the same HTML (the squad viewer) |
 | GET | /app.js | the bundled browser script |
+| GET | /ocr/worker.min.js, /ocr/tesseract-core-simd-lstm.wasm.js, /ocr/eng.traineddata.gz | the engine files the in-browser screenshot scanner loads, embedded in the worker at build time. Any other /ocr/ path is 404 |
 | GET | /data/<19-digit id> | proxies the report .bin from the game CDN, limited to 8 per minute per isolate. The worker build has no such route, and the page no longer calls it: the player downloads the .bin from the CDN |
 | GET | /players | the player library from Postgres, read over PostgREST. 503 until SUPABASE_URL and SUPABASE_KEY are set |
 | PUT | /players | replaces the library. No credential: the library is shared, so anyone who can reach the page can also replace it |
@@ -45,8 +46,8 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | src/analyze.js | battle analysis: per-unit damage, skill damage, control, win/loss, advice and report comparison |
 | src/analysis.js | renders the analysis, the attribute comparison, the skill casts, the timeline and the two-report comparison |
 | src/reports.js | uploaded reports in localStorage (the original .bin bytes and the imported side) |
-| src/ocr.js | reads a 19-digit report ID out of a screenshot |
-| src/fonts.js | digit templates used by the OCR |
+| src/ocr.js | reads a 19-digit report ID out of a screenshot with Tesseract.js: a tall screenshot is cropped to its bottom fifth first, and the whole screenshot is read when the crop has no ID |
+| src/fonts.js | digit templates of the earlier template matcher; nothing imports it any more |
 | src/art.js | hero portraits (data URLs) and the small inline SVG icons |
 | src/names.js | hero id to display name |
 | src/lang.js | zh / en / de phrase table and DOM localisation |
@@ -99,6 +100,22 @@ players saved from another browser show up without a reload.
 
 localStorage holds about 5 MB, so roughly a dozen to twenty reports. A full browser storage is
 reported, not thrown. A report is deleted on the analysis tab.
+
+## Scanning a screenshot
+
+The dialog's **Scan image** button reads the 19-digit report ID out of a screenshot in the browser;
+the image is never uploaded. The engine is Tesseract.js 7 (LSTM only) with the English
+`4.0.0_best_int` model, and the worker serves the three files it needs from `/ocr/`, embedded as
+base64 at build time, so the page never asks a CDN for them.
+
+A screenshot at least 1.5 times as tall as it is wide is cropped to its bottom fifth before the
+first pass, because the ID line sits near the bottom; that pass is several times faster. A
+screenshot the player already cropped is read whole, and so is any screenshot whose crop yields no
+ID. The ID is the last 19 digits of the last run of 19 or more digits, because the colon in front of
+it is often read as a digit.
+
+The static export has no `/ocr/` route, so scanning there reports that the scanner could not load
+and the ID has to be typed.
 
 ## Squad
 
@@ -217,6 +234,8 @@ from many match-ups, not six, to get there.
 - tests/analyze.test.js - the analysis, advice, same-hero comparison and two-report comparison
 - tests/reports.test.js - the uploaded-report store in localStorage
 - tests/artifact.test.js - the built worker: export shape and routing
+- tests/ocr.test.js - the ID extraction and the crop box
+- tests/ocr-route.test.js - the embedded engine files on /ocr/
 
 ## Documentation
 

@@ -1,38 +1,61 @@
-import { fonts } from './fonts.js'
-export async function scan(file){
- let img=await createImageBitmap(file),c=document.createElement('canvas'),w=c.width=706,h=c.height=Math.round(img.height*w/img.width)
- if(h>5500)throw Error('请先裁剪战报截图')
- let ctx=c.getContext('2d');ctx.drawImage(img,0,0,w,h);img.close()
- let data=ctx.getImageData(0,0,w,h).data
- let best=1,id=''
- for(let cut of [170,145,190]){
- const dark=(x,y)=>data[(y*w+x)*4+1]<cut
- let start=0
- for(let y=0;y<h;y++){
- let count=0;for(let x=310;x<580;x++)count+=dark(x,y)
- if(count>8&&count<250){if(!start)start=y;continue}
- if(start&&y-start>=13&&y-start<=26){
- let runs=[],a=0
- for(let x=265;x<635;x++){
- let n=0;for(let k=start;k<y;k++)n+=dark(x,k)
- if(n>2){if(!a)a=x}else if(a){if(x-a>=5)runs.push([a,x]);a=0}
- }
- if(runs.length>=19){
- let score=0,res=''
- for(let [l,r] of runs.slice(-19)){
- let top=Math.max(0,start-3),bot=Math.min(h,y+3)
- const blank=j=>{for(let x=l;x<r;x++)if(dark(x,j))return false;return true}
- while(top<bot&&blank(top))top++;while(bot>top&&blank(bot-1))bot--
- let bits=''
- for(let i=0;i<16;i++)for(let j=0;j<12;j++)bits+=+dark(l+Math.floor((j+.5)*(r-l)/12),top+Math.floor((i+.5)*(bot-top)/16))
- let min=1e5,digit=''
- for(let [d,ratio,t] of fonts){let err=Math.abs(ratio-(r-l)/(bot-top))*80;for(let i=0;i<192;i++)err+=bits[i]!=t[i];if(err<min){min=err;digit=d}}
- score+=min;res+=digit
- }
- if(score/3648<best){best=score/3648;id=res}
- }
- }start=0
- }}
- if(best>.25||id.length!==19)throw Error('没有识别到 19 位 ID，请使用含底部编号的完整竖屏战报截图或手动输入')
- return id
+import { createWorker, OEM, PSM } from 'tesseract.js'
+
+// The engine, its core and the English model are served by this host, so the page never asks a
+// CDN for them and the screenshot never leaves the browser.
+const asset = name => new URL('/ocr/' + name, location.href).href
+let engine = null
+
+function start() {
+  if (!engine) {
+    engine = createWorker('eng', OEM.LSTM_ONLY, {
+      workerPath: asset('worker.min.js'),
+      corePath: asset('tesseract-core-simd-lstm.wasm.js'),
+      langPath: asset(''),
+      workerBlobURL: false,
+      errorHandler: () => {}
+    })
+      .then(async w => { await w.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK }); return w })
+      .catch(() => { engine = null; throw Error('截图识别组件加载失败，请手动输入 ID') })
+  }
+  return engine
+}
+
+// The ID is the last thing on its line, and the colon in front of it is often read as a digit,
+// so the last run of 19 or more digits is the ID with at most a stray digit in front of it.
+export function pickId(text) {
+  const runs = String(text).match(/\d{19,}/g)
+  return runs ? runs[runs.length - 1].slice(-19) : ''
+}
+
+// Only a tall portrait screenshot is cropped: the ID line sits near the bottom, so the bottom
+// fifth is enough and is several times faster. A screenshot the player already cropped is short,
+// and cutting a fifth off it would remove the ID line.
+export function cropBox(w, h) {
+  if (h / w < 1.5) return null
+  const top = Math.round(h * 0.8)
+  return { top, height: h - top }
+}
+
+export async function scan(file) {
+  const img = await createImageBitmap(file)
+  try {
+    const w = img.width, h = img.height
+    if (h > 9000) throw Error('请先裁剪战报截图')
+    const read = async box => {
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = box ? box.height : h
+      c.getContext('2d').drawImage(img, 0, box ? -box.top : 0)
+      const { data } = await (await start()).recognize(c)
+      return pickId(data.text)
+    }
+    // The crop is only a shortcut: when it finds no ID the whole screenshot is read.
+    const cut = cropBox(w, h)
+    let id = cut ? await read(cut) : ''
+    if (!id) id = await read(null)
+    if (!id) throw Error('没有识别到 19 位 ID，请使用含底部编号的完整竖屏战报截图或手动输入')
+    return id
+  } finally {
+    img.close()
+  }
 }

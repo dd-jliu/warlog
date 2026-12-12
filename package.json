@@ -12,7 +12,11 @@
     "test": "npm run build && vitest run"
   },
   "devDependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
     "esbuild": "^0.24.2",
     "vitest": "^2.1.9"
+  },
+  "dependencies": {
+    "tesseract.js": "^7.0.0"
   }
 }

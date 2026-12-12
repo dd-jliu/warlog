@@ -1,5 +1,6 @@
 import html from './page.html'
 import js from './.build/client.txt'
+import ocrAssets from './.build/ocr-assets.js'
 import { prefix } from './prefix.js'
 import { configured, readLibrary, writeLibrary, cleanPlayers } from './library.js'
 import { read } from './read.js'
@@ -53,12 +54,23 @@ async function model(req, env) {
   } catch (e) { return json({ error: e.message }, 502) }
 }
 
+// The scanner runs in the player's browser; the host only serves the engine files it needs.
+const ocrTypes = { 'worker.min.js': 'application/javascript; charset=utf-8', 'tesseract-core-simd-lstm.wasm.js': 'application/javascript; charset=utf-8', 'eng.traineddata.gz': 'application/octet-stream' }
+function ocr(path){
+ const name=path.slice(5),b64=ocrAssets[name]
+ if(!b64)return new Response(null,{status:404})
+ const bin=atob(b64),bytes=new Uint8Array(bin.length)
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i)
+ return new Response(bytes,{headers:{'content-type':ocrTypes[name],'cache-control':'private, max-age=86400'}})
+}
+
 export default {async fetch(req,env={}){
  const path=new URL(req.url).pathname
  if(path==='/players')return players(req,env)
  if(path==='/reports')return pool(req,env)
  if(path==='/model')return model(req,env)
  if(req.method!=='GET')return new Response(null,{status:405})
+ if(path.startsWith('/ocr/'))return ocr(path)
  if(path==='/app.js'||path==='/'||path==='/report'||path==='/analysis'||path==='/squad')return new Response(path==='/app.js'?js:html,{headers:{'content-type':path==='/app.js'?'application/javascript; charset=utf-8':'text/html; charset=utf-8','cache-control':'private,no-store'}})
  // The worker build returns here, so the bundle carries no request to the game CDN at all.
  if(!PROXY)return new Response(null,{status:404})
