@@ -56,6 +56,31 @@ const power = (sides, src) => {
 }
 
 // One side prints a single column; two or more compare the sides and bold the highest value.
+// Both sides on one line per effect and source, with a bar per side scaled to the larger
+// value of that line, so the same buff of both players always lines up.
+export function buffChart(sides, lang = 'name') {
+  const rows = buffRows(sides)
+  if (!rows.length) return ''
+  const head = '<div class=h>加成</div>' + sides.map((s, i) => '<div class=h>' + (i ? '防守方' : '进攻方') + ' · <span translate=no>' + esc(s.name) + '</span></div>').join('')
+  const body = sources.map(([src, label]) => {
+    const list = rows.filter(x => x.src === src)
+    if (!list.length) return ''
+    const lines = list.map(row => {
+      const max = Math.max(0, ...row.sum.map(v => Math.abs(v)))
+      const lead = row.has.every(Boolean) && row.sum[0] !== row.sum[1] ? (row.sum[0] > row.sum[1] ? 0 : 1) : -1
+      // The defender's value sits left of its bar, so both numbers face each other in the middle.
+      const cells = row.sum.map((v, i) => {
+        const bar = '<span class=track><i style="width:' + (row.has[i] && max > 0 ? Math.round(Math.abs(v) / max * 100) : 0) + '%"></i></span>'
+        const value = '<b>' + (row.has[i] ? buffValue(row.id, v) : '—') + (lead === i ? '<i class=up>▲</i>' : '') + '</b>'
+        return '<div class="c ' + (i ? 'b' : 'a') + (lead === i ? ' lead' : '') + '">' + (i ? value + bar : bar + value) + '</div>'
+      }).join('')
+      return '<div class=n translate=no title="#' + row.id + '">' + esc(buffName(row.id, lang)) + '</div>' + cells
+    }).join('')
+    return '<h4>' + label + power(sides, src) + '</h4>' + lines
+  }).join('')
+  return '<div class="cmp n' + sides.length + '">' + head + body + '</div>'
+}
+
 export function buffPanel(r, lang = 'name') {
   const sides = r.sides || []
   const rows = buffRows(sides)

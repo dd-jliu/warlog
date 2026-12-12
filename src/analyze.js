@@ -10,7 +10,7 @@ export const sideOfIndex = i => ((i >= 1 && i <= 5) || i === 11 || i === 13 ? 0 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const sum = (list, pick) => list.reduce((n, x) => n + num(pick(x)), 0)
 const share = (part, whole) => (whole > 0 ? part / whole : null)
-const BUCKET = 5000
+const BUCKET = 1000
 
 // Gear score follows the simulator: level + promotion code + first quality digit x 5.
 export const gearScore = g => num(g.equipLv) + num(g.promote) + Math.floor(num(g.equipId) / 100000) * 5
@@ -31,6 +31,7 @@ export function analyze(report) {
   const targets = new Map()
   const buckets = new Map()
   const stray = { casts: 0, hits: 0, damage: 0 }
+  const events = []
 
   const casterOf = i => {
     let c = casters.get(i)
@@ -56,8 +57,14 @@ export function analyze(report) {
     const key = Math.floor(at / BUCKET)
     let b = buckets.get(key)
     if (!b) buckets.set(key, b = { t: (key * BUCKET) / 1000, damage: [0, 0] })
+    // One event per cast, so the timeline can mark casts and list the big ones.
+    const ev = { t: at / 1000, index: a.casterIndex, side, skillId: sk, hits: 0, crits: 0, damage: 0 }
+    events.push(ev)
     for (const h of a.targets || []) {
       const d = num(h.damage)
+      ev.hits++
+      ev.damage += d
+      if (h.crit) ev.crits++
       c.hits++
       s.hits++
       if (h.crit) c.crits++
@@ -185,6 +192,7 @@ export function analyze(report) {
     actions: actions.length,
     sides,
     timeline: [...buckets.values()].sort((x, y) => x.t - y.t),
+    events,
     stray,
     notes: notes(sides, winner)
   }

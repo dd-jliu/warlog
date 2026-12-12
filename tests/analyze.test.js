@@ -130,4 +130,18 @@ describe('analyze', () => {
     expect(gap.pct).toBeGreaterThan(0)
     expect(gap.pct).toBeLessThan(100)
   })
+
+  it('keeps one event per cast for the timeline', () => {
+    const a = load('1447880387786606626')
+    expect(a.events.length).toBe(a.actions)
+    const hits = a.events.filter(e => e.hits > 0)
+    expect(hits.length).toBeGreaterThan(0)
+    for (const ev of hits) {
+      expect(ev.t).toBeGreaterThanOrEqual(0)
+      expect([0, 1, -1]).toContain(ev.side)
+      expect(ev.damage).toBeGreaterThanOrEqual(0)
+      expect(ev.crits).toBeLessThanOrEqual(ev.hits)
+    }
+    expect(a.timeline.every(b => Number.isInteger(b.t))).toBe(true)
+  })
 })

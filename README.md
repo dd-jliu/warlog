@@ -1,8 +1,8 @@
 # Warlog
 
 Private PvP report explorer for Last War: Survival. The browser decodes five-on-five v8 battle
-reports (protobuf .bin files) from a report ID or a local file and renders both sides. A small
-worker serves the page and proxies report downloads from the game CDN.
+reports (protobuf .bin files) that the player downloads from the game CDN and renders both sides.
+A small worker serves the page.
 
 ## Deploy contract (read this first)
 
@@ -22,9 +22,10 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | Method | Path | Response |
 |---|---|---|
 | GET | / | src/page.html (the client routes on location.pathname) |
-| GET | /report | the same HTML |
+| GET | /report | the same HTML (the report uploader) |
+| GET | /analysis | the same HTML (the battle analysis) |
 | GET | /app.js | the bundled browser script |
-| GET | /data/<19-digit id> | proxies the report .bin from the game CDN, limited to 8 per minute per isolate. The worker build has no such route |
+| GET | /data/<19-digit id> | proxies the report .bin from the game CDN, limited to 8 per minute per isolate. The worker build has no such route, and the page no longer calls it: the player downloads the .bin from the CDN |
 | GET | /players | the player library from Postgres, read over PostgREST. 503 until SUPABASE_URL and SUPABASE_KEY are set |
 | PUT | /players | replaces the library; needs `Authorization: Bearer <WARLOG_TOKEN>` |
 | GET | anything else | 404 |
@@ -39,7 +40,8 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | src/read.js | schema-driven protobuf reader plus report normalisation (read, slot) |
 | src/players.js | player records (one report side without the battle outcome) and the local library |
 | src/analyze.js | battle analysis: per-unit damage, skill damage, control, win/loss, advice and report comparison |
-| src/analysis.js | renders the analysis card and the two-report comparison |
+| src/analysis.js | renders the analysis, the attribute comparison, the skill casts, the timeline and the two-report comparison |
+| src/reports.js | uploaded reports in localStorage (the original .bin bytes and the imported side) |
 | src/ocr.js | reads a 19-digit report ID out of a screenshot |
 | src/fonts.js | digit templates used by the OCR |
 | src/art.js | hero portraits (data URLs) and the small inline SVG icons |
@@ -71,7 +73,7 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 ## Player library
 
 A player is one side of a report with the battle outcome removed: no duration, no troops lost, no
-damage. Loading a report asks which of its two players to take; the chosen player is saved in
+damage. Uploading a report asks which of its two sides to take; the chosen player is saved in
 `localStorage` (`warlog.players.v1`) and shows up in the dropdown on both pages. The key is the
 lower-cased name, the first letter of each hero in position order and the power in millions with two
 decimals (`j3ndou_ASMLT_57.71`), so the same army met in another report is stored and listed once. The six embedded
@@ -79,16 +81,39 @@ reports seed the library once. Export and import write and read a JSON file (`{ 
 "players": [...] }`) so the library can move between devices. The trial model reads hero attributes
 only, so a saved player is enough to run it.
 
+## Uploading a report
+
+The Upload tab has one input and one button. Pressing Upload opens a dialog with three steps on
+one page: a CDN link for the report ID that the player downloads (a green check appears after the
+click), the .bin file, and the side to import. Confirming saves the report in `localStorage`
+(`warlog.reports.v1`, the original .bin as base64 plus the imported side) and the chosen side in
+the player library. The simulator uses the same dialog for both sides. The site itself never
+requests the game CDN.
+
+The tab also carries a **Reload saved heroes** button. The player library is re-read from the server
+(worker build) or the encrypted cloud row when it is pressed, and once an hour on its own, so
+players saved from another browser show up without a reload.
+
+localStorage holds about 5 MB, so roughly a dozen to twenty reports. A full browser storage is
+reported, not thrown. A report is deleted on the analysis tab.
+
 ## Battle analysis
 
-The report page shows an analysis card when the whole report is in the browser cache (it needs
-the action log, so a slim pre-parsed sample is re-read first). It lists observations, advice for
-the side you imported, the same hero on both sides, and one table per side. Advice compares the
-numbers of this report only; it is not derived from the game's formulas. Skill names are not in
-the data, so top skills show icons and damage. Damage per unit comes from the per-unit totals, and
-the per-skill split is scaled to those totals, because the action log and the totals differ.
+The analysis tab picks one uploaded report; the six embedded snapshots are listed as built-in
+samples. From top to bottom: the analysis (verdict, observations, advice for the imported side,
+the same hero on both sides, one table per side), both sides as two columns of the same
+attributes, skill casts per hero (casts, hits, damage, share of the hero), the timeline (damage
+per second for both sides with the biggest cast of each second marked, and the 40 highest-damage
+casts in time order), the two detail panels side by side, and at the bottom research progress and
+buffs as two-column charts: the same branch or buff of both sides always sits on one row, with a
+bar per side and the leading value in bold.
 
-A second report can be picked below the card. The two reports are matched by player name, so
+Advice compares the numbers of this report only; it is not derived from the game's formulas.
+Skill names are not in the data, so a skill shows its icon or its id. Damage per unit comes from
+the per-unit totals, and the per-skill split is scaled to those totals, because the action log
+and the totals differ.
+
+A second report can be picked for comparison. The two reports are matched by player name, so
 the same matchup with a different result lines up row by row; the change column is B minus A.
 
 ## Cloudflare Workers (free plan)
@@ -97,7 +122,7 @@ the same matchup with a different result lines up row by row; the change column 
     npx wrangler@latest deploy    # uploads dist/server/index.js; wrangler.toml is at the repo root
 
 The worker build never requests the game CDN: a report ID only gives the player a CDN download link,
-and the .bin is imported with "Import BIN". The hosting IP therefore stays out of the CDN's limits.
+and the .bin is imported in the upload dialog. The hosting IP therefore stays out of the CDN's limits.
 
 The player library lives in Postgres and is read over PostgREST, so the browser never sees a
 credential. Set the secrets once:
@@ -119,7 +144,7 @@ The table is the one the static site uses:
     create policy "anon update" on public.libraries for update to anon using (true) with check (true);
 
 `GET /players` is public and returns `{ "v": 1, "players": [...] }`; the page merges it into the
-library on load. `PUT /players` replaces the row and needs the bearer token. The row id is
+library on load, once an hour afterwards, and when **Reload saved heroes** is pressed. `PUT /players` replaces the row and needs the bearer token. The row id is
 `WARLOG_ROW` (default `default`). Set `WARLOG_PASS` instead to keep the encrypted blob format that
 src/cloud.js writes for the static site; that format derives a key with PBKDF2, which may exceed the
 10 ms CPU budget of the free plan.
@@ -129,6 +154,7 @@ src/cloud.js writes for the static site; that format derives a key with PBKDF2, 
 - tests/prefix.test.js - the CDN prefix against a real MD5 and against the six verified IDs
 - tests/read.test.js - the parser against the six embedded reports
 - tests/analyze.test.js - the analysis, advice, same-hero comparison and two-report comparison
+- tests/reports.test.js - the uploaded-report store in localStorage
 - tests/artifact.test.js - the built worker: export shape and routing
 
 ## Documentation

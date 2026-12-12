@@ -192,6 +192,63 @@ phrases.push(...`战报分析|Battle analysis|Kampf-Analyse
 两份战报里没有同名玩家，无法按玩家对比。|The two reports share no player name, so they cannot be compared per player.|Die beiden Berichte haben keinen gemeinsamen Spielernamen, daher ist kein Vergleich pro Spieler möglich.
 变化 = B 减 A；只列出两份战报里同名的玩家与英雄。|Change = B minus A; only players and heroes that appear in both reports are listed.|Änderung = B minus A; nur Spieler und Helden, die in beiden Berichten vorkommen.
 数据来自这份战报的动作日志与每单位统计，只描述数值，不解释游戏规则。|Numbers come from this report's action log and per-unit totals. They describe what happened; they do not explain the game's rules.|Die Zahlen stammen aus dem Aktionsprotokoll und den Einheitenwerten dieses Berichts. Sie beschreiben, was passiert ist, und erklären keine Spielregeln.`.split('\n').map(x=>x.split('|')))
+phrases.push(...`战报上传|Upload report|Bericht hochladen
+上传战报|Upload report|Bericht hochladen
+上传|Upload|Hochladen
+输入战报 ID，点上传，然后按弹窗里的三步完成导入。|Enter a report ID, press Upload, then follow the three steps in the dialog.|Berichts-ID eingeben, Hochladen drücken und den drei Schritten im Dialog folgen.
+下载战报文件|Download the report file|Berichtsdatei herunterladen
+已点击下载|Download clicked|Download angeklickt
+先填完整的 19 位战报 ID。|Enter the full 19-digit report ID first.|Zuerst die vollständige 19-stellige Berichts-ID eingeben.
+上传 .bin 文件|Upload the .bin file|.bin-Datei hochladen
+选择文件|Choose file|Datei wählen
+把第 1 步下载的文件选进来。|Pick the file downloaded in step 1.|Die in Schritt 1 geladene Datei wählen.
+已读取|Read|Gelesen
+选择导入哪一方|Choose which side to import|Zu importierende Seite wählen
+读完文件后可选。|Available once the file is read.|Verfügbar, sobald die Datei gelesen ist.
+确认导入|Confirm import|Import bestätigen
+请先上传 .bin 文件|Upload the .bin file first|Zuerst die .bin-Datei hochladen
+请选择要导入的一方|Choose a side to import|Eine Seite zum Import wählen
+已保存战报|Report saved|Bericht gespeichert
+战报保存失败：浏览器存储空间不足|Report not saved: browser storage is full|Bericht nicht gespeichert: Browserspeicher voll
+并导入|and imported|und importiert
+文件里的战报 ID 是|The report ID in the file is|Die Berichts-ID in der Datei ist
+以文件为准|the file wins|die Datei gilt
+这份战报不在本机，请先上传 .bin 文件|This report is not on this device; upload the .bin first|Dieser Bericht ist nicht auf diesem Gerät; zuerst die .bin hochladen
+选择战报|Select a report|Bericht wählen
+已上传战报|Uploaded reports|Hochgeladene Berichte
+内置样本|Built-in samples|Eingebaute Beispiele
+建议对象|Advice for|Empfehlungen für
+下载|Download|Herunterladen
+伤害|Damage|Schaden
+删除这份战报|Delete this report|Diesen Bericht löschen
+已删除这份战报|Report deleted|Bericht gelöscht
+建议给进攻方|Advice for the attacker|Empfehlungen für den Angreifer
+建议给防守方|Advice for the defender|Empfehlungen für den Verteidiger
+选一份已上传的战报：分析在最上面，下面是双方属性对比、技能触发次数、时间线和双方详情。|Pick an uploaded report: the analysis is on top, then both sides' attributes, skill casts, the timeline and both sides' details.|Einen hochgeladenen Bericht wählen: oben die Analyse, darunter Attribute beider Seiten, Fähigkeitseinsätze, Zeitleiste und Details beider Seiten.
+还没有选战报。上传一份，或从下拉里选一份内置样本。|No report selected. Upload one, or pick a built-in sample from the dropdown.|Kein Bericht gewählt. Einen hochladen oder ein Beispiel aus der Liste wählen.
+双方属性对比|Side-by-side attributes|Attribute beider Seiten
+兵力战力|Troop power|Truppenkraft
+战术卡战力|Tactical card power|Taktikkartenkraft
+技能触发次数|Skill casts|Fähigkeitseinsätze
+释放次数|Casts|Einsätze
+命中|Hits|Treffer
+占该英雄|Share of the hero|Anteil des Helden
+时间线|Timeline|Zeitleiste
+每秒双方输出 · 上排进攻方，下排防守方，方块是该秒伤害最高的一次释放|Damage per second for both sides · attacker on top, defender below; the square is the biggest cast of that second|Schaden pro Sekunde für beide Seiten · oben Angreifer, unten Verteidiger; das Kästchen ist der größte Einsatz der Sekunde
+事件列表|Event list|Ereignisliste
+伤害最高的 40 次释放，按时间排序。|The 40 highest-damage casts, in time order.|Die 40 schadenstärksten Einsätze, zeitlich sortiert.
+次命中|hits|Treffer
+两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。|Pick one player per side from the saved players, or upload a report to import one.|Pro Seite einen Spieler wählen: aus den gespeicherten oder einen Bericht hochladen.
+默认展示两份样本。仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。|Two samples are shown by default. Only use reports you may view. Supports a single 5v5 PvP fight; an unknown hero shows its id.|Standardmäßig werden zwei Beispiele gezeigt. Nur Berichte verwenden, die du ansehen darfst. Unterstützt einen einzelnen 5-gegen-5-PvP-Kampf; unbekannte Helden zeigen ihre Nummer.
+无法加载预设，请手动上传战报|Could not load the presets; upload a report instead|Die Vorlagen konnten nicht geladen werden; bitte einen Bericht hochladen`.split('\n').map(x=>x.split('|')))
+phrases.push(...`重新载入已保存的英雄|Reload saved heroes|Gespeicherte Helden neu laden
+重新读取玩家库，每小时也会自动刷新一次。|The player library is re-read here and once an hour automatically.|Die Spielerbibliothek wird hier und automatisch einmal pro Stunde neu gelesen.
+已刷新玩家库，共|Player library reloaded,|Spielerbibliothek neu geladen,
+玩家库已是最新，共|Player library is up to date,|Spielerbibliothek ist aktuell,
+刷新失败|Reload failed|Neuladen fehlgeschlagen
+这个浏览器没有配置云端同步|No cloud sync is configured in this browser|In diesem Browser ist kein Cloud-Sync konfiguriert
+科技进度对比|Research progress comparison|Forschungsfortschritt im Vergleich
+加成|Buff|Buff`.split('\n').map(x=>x.split('|')))
 const dictionary=()=>new Map(phrases.map(row=>[row[0],row[['zh','en','de'].indexOf(language)]]))
 let dict=dictionary()
 const tokens=new RegExp([...dict.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')).join('|'),'g')

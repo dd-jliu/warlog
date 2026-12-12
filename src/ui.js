@@ -4,32 +4,35 @@ import { read, slot } from './read.js'
 import { scan } from './ocr.js'
 import { face, iconImage, gor, gearTiles, skillTiles, componentTiles, pipStyle } from './art.js'
 import { buffPanel } from './buffs.js'
-import { analysisPanel, comparePanel } from './analysis.js'
+import { analysisPage, comparePanel, detailCompare } from './analysis.js'
 import { language } from './lang.js'
 import { backup } from './backup.js'
-import { demo445 } from './sample445.js'
 import { demo520 } from './sample520.js'
 import { swapGear } from './gear.js'
 import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
 import { toPlayer, loadPlayers, savePlayers, mergePlayers, dropPlayer, parsePlayers, playerLabel, isPlayer, isSeeded, markSeeded } from './players.js'
+import { loadReports, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { loadConfig, saveConfig, pull, push } from './cloud.js'
-// The worker build (--worker) never fetches a report and keeps the library in its own database:
-// the page reads /players on load and writes it back with a token. Other builds use cloud sync.
+// The worker build (--worker) keeps the library in its own database: the page reads /players
+// on load and writes it back with a token. Other builds use cloud sync.
 const SERVER=typeof __WARLOG_LIBRARY__!=='undefined'&&__WARLOG_LIBRARY__==='server'
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
-let report=location.pathname.startsWith('/report')||window.__WARLOG_REPORT__===true
+// Three tabs: 0 simulator, 1 analysis, 2 report uploader.
+const pageOf=p=>p.startsWith('/analysis')?1:p.startsWith('/report')||window.__WARLOG_REPORT__===true?2:0
+let page=pageOf(location.pathname)
 const main=document.querySelector('main'),msg=document.querySelector('#msg'),navLinks=[...document.querySelectorAll('nav a')]
-function markNav(){navLinks.forEach((a,k)=>{a.className=k===+report?'on':''})}
+function markNav(){navLinks.forEach((a,k)=>{a.className=k===page?'on':''})}
 markNav()
 const pipCss=document.createElement('style');pipCss.textContent=pipStyle();document.head.appendChild(pipCss)
 const pickBox=document.createElement('div');pickBox.id='pick';pickBox.hidden=true;document.body.appendChild(pickBox)
-const cache=new Map([[demo520.id,demo520],[demo445.id,demo445]])
+// Every report read in this session, by id. Uploaded reports are re-read from localStorage.
+const cache=new Map()
 const binaries=new Map()
 let library=loadPlayers()
 let timer;export function notice(s){msg.textContent=s;clearTimeout(timer);timer=setTimeout(()=>msg.textContent='',5000)}
 // One panel shows one player; h is the working copy that positions and gear swaps edit.
-export function init(p){return {player:p,h:structuredClone(p.heroes),pick:null,gearPick:null,draft:null}}
+export function init(p){return {player:p,h:structuredClone(p.heroes),pick:null,gearPick:null}}
 let states=[init(toPlayer(demo520,1)),init(toPlayer(demo520,0))],out=''
 function store(list){library=list;if(!savePlayers(list))notice('玩家库保存失败：浏览器存储空间不足');upload()}
 // Worker build: the server owns the library. Reads are public, writes need the token.
@@ -47,27 +50,30 @@ function upload(){
 }
 function show(i,p){states[i]=init(p);out='';draw()}
 const stat=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>'
-export function panel(s,i){
+const cdnUrl=id=>'https://lastwar-fight-report-s3.akamaized.net/report/'+prefix(id)+'/'+id+'.bin'
+// A report holds two players; a side that is a monster has no player to import.
+const importable=(r,k)=>!r.sides[k].monster&&!r.sides[k].npc
+// view renders a read-only panel for the analysis tab; otherwise the panel is a simulator side.
+export function panel(s,i,view=false){
  const p=s.player,h=s.h,pick=s.pick
  const companion=p.gorilla?'<div class="tile companion">'+face(p.gorilla.id,0)+'<b>Gorilla</b><small translate="no">'+esc(p.gorilla.name||'Overlord')+'</small></div>':''
  const tile=k=>'<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')">'+(face(h[k].id,h[k].weapon)||'<span class=badge>?</span>')+'<b>'+esc(h[k].name)+'</b><small>'+(k<2?'前':'后')+(k+1)+' · Lv.'+h[k].level+'</small></button>'
- const gearAttrs=k=>report?null:(g,m)=>({onclick:'pickGear('+i+','+k+','+m+')',chosen:!!s.gearPick&&s.gearPick.k===k&&s.gearPick.m===m})
+ const gearAttrs=k=>view?null:(g,m)=>({onclick:'pickGear('+i+','+k+','+m+')',chosen:!!s.gearPick&&s.gearPick.k===k&&s.gearPick.m===m})
  const options=library.map(q=>'<option value="'+esc(q.key)+'"'+(q.key===p.key?' selected':'')+'>'+esc(playerLabel(q))+'</option>').join('')
- return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${report?'REPORT　/　查看一方':i?'B　/　模拟防守方':'A　/　模拟进攻方'}</span><span class=id>战报尾号 · ${p.reportId.slice(-6)}</span></div>
- <form class=tools onsubmit="event.preventDefault();loadID(${i})"><input aria-label="战报 ID" placeholder="输入 19 位战报 ID" inputmode=numeric id=id${i} value="${esc(s.draft??p.reportId)}" onfocus="this.select()" oninput="draft(${i},this.value)"><button class=go>导入</button>${['截图识别','导入 BIN'].map((t,k)=>'<label class=btn>'+t+'<input type=file class=file accept="'+(k?'.bin':'image/*')+'" onchange="importFile(this,'+i+','+k+')"></label>').join('')}</form>
- <div id="retry${i}" role=status></div><div class=tools><select aria-label="已保存的玩家" style="flex:1" onchange="pickPlayer(${i},this.value)"><option value="">选择已保存的玩家</option>${options}</select><button type=button onclick="removePlayer(${i})">删除</button><button type=button onclick="downloadBin(${i})">保存 BIN</button></div>
- <div class=tools><button type=button onclick="exportPlayers()">导出玩家库</button><label class=btn>导入玩家库<input type=file class=file accept=".json,application/json" onchange="importPlayers(this)"></label>${SERVER?'<button type=button onclick="tokenDialog()">云端口令</button>':'<button type=button onclick="cloudDialog()">云端同步</button>'}</div><div class=links><a href="https://lastwar-fight-report-s3.akamaized.net/report/${prefix(p.reportId)}/${p.reportId}.bin" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>
+ return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${view?(i?'防守方':'进攻方'):i?'B / 模拟防守方':'A / 模拟进攻方'}</span><span class=id>战报尾号 · ${p.reportId.slice(-6)}</span></div>
+ ${view?'':'<div class=tools><button type=button class=go onclick="openUpload('+i+')">上传战报</button></div>'}
+ ${view?'':'<div class=tools><select aria-label="已保存的玩家" style="flex:1" onchange="pickPlayer('+i+',this.value)"><option value="">选择已保存的玩家</option>'+options+'</select><button type=button onclick="removePlayer('+i+')">删除</button><button type=button onclick="downloadBin('+i+')">保存 BIN</button></div>'}
+ ${view?'':'<div class=tools><button type=button onclick="exportPlayers()">导出玩家库</button><label class=btn>导入玩家库<input type=file class=file accept=".json,application/json" onchange="importPlayers(this)"></label>'+(SERVER?'<button type=button onclick="tokenDialog()">云端口令</button>':'<button type=button onclick="cloudDialog()">云端同步</button>')+'</div>'}<div class=links><a href="${cdnUrl(p.reportId)}" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>
  <div class="pair controls"><h2><span translate=no>${esc(p.name)}</span> <small>#${esc(p.server)}</small></h2><b>${fmt(p.power)} <small>原战力</small></b></div>
  <div class=pitch><div class=row>${companion+tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
- <div class=pair><small>${report?'':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'}${report?'':'　·　点击两个同类型武器可互换'}</small>${report?'':'<button style="padding:4px 9px" onclick="resetLineup('+i+')">还原阵容</button>'}</div>
+ <div class=pair><small>${view?'':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'+(view?'':' · 点击两个同类型武器可互换')}</small>${view?'':'<button style="padding:4px 9px" onclick="resetLineup('+i+')">还原阵容</button>'}</div>
  <div class=stats>${stat('兵力',fmt(p.soldiers))+stat('科技战力',fmt(p.tech))+stat('无人机等级',fmt(p.drone))+stat('芯片总等级',fmt(p.chip))}</div>
- <div class=heroes>${h.map((u,k)=>`<div class=hero><div class=hline><b>${k+1}　${esc(u.name)}</b><small>专武 Lv.${u.weapon||0}　·　HP ${fmt(u.hp)}</small></div>
+ <div class=heroes>${h.map((u,k)=>`<div class=hero><div class=hline><b>${k+1} · ${esc(u.name)}</b><small>专武 Lv.${u.weapon||0} · HP ${fmt(u.hp)}</small></div>
  <div class=tiles>${gearTiles(u.gear,gearAttrs(k))}${skillTiles(u.skills,u.weapon)}</div></div>`).join('')}</div>
- <details ${report?'open':''}><summary>无人机与辅助单位</summary>${gor(p)}<p>无人机 Lv.${fmt(p.drone)}</p>${(p.components||[]).length?'<p>无人机组件</p>'+componentTiles(p.components,compName):''}${(p.chips||[]).map(t=>'<div class=line><span>'+iconImage(chipIcon(t.cfgId), 3)+esc(chipName(t.cfgId))+'</span><b>Lv.'+t.lv+' · '+(t.star||0)+' ★</b></div>').join('')||'无芯片记录'}</details>
- <details><summary>科技进度与加成</summary>${(p.science||[]).map(t=>'<div class=line><span>'+iconImage(scienceIcon(t.scienceTabId), 'tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%</b></div>').join('')}${effects(p.scienceEffects)}</details>
- ${report?buffBlock([p]):''}
+ <details ${view?'open':''}><summary>无人机与辅助单位</summary>${gor(p)}<p>无人机 Lv.${fmt(p.drone)}</p>${(p.components||[]).length?'<p>无人机组件</p>'+componentTiles(p.components,compName):''}${(p.chips||[]).map(t=>'<div class=line><span>'+iconImage(chipIcon(t.cfgId), 3)+esc(chipName(t.cfgId))+'</span><b>Lv.'+t.lv+' · '+(t.star||0)+' ★</b></div>').join('')||'无芯片记录'}</details>
+ ${view?'':'<details><summary>科技进度与加成</summary>'+(p.science||[]).map(t=>'<div class=line><span>'+iconImage(scienceIcon(t.scienceTabId), 'tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%</b></div>').join('')+'</details>'}
  <div class=stats>${stat('装饰战力',fmt(p.decor))+stat('阵型装备',fmt(p.form))}</div>
- <small>已载入 ${p.reportId}</small> <button onclick="saveSide(${i})" style="padding:4px 8px">导出 JSON</button></section>`
+ <small>已载入 ${p.reportId}</small> ${view?'':'<button onclick="saveSide('+i+')" style="padding:4px 8px">导出 JSON</button>'}</section>`
 }
 function effects(){return ''}
 // The report lists the buffs of the player being viewed; the simulator compares the two selected players.
@@ -76,29 +82,173 @@ function buffBlock(sides){
  if(!html)return ''
  return '<details open><summary>'+(sides.length>1?'双方加成对比':'加成明细')+'</summary>'+html+'</details>'
 }
-// The analysis needs the whole report, so it only shows when that report is still in the cache.
-// The second report comes from the same cache: every report loaded or imported is kept there.
-let compareId=''
-// A built-in sample starts as a slim record without the action log, so re-read it before comparing.
-export function pickCompare(v){
- compareId=v
- const r=v&&cache.get(v)
- if(r&&!r.actions&&backup[v])getBin(v).then(draw).catch(()=>{compareId='';draw()})
+// A report read from localStorage or from the embedded snapshots; nothing is fetched from the game CDN.
+export async function getBin(id){
+ if(binaries.has(id))return binaries.get(id)
+ if(!backup[id])throw Error('这份战报不在本机，请先上传 .bin 文件')
+ const blob=new Blob([Uint8Array.from(atob(backup[id]),c=>c.charCodeAt(0))])
+ const data=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ const bytes=new Uint8Array(data),r=read(bytes)
+ if(r.id!==id)throw Error('战报编号校验失败')
+ binaries.set(id,bytes);cache.set(id,r);return bytes
+}
+async function ensureReport(id){
+ const c=cache.get(id)
+ if(c&&c.actions)return c
+ const entry=loadReports().find(e=>e.id===id)
+ if(entry){
+  const bytes=fromBase64(entry.bin),r=read(bytes)
+  binaries.set(r.id,bytes);cache.set(r.id,r)
+  return r
+ }
+ if(backup[id]){await getBin(id);return cache.get(id)}
+ throw Error('这份战报不在本机，请先上传 .bin 文件')
+}
+// One dialog for every upload: the player downloads the .bin from the CDN, the file is read
+// here, and the confirm step saves the report and the chosen side in this browser.
+let up=null
+export function openUpload(target){
+ const box=document.getElementById('uploadId')
+ up={target,id:box?box.value.trim():'',clicked:false,report:null,bytes:null,file:'',side:null}
+ renderUpload()
+}
+function renderUpload(){
+ const u=up,ok=isReportId(u.id)
+ const step1='<div class=step><b>1</b><div><h4>下载战报文件</h4>'
+  +'<input aria-label="战报 ID" placeholder="输入 19 位战报 ID" inputmode=numeric value="'+esc(u.id)+'" onchange="uploadId(this.value)">'
+  +'<label class=btn>截图识别<input type=file class=file accept="image/*" onchange="uploadScan(this)"></label>'
+  +(ok?'<a class=dl href="'+cdnUrl(u.id)+'" target="_blank" rel="noreferrer" onclick="uploadClicked()">↗ 下载 '+u.id+'.bin</a>'+(u.clicked?'<span class=ok>✅ 已点击下载</span>':''):'<small>先填完整的 19 位战报 ID。</small>')
+  +'</div></div>'
+ const step2='<div class=step><b>2</b><div><h4>上传 .bin 文件</h4><label class=btn>选择文件<input type=file class=file accept=".bin" onchange="uploadBin(this)"></label>'
+  +(u.report?'<small>已读取 '+esc(u.file)+' · 战报 ID '+u.report.id+' · '+u.report.duration.toFixed(1)+' 秒</small>':'<small>把第 1 步下载的文件选进来。</small>')
+  +'</div></div>'
+ const arg=k=>typeof k==='number'?String(k):"'"+k+"'"
+ const row=(k,label,name,power)=>'<button type=button class="pickrow'+(u.side===k?' chosen':'')+'" onclick="uploadPick('+arg(k)+')"><b>'+label+'</b>'+(name?'<span translate=no>'+esc(name)+'</span><small>'+fmt(power)+'</small>':'')+'</button>'
+ const sides=u.report?[0,1].filter(k=>importable(u.report,k)):[]
+ const step3=u.report
+  ?'<div class=step><b>3</b><div><h4>选择导入哪一方</h4>'+sides.map(k=>row(k,['进攻方','防守方'][k],u.report.sides[k].name,u.report.sides[k].power)).join('')+(sides.length>1?row('both','双方都导入'):'')+'<button type=button class=go onclick="uploadConfirm()">确认导入</button></div></div>'
+  :'<div class="step off"><b>3</b><div><h4>选择导入哪一方</h4><small>读完文件后可选。</small></div></div>'
+ pickBox.innerHTML='<div class="pickcard wide" role=dialog aria-modal=true aria-label="上传战报"><h3>上传战报</h3>'+step1+step2+step3+'<button type=button class=pickcancel onclick="closeDialog()">取消</button></div>'
+ pickBox.hidden=false
+}
+export function uploadId(v){
+ if(!up)return
+ up.id=v.trim();up.clicked=false
+ const box=document.getElementById('uploadId');if(box)box.value=up.id
+ renderUpload()
+}
+export function uploadClicked(){if(up){up.clicked=true;renderUpload()}}
+export async function uploadScan(el){
+ const f=el.files[0];if(!f||!up)return
+ try{up.id=await scan(f);up.clicked=false;const box=document.getElementById('uploadId');if(box)box.value=up.id}catch(e){notice(e.message)}
+ el.value=''
+ renderUpload()
+}
+export async function uploadBin(el){
+ const f=el.files[0];if(!f||!up)return
+ try{
+  const bytes=new Uint8Array(await f.arrayBuffer()),r=read(bytes)
+  if(isReportId(up.id)&&up.id!==r.id)notice('文件里的战报 ID 是 '+r.id+'，以文件为准')
+  up.report=r;up.bytes=bytes;up.file=f.name;up.side=null;up.id=r.id
+ }catch(e){notice(e.message)}
+ el.value=''
+ renderUpload()
+}
+export function uploadPick(k){if(up){up.side=k==='both'?'both':+k;renderUpload()}}
+// Confirm saves the report in localStorage and the chosen side in the player library.
+export function uploadConfirm(){
+ const u=up
+ if(!u||!u.report)return notice('请先上传 .bin 文件')
+ const r=u.report,sides=[0,1].filter(k=>importable(r,k))
+ if(sides.length&&u.side==null)return notice('请选择要导入的一方')
+ const saved=saveReport({id:r.id,side:sides.length?(u.side==='both'?null:u.side):null,at:Date.now(),bin:toBase64(u.bytes),names:[r.sides[0].name,r.sides[1].name]})
+ cache.set(r.id,r);binaries.set(r.id,u.bytes)
+ // The analysis tab shows the report that was just uploaded.
+ analysisId=r.id;analysisSide=u.side==='both'||u.side==null?0:u.side;compareId=''
+ const list=(u.side==='both'?sides:sides.filter(k=>k===u.side)).map(k=>toPlayer(r,k))
+ if(list.length)store(mergePlayers(library,list))
+ const target=u.target
+ closeDialog()
+ if(target>=0&&list.length)show(target,list[0]);else draw()
+ notice((saved?'已保存战报 ':'战报保存失败：浏览器存储空间不足 · ')+r.id+(list.length?'，并导入 '+list.map(p=>p.name).join('、'):''))
+}
+export function closeDialog(){up=null;pickBox.hidden=true;pickBox.innerHTML=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pickBox.hidden)closeDialog()})
+// Analysis tab: one report from the dropdown, the advice side, and an optional second report.
+let analysisId='',analysisSide=0,compareId=''
+const labelOf=(id,entry)=>{const r=cache.get(id),names=r?[r.sides[0].name,r.sides[1].name]:(entry&&entry.names)||[];return names.length?id.slice(-6)+' · '+names[0]+' vs '+names[1]:id.slice(-6)}
+const option=(id,entry,sel)=>'<option value="'+esc(id)+'"'+(id===sel?' selected':'')+'>'+esc(labelOf(id,entry))+'</option>'
+function reportOptions(skip,sel){
+ const stored=loadReports()
+ const mine=stored.filter(e=>e.id!==skip).map(e=>option(e.id,e,sel)).join('')
+ const samples=Object.keys(backup).filter(id=>id!==skip&&!stored.some(e=>e.id===id)).map(id=>option(id,null,sel)).join('')
+ return (mine?'<option disabled>已上传战报</option>'+mine:'')+(samples?'<option disabled>内置样本</option>'+samples:'')
+}
+export function pickAnalysis(v){
+ analysisId=v;compareId=''
+ const entry=loadReports().find(e=>e.id===v)
+ analysisSide=entry&&entry.side!=null?entry.side:0
+ if(v)ensureReport(v).then(draw).catch(e=>{analysisId='';notice(e.message);draw()})
  draw()
 }
-function analysisCard(){
- const id=states[0].player.reportId,r=cache.get(id)
- if(!r||!r.actions)return ''
- const options='<option value="">选择另一份战报对比</option>'+[...cache.keys()].filter(k=>k!==id&&(cache.get(k).actions||backup[k])).map(k=>{const x=cache.get(k);return '<option value="'+esc(k)+'"'+(k===compareId?' selected':'')+'>'+esc(k.slice(-6)+' · '+(x.sides[0].name||'')+' vs '+(x.sides[1].name||''))+'</option>'}).join('')
- const second=compareId&&compareId!==id&&cache.get(compareId)?.actions?cache.get(compareId):null
- return '<section class="card">'+analysisPanel(r,states[0].player.side)
-  +'<div class=tools><select aria-label="选择另一份战报对比" style="flex:1" onchange="pickCompare(this.value)">'+options+'</select></div>'
-  +(second?comparePanel(r,second):'')+'</section>'
+export function pickSide(v){analysisSide=+v;draw()}
+export function pickCompare(v){
+ compareId=v
+ if(v)ensureReport(v).then(draw).catch(()=>{compareId='';draw()})
+ draw()
 }
-export function draft(i,v){states[i].draft=v}
+export function dropAnalysis(){
+ if(!analysisId)return
+ dropReport(analysisId)
+ cache.delete(analysisId);binaries.delete(analysisId)
+ analysisId='';compareId=''
+ draw()
+ notice('已删除这份战报')
+}
+// Entering the analysis tab with nothing selected shows the newest uploaded report.
+function openAnalysis(){if(analysisId)return draw();loadDefaultAnalysis().then(draw).catch(()=>draw())}
+async function loadDefaultAnalysis(){
+ const first=loadReports()[0]
+ analysisId=first?first.id:demo520.id
+ analysisSide=first&&first.side!=null?first.side:0
+ try{await ensureReport(analysisId)}catch{analysisId=''}
+}
+function analysisHtml(){
+ const stored=loadReports(),full=analysisId&&cache.get(analysisId)
+ const r=full&&full.actions?full:null
+ const second=compareId&&compareId!==analysisId&&cache.get(compareId)?.actions?cache.get(compareId):null
+ const title='<div class="pair title"><div><h1>战报分析</h1><p>选一份已上传的战报：分析在最上面，下面是双方属性对比、技能触发次数、时间线和双方详情。</p></div></div>'
+ const picker='<section class="card"><div class=tools>'
+  +'<select aria-label="选择战报" style="flex:1" onchange="pickAnalysis(this.value)"><option value="">选择战报</option>'+reportOptions('',analysisId)+'</select>'
+  +(stored.some(e=>e.id===analysisId)?'<button type=button onclick="dropAnalysis()">删除这份战报</button>':'')
+  +'</div>'
+  +(r?'<div class=tools><select aria-label="建议对象" onchange="pickSide(this.value)"><option value="0"'+(analysisSide===0?' selected':'')+'>建议给进攻方</option><option value="1"'+(analysisSide===1?' selected':'')+'>建议给防守方</option></select>'
+   +'<select aria-label="选择另一份战报对比" style="flex:1" onchange="pickCompare(this.value)"><option value="">选择另一份战报对比</option>'+reportOptions(analysisId,compareId)+'</select></div>':'')
+  +'</section>'
+ if(!r)return title+picker+'<section class="card"><p>还没有选战报。上传一份，或从下拉里选一份内置样本。</p></section>'
+ const players=[0,1].map(k=>init(toPlayer(r,k)))
+ return title+picker
+  +'<section class="card">'+analysisPage(r,analysisSide)+(second?comparePanel(r,second):'')+'</section>'
+  +'<div class=grid>'+players.map((s,i)=>panel(s,i,true)).join('')+'</div>'
+  +'<section class="card">'+detailCompare(r,language)+'</section>'
+}
+function uploadHtml(){
+ return '<div class="pair title"><div><h1>战报上传</h1><p>输入战报 ID，点上传，然后按弹窗里的三步完成导入。</p></div></div>'
+  +'<section class="card"><form class=tools onsubmit="event.preventDefault();openUpload(-1)"><input aria-label="战报 ID" placeholder="输入 19 位战报 ID" inputmode=numeric id=uploadId onfocus="this.select()"><button class=go>上传</button></form>'
+  +'<div class=tools><button type=button onclick="reloadHeroes()">重新载入已保存的英雄</button><small>重新读取玩家库，每小时也会自动刷新一次。</small></div></section>'
+}
 export function saveSide(i){const p=states[i].player,a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,players:[p]},null,2)],{type:'application/json'}));a.download=p.reportId+'-'+p.side+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
-export function choose(i,k){let s=states[i],p=s.pick;s.gearPick=null;if(report||p==null)s.pick=p===k?null:k;else{[s.h[k],s.h[p]]=[s.h[p],s.h[k]];s.pick=null;out=''}draw()}
-export function resetLineup(i){const d=states[i].draft;states[i]=init(states[i].player);states[i].draft=d;out='';draw()}
+// Only the simulator swaps heroes; the analysis tab shows the line-up as it was.
+export function choose(i,k){
+ if(page!==0)return
+ let s=states[i],p=s.pick
+ s.gearPick=null
+ if(p==null)s.pick=k
+ else if(p===k)s.pick=null
+ else{[s.h[k],s.h[p]]=[s.h[p],s.h[k]];s.pick=null;out=''}
+ draw()
+}
+export function resetLineup(i){states[i]=init(states[i].player);out='';draw()}
 // Simulator: pick one weapon, then another of the same slot to swap them.
 export function pickGear(i,k,m){
  const s=states[i],p=s.gearPick
@@ -110,84 +260,14 @@ export function pickGear(i,k,m){
  draw()
 }
 export function draw(){
- main.innerHTML=`<div class="pair title"><div><h1>${report?'战报档案':'对战模拟'}</h1><p>${report?'输入战报 ID 或识别截图，再选择要导入的玩家。':'两边各选一名玩家：可从已保存的玩家里挑，也可输入战报 ID 导入。'}</p></div>${report?'<span class=tag>本地解析 · 不上传截图</span>':'<button class=go onclick="run()">▶　模拟 1,000 场</button>'}</div>
- ${report?'':'<div id=result>'+out+'</div>'}<div class="${report?'report':'grid'}">${states.slice(0,report?1:2).map(panel).join('')}</div>
- ${report?'':`<section class="card">${buffBlock(states.map(s=>s.player))}</section>`}
- ${report?analysisCard():''}
- ${report?'':`<details open><summary>试算假设与限制</summary><p>每秒同时行动，优先随机攻击存活前排，15% 概率改选全队随机目标。输出基准 = 英雄战前 HP ×（1 + 专武等级/100）×（1 + 装备评分/200），与全队均值按 7:3 混合后除以固定 60 秒；不使用原战时长、兵损和伤害。每次输出浮动 ±20%，20% 概率暴击至 1.6 倍。装备评分为等级 + 进阶码 + 品质首位 × 5，槽 1、3 影响输出，2、4 影响生命，每分 0.5%。仅用于比较假设，不是游戏公式。科技和无人机仅通过战力间接体现，未重演技能、控制、护盾和兵种克制。120 秒未分胜负计平局。</p></details>`}
- <p>默认展示两份样本。仅使用有权查看的战报。截图识别后请核对并点读取。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
+ if(page===1){main.innerHTML=analysisHtml();return}
+ if(page===2){main.innerHTML=uploadHtml();return}
+ main.innerHTML=`<div class="pair title"><div><h1>对战模拟</h1><p>两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。</p></div><button class=go onclick="run()">▶ 模拟 1,000 场</button></div>
+ <div id=result>${out}</div><div class=grid>${states.map((s,i)=>panel(s,i)).join('')}</div>
+ <section class="card">${buffBlock(states.map(s=>s.player))}</section>
+ <details open><summary>试算假设与限制</summary><p>每秒同时行动，优先随机攻击存活前排，15% 概率改选全队随机目标。输出基准 = 英雄战前 HP ×（1 + 专武等级/100）×（1 + 装备评分/200），与全队均值按 7:3 混合后除以固定 60 秒；不使用原战时长、兵损和伤害。每次输出浮动 ±20%，20% 概率暴击至 1.6 倍。装备评分为等级 + 进阶码 + 品质首位 × 5，槽 1、3 影响输出，2、4 影响生命，每分 0.5%。仅用于比较假设，不是游戏公式。科技和无人机仅通过战力间接体现，未重演技能、控制、护盾和兵种克制。120 秒未分胜负计平局。</p></details>
+ <p>默认展示两份样本。仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
 }
-export async function importFile(el,i,bin){let f=el.files[0];if(!f)return;try{if(bin){let bytes=new Uint8Array(await f.arrayBuffer()),r=read(bytes);binaries.set(r.id,bytes);cache.set(r.id,r);states[i].draft=r.id;askPlayer(i,r)}else{const id=await scan(f);states[i].draft=id;const box=document.getElementById('id'+i);if(box)box.value=id;notice('请核对识别的 ID，再点读取')}}catch(e){notice(e.message)}el.value=''}
-// A static build never downloads a report: the player downloads the .bin from the CDN and imports it.
-const STATIC=typeof __WARLOG_STATIC__!=='undefined'&&__WARLOG_STATIC__
-const cdnUrl=id=>'https://lastwar-fight-report-s3.akamaized.net/report/'+prefix(id)+'/'+id+'.bin'
-function fetchHint(i,id){
- const el=document.getElementById('retry'+i)
- el.innerHTML='<p class=hint>本页面不代为下载战报。请下载下面的文件，再用「导入 BIN」选择它。</p><a href="'+cdnUrl(id)+'" target="_blank" rel="noreferrer" style="display:block;color:#125c50;padding:8px">↗ 下载战报文件</a>'
-}
-export async function getBin(id){
- if(binaries.has(id))return binaries.get(id)
- let data
- if(backup[id]){
- const blob=new Blob([Uint8Array.from(atob(backup[id]),c=>c.charCodeAt(0))])
- data=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
- }else{
- if(STATIC)throw Error('请先下载战报文件，再导入')
- const res=await fetch('/data/'+id)
- if(!res.ok){
- const cdn=(await res.json().catch(()=>({})))?.source==='cdn'
- if(res.status===429)throw Error('请求过频，请等一分钟再试。')
- if(cdn)throw Error('战报 CDN 返回 '+res.status+'。请核对完整编号，文件也可能已失效或受限。')
- throw Error('网站访问失败 '+res.status+'，请刷新页面并检查登录状态。')
- }
- if(res.headers.get('content-type')?.includes('text/html'))throw Error('请刷新页面并重新登录。')
- data=await res.arrayBuffer()
- }
- const bytes=new Uint8Array(data),r=read(bytes)
- if(r.id!==id)throw Error('战报编号校验失败')
- binaries.set(id,bytes);cache.set(id,r);return bytes
-}
-export function failure(i,id,e){
- notice(e.message)
- const el=document.getElementById('retry'+i)
- el.innerHTML='<p style="padding:12px;background:#fff0df;color:#8c3514">'+esc(e.message)+'</p>'
- if(!/^\d{19}$/.test(id))return
- const similar=Object.keys(backup).find(k=>k!==id&&k.slice(0,6)===id.slice(0,6)&&Array.from({length:14},(_,j)=>k.slice(j,j+6)).some(x=>id.slice(6).includes(x)))
- if(similar){let btn=document.createElement('button');btn.textContent='是否要选之前的 '+similar+'？';btn.onclick=()=>{states[i].draft=similar;const box=document.getElementById('id'+i);if(box)box.value=similar;loadID(i)};el.append(btn)}
- let a=document.createElement('a');a.textContent='查看该编号的 CDN 原始响应';a.href=cdnUrl(id);a.rel='noreferrer';a.target='_blank';a.style='display:block;color:#125c50;padding:8px';el.append(a)
-}
-// A report holds two players; importing asks which one to take, then saves it to the library.
-// A side that is a monster has no player to import, so the dialog leaves it out.
-const importable=(r,k)=>!r.sides[k].monster&&!r.sides[k].npc
-let pending=null
-function askPlayer(i,r){
- pending={i,r}
- const sides=[0,1].filter(k=>importable(r,k))
- pickBox.innerHTML='<div class=pickcard role=dialog aria-modal=true aria-label="选择要导入的玩家"><h3>选择要导入的玩家</h3><p>战报 ID '+r.id+'</p>'+sides.map(k=>{const x=r.sides[k];return '<button type=button class=pickrow onclick="choosePlayer('+i+','+k+')"><b>'+['进攻方','防守方'][k]+'</b><span translate=no>'+esc(x.name)+'</span><small>'+(x.server!=null?'#'+esc(x.server)+' · ':'')+fmt(x.power)+'</small></button>'}).join('')+(sides.length>1?'<button type=button class=pickrow onclick="chooseBoth('+i+')"><b>双方都导入</b></button>':'')+'<button type=button class=pickcancel onclick="closeDialog()">取消</button></div>'
- pickBox.hidden=false
-}
-export function choosePlayer(i,k){
- const r=pending&&pending.r
- closeDialog()
- if(!r||!importable(r,k))return
- const p=toPlayer(r,k)
- store(mergePlayers(library,[p]))
- show(i,p)
- notice('已导入并保存 '+p.name)
-}
-// Import every importable side at once; the panel shows the first one, the dropdown has the rest.
-export function chooseBoth(i){
- const r=pending&&pending.r
- closeDialog()
- if(!r)return
- const list=[0,1].filter(k=>importable(r,k)).map(k=>toPlayer(r,k))
- if(!list.length)return
- store(mergePlayers(library,list))
- show(i,list[0])
- notice('已导入并保存 '+list.map(p=>p.name).join('、'))
-}
-export function closeDialog(){pending=null;pickBox.hidden=true;pickBox.innerHTML=''}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pickBox.hidden)closeDialog()})
 export function pickPlayer(i,key){const p=library.find(q=>q.key===key);if(p)show(i,p)}
 export function removePlayer(i){
  const p=states[i].player
@@ -203,18 +283,14 @@ export async function importPlayers(el){
  try{const list=parsePlayers(await f.text());if(!list.length)throw Error('文件里没有可用的玩家数据');store(mergePlayers(library,list));draw();notice('已导入 '+list.length+' 名玩家')}catch(e){notice(e.message)}
  el.value=''
 }
-export async function loadID(i,download=false){
- const input=document.getElementById('id'+i),id=input.value.trim()
- if(!/^\d{19}$/.test(id))return failure(i,id,Error('请输入完整的 19 位数字。'))
- if(STATIC&&!binaries.has(id)&&!backup[id])return fetchHint(i,id)
+// Saves the .bin of the player shown on one side, when this browser still has it.
+export async function downloadBin(i){
+ const id=states[i].player.reportId
  try{
- notice('正在读取战报…')
- const data=await getBin(id)
- if(download){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.download=id+'.bin';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);return}
- askPlayer(i,cache.get(id))
- }catch(e){failure(i,id,e)}
+  if(!binaries.has(id))await ensureReport(id)
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([binaries.get(id)],{type:'application/octet-stream'}));a.download=id+'.bin';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+ }catch(e){notice(e.message)}
 }
-export function downloadBin(i){loadID(i,true)}
 // The trial model reads hero attributes only, so saved players carry no battle outcome.
 export function run(){
  const score=(u,k)=>u.gear.filter(g=>slot(g)%2===k).reduce((s,g)=>s+(g.equipLv||0)+(g.promote||0)+Math.floor(g.equipId/100000)*5,0)
@@ -236,7 +312,7 @@ export function run(){
  }
  let [a,b]=hp.map(r=>r.some(v=>v>0));wins[a===b?2:a?0:1]++;seconds+=t
  }
- out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>固定随机种子 · 平均 ${(seconds/1000).toFixed(1)} 秒</small></div><div class=pair><b class=score>A　${wins[0]/10}%</b><small>平局 ${wins[2]}</small><b class=score>${wins[1]/10}%　B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${wins[1]/10}%,#ddd 0)"><div style="width:${wins[0]/10}%"></div></div><p>实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。输出基准只来自英雄自身属性，见下方假设。</p></div>`
+ out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>固定随机种子 · 平均 ${(seconds/1000).toFixed(1)} 秒</small></div><div class=pair><b class=score>A ${wins[0]/10}%</b><small>平局 ${wins[2]}</small><b class=score>${wins[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${wins[1]/10}%,#ddd 0)"><div style="width:${wins[0]/10}%"></div></div><p>实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。输出基准只来自英雄自身属性，见下方假设。</p></div>`
  draw();window.scrollTo(0,0)
 }
 // Cloud sync: the library is encrypted here and stored as one row in Supabase.
@@ -262,7 +338,7 @@ async function syncLibrary(c){
  await push(c,merged)
  return merged
 }
-async function autoSync(){const c=loadConfig();if(!c)return;try{await syncLibrary(c);draw()}catch{}}
+async function autoSync(){try{if(await refreshLibrary())draw()}catch{}}
 // Worker build: the token that allows writing the library; it stays in this browser.
 export function tokenDialog(){
  pickBox.innerHTML='<div class=pickcard role=dialog aria-modal=true aria-label="云端口令"><h3>云端口令</h3><p>写入玩家库需要口令；只保存在这个浏览器。</p><input id=libToken type=password placeholder="写入口令" value="'+esc(token())+'"><button type=button class=pickrow onclick="tokenSave()"><b>保存并同步</b></button><button type=button class=pickcancel onclick="closeDialog()">关闭</button></div>'
@@ -275,17 +351,38 @@ export function tokenSave(){
  notice(v?'已保存口令，正在同步':'已清除口令')
  if(v)upload()
 }
-// The library comes from the server on every load; a local-only player is pushed on the next change.
-async function pullServer(){
- try{
-  const res=await fetch('/players')
-  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
-  const list=((await res.json()).players||[]).filter(isPlayer)
-  const merged=mergePlayers(library,list)
-  if(merged.length===library.length)return
-  store(merged);draw()
- }catch(e){notice('云端读取失败 '+e.message)}
+// Saved players come from the server (worker build) or the encrypted cloud row. Both were read
+// once on load only, so the page also refreshes them every hour and on demand from the Upload tab.
+let refreshing=null
+async function refreshLibrary(){
+ if(refreshing)return refreshing
+ const run=(async()=>{
+  const before=JSON.stringify(library)
+  if(SERVER){
+   const res=await fetch('/players')
+   if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
+   const list=((await res.json()).players||[]).filter(isPlayer)
+   const merged=mergePlayers(library,list)
+   if(JSON.stringify(merged)!==before)store(merged)
+  }else{
+   const c=loadConfig()
+   if(!c)throw Error('这个浏览器没有配置云端同步')
+   await syncLibrary(c)
+  }
+  return JSON.stringify(library)!==before
+ })()
+ refreshing=run
+ try{return await run}finally{refreshing=null}
 }
+export async function reloadHeroes(){
+ try{
+  const changed=await refreshLibrary()
+  draw()
+  notice((changed?'已刷新玩家库，共 ':'玩家库已是最新，共 ')+library.length+' 名玩家')
+ }catch(e){notice('刷新失败 '+e.message)}
+}
+// The library comes from the server on every load; a local-only player is pushed on the next change.
+async function pullServer(){try{if(await refreshLibrary())draw()}catch(e){notice('云端读取失败 '+e.message)}}
 // The six embedded reports seed the library once, so the dropdown is useful on first run.
 async function seed(){
  if(isSeeded())return
@@ -303,12 +400,16 @@ navLinks.forEach((a,k)=>a.addEventListener('click',e=>{
  if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
  e.preventDefault()
  history.pushState({page:k},'',a.href)
- report=!!k;markNav();out='';draw()
+ page=k;markNav();out='';if(k===1)openAnalysis();else draw()
 }))
 // The first history entry carries no state, so fall back to the URL it landed on.
-addEventListener('popstate',e=>{report=e.state?!!e.state.page:/report/.test(location.pathname);markNav();out='';draw()})
+addEventListener('popstate',e=>{page=e.state?e.state.page:pageOf(location.pathname);markNav();out='';if(page===1)openAnalysis();else draw()})
 const params=new URLSearchParams(location.search)
-const ready=report
- ?getBin(demo520.id).then(()=>{states[0]=init(toPlayer(cache.get(demo520.id),1))}).catch(()=>{})
- :Promise.all(['left','right'].map(async(key,i)=>{const id=params.get(key)||['1447880376000610520','1447880387786606626'][i];if(!backup[id])return;await getBin(id);states[i]=init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1))})).catch(()=>notice('无法加载预设，请手动导入战报'))
+const ready=page===1
+ ?loadDefaultAnalysis()
+ :page===2
+  ?Promise.resolve()
+  :Promise.all(['left','right'].map(async(key,i)=>{const id=params.get(key)||['1447880376000610520','1447880387786606626'][i];if(!backup[id])return;await getBin(id);states[i]=init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1))})).catch(()=>notice('无法加载预设，请手动上传战报'))
 ready.finally(()=>{draw();seed().then(SERVER?pullServer:autoSync)})
+// Players synced from another browser show up without a reload.
+setInterval(()=>{refreshLibrary().then(changed=>{if(changed)draw()}).catch(()=>{})},3600000)
