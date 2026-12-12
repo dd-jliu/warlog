@@ -261,6 +261,7 @@ from many match-ups, not six, to get there.
 ## Documentation
 
 - docs/PLAN.md - implementation plan for the battle simulator
+- docs/simulator.md - how each simulator version is built: model, fit, split, scoring and measurements
 
 ## Acknowledgements
 
