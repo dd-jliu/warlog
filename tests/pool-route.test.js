@@ -10,16 +10,10 @@ beforeAll(async () => {
   worker = (await import(pathToFileURL(resolve('dist/server/index.js')).href)).default
 })
 
-// A configured pool without any write token: the route must stay closed.
-const open = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_KEY: 'anon-key' }
-const env = { ...open, WARLOG_TOKEN: 'write-token' }
+const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_KEY: 'anon-key' }
 const firstId = Object.keys(backup)[0]
 const bin = () => new Uint8Array(gunzipSync(Buffer.from(backup[firstId], 'base64')))
-const post = (body, auth) => new Request('https://warlog.test/reports', {
-  method: 'POST',
-  body,
-  headers: auth === undefined ? {} : { authorization: auth }
-})
+const post = body => new Request('https://warlog.test/reports', { method: 'POST', body })
 
 // Stands in for PostgREST and records what the worker asked for.
 const stub = (reply, status = 200) => {
@@ -34,37 +28,20 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('sample pool route', () => {
   it('answers 503 until the host is configured', async () => {
-    expect((await worker.fetch(post(bin(), 'Bearer write-token'))).status).toBe(503)
+    expect((await worker.fetch(post(bin()))).status).toBe(503)
     expect((await worker.fetch(new Request('https://warlog.test/model'))).status).toBe(503)
   })
 
-  it('answers 503 while no write token is set on the host', async () => {
-    const calls = stub([])
-    const res = await worker.fetch(post(bin(), 'Bearer anything'), open)
-    expect(res.status).toBe(503)
-    expect((await res.json()).error).toContain('WARLOG_POOL_TOKEN')
-    // Nothing may reach the database without a token to check.
-    expect(calls).toHaveLength(0)
-  })
-
-  it('answers 401 without the write token', async () => {
-    const calls = stub([])
-    expect((await worker.fetch(post(bin()), env)).status).toBe(401)
-    expect((await worker.fetch(post(bin(), 'Bearer wrong-token'), env)).status).toBe(401)
-    expect((await worker.fetch(post(bin(), 'write-token'), env)).status).toBe(401)
-    expect(calls).toHaveLength(0)
-  })
-
-  it('takes WARLOG_POOL_TOKEN over WARLOG_TOKEN', async () => {
+  it('accepts an upload without any credential', async () => {
     stub([])
-    const both = { ...env, WARLOG_POOL_TOKEN: 'pool-token' }
-    expect((await worker.fetch(post(bin(), 'Bearer write-token'), both)).status).toBe(401)
-    expect((await worker.fetch(post(bin(), 'Bearer pool-token'), both)).status).toBe(200)
+    const res = await worker.fetch(post(bin()), env)
+    expect(res.status).toBe(200)
+    expect((await res.json()).id).toBe(firstId)
   })
 
   it('stores an uploaded report without its identity fields', async () => {
     const calls = stub([])
-    const res = await worker.fetch(post(bin(), 'Bearer write-token'), env)
+    const res = await worker.fetch(post(bin()), env)
     expect(res.status).toBe(200)
     expect((await res.json()).id).toBe(firstId)
     expect(calls[0].url).toContain('/rest/v1/reports')
@@ -85,7 +62,7 @@ describe('sample pool route', () => {
 
   it('writes with the service key when the host has one', async () => {
     const calls = stub([])
-    const res = await worker.fetch(post(bin(), 'Bearer write-token'), { ...env, SUPABASE_SERVICE_KEY: 'service-key' })
+    const res = await worker.fetch(post(bin()), { ...env, SUPABASE_SERVICE_KEY: 'service-key' })
     expect(res.status).toBe(200)
     expect(calls[0].init.headers.apikey).toBe('service-key')
     expect(calls[0].init.headers.Authorization).toBe('Bearer service-key')
@@ -93,7 +70,7 @@ describe('sample pool route', () => {
 
   it('refuses a body that is not a report', async () => {
     stub([])
-    expect((await worker.fetch(post(new Uint8Array([1, 2, 3]), 'Bearer write-token'), env)).status).toBe(400)
+    expect((await worker.fetch(post(new Uint8Array([1, 2, 3])), env)).status).toBe(400)
   })
 
   it('answers 405 for a GET on /reports', async () => {

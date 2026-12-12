@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Warlog upload guide</title>
+<style>
+  :root { --ink:#12202f; --muted:#5d6b7d; --teal:#106453; --tealbg:#e1f3ee; --bg:#f3f6f9; --line:#dde5ee; --navy:#12202f; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; padding:0; }
+  body { width:1200px; background:var(--bg); color:var(--ink);
+    font-family:-apple-system, "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif; -webkit-font-smoothing:antialiased; }
+  header { background:var(--navy); color:#fff; padding:46px 60px 42px; }
+  .brand { font-size:22px; letter-spacing:.18em; color:#8fd8c8; font-weight:700; }
+  h1 { margin:14px 0 10px; font-size:62px; line-height:1.06; letter-spacing:-.01em; }
+  .sub { font-size:26px; color:#c7d4e2; }
+  .url { margin:34px 60px 0; background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px 28px; }
+  .url small { display:block; font-size:20px; color:var(--muted); margin-bottom:12px; }
+  .url .blank { height:44px; border-bottom:3px dashed #b9c6d4; }
+  .hint { margin:12px 60px 0; font-size:20px; color:var(--muted); }
+  .steps { margin:26px 60px 0; display:flex; flex-direction:column; gap:14px; }
+  .step { display:flex; gap:20px; background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px 24px; }
+  .num { flex:none; width:46px; height:46px; border-radius:50%; background:var(--tealbg); color:var(--teal);
+    font-size:26px; font-weight:700; display:grid; place-items:center; }
+  .step h3 { margin:2px 0 6px; font-size:29px; }
+  .step p { margin:0; font-size:23px; line-height:1.42; color:#2c3a4a; }
+  .chip { display:inline-block; background:#eef3f8; border:1px solid #cfdae6; border-radius:8px;
+    padding:1px 9px; font-size:22px; font-weight:600; color:#123a52; white-space:nowrap; }
+  .notes { margin:26px 60px 0; background:#e9f6f2; border:1px solid #c3e4da; border-radius:16px; padding:22px 28px 20px; }
+  .notes h2 { margin:0 0 12px; font-size:27px; color:var(--teal); }
+  .notes ul { margin:0; padding:0; list-style:none; }
+  .notes li { position:relative; padding-left:34px; font-size:22px; line-height:1.4; margin:9px 0; color:#233b45; }
+  .notes li::before { content:""; position:absolute; left:6px; top:9px; width:12px; height:12px;
+    border-radius:50%; background:var(--teal); }
+  footer { margin:26px 60px 44px; font-size:19px; color:#7d8b9c; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">/// WARLOG</div>
+  <h1>Upload a battle report</h1>
+  <div class="sub">Five steps &middot; no login &middot; no password</div>
+</header>
+<div class="url"><small>Open this page</small><div class="blank"></div></div>
+<div class="hint">Page in another language? Pick <b>EN</b> in the top right corner.</div>
+<div class="steps">
+  <div class="step"><div class="num">1</div><div><h3>In the game</h3><p>Open the battle report and take a full portrait screenshot. The 19-digit ID is at the bottom of the screen.</p></div></div>
+  <div class="step"><div class="num">2</div><div><h3>Open the upload tab</h3><p>Open the tab <span class="chip">Upload report</span> and press <span class="chip">Upload</span>. A dialog opens: press <span class="chip">Scan image</span> and pick the screenshot, and the 19-digit ID is filled in for you. You can also type the ID by hand.</p></div></div>
+  <div class="step"><div class="num">3</div><div><h3>Download the report file</h3><p>Once the ID is complete, the dialog shows a link like <span class="chip">&#8599; Download 1447&hellip;.bin</span>. Click it and keep the file.</p></div></div>
+  <div class="step"><div class="num">4</div><div><h3>Pick the file</h3><p>Press <span class="chip">Choose file</span> and select the .bin you just downloaded. The page reads it and shows both sides.</p></div></div>
+  <div class="step"><div class="num">5</div><div><h3>Finish</h3><p>Optional: pick <span class="chip">Attacker</span>, <span class="chip">Defender</span> or <span class="chip">Import both</span> to add that player to the shared library. Then press <span class="chip">Upload the report only</span>, or <span class="chip">Confirm import</span> after picking a side.</p></div></div>
+</div>
+<div class="notes">
+  <h2>Good to know</h2>
+  <ul><li>No account, no password: opening the page is enough.</li><li>Only player-versus-player reports are kept. A fight against a monster or an NPC is skipped.</li><li>Player names, alliance and server numbers are removed before the report is stored.</li><li>The screenshot is read on your device and never uploaded.</li></ul>
+</div>
+<footer>Warlog &middot; Last War: Survival &middot; PvP battle reports</footer>
+</body>
+</html>

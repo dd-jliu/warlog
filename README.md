@@ -28,8 +28,8 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | GET | /app.js | the bundled browser script |
 | GET | /data/<19-digit id> | proxies the report .bin from the game CDN, limited to 8 per minute per isolate. The worker build has no such route, and the page no longer calls it: the player downloads the .bin from the CDN |
 | GET | /players | the player library from Postgres, read over PostgREST. 503 until SUPABASE_URL and SUPABASE_KEY are set |
-| PUT | /players | replaces the library; needs `Authorization: Bearer <WARLOG_TOKEN>` |
-| POST | /reports | an uploaded .bin; needs `Authorization: Bearer <WARLOG_POOL_TOKEN>`, or WARLOG_TOKEN when no pool token is set. The worker parses it, removes the five identity fields and stores it in the sample pool; a report against a monster or an NPC is answered with `skipped` and not stored. 503 until SUPABASE_URL, SUPABASE_KEY and a write token are set |
+| PUT | /players | replaces the library. No credential: the library is shared, so anyone who can reach the page can also replace it |
+| POST | /reports | an uploaded .bin, no credential. The worker parses it, removes the five identity fields and stores it in the sample pool; a report against a monster or an NPC is answered with `skipped` and not stored. 503 until SUPABASE_URL and SUPABASE_KEY are set |
 | GET | /model | the active fitted model, or `null` when none is active |
 | GET | anything else | 404 |
 | non-GET | any except PUT /players | 405 |
@@ -136,7 +136,8 @@ The worker build never requests the game CDN: a report ID only gives the player 
 and the .bin is imported in the upload dialog. The hosting IP therefore stays out of the CDN's limits.
 
 The player library lives in Postgres and is read over PostgREST, so the browser never sees a
-credential. Set the secrets once:
+credential. Reads and writes are both open: the page saves a player without asking for anything,
+and anyone who can reach the page can read or replace the library. Set the secrets once:
 
     npx wrangler secret put SUPABASE_URL    # https://<ref>.supabase.co
     npx wrangler secret put SUPABASE_KEY    # anon public key; the RLS policies below allow it
@@ -155,7 +156,8 @@ The table is the one the static site uses:
     create policy "anon update" on public.libraries for update to anon using (true) with check (true);
 
 `GET /players` is public and returns `{ "v": 1, "players": [...] }`; the page merges it into the
-library on load, once an hour afterwards, and when **Reload saved heroes** is pressed. `PUT /players` replaces the row and needs the bearer token. The row id is
+library on load, once an hour afterwards, and when **Reload saved heroes** is pressed. `PUT /players` replaces the row and needs no token: the page sends the merged library after every
+change, so a player imported in one browser shows up in the others. The row id is
 `WARLOG_ROW` (default `default`). Set `WARLOG_PASS` instead to keep the encrypted blob format that
 src/cloud.js writes for the static site; that format derives a key with PBKDF2, which may exceed the
 10 ms CPU budget of the free plan.
@@ -188,9 +190,8 @@ Tables:
     create policy "anon insert reports" on public.reports for insert to anon with check (true);
     create policy "anon read models" on public.models for select to anon using (true);
 
-The route is closed unless a write token is configured: `WARLOG_POOL_TOKEN`, or `WARLOG_TOKEN`
-when no pool token is set. The page sends the token it already keeps for the player library.
-A report that is already in the pool is left as it is, so the anon role needs an INSERT policy and
+The route is open: anyone who can reach the page can add a report, which is what a shared sample
+pool needs. A report that is already in the pool is left as it is, so the anon role needs an INSERT policy and
 nothing else; with `SUPABASE_SERVICE_KEY` on the worker the writes bypass RLS and that policy can
 be dropped too. Only `name`, `uid`, `allianceInfo`, `srcServerId` and `pointId` are removed from a
 report; the outcome, the damage and the action log stay, because the calibration cannot run

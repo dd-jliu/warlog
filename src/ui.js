@@ -14,10 +14,8 @@ import { components } from './dict/components.js'
 import { toPlayer, loadPlayers, savePlayers, mergePlayers, dropPlayer, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
 import { loadReports, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { simulate, builtinModel } from './sim.js'
-import { loadConfig, saveConfig, pull, push } from './cloud.js'
-// The worker build (--worker) keeps the library in its own database: the page reads /players
-// on load and writes it back with a token. Other builds use cloud sync.
-const SERVER=typeof __WARLOG_LIBRARY__!=='undefined'&&__WARLOG_LIBRARY__==='server'
+// The player library lives on the host: the page reads /players on load and writes it back after
+// every change. No credential is involved, so a saved player is shared without any setup.
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
 // Four tabs: 0 simulator, 1 squad, 2 analysis, 3 report uploader.
 const pageOf=p=>p.startsWith('/squad')?1:p.startsWith('/analysis')?2:p.startsWith('/report')||window.__WARLOG_REPORT__===true?3:0
@@ -38,28 +36,19 @@ let timer;export function notice(s){msg.textContent=s;clearTimeout(timer);timer=
 export function init(p){return {player:p,h:structuredClone(p.heroes),pick:null,gearPick:null,query:''}}
 let states=[init(toPlayer(demo520,1)),init(toPlayer(demo520,0))],out=''
 function store(list){library=list;if(!savePlayers(list))notice('玩家库保存失败：浏览器存储空间不足');upload()}
-// Worker build: the server owns the library. Reads are public, writes need the token.
-const TOKEN='warlog.token.v1'
-const token=()=>{try{return localStorage.getItem(TOKEN)||''}catch{return ''}}
-let poolWarned=false
+// The host owns the library and asks for no credential; the sample pool is open as well.
 let uploadChain=Promise.resolve()
-let syncing=false
+// A host without a library route (the static export) answers 503 or 404: stop asking and keep the
+// library in this browser.
+let libraryOff=false
 // Writes are chained, so two quick changes cannot reach the server out of order.
 function upload(){
- if(SERVER){
-  const t=token()
-  if(!t)return
-  uploadChain=uploadChain.then(async()=>{
-   const res=await fetch('/players',{method:'PUT',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({v:1,players:library})})
-   if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
-  }).catch(e=>notice('云端写入失败 '+e.message))
-  return
- }
- // Other builds keep the library in the encrypted cloud row: write it on every change, so an
- // imported player is saved without opening the sync dialog. A manual sync writes once itself.
- const c=loadConfig()
- if(!c||syncing)return
- uploadChain=uploadChain.then(()=>push(c,library)).catch(e=>notice('云端写入失败 '+e.message))
+ if(libraryOff)return
+ uploadChain=uploadChain.then(async()=>{
+  const res=await fetch('/players',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({v:1,players:library})})
+  if(res.status===503||res.status===404){libraryOff=true;return}
+  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
+ }).catch(e=>notice('云端写入失败 '+e.message))
 }
 function show(i,p){states[i]=init(p);out='';draw()}
 const stat=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>'
@@ -224,9 +213,9 @@ export function uploadConfirm(){
  const r=u.report,sides=[0,1].filter(k=>importable(r,k))
  const saved=saveReport({id:r.id,side:sides.length?(u.side==='both'?null:u.side):null,at:Date.now(),bin:toBase64(u.bytes),names:[r.sides[0].name,r.sides[1].name]})
  cache.set(r.id,r);binaries.set(r.id,u.bytes)
- // The de-identified copy goes to the sample pool; the server strips the identity fields and
- // wants the write token. A browser without the right one is told once, not on every upload.
- fetch('/reports',{method:'POST',headers:{'content-type':'application/octet-stream',authorization:'Bearer '+token()},body:u.bytes}).then(r=>{if(r.status===401&&!poolWarned){poolWarned=true;notice('样本池上传失败：需要先填写云端口令')}}).catch(()=>{})
+ // The de-identified copy goes to the sample pool; the server strips the identity fields. No
+ // credential is involved, so a failure here stays silent: the report is saved locally anyway.
+ fetch('/reports',{method:'POST',headers:{'content-type':'application/octet-stream'},body:u.bytes}).catch(()=>{})
  // The analysis tab shows the report that was just uploaded.
  analysisId=r.id;analysisSide=u.side==='both'||u.side==null?0:u.side;compareId=''
  const list=(u.side==='both'?sides:sides.filter(k=>k===u.side)).map(k=>toPlayer(r,k))
@@ -371,61 +360,20 @@ export function run(){
  out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span translate=no>${esc(model.id)}</span></small></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${w[1]/10}%,#ddd 0)"><div style="width:${w[0]/10}%"></div></div><p>实验模型未校准，可能与实战胜负相反。仅代表简化规则下的胜场占比，不能当作游戏实际胜率。输出基准只来自英雄自身属性，见下方假设。</p></div>`
  draw();window.scrollTo(0,0)
 }
-// Cloud sync: the library is encrypted here and stored as one row in Supabase.
-export function cloudDialog(){
- const c=loadConfig()||{url:'',key:'',pass:''}
- pickBox.innerHTML='<div class=pickcard role=dialog aria-modal=true aria-label="云端同步"><h3>云端同步</h3><p>玩家库加密后存到云端；地址、密钥和口令只保存在这个浏览器。</p><input id=cloudUrl placeholder="Supabase 项目地址" value="'+esc(c.url)+'"><input id=cloudKey placeholder="匿名密钥" value="'+esc(c.key)+'"><input id=cloudPass type=password placeholder="库口令" value="'+esc(c.pass)+'"><button type=button class=pickrow onclick="cloudSync()"><b>连接并同步</b></button><button type=button class=pickcancel onclick="closeDialog()">关闭</button></div>'
- pickBox.hidden=false
-}
-export async function cloudSync(){
- const c={url:document.getElementById('cloudUrl').value.trim(),key:document.getElementById('cloudKey').value.trim(),pass:document.getElementById('cloudPass').value}
- if(!c.url||!c.key||!c.pass)return notice('请填地址、密钥和口令')
- try{
-  const merged=await syncLibrary(c)
-  saveConfig(c);closeDialog();draw()
-  notice('云端同步完成，共 '+merged.length+' 名玩家')
- }catch(e){notice(e.message)}
-}
-// Pull, merge with what this browser already has, then write the union back.
-async function syncLibrary(c){
- const remote=await pull(c)
- const merged=remote?mergePlayers(library,remote):library
- syncing=true
- try{store(merged)}finally{syncing=false}
- await push(c,merged)
- return merged
-}
-async function autoSync(){try{if(await refreshLibrary())draw()}catch{}}
-// Worker build: the token that allows writing the library; it stays in this browser.
-export function tokenDialog(){
- pickBox.innerHTML='<div class=pickcard role=dialog aria-modal=true aria-label="云端口令"><h3>云端口令</h3><p>写入玩家库需要口令；只保存在这个浏览器。</p><input id=libToken type=password placeholder="写入口令" value="'+esc(token())+'"><button type=button class=pickrow onclick="tokenSave()"><b>保存并同步</b></button><button type=button class=pickcancel onclick="closeDialog()">关闭</button></div>'
- pickBox.hidden=false
-}
-export function tokenSave(){
- const v=document.getElementById('libToken').value.trim()
- try{localStorage.setItem(TOKEN,v)}catch{}
- closeDialog()
- notice(v?'已保存口令，正在同步':'已清除口令')
- if(v)upload()
-}
-// Saved players come from the server (worker build) or the encrypted cloud row. Both were read
-// once on load only, so the page also refreshes them every hour and on demand from the Upload tab.
+// Saved players come from the host. They were read once on load only, so the page also refreshes
+// them every hour and on demand from the Upload tab.
 let refreshing=null
 async function refreshLibrary(){
  if(refreshing)return refreshing
  const run=(async()=>{
   const before=JSON.stringify(library)
-  if(SERVER){
-   const res=await fetch('/players')
-   if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
-   const list=((await res.json()).players||[]).filter(isPlayer)
-   const merged=mergePlayers(library,list)
-   if(JSON.stringify(merged)!==before)store(merged)
-  }else{
-   const c=loadConfig()
-   if(!c)throw Error('这个浏览器没有配置云端同步')
-   await syncLibrary(c)
-  }
+  if(libraryOff)return false
+  const res=await fetch('/players')
+  if(res.status===503||res.status===404){libraryOff=true;return false}
+  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
+  const list=((await res.json()).players||[]).filter(isPlayer)
+  const merged=mergePlayers(library,list)
+  if(JSON.stringify(merged)!==before)store(merged)
   return JSON.stringify(library)!==before
  })()
  refreshing=run
@@ -438,7 +386,7 @@ export async function reloadHeroes(){
   notice((changed?'已刷新玩家库，共 ':'玩家库已是最新，共 ')+library.length+' 名玩家')
  }catch(e){notice('刷新失败 '+e.message)}
 }
-// The library comes from the server on every load; a local-only player is pushed on the next change.
+// The library comes from the host on every load; a player saved here is pushed with the next change.
 async function pullServer(){try{if(await refreshLibrary())draw()}catch(e){notice('云端读取失败 '+e.message)}}
 // The six embedded reports seed the library once, so the dropdown is useful on first run.
 async function seed(){
@@ -467,7 +415,7 @@ const ready=page===2
  :page===1||page===3
   ?Promise.resolve()
   :Promise.all(['left','right'].map(async(key,i)=>{const id=params.get(key)||['1447880376000610520','1447880387786606626'][i];if(!backup[id])return;await getBin(id);states[i]=init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1))})).catch(()=>notice('无法加载预设，请手动上传战报'))
-ready.finally(()=>{draw();seed().then(SERVER?pullServer:autoSync)})
+ready.finally(()=>{draw();seed().then(pullServer)})
 // A fitted model is data, not code: the page asks for it, so a new model needs no redeploy.
 fetch('/model').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.model)model=d.model}).catch(()=>{})
 // Players synced from another browser show up without a reload.
