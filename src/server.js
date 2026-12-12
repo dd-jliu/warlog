@@ -33,7 +33,7 @@ export default {async fetch(req,env={}){
  const path=new URL(req.url).pathname
  if(path==='/players')return players(req,env)
  if(req.method!=='GET')return new Response(null,{status:405})
- if(path==='/app.js'||path==='/'||path==='/report'||path==='/analysis')return new Response(path==='/app.js'?js:html,{headers:{'content-type':path==='/app.js'?'application/javascript; charset=utf-8':'text/html; charset=utf-8','cache-control':'private,no-store'}})
+ if(path==='/app.js'||path==='/'||path==='/report'||path==='/analysis'||path==='/squad')return new Response(path==='/app.js'?js:html,{headers:{'content-type':path==='/app.js'?'application/javascript; charset=utf-8':'text/html; charset=utf-8','cache-control':'private,no-store'}})
  // The worker build returns here, so the bundle carries no request to the game CDN at all.
  if(!PROXY)return new Response(null,{status:404})
  const id=path.match(/^\/data\/(\d{19})$/)?.[1]

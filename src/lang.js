@@ -249,6 +249,13 @@ phrases.push(...`重新载入已保存的英雄|Reload saved heroes|Gespeicherte
 这个浏览器没有配置云端同步|No cloud sync is configured in this browser|In diesem Browser ist kein Cloud-Sync konfiguriert
 科技进度对比|Research progress comparison|Forschungsfortschritt im Vergleich
 加成|Buff|Buff`.split('\n').map(x=>x.split('|')))
+phrases.push(...`阵容|Squad|Trupp
+选一名已保存的玩家，查看阵容和详细数据。|Pick a saved player to see the line-up and its detailed data.|Einen gespeicherten Spieler wählen, um Aufstellung und Detaildaten zu sehen.
+还没有选玩家。玩家库是空的，或先在模拟页导入一名玩家。|No player selected. The library is empty, or import a player on the Simulator tab first.|Kein Spieler gewählt. Die Bibliothek ist leer oder zuerst einen Spieler im Simulator importieren.
+英雄数据|Hero data|Heldendaten
+等级|Level|Stufe
+星级|Stars|Sterne
+专武战力|Weapon power|Waffenkraft`.split('\n').map(x=>x.split('|')))
 const dictionary=()=>new Map(phrases.map(row=>[row[0],row[['zh','en','de'].indexOf(language)]]))
 let dict=dictionary()
 const tokens=new RegExp([...dict.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')).join('|'),'g')

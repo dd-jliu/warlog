@@ -18,8 +18,8 @@ import { loadConfig, saveConfig, pull, push } from './cloud.js'
 // on load and writes it back with a token. Other builds use cloud sync.
 const SERVER=typeof __WARLOG_LIBRARY__!=='undefined'&&__WARLOG_LIBRARY__==='server'
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
-// Three tabs: 0 simulator, 1 analysis, 2 report uploader.
-const pageOf=p=>p.startsWith('/analysis')?1:p.startsWith('/report')||window.__WARLOG_REPORT__===true?2:0
+// Four tabs: 0 simulator, 1 squad, 2 analysis, 3 report uploader.
+const pageOf=p=>p.startsWith('/squad')?1:p.startsWith('/analysis')?2:p.startsWith('/report')||window.__WARLOG_REPORT__===true?3:0
 let page=pageOf(location.pathname)
 const main=document.querySelector('main'),msg=document.querySelector('#msg'),navLinks=[...document.querySelectorAll('nav a')]
 function markNav(){navLinks.forEach((a,k)=>{a.className=k===page?'on':''})}
@@ -54,13 +54,14 @@ const cdnUrl=id=>'https://lastwar-fight-report-s3.akamaized.net/report/'+prefix(
 // A report holds two players; a side that is a monster has no player to import.
 const importable=(r,k)=>!r.sides[k].monster&&!r.sides[k].npc
 // view renders a read-only panel for the analysis tab; otherwise the panel is a simulator side.
-export function panel(s,i,view=false){
+// solo adds what the squad tab shows for one player: hero data, research progress and buffs.
+export function panel(s,i,view=false,solo=false){
  const p=s.player,h=s.h,pick=s.pick
  const companion=p.gorilla?'<div class="tile companion">'+face(p.gorilla.id,0)+'<b>Gorilla</b><small translate="no">'+esc(p.gorilla.name||'Overlord')+'</small></div>':''
  const tile=k=>'<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')">'+(face(h[k].id,h[k].weapon)||'<span class=badge>?</span>')+'<b>'+esc(h[k].name)+'</b><small>'+(k<2?'前':'后')+(k+1)+' · Lv.'+h[k].level+'</small></button>'
  const gearAttrs=k=>view?null:(g,m)=>({onclick:'pickGear('+i+','+k+','+m+')',chosen:!!s.gearPick&&s.gearPick.k===k&&s.gearPick.m===m})
  const options=library.map(q=>'<option value="'+esc(q.key)+'"'+(q.key===p.key?' selected':'')+'>'+esc(playerLabel(q))+'</option>').join('')
- return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${view?(i?'防守方':'进攻方'):i?'B / 模拟防守方':'A / 模拟进攻方'}</span><span class=id>战报尾号 · ${p.reportId.slice(-6)}</span></div>
+ return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${solo?'阵容':view?(i?'防守方':'进攻方'):i?'B / 模拟防守方':'A / 模拟进攻方'}</span><span class=id>战报尾号 · ${p.reportId.slice(-6)}</span></div>
  ${view?'':'<div class=tools><button type=button class=go onclick="openUpload('+i+')">上传战报</button></div>'}
  ${view?'':'<div class=tools><select aria-label="已保存的玩家" style="flex:1" onchange="pickPlayer('+i+',this.value)"><option value="">选择已保存的玩家</option>'+options+'</select><button type=button onclick="removePlayer('+i+')">删除</button><button type=button onclick="downloadBin('+i+')">保存 BIN</button></div>'}
  ${view?'':'<div class=tools><button type=button onclick="exportPlayers()">导出玩家库</button><label class=btn>导入玩家库<input type=file class=file accept=".json,application/json" onchange="importPlayers(this)"></label>'+(SERVER?'<button type=button onclick="tokenDialog()">云端口令</button>':'<button type=button onclick="cloudDialog()">云端同步</button>')+'</div>'}<div class=links><a href="${cdnUrl(p.reportId)}" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>
@@ -68,12 +69,38 @@ export function panel(s,i,view=false){
  <div class=pitch><div class=row>${companion+tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
  <div class=pair><small>${view?'':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'+(view?'':' · 点击两个同类型武器可互换')}</small>${view?'':'<button style="padding:4px 9px" onclick="resetLineup('+i+')">还原阵容</button>'}</div>
  <div class=stats>${stat('兵力',fmt(p.soldiers))+stat('科技战力',fmt(p.tech))+stat('无人机等级',fmt(p.drone))+stat('芯片总等级',fmt(p.chip))}</div>
+ ${solo?heroTable(p):''}
  <div class=heroes>${h.map((u,k)=>`<div class=hero><div class=hline><b>${k+1} · ${esc(u.name)}</b><small>专武 Lv.${u.weapon||0} · HP ${fmt(u.hp)}</small></div>
  <div class=tiles>${gearTiles(u.gear,gearAttrs(k))}${skillTiles(u.skills,u.weapon)}</div></div>`).join('')}</div>
  <details ${view?'open':''}><summary>无人机与辅助单位</summary>${gor(p)}<p>无人机 Lv.${fmt(p.drone)}</p>${(p.components||[]).length?'<p>无人机组件</p>'+componentTiles(p.components,compName):''}${(p.chips||[]).map(t=>'<div class=line><span>'+iconImage(chipIcon(t.cfgId), 3)+esc(chipName(t.cfgId))+'</span><b>Lv.'+t.lv+' · '+(t.star||0)+' ★</b></div>').join('')||'无芯片记录'}</details>
- ${view?'':'<details><summary>科技进度与加成</summary>'+(p.science||[]).map(t=>'<div class=line><span>'+iconImage(scienceIcon(t.scienceTabId), 'tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%</b></div>').join('')+'</details>'}
+ ${view&&!solo?'':'<details><summary>科技进度与加成</summary>'+(p.science||[]).map(t=>'<div class=line><span>'+iconImage(scienceIcon(t.scienceTabId), 'tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%</b></div>').join('')+'</details>'}
+ ${solo?buffBlock([p]):''}
  <div class=stats>${stat('装饰战力',fmt(p.decor))+stat('阵型装备',fmt(p.form))}</div>
  <small>已载入 ${p.reportId}</small> ${view?'':'<button onclick="saveSide('+i+')" style="padding:4px 8px">导出 JSON</button>'}</section>`
+}
+// The numbers behind the tiles of one player; nothing here is a battle outcome.
+function heroTable(p){
+ const head='<div class=h>英雄</div><div class=h>等级</div><div class=h>星级</div><div class=h>HP</div><div class=h>专武等级</div><div class=h>专武战力</div>'
+ const rows=p.heroes.map((u,k)=>'<div translate=no>'+(k+1)+' · '+esc(u.name)+'</div><div>Lv.'+(u.level||0)+'</div><div>'+(u.star||0)+' ★</div><div>'+fmt(u.hp)+'</div><div>Lv.'+(u.weapon||0)+'</div><div>'+(u.wp==null?'—':fmt(u.wp))+'</div>').join('')
+ return '<h4 class=ah>英雄数据</h4><div class="atable c6">'+head+rows+'</div>'
+}
+// Squad tab: one saved player, read-only, with the data behind the line-up.
+let squadKey=''
+export function pickSquad(key){squadKey=key;draw()}
+function openSquad(){
+ if(squadKey&&library.some(q=>q.key===squadKey))return draw()
+ squadKey=library.length?library[0].key:''
+ draw()
+}
+function squadHtml(){
+ const title='<div class="pair title"><div><h1>阵容</h1><p>选一名已保存的玩家，查看阵容和详细数据。</p></div></div>'
+ // Opening the tab by URL never passes through openSquad, so fall back to the first saved player.
+ const p=library.find(q=>q.key===squadKey)||library[0]||null
+ const key=p?p.key:''
+ const options=library.map(q=>'<option value="'+esc(q.key)+'"'+(q.key===key?' selected':'')+'>'+esc(playerLabel(q))+'</option>').join('')
+ const picker='<section class="card"><div class=tools><select aria-label="已保存的玩家" style="flex:1" onchange="pickSquad(this.value)"><option value="">选择已保存的玩家</option>'+options+'</select></div></section>'
+ if(!p)return title+picker+'<section class="card"><p>还没有选玩家。玩家库是空的，或先在模拟页导入一名玩家。</p></section>'
+ return title+picker+panel(init(p),0,true,true)
 }
 function effects(){return ''}
 // The report lists the buffs of the player being viewed; the simulator compares the two selected players.
@@ -260,8 +287,9 @@ export function pickGear(i,k,m){
  draw()
 }
 export function draw(){
- if(page===1){main.innerHTML=analysisHtml();return}
- if(page===2){main.innerHTML=uploadHtml();return}
+ if(page===1){main.innerHTML=squadHtml();return}
+ if(page===2){main.innerHTML=analysisHtml();return}
+ if(page===3){main.innerHTML=uploadHtml();return}
  main.innerHTML=`<div class="pair title"><div><h1>对战模拟</h1><p>两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。</p></div><button class=go onclick="run()">▶ 模拟 1,000 场</button></div>
  <div id=result>${out}</div><div class=grid>${states.map((s,i)=>panel(s,i)).join('')}</div>
  <section class="card">${buffBlock(states.map(s=>s.player))}</section>
@@ -400,14 +428,14 @@ navLinks.forEach((a,k)=>a.addEventListener('click',e=>{
  if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
  e.preventDefault()
  history.pushState({page:k},'',a.href)
- page=k;markNav();out='';if(k===1)openAnalysis();else draw()
+ page=k;markNav();out='';if(k===1)openSquad();else if(k===2)openAnalysis();else draw()
 }))
 // The first history entry carries no state, so fall back to the URL it landed on.
-addEventListener('popstate',e=>{page=e.state?e.state.page:pageOf(location.pathname);markNav();out='';if(page===1)openAnalysis();else draw()})
+addEventListener('popstate',e=>{page=e.state?e.state.page:pageOf(location.pathname);markNav();out='';if(page===1)openSquad();else if(page===2)openAnalysis();else draw()})
 const params=new URLSearchParams(location.search)
-const ready=page===1
+const ready=page===2
  ?loadDefaultAnalysis()
- :page===2
+ :page===1||page===3
   ?Promise.resolve()
   :Promise.all(['left','right'].map(async(key,i)=>{const id=params.get(key)||['1447880376000610520','1447880387786606626'][i];if(!backup[id])return;await getBin(id);states[i]=init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1))})).catch(()=>notice('无法加载预设，请手动上传战报'))
 ready.finally(()=>{draw();seed().then(SERVER?pullServer:autoSync)})

@@ -14,8 +14,8 @@ describe('worker artifact', () => {
     expect(typeof worker.fetch).toBe('function')
   })
 
-  it('serves the page on /, /report and /analysis', async () => {
-    for (const path of ['/', '/report', '/analysis']) {
+  it('serves the page on /, /report, /analysis and /squad', async () => {
+    for (const path of ['/', '/report', '/analysis', '/squad']) {
       const res = await worker.fetch(new Request('https://warlog.test' + path))
       expect(res.status).toBe(200)
       expect(res.headers.get('content-type')).toContain('text/html')

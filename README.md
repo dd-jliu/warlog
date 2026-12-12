@@ -24,6 +24,7 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | GET | / | src/page.html (the client routes on location.pathname) |
 | GET | /report | the same HTML (the report uploader) |
 | GET | /analysis | the same HTML (the battle analysis) |
+| GET | /squad | the same HTML (the squad viewer) |
 | GET | /app.js | the bundled browser script |
 | GET | /data/<19-digit id> | proxies the report .bin from the game CDN, limited to 8 per minute per isolate. The worker build has no such route, and the page no longer calls it: the player downloads the .bin from the CDN |
 | GET | /players | the player library from Postgres, read over PostgREST. 503 until SUPABASE_URL and SUPABASE_KEY are set |
@@ -96,6 +97,14 @@ players saved from another browser show up without a reload.
 
 localStorage holds about 5 MB, so roughly a dozen to twenty reports. A full browser storage is
 reported, not thrown. A report is deleted on the analysis tab.
+
+## Squad
+
+The Squad tab (`/squad`) picks one saved player and shows the line-up as it was saved, with the
+numbers behind it and no battle outcome: a hero table (level, stars, HP, exclusive weapon level and
+weapon power), gear and skill tiles, Gorilla, drone, chips and components, research progress and the
+buff details of that one player. It is read-only; the simulator edits a working copy of the same
+record.
 
 ## Battle analysis
 
