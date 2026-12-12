@@ -5,6 +5,8 @@ name = "warlog"
 main = "dist/server/index.js"
 compatibility_date = "2025-01-01"
 workers_dev = true
+# Preserve runtime variables configured in the Cloudflare dashboard on deploy.
+keep_vars = true
 
 [observability]
 enabled = true
