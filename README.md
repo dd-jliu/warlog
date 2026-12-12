@@ -141,7 +141,6 @@ and anyone who can reach the page can read or replace the library. Set the secre
 
     npx wrangler secret put SUPABASE_URL    # https://<ref>.supabase.co
     npx wrangler secret put SUPABASE_KEY    # anon public key; the RLS policies below allow it
-    npx wrangler secret put WARLOG_TOKEN    # any long random string; the page asks for it once
 
 The table is the one the static site uses:
 
