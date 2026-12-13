@@ -13,7 +13,8 @@ import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
 import { toPlayer, loadPlayers, savePlayers, mergePlayers, dropPlayer, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
 import { loadReports, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
-import { simulate, builtinModel, isV3 } from './sim.js'
+import { simulate4, builtinModel4, isV4, loadoutOf } from './sim4.js'
+import { timelineSvg } from './timeline.js'
 // The player library lives on the host: the page reads /players on load and writes it back after
 // every change. No credential is involved, so a saved player is shared without any setup.
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
@@ -29,9 +30,9 @@ const pickBox=document.createElement('div');pickBox.id='pick';pickBox.hidden=tru
 const cache=new Map()
 const binaries=new Map()
 let library=loadPlayers()
-// The trial model the page simulates with; a fitted v3 model from the server replaces it. A model
-// of another version is ignored: it rebuilds attributes the report already carries.
-let model=builtinModel
+// The model the page simulates with: the built-in v4 skill timeline. A v4 model fitted on the
+// server replaces it; a model of another version is ignored.
+let model=builtinModel4
 let timer;export function notice(s){msg.textContent=s;clearTimeout(timer);timer=setTimeout(()=>msg.textContent='',5000)}
 // One panel shows one player; h is the working copy that positions and gear swaps edit.
 export function init(p){return {player:p,h:structuredClone(p.heroes),pick:null,gearPick:null,query:''}}
@@ -385,7 +386,7 @@ export function draw(){
  main.innerHTML=`<div class="pair title"><div><h1>对战模拟</h1><p>两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。</p></div><button class=go onclick="run()">▶ 模拟 1,000 场</button></div>
  <div id=result>${out}</div><div class=grid>${states.map((s,i)=>panel(s,i)).join('')}</div>
  <section class="card">${buffBlock(states.map(s=>s.player))}</section>
- <details open><summary>试算假设与限制</summary><p>每秒同时行动；每个存活英雄按模型的前排偏好在存活前排中随机选目标，其余时候从全队存活目标中选。每秒输出 = 速率 × 英雄系数 × 战报里的英雄攻击；英雄系数由样本池拟合，模型里没有的英雄取 1。目标防御按 防御常数 /（防御常数 + 目标防御）减伤。每次出手按模型的浮动比例随机变化，并按该英雄战报里的暴击率与暴击伤害暴击。战前生命直接取战报里的值，只决定存活；战报没有下发生命值的英雄按 0 处理，从第一秒起不出手也不被攻击。不使用原战时长、兵损和伤害；装备、科技和无人机已经包含在战报的属性里，所以单独换装备不再改变结果。兵种克制：坦克受到导弹的伤害减少 20%，导弹受到飞机的伤害减少 20%，飞机受到坦克的伤害减少 20%，其余组合不减伤。未重演技能、控制和护盾。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。</p></details>
+ <details open><summary>试算假设与限制</summary><p>每个英雄按样本池里实测的间隔，释放它携带且被样本池见过该英雄释放的技能；一次命中造成 战报里的英雄攻击 × 该技能实测的伤害/攻击 比值，再按模型的浮动比例随机变化，并按该英雄战报里的暴击率与暴击伤害暴击。目标按技能选：能解释九成以上施法的规则直接重演，其余按实测的站位权重抽取。战前生命直接取战报里的值，只决定存活；战报没有下发生命值的英雄按 0 处理。兵种克制：坦克受到导弹的伤害减少 20%，导弹受到飞机的伤害减少 20%，飞机受到坦克的伤害减少 20%，其余组合不减伤。未重演增益效果、控制、护盾、无人机与主宰；样本池里没有的技能不释放，间隔为零的爆发技能也暂未重演。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。</p></details>
  <p>默认展示两份样本。仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
 }
 export function pickPlayer(i,key){
@@ -417,13 +418,19 @@ export async function downloadBin(i){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([binaries.get(id)],{type:'application/octet-stream'}));a.download=id+'.bin';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
  }catch(e){notice(e.message)}
 }
-// The trial model reads hero attributes only, so saved players carry no battle outcome.
+// The model reads hero attributes and skills only, so saved players carry no battle outcome.
 // Every click draws a new seed, so two runs of the same line-up differ a little. The fitter and
 // the backtest keep the model's own seed: comparing two models needs the same random stream.
 export function run(){
- const sim=simulate({...states[0].player,heroes:states[0].h},{...states[1].player,heroes:states[1].h},{...model,seed:(Math.random()*4294967296)>>>0},1000)
+ const sides=[0,1].map(i=>({...states[i].player,heroes:states[i].h}))
+ const sim=simulate4(sides[0],sides[1],{...model,seed:(Math.random()*4294967296)>>>0},1000,{bucketMs:1000})
  const w=sim.wins
- out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span translate=no>${esc(model.id)}</span></small></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${w[1]/10}%,#ddd 0)"><div style="width:${w[0]/10}%"></div></div><p>试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出只来自英雄自身属性，见下方假设。</p></div>`
+ // A hero whose skills the sample pool has never seen casts nothing, so it deals no damage.
+ const mute=[0,1].map(i=>sides[i].heroes.filter(u=>!loadoutOf(u).length).map(u=>u.name||'#'+u.id))
+ const initial=[0,1].map(i=>sides[i].heroes.reduce((s,u)=>s+(Number(u.hp)||0),0))
+ out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span translate=no>${esc(model.id)}</span></small></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${w[1]/10}%,#ddd 0)"><div style="width:${w[0]/10}%"></div></div><p>试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出来自技能时间线，见下方假设。</p></div>`
+  +(mute.some(l=>l.length)?`<div class="card"><small>这些英雄没有模型认识的技能，本次试算里不会造成伤害：${mute.map((l,i)=>l.length?'AB'[i]+' '+l.map(esc).join('、'):'').filter(Boolean).join(' · ')}</small></div>`:'')
+  +`<div class="card"><div class=pair><b>战斗时间线 · 每秒</b><small>1,000 场平均</small></div>${timelineSvg(sim.series,initial)}</div>`
  draw();window.scrollTo(0,0)
 }
 // Saved players come from the host. They were read once on load only, so the page also refreshes
@@ -482,7 +489,8 @@ const ready=page===2
   ?Promise.resolve()
   :Promise.all(['left','right'].map(async(key,i)=>{const id=params.get(key)||['1447880376000610520','1447880387786606626'][i];if(!backup[id])return;await getBin(id);states[i]=init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1))})).catch(()=>notice('无法加载预设，请手动上传战报'))
 ready.finally(()=>{draw();seed().then(pullServer)})
-// A fitted model is data, not code: the page asks for it, so a new model needs no redeploy.
-fetch('/model').then(r=>r.ok?r.json():null).then(d=>{if(isV3(d&&d.model))model=d.model}).catch(()=>{})
+// A fitted model is data, not code: the page asks for it, so a new model needs no redeploy. Only
+// a v4 model is taken; the pool still holds the v3 fits.
+fetch('/model').then(r=>r.ok?r.json():null).then(d=>{if(isV4(d&&d.model))model=d.model}).catch(()=>{})
 // Players synced from another browser show up without a reload.
 setInterval(()=>{refreshLibrary().then(changed=>{if(changed)draw()}).catch(()=>{})},3600000)

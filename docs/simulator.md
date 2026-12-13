@@ -252,8 +252,9 @@ held-out ones, a held-out loss of 1.5988 against 1.3134.
 ## v4 - in progress
 
 Status: the skill table and the engine are in the repository (`src/dict/skillmodel.js`,
-`src/skillmodel.js`, `src/targetrules.js`, `src/sim4.js`). The engine is not fitted, and no page
-uses it yet.
+`src/skillmodel.js`, `src/targetrules.js`, `src/sim4.js`). The engine is not fitted. Since
+2026-12-13 the simulator page runs it as its default model and draws the per-second timeline it
+records; the fitter still fits v3.
 
 The action log is the source. One cast is one action id: phase 1 declares the targets, phase 2
 resolves the hits, phase 3 applies the buffs, phase 4 is periodic damage that carries no skill,
