@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { sideOfIndex } from '../src/analyze.js'
 import { targetRules, pickTarget } from '../src/targetrules.js'
+import { dealtModifier, takenModifier } from '../src/buffmodel.js'
 
 const path = process.argv[2]
 if (!path) { console.error('usage: node scripts/skillmodel.mjs <reports.csv>'); process.exit(1) }
@@ -62,6 +63,9 @@ const enemySlot = (casterSide, index, unit) => {
   return casterSide === 0 ? index - 5 : index
 }
 
+// The formation slot of a unit on its own side: side 0 sits in indices 1-5, side 1 in 6-10.
+const ownSlot = index => (sideOfIndex(index) === 0 ? index : index - 5)
+
 // A unit dies when the damage that no shield absorbed reaches its hit points. The log carries
 // no death time, so the generator derives one to know which enemies were alive at a cast.
 function deathTimes(report) {
@@ -83,6 +87,19 @@ function deathTimes(report) {
   return dead
 }
 
+// The buffs a unit carries at a moment: the newest application of each buff, while it lasts.
+function liveBuffs(applications, index, time) {
+  const newest = new Map()
+  for (const app of applications.get(index) || []) {
+    if (app.t > time || app.until <= time) continue
+    const prev = newest.get(app.buffId)
+    if (!prev || prev.t <= app.t) newest.set(app.buffId, app)
+  }
+  const out = new Map()
+  for (const app of newest.values()) for (const [id, value] of app.effects) out.set(id, value)
+  return out
+}
+
 // The rule that fits a skill best, with the share of its casts it explains.
 const bestRule = rule => {
   const [name, ok] = Object.entries(rule.ok).sort((a, b) => b[1] - a[1])[0]
@@ -100,7 +117,7 @@ const get = id => {
     skills.set(id, s = {
       heroes: new Set(), casters: new Set(), casts: 0, castsWithDamage: 0, hits: 0, critHits: 0,
       gaps: [], zeroGaps: 0, enemyTargets: new Map(), allyTargets: new Map(), enemySlots: new Map(),
-      ratios: [], buffs: new Map(), last: new Map(),
+      ratios: [], buffs: new Map(), last: new Map(), state: { n: 0, dealt: 0, taken: 0 },
       rule: { n: 0, ok: Object.fromEntries(Object.keys(targetRules).map(name => [name, 0])) }
     })
   }
@@ -111,6 +128,19 @@ let skipped = 0
 for (const report of reports) {
   const units = new Map((report.units || []).map(u => [u.index, u]))
   const dead = deathTimes(report)
+  // Every buff the log applies, per unit, so a hit can be told what was live when it landed.
+  const applications = new Map()
+  for (const a of report.actions || []) for (const t of a.targets || []) for (const b of t.buffChanges || []) {
+    const effects = new Map()
+    for (const ch of b.effectChanges || []) effects.set(ch.effectId ?? ch.id, ch.value ?? ch.val ?? 0)
+    if (!applications.has(t.index)) applications.set(t.index, [])
+    applications.get(t.index).push({
+      t: a.time ?? 0,
+      buffId: b.buffId,
+      until: (a.time ?? 0) + (b.buffDuration != null ? Number(b.buffDuration) : 0),
+      effects
+    })
+  }
   // One cast is one action id: phase 1 declares the targets, the later phases resolve the hits.
   const casts = new Map()
   for (const a of report.actions || []) {
@@ -172,20 +202,43 @@ for (const report of reports) {
 
     const attack = effectOf(caster, ATTACK)
     let damaged = false
-    for (const t of c.resolve.flatMap(a => a.targets || [])) {
+    const perCast = new Map()
+    for (const a of c.resolve) for (const t of a.targets || []) {
+      const when = a.time ?? c.time ?? 0
       if (t.damage > 0) {
         damaged = true
         s.hits++
         if (t.crit) s.critHits++
-        else if (attack > 0) s.ratios.push(t.damage / attack)
+        else if (attack > 0) {
+          s.ratios.push(t.damage / attack)
+          // The buff state the ratio is measured in: what the caster and the target carried.
+          s.state.n++
+          s.state.dealt += dealtModifier(liveBuffs(applications, c.casterIndex, when))
+          s.state.taken += takenModifier(liveBuffs(applications, t.index, when))
+        }
       }
       for (const b of t.buffChanges || []) {
         let entry = s.buffs.get(b.buffId)
-        if (!entry) s.buffs.set(b.buffId, entry = { n: 0, removes: 0, durations: [], effects: new Map() })
+        if (!entry) {
+          s.buffs.set(b.buffId, entry = {
+            n: 0, removes: 0, durations: [], effects: new Map(),
+            on: { self: 0, ally: 0, enemy: 0, other: 0 }, allySlots: new Map(), enemySlots: new Map()
+          })
+        }
         entry.n++
+        bump(perCast, b.buffId)
         if (b.remove) entry.removes++
         // The reader hands an int64 over as a string, so a duration is converted before it is measured.
         if (b.buffDuration != null) entry.durations.push(Number(b.buffDuration))
+        // Who carries the buff: the caster, another unit of its side, an enemy, or a unit that
+        // is not one of the five heroes of a side.
+        const side = sideOfIndex(t.index)
+        const unit = units.get(t.index)
+        const hero = roleOf(unit) === 'hero'
+        if (t.index === c.casterIndex) entry.on.self++
+        else if (side < 0 || !hero) entry.on.other++
+        else if (side === casterSide) { entry.on.ally++; bump(entry.allySlots, ownSlot(t.index)) }
+        else { entry.on.enemy++; bump(entry.enemySlots, ownSlot(t.index)) }
         for (const ch of b.effectChanges || []) {
           const id = ch.effectId ?? ch.id
           let value = entry.effects.get(id)
@@ -194,6 +247,11 @@ for (const report of reports) {
           value.values.push(ch.value ?? ch.val ?? 0)
         }
       }
+    }
+    for (const [buffId, n] of perCast) {
+      const entry = s.buffs.get(buffId)
+      if (!entry.perCast) entry.perCast = []
+      entry.perCast.push(n)
     }
     if (damaged) s.castsWithDamage++
   }
@@ -219,11 +277,22 @@ for (const [id, s] of [...skills].sort((a, b) => b[1].casts - a[1].casts)) {
       median: round(quantile(s.ratios, 0.5), 4),
       p75: round(quantile(s.ratios, 0.75), 4)
     },
+    // The buff state the ratio was measured in: the mean share of damage a caster dealt and a
+    // target took under the buffs that were live. A simulator that tracks buffs divides by it.
+    buffState: {
+      n: s.state.n,
+      dealt: s.state.n ? round(s.state.dealt / s.state.n, 4) : null,
+      taken: s.state.n ? round(s.state.taken / s.state.n, 4) : null
+    },
     targetRule: s.rule.n >= 20 ? bestRule(s.rule) : null,
     buffs: Object.fromEntries([...s.buffs].sort((a, b) => a[0] - b[0]).map(([buffId, e]) => [buffId, {
       n: e.n,
       removes: e.removes,
       durationMs: round(quantile(e.durations, 0.5), 0),
+      perCast: e.perCast ? round(quantile(e.perCast, 0.5), 0) : null,
+      on: e.on,
+      allySlots: histogram(e.allySlots),
+      enemySlots: histogram(e.enemySlots),
       effects: Object.fromEntries([...e.effects].sort((a, b) => a[0] - b[0]).map(([effectId, v]) => [effectId, { n: v.n, value: round(quantile(v.values, 0.5), 4) }]))
     }]))
   }

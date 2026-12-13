@@ -3,11 +3,18 @@
 // damage per point of attack that skill was measured with. The shape of the result is the shape
 // v3 returns, so the same evaluator scores both.
 //
-// Not yet in the engine: the buffs a skill applies. The table records them, but no attribute
-// changes from a buff here. The drones and the Gorillas are not part of a player record, so they
-// do not act either, exactly as in v3.
+// Buffs are in: a cast hands the buffs the log shows it apply to the units the log shows them
+// land on, and a hit is scaled by the buff state of its caster and its target against the state
+// the skill's ratio was measured in. The ratio is measured on real hits, and 99.5% of them land
+// on a buffed target, so the measured ratio already carries the average buff; dividing by the
+// measured state is what keeps the buff from being counted twice. An effect the engine does not
+// read is missing from both sides of that division and cancels out (see src/buffmodel.js).
+//
+// Not in the engine: the crit, crit-taken and attack speed buffs, for the reason src/buffmodel.js
+// gives, and the drones and the Gorillas, which are not part of a player record, exactly as in v3.
 import { skillOf } from './skillmodel.js'
 import { targetRules, pickTarget } from './targetrules.js'
+import { dealtModifier, takenModifier } from './buffmodel.js'
 import { attackOf, counterOf, critMultOf, critRateOf, defenseOf, heroFactor, heroesOf } from './sim.js'
 import { heroArmy } from './lookup.js'
 
@@ -20,6 +27,7 @@ export const builtinModel4 = {
   counter: 0.2,   // damage a hero does not deal to the troop type it is countered by
   spread: 0.2,    // every hit varies by +/- this share
   cap: 120,       // seconds after which a fight is a draw
+  buffs: 1,       // 1 lets a cast apply its buffs and scales a hit by them, 0 switches that off
   seed: 1397
 }
 
@@ -37,6 +45,26 @@ const mode = hist => {
   return best
 }
 
+// The buffs a skill applies, as the engine needs them: who carries them, how many units a cast
+// reaches, how long they last and what they change. A buff that changes nothing the engine reads,
+// or that never lands on a hero, is left out.
+function buffsOf(skill) {
+  const out = []
+  for (const [buffId, b] of Object.entries(skill.buffs || {})) {
+    const effects = new Map(Object.entries(b.effects || {}).map(([id, e]) => [Number(id), e.value]))
+    const hero = num(b.on?.self) + num(b.on?.ally) + num(b.on?.enemy)
+    if (!effects.size || !(hero > 0) || !(b.durationMs > 0) || !(b.n > 0)) continue
+    const onEnemy = num(b.on?.enemy) > num(b.on?.self) + num(b.on?.ally)
+    const slots = new Map()
+    for (const [slot, n] of Object.entries(onEnemy ? b.enemySlots : b.allySlots)) slots.set(Number(slot), n)
+    // A buff on the caster's own side also reaches the caster itself.
+    const selfWeight = onEnemy ? 0 : num(b.on?.self)
+    const count = Math.max(1, Math.round(num(b.perCast) * hero / b.n))
+    out.push({ id: Number(buffId), every: b.durationMs, count, onEnemy, slots, selfWeight, effects })
+  }
+  return out
+}
+
 // The skills a hero casts: the ones it carries that the pool has seen this hero cast. A skill the
 // table does not know, one only other heroes cast, or one without a measured interval is left out.
 export function loadoutOf(u) {
@@ -48,6 +76,7 @@ export function loadoutOf(u) {
     })
     .map(id => {
       const s = skillOf(id)
+      const state = s.buffState || {}
       return {
         id,
         every: s.intervalMs,
@@ -55,7 +84,10 @@ export function loadoutOf(u) {
         enemyCount: mode(s.enemyTargets),
         // Only the five hero slots are simulated; the drone and the Gorilla are not in a record.
         slots: Object.fromEntries(Object.entries(s.enemySlots || {}).filter(([k]) => /^[1-5]$/.test(k)).map(([k, n]) => [Number(k), n])),
-        rule: s.targetRule && s.targetRule.accuracy >= 0.9 ? targetRules[s.targetRule.name] || null : null
+        rule: s.targetRule && s.targetRule.accuracy >= 0.9 ? targetRules[s.targetRule.name] || null : null,
+        // The buff state the ratio was measured in, and the buffs a cast applies.
+        state: { dealt: state.dealt > 0 ? state.dealt : 1, taken: state.taken > 0 ? state.taken : 1 },
+        buffs: buffsOf(s)
       }
     })
 }
@@ -83,6 +115,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   const rate = m.rate > 0 ? m.rate : 1
   const spread = num(m.spread)
   const cap = (m.cap > 0 ? m.cap : 120) * 1000
+  const useBuffs = num(m.buffs) !== 0
   let seed = (m.seed || 1) >>> 0
   const rand = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
   const wins = [0, 0, 0]
@@ -105,6 +138,9 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   for (let run = 0; run < runs; run++) {
     const hp = base.map(s => s.map(u => u.hp))
     const next = base.map(s => s.map(u => u.skills.map(sk => sk.every)))
+    // The buffs each unit carries: buff id -> the moment it runs out and what it changes. A second
+    // application of the same buff replaces the first.
+    const carried = [base[0].map(() => new Map()), base[1].map(() => new Map())]
     let t = cap
     // A bucket the fight has left behind is settled with the state it ended in.
     let lastBucket = 0
@@ -119,6 +155,16 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
         }
         aliveSum[j][x] += alive
       }
+    }
+    // The effects a unit carries at a moment; a buff that has run out is dropped on the way.
+    const liveEffects = (j, k, at) => {
+      const list = carried[j][k]
+      const out = new Map()
+      for (const [id, buff] of list) {
+        if (buff.until <= at) { list.delete(id); continue }
+        for (const [effectId, value] of buff.effects) out.set(effectId, value)
+      }
+      return out
     }
     const events = wantTrace && run === 0 ? [] : null
     for (;;) {
@@ -163,41 +209,65 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
       const foeSide = 1 - aj
       const live = slots.filter(k => hp[foeSide][k] > 0)
       const hits = []
-      if (!(sk.ratio > 0) || !(sk.enemyCount > 0) || !live.length) { note(hits); continue }
+      if (sk.ratio > 0 && sk.enemyCount > 0 && live.length) {
+        const ctx = { alive: live.map(k => k + 1), attack: {}, hp: {} }
+        for (const k of live) {
+          ctx.attack[k + 1] = base[foeSide][k].attack
+          ctx.hp[k + 1] = hp[foeSide][k]
+        }
+        let targets = []
+        if (sk.rule && sk.enemyCount === 1) {
+          const pick = pickTarget(sk.rule, me.slot, ctx)
+          if (pick !== undefined) targets = [pick - 1]
+        }
+        if (!targets.length) {
+          // Otherwise the target is drawn from the slots the log shows this skill hitting.
+          const pool = live.map(k => ({ k, w: sk.slots[k + 1] || 0 }))
+          for (let n = 0; n < sk.enemyCount && pool.length; n++) {
+            const total = pool.reduce((x, p) => x + p.w, 0)
+            if (!(total > 0)) break
+            let r = rand() * total
+            let i = 0
+            while (i < pool.length - 1 && (r -= pool[i].w) > 0) i++
+            targets.push(pool[i].k)
+            pool.splice(i, 1)
+          }
+        }
 
-      const ctx = { alive: live.map(k => k + 1), attack: {}, hp: {} }
-      for (const k of live) {
-        ctx.attack[k + 1] = base[foeSide][k].attack
-        ctx.hp[k + 1] = hp[foeSide][k]
-      }
-      let targets = []
-      if (sk.rule && sk.enemyCount === 1) {
-        const pick = pickTarget(sk.rule, me.slot, ctx)
-        if (pick !== undefined) targets = [pick - 1]
-      }
-      if (!targets.length) {
-        // Otherwise the target is drawn from the slots the log shows this skill hitting.
-        const pool = live.map(k => ({ k, w: sk.slots[k + 1] || 0 }))
-        for (let n = 0; n < sk.enemyCount && pool.length; n++) {
-          const total = pool.reduce((x, p) => x + p.w, 0)
-          if (!(total > 0)) break
-          let r = rand() * total
-          let i = 0
-          while (i < pool.length - 1 && (r -= pool[i].w) > 0) i++
-          targets.push(pool[i].k)
-          pool.splice(i, 1)
+        // What the caster carries and what the target carries, against the state the ratio was
+        // measured in.
+        const dealtScale = useBuffs ? dealtModifier(liveEffects(aj, ak, at)) / sk.state.dealt : 1
+        for (const k of targets) {
+          const foe = base[foeSide][k]
+          const crit = rand() < me.critRate ? me.critMult : 1
+          const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
+          const takenScale = useBuffs ? takenModifier(liveEffects(foeSide, k, at)) / sk.state.taken : 1
+          const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counterOf(me.army, foe.army, m) * dealtScale * takenScale
+          hp[foeSide][k] -= dmg
+          dealt[aj][ak] += dmg
+          if (bucketMs) dmgSum[aj][bucket] += dmg
+          hits.push({ slot: k + 1, damage: dmg, crit: crit > 1, hpAfter: Math.max(0, hp[foeSide][k]) })
         }
       }
 
-      for (const k of targets) {
-        const foe = base[foeSide][k]
-        const crit = rand() < me.critRate ? me.critMult : 1
-        const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
-        const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counterOf(me.army, foe.army, m)
-        hp[foeSide][k] -= dmg
-        dealt[aj][ak] += dmg
-        if (bucketMs) dmgSum[aj][bucket] += dmg
-        hits.push({ slot: k + 1, damage: dmg, crit: crit > 1, hpAfter: Math.max(0, hp[foeSide][k]) })
+      if (useBuffs && sk.buffs.length) {
+        // The cast hands its buffs to the units the log shows them land on: the caster's own side,
+        // the caster itself included, or the enemy side.
+        for (const buff of sk.buffs) {
+          const side = buff.onEnemy ? foeSide : aj
+          const pool = slots
+            .filter(k => hp[side][k] > 0)
+            .map(k => ({ k, w: (buff.slots.get(k + 1) || 0) + (!buff.onEnemy && k === ak ? buff.selfWeight : 0) }))
+            .filter(p => p.w > 0)
+          for (let n = 0; n < buff.count && pool.length; n++) {
+            const total = pool.reduce((x, p) => x + p.w, 0)
+            let r = rand() * total
+            let i = 0
+            while (i < pool.length - 1 && (r -= pool[i].w) > 0) i++
+            carried[side][pool[i].k].set(buff.id, { until: at + buff.every, effects: buff.effects })
+            pool.splice(i, 1)
+          }
+        }
       }
       note(hits)
     }

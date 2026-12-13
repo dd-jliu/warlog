@@ -134,4 +134,46 @@ describe('v4 simulator', () => {
       expect(Math.abs(total - plain) / plain).toBeLessThan(1e-9)
     }
   })
+
+  it('hands a cast its buffs and the state its ratio was measured in', () => {
+    const [skill] = loadoutOf(hero())
+    expect(skill.buffs).toEqual([])
+    expect(skill.state.dealt).toBeGreaterThan(0)
+    expect(skill.state.taken).toBeGreaterThan(0)
+    // 50006 casts 500655, which deals nothing and only hands out a buff.
+    const support = loadoutOf(hero(1e6, [{ skillId: 500655 }], 50006))
+    expect(support.map(s => s.id)).toEqual([500655])
+    expect(support[0].ratio).toBe(0)
+    expect(support[0].buffs.length).toBeGreaterThan(0)
+    for (const b of support[0].buffs) {
+      expect(b.count).toBeGreaterThanOrEqual(1)
+      expect(b.every).toBeGreaterThan(0)
+      expect(b.effects.size).toBeGreaterThan(0)
+      expect(b.onEnemy).toBe(false)
+    }
+  })
+
+  it('scales a hit by the buff state against the state the ratio was measured in', () => {
+    const off = simulate4(team(1e9), team(1e9), { ...builtinModel4, buffs: 0 }, 1, { trace: true }).trace[0]
+    const on = simulate4(team(1e9), team(1e9), { ...builtinModel4, buffs: 1 }, 1, { trace: true }).trace[0]
+    const { dealt, taken } = loadoutOf(hero())[0].state
+    // No skill in this fight hands out a buff, so nobody carries one and a hit is the measured
+    // ratio with the buffs it was measured under taken off. Nothing draws a random number on the
+    // way, so both runs are the same fight up to that scale.
+    expect(on.t).toBe(off.t)
+    expect(on.hits[0].slot).toBe(off.hits[0].slot)
+    expect(on.hits[0].damage).toBeCloseTo(off.hits[0].damage / (dealt * taken), 6)
+  })
+
+  it('lets a hero that only hands out buffs change the fight', () => {
+    const support = { ...hero(1e6), id: 50006, skills: [{ skillId: 500655 }] }
+    const side = [...team(1e6, 4), support]
+    const off = simulate4(side, team(1e6), { ...builtinModel4, buffs: 0 }, 20)
+    const on = simulate4(side, team(1e6), { ...builtinModel4, buffs: 1 }, 20)
+    expect(on.damage).not.toEqual(off.damage)
+  })
+
+  it('switches the buffs off without changing the shape', () => {
+    expect(Object.keys(simulate4(team(), team(), { ...builtinModel4, buffs: 0 }, 5)).sort()).toEqual(['damage', 'runs', 'seconds', 'wins'])
+  })
 })

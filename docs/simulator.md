@@ -285,8 +285,9 @@ The engine (`src/sim4.js`) runs the skill timeline instead of one flat output pe
 casts the skills it carries that the pool has seen that hero cast, each every `intervalMs`; a hit
 deals `attack x damageOverAttack x rate`, varied by `spread`, with the hero's own crit numbers and
 the troop counter. A skill whose target rule explains 90% or more of its casts is replayed with
-that rule; any other skill draws its targets from the measured `enemySlots` weights. Buffs are not
-applied yet, and the drones and the Gorillas do not act, as in v3.
+that rule; any other skill draws its targets from the measured `enemySlots` weights. A cast also
+hands out the buffs the log shows it apply, and a hit is scaled by the buff state of its caster
+and its target (see Buffs below). The drones and the Gorillas do not act, as in v3.
 
 `defScale` stays 0 in v4. The measured damage per point of attack already contains the defence cut,
 so applying it again counts the mitigation twice: with `defScale` 37500 the fights take twice as
@@ -336,6 +337,66 @@ explain it - the casts with a zero interval are the bursts, and they are the one
 drops, and no buff ever changes an attribute. The log also shows what the engine has no model for
 at all: 16.5% of the hit damage lands on the drone and the Gorilla, and 14.7% is eaten by a
 shield.
+
+### Buffs
+
+`src/buffmodel.js` says what a buff does to a hit. It reads the effects the effect dictionary
+names: Boost Skill Damage (75950), Boost Energy Skill Damage (75952), Boost Hero Attack (75150),
+Reduce Damage Taken (76050), Reduces Physical Damage Taken (76051) and Reduces Energy Damage
+Taken (76052). Two more have no name in the dictionary but sit between the two hero attack boosts
+(75151) and between the two hero defence boosts (75251), and the action log agrees with the
+neighbours: around an application of 75151 the buffed unit's own damage per point of attack rises
+by 0.163 against a value of 0.1665, and around 75251 the damage it takes falls by 0.126 against a
+value of 0.28. The other unnamed effects are left out, because the log does not say what they
+change.
+
+The ratio in the table is measured on real hits, and real hits are buffed: of the 15523
+non-critical hits on a hero, 99.5% land on a target that carries a damage-taken buff and 86% are
+cast by a caster that carries a damage buff, so 0.5% are free of both. The measured ratio
+therefore already carries the average buff, and multiplying a hit by the buffs on top of it would
+count them twice. What the engine does is relative: `scripts/skillmodel.mjs` records, per skill,
+the mean share of damage the caster dealt and the target took under the buffs that were live when
+its ratio was measured (`buffState`, 1.19 and 0.43 over the pool), and a hit is scaled by the live
+state over that measured state. An effect the engine does not read is missing from both sides of
+that division and cancels out.
+
+The generator also records, per buff, who carries it (`on`: the caster itself, another unit of
+its side, an enemy, or a unit that is not one of the five heroes of a side), the slots it lands on
+and how many units one cast reaches. A cast hands its buffs to those units, a second application
+of the same buff replaces the first, and a buff runs out after its measured duration. Buffs come
+from support skills: no damaging skill in the pool applies one, and the 18 skills that only hand
+out buffs used to cast and do nothing. The buff state moves during a fight - between two
+consecutive hits of the same unit it changed in 32.5% of 30399 pairs, and against the unit's own
+mean 50.5% of hits sit more than 5% away - so the mechanism is not idle.
+
+Measured on 2026-12-13 with the 65 reports of the refetched pool (built-in v4, 200 runs):
+
+| Model | Win accuracy | Brier | Damage-share MAPE | Duration MAE | Loss |
+|---|---|---|---|---|---|
+| built-in v4, buffs off | 72.3% | 0.230 | 94.2% | 14.5 s | 1.1720 |
+| built-in v4, buffs on | 76.9% | 0.203 | 102.1% | 13.4 s | 1.2232 |
+
+Total hero damage over the pool stays where it was - 0.83 times the real damage with the buffs
+off and 0.84 with them on - so the scaling is centred, and per report the total is closer to the
+real one with the buffs on in 43 of the 65. The win call and the fight length improve, the damage
+shares get slightly worse, and the built-in parameters were never fitted for this.
+
+After a fit (43 train, 22 held out, split by build, 3 rounds, 150 runs to fit, 200 runs to
+score):
+
+| Model | Win accuracy | Brier | Damage-share MAPE | Duration MAE | Loss |
+|---|---|---|---|---|---|
+| fitted v4, buffs off | 68.2% | 0.309 | 100.8% | 15.1 s | 1.3166 |
+| fitted v4, buffs on | 81.8% | 0.185 | 95.8% | 13.2 s | 1.1428 |
+
+The fit with the buffs on settles on rate 0.6084 against 0.9632 with them off: the engine hands
+its buffs to the five heroes only, so its state is a little less buffed than the log's and the
+rate takes up the difference. The numbers in Fitting v4 below are the ones with the buffs off.
+
+Open: the log cannot say how several buffs on one unit combine, so they multiply; the two
+type-specific reductions are applied to every hit because the log does not tell a skill's damage
+type; and the crit rate, crit-taken and attack speed buffs are not applied, for the reason
+`src/buffmodel.js` gives.
 
 ### Fitting v4
 
