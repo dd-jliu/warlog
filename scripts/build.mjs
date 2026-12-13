@@ -1,5 +1,5 @@
 import { build } from 'esbuild'
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -45,7 +45,6 @@ await writeFile(p('src/.build/static.flag'), staticClient && !worker ? '1' : '0'
 
 await rm(p('dist'), { recursive: true, force: true })
 await mkdir(p('dist/server'), { recursive: true })
-await mkdir(p('dist/.openai'), { recursive: true })
 
 await build({
   entryPoints: [p('src/server.js')],
@@ -59,5 +58,4 @@ await build({
   logLevel: 'warning'
 })
 
-await copyFile(p('.openai/hosting.json'), p('dist/.openai/hosting.json'))
 console.log('Built dist/server/index.js' + (worker ? ' for Cloudflare Workers (server library)' : staticClient ? ' with a static client' : ''))

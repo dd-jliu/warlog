@@ -4,14 +4,13 @@ Private PvP report explorer for Last War: Survival. The browser decodes five-on-
 reports (protobuf .bin files) from the game CDN and renders both sides.
 A small worker serves the page.
 
-## Deploy contract (read this first)
+## Deployment
 
-The hosting platform runs npm install and then npm run build (bash scripts/build.sh). The build
-must produce exactly two things:
-
-- dist/server/index.js - one self-contained ESM file that exports default with a fetch(request)
-  handler. No imports, no external files.
-- dist/.openai/hosting.json - copied from .openai/hosting.json.
+The site is a Cloudflare Worker. `npm run build:worker` writes `dist/server/index.js`, one
+self-contained ESM file that exports `default` with a `fetch(request)` handler: no imports, no
+external files. `wrangler.toml` points `main` at it and binds the `WARLOG_KV` namespace that
+`src/fetchguard.js` uses to pause report fetching for everyone. `npm run deploy:worker` builds
+and uploads it.
 
 dist/ and src/.build/ are generated and git-ignored. Never edit them by hand.
 
@@ -72,7 +71,7 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 ## Development
 
     npm install
-    npm run build     # dist/server/index.js and dist/.openai/hosting.json
+    npm run build     # dist/server/index.js
     npm test          # builds, then runs vitest
     npm start         # serves the built worker on http://127.0.0.1:8787
 

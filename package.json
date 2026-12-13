@@ -1,10 +1,9 @@
 {
-  "name": "sites-worker-esm-starter",
+  "name": "warlog",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "bash scripts/build.sh",
-    "validate": "node scripts/validate-artifact.mjs",
     "start": "node scripts/serve.mjs",
     "export-static": "node scripts/export-static.mjs",
     "build:worker": "node scripts/build.mjs --worker",

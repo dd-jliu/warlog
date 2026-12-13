@@ -1,7 +1,7 @@
 # Warlog Battle Simulator - Implementation Plan
 
 > Status: discussion draft. No production code has been written yet.
-> Deployment target: unchanged, OpenAI sites worker.
+> Deployment target: Cloudflare Worker (`wrangler.toml`, `dist/server/index.js`).
 > Goals: (A) win-rate and loss prediction, (C) line-up and tech recommendations.
 
 ## 0. Confirmed facts
@@ -15,7 +15,7 @@
 
 ## 1. Target architecture
 
-Keep the `default.fetch` + `.openai/hosting.json` + `dist/server/index.js` deployment shape and restructure only the source:
+Keep the `default.fetch` + `dist/server/index.js` deployment shape and restructure only the source:
 
 ```
 src/
@@ -120,7 +120,7 @@ Boundary rules:
 
 ## 7. Open questions and risks
 
-1. **Hosting capabilities**: `d1` and `r2` are null in `.openai/hosting.json`. Whether this platform can bind KV / D1 / R2 decides where the sample pool lives.
+1. **Hosting capabilities**: the Worker binds one KV namespace (`WARLOG_KV`, used for the report-fetch pause) and talks to Postgres over PostgREST. D1 and R2 are not bound, so the sample pool lives in Postgres.
 2. **Local environment**: only Node 8.11.1 and Python 3.7.3 are installed, while the repo uses `??=` and optional chaining, so Node 20+ is required first.
 3. **Commit path**: the private repo has no shell git credentials. Commits go through the GitHub App tools, not `git push`.
 4. **Version drift**: schema and data tables change with game updates; both the parser and the coefficients must detect versions and degrade gracefully.
