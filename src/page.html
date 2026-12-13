@@ -29,12 +29,86 @@
 .gs-bar{height:12px;border-radius:3px;background:#c5cbd6;overflow:hidden}
 .gs-bar i{display:block;height:100%;border-radius:3px;background:#f5b301}.gs-bar.t i{background:#e5484d}
 .gs-cell.b .gs-bar i{margin-left:auto}
+.gs-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.gs-col{min-width:0}
+.gs-col .gs-band{margin-top:0}
+.gs-col .gs-row{gap:6px;margin:4px 0}
+.gs-col .gs-cell{padding:4px;gap:6px}
+.gs-col .gs-face{width:34px;height:34px}
+.gs-col .gs-face em{font-size:8px}
+.gs-col .gs-body b{font-size:13px}
+.gs-col .gs-bar{height:9px}
 .gs-note{display:block;margin-top:8px}
 .gs-sums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}
 .gs-sum{color:#657287;font-size:12px}.gs-sum.b{text-align:right}
+@media(max-width:900px){.gs-two{grid-template-columns:1fr}}
 @media(max-width:600px){.gs-body b{font-size:13px}.gs-face{width:38px;height:38px}.gs-u b{font-size:15px}}
+/* Game-native theme: the dark navy of the game, blue for the attacker, red for the defender, gold for damage. */
+body{background:#0e1630;color:#e8ecf8}
+header{background:#0a1126;border-bottom:1px solid #2c3a63}
+header strong{color:#e8ecf8}strong i{color:#f5b301}
+a{color:#93a0c2}a.on{color:#fff;border-color:#f5b301}
+h1,h2,h3,h4{color:#e8ecf8}small,p,summary{color:#93a0c2}
+button,input,select,.btn{background:#131d3a;border-color:#2c3a63;color:#e8ecf8}
+button:hover,.btn:hover{border-color:#f5b301}
+.go{background:#f5b301;border-color:#f5b301;color:#1b1400;font-weight:700}
+.tag{background:#22305a;color:#9ec5ff}
+.active{color:#f5b301;background:#1f2b52;border-color:#f5b301}
+.card.b .active{color:#ff9b8a;background:#3a2230;border-color:#ef4444}
+.card{background:#1b2748;border-color:#2c3a63;border-radius:12px;box-shadow:0 1px 0 #ffffff0d inset,0 14px 32px #050a1a66}
+.pitch{background:radial-gradient(ellipse,#1c2c5c,#0b1430 92%)}
+.tile{background:#16213fcf;border-color:#2c3a63;color:#e8ecf8}
+.tile small{color:#93a0c2}
+.tile:hover,.tile.chosen{border-color:#3b82f6;background:#1b2f66}
+.b .tile.chosen{border-color:#ef4444;background:#4a1f2c}
+.badge{background:#3b82f6;color:#fff}.b .badge{background:#ef4444;color:#fff}
+.eyebrow{color:#60a5fa}.b .eyebrow{color:#f87171}
+.muted,.id,.asum,.atable .h,.cmp .h,.tlcol small,.gs-sum{color:#93a0c2}
+.links a,.dl{color:#7fb0ff}
+details{border-top-color:#2c3a63}summary{color:#c7d2ee}
+.line,.heroes,.hero+.hero{border-color:#232f52}
+.bar{background:#ef4444}.bar div{background:#3b82f6}
+.result{border-left-color:#f5b301}
+.score{color:#e8ecf8}
+#msg{background:#f5b301;color:#1b1400}
+#language{background:#131d3a;color:#e8ecf8;border-color:#2c3a63}
+.gor,.hint,.skills span,.pickcard{background:#131d3a;color:#e8ecf8;border-color:#2c3a63}
+.hint{color:#9ec5ff}
+.symbol{color:#9ec5ff;background:#1f2b52}
+.sstar,.s1,.s2,.s4{color:#f5b301;background:#3a2f12}
+.stech{color:#9ec5ff;background:#1f2b52}
+.atable .lead,.cmp .c.lead b{color:#f5b301}
+.cmp .track{background:#2c3a63}.cmp .c.a .track i{background:#3b82f6}.cmp .c.b .track i{background:#ef4444}
+.cmp .up,.ok{color:#34d399}
+.step>b{background:#22305a;color:#9ec5ff}
+#pick{background:#050a1acc}
+.tlbar .a{background:#3b82f6}.tlbar .b{background:#ef4444}
+.gs-head .a{color:#60a5fa}.gs-head .b{color:#f87171}
+.gs-band{color:#e8ecf8;background:linear-gradient(to right,#1b2f66,#4a1f2c)}
+.gs-sub{color:#c7d2ee}
+.gs-u.a,.gs-cell.a{background:#16254d}.gs-u.b,.gs-cell.b{background:#3d1c27}
+.gs-u small{color:#93a0c2}.gs-u .k b{color:#f87171}.gs-u .s b{color:#34d399}
+.gs-face{background:#0f1830}
+.gs-bar{background:#2c3a63}.gs-bar i{background:#f5b301}.gs-bar.t i{background:#e5484d}
+.gs-note{color:#93a0c2}
+/* The standing A-versus-B strip under the header: who is on each side, and the last result. */
+#versus{position:sticky;top:0;z-index:4;background:#0a1126f2;border-bottom:1px solid #2c3a63;backdrop-filter:blur(6px)}
+#versus:empty{display:none}
+#versus .vwrap{max-width:1200px;margin:auto;padding:9px 24px;display:flex;align-items:center;gap:16px}
+#versus .vside{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;font-weight:700;overflow:hidden}
+#versus .vside span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#versus .vside.b{justify-content:flex-end}
+#versus .vside small{font-weight:700;color:#60a5fa}
+#versus .vside.b small{color:#f87171}
+#versus .vmid{flex:none;display:grid;justify-items:center;gap:4px;min-width:210px}
+#versus .vs{font:700 12px system-ui,sans-serif;letter-spacing:3px;color:#f5b301}
+#versus .vshare{display:flex;width:210px;height:8px;border-radius:4px;overflow:hidden;background:#2c3a63}
+#versus .vshare i{display:block;height:100%}
+#versus .vshare .a{background:#3b82f6}#versus .vshare .b{background:#ef4444}
+#versus .vnum{font:700 12px system-ui,sans-serif;color:#c7d2ee}
+@media(max-width:600px){#versus .vmid{min-width:0}#versus .vshare{width:120px}}
 </style>
-<header><nav><strong><i>///</i> WARLOG</strong><a href="/">对战模拟</a><a href="/squad">阵容</a><a href="/analysis">战报分析</a><a href="/report">战报上传</a><span class=spacer></span><small style="color:#adbdcf">LAST WAR　/　PvP</small><select id=language aria-label="Language"><option value=zh>中文</option><option value=en>EN</option><option value=de>DE</option></select></nav></header><script>
+<header><nav><strong><i>///</i> WARLOG</strong><a href="/">对战模拟</a><a href="/squad">阵容</a><a href="/analysis">战报分析</a><a href="/report">战报上传</a><span class=spacer></span><small style="color:#adbdcf">LAST WAR　/　PvP</small><select id=language aria-label="Language"><option value=zh>中文</option><option value=en>EN</option><option value=de>DE</option></select></nav></header><div id=versus></div><script>
 // The page ships in Chinese; paint the header and title in the saved language before app.js downloads.
 (function(){
  var s=null;try{s=localStorage.getItem('warLang')}catch(e){}

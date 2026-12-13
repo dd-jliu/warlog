@@ -37,6 +37,15 @@ let timer;export function notice(s){msg.textContent=s;clearTimeout(timer);timer=
 // One panel shows one player; h is the working copy that positions and gear swaps edit.
 export function init(p){return {player:p,h:structuredClone(p.heroes),pick:null,gearPick:null,query:''}}
 let states=[init(toPlayer(demo520,1)),init(toPlayer(demo520,0))],out=''
+// The last trial, shown in the standing strip under the header while its line-up is still the one on screen.
+let last=null
+function versusHtml(){
+ const [a,b]=states.map(s=>s.player)
+ const mid=out&&last
+  ?`<div class=vmid><div class=vshare><i class=a style="width:${last.wins[0]/10}%"></i><i class=b style="width:${last.wins[1]/10}%"></i></div><div class=vnum>A ${last.wins[0]/10}% · ${last.wins[1]/10}% B</div></div>`
+  :'<div class=vmid><span class=vs>VS</span></div>'
+ return `<div class=vwrap><div class="vside a"><small>A</small><span translate=no>${esc(a.name)}</span></div>${mid}<div class="vside b"><span translate=no>${esc(b.name)}</span><small>B</small></div></div>`
+}
 function store(list){library=list;if(!savePlayers(list))notice('玩家库保存失败：浏览器存储空间不足');upload()}
 // The host owns the library and asks for no credential; the sample pool is open as well.
 let uploadChain=Promise.resolve()
@@ -380,6 +389,8 @@ export function pickGear(i,k,m){
  draw()
 }
 export function draw(){
+ const versus=document.getElementById('versus')
+ if(versus)versus.innerHTML=page===0?versusHtml():''
  if(page===1){main.innerHTML=squadHtml();return}
  if(page===2){main.innerHTML=analysisHtml();return}
  if(page===3){main.innerHTML=uploadHtml();return}
@@ -425,9 +436,10 @@ export function run(){
  const sides=[0,1].map(i=>({...states[i].player,heroes:states[i].h}))
  const sim=simulate4(sides[0],sides[1],{...model,seed:(Math.random()*4294967296)>>>0},1000,{taken:true})
  const w=sim.wins
+ last={wins:w,seconds:sim.seconds}
  // A hero whose skills the sample pool has never seen casts nothing, so it deals no damage.
  const mute=[0,1].map(i=>sides[i].heroes.filter(u=>!loadoutOf(u).length).map(u=>u.name||'#'+u.id))
- out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span translate=no>${esc(model.id)}</span></small></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${w[1]/10}%,#ddd 0)"><div style="width:${w[0]/10}%"></div></div><p>试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出来自技能时间线，见下方假设。</p></div>`
+ out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span translate=no>${esc(model.id)}</span></small></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#ef4444 ${w[1]/10}%,#2c3a63 0)"><div style="width:${w[0]/10}%"></div></div><p>试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出来自技能时间线，见下方假设。</p></div>`
   +(mute.some(l=>l.length)?`<div class="card"><small>这些英雄没有模型认识的技能，本次试算里不会造成伤害：${mute.map((l,i)=>l.length?'AB'[i]+' '+l.map(esc).join('、'):'').filter(Boolean).join(' · ')}</small></div>`:'')
   +`<div class="card"><div class=pair><b>战斗统计</b><small>1,000 场平均</small></div>${simStats(sides,sim)}</div>`
  draw();window.scrollTo(0,0)

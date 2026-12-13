@@ -47,16 +47,25 @@ const unitsLine = sides => '<div class=gs-units>' + [0, 1].map(j => {
   return '<div class="gs-u ' + (j ? 'b' : 'a') + '">' + cells + '</div>'
 }).join('') + '</div>'
 
-// A side without a drone, as a simulated fight has, shows no drone band at all.
-const statsHtml = (sides, note) => '<div class=gs>'
-  + '<div class=gs-head>' + sides.map((s, j) => '<span class="' + (j ? 'b' : 'a') + '">' + (j ? '防守方' : '进攻方') + ' · <span translate=no>' + esc(s.name) + '</span></span>').join('') + '</div>'
-  + '<div class=gs-band>兵力</div>' + unitsLine(sides)
-  + '<div class=gs-band>输出</div>' + lines(sides, r => r.damage, 'd')
-  + (sides.some(s => s.drone) ? '<div class=gs-sub>无人机等价输出</div>' + droneLine(sides, d => d.damage, 'd') : '')
-  + '<div class=gs-band>承伤</div>' + lines(sides, r => r.injured, 't')
-  + (sides.some(s => s.drone) ? '<div class=gs-sub>无人机等价承伤</div>' + droneLine(sides, d => d.injured, 't') : '')
-  + (note ? '<small class=gs-note>' + note + '</small>' : '')
-  + '</div>'
+// A side without a drone, as a simulated fight has, shows no drone band at all. The troops keep
+// the whole width; damage and damage taken sit side by side under them, so the panel is half as
+// tall and can be read in one look.
+const statsHtml = (sides, note) => {
+  const drone = sides.some(s => s.drone)
+  const column = (band, pick, kind, sub) => '<div class=gs-col>'
+    + '<div class=gs-band>' + band + '</div>' + lines(sides, pick, kind)
+    + (drone ? '<div class=gs-sub>' + sub + '</div>' + droneLine(sides, pick, kind) : '')
+    + '</div>'
+  return '<div class=gs>'
+    + '<div class=gs-head>' + sides.map((s, j) => '<span class="' + (j ? 'b' : 'a') + '">' + (j ? '防守方' : '进攻方') + ' · <span translate=no>' + esc(s.name) + '</span></span>').join('') + '</div>'
+    + '<div class=gs-band>兵力</div>' + unitsLine(sides)
+    + '<div class=gs-two>'
+    + column('输出', r => r.damage, 'd', '无人机等价输出')
+    + column('承伤', r => r.injured, 't', '无人机等价承伤')
+    + '</div>'
+    + (note ? '<small class=gs-note>' + note + '</small>' : '')
+    + '</div>'
+}
 
 // A real report: the heroes and the Gorilla of each side, and the drone.
 export function statsPanel(a) {
