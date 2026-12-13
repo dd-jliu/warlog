@@ -298,7 +298,8 @@ its targets from the measured `enemySlots` weights. The number of enemies a cast
 mode of the casts that reach one, so the buff half of a split cast does not turn a skill that hits
 into one that hits nobody. A cast also
 hands out the buffs the log shows it apply, and a hit is scaled by the buff state of its caster
-and its target (see Buffs below). The drones and the Gorillas do not act, as in v3.
+and its target (see Buffs below). The Gorilla does not act, as in v3, and no support unit is
+ever a target; the drone deals no damage but hands out the buffs the log shows it apply.
 
 `defScale` stays 0 in v4. The measured damage per point of attack already contains the defence cut,
 so applying it again counts the mitigation twice: with `defScale` 37500 the fights take twice as
