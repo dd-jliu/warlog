@@ -194,17 +194,29 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
     for (;;) {
       if (!hp[0].some(v => v > 0) || !hp[1].some(v => v > 0)) break
       // The next cast anywhere in the fight.
-      let at = Infinity, aj = -1, ak = -1, as = -1
+      let at = Infinity
+      for (const j of [0, 1]) {
+        for (const k of slots) {
+          if (!(hp[j][k] > 0)) continue
+          for (const time of next[j][k]) if (time < at) at = time
+        }
+      }
+      if (!(at <= cap)) break
+      // Every cast that falls on that moment is a candidate and one of them is drawn, so a mirror
+      // match is not decided by which side the loop reads first.
+      let aj = -1, ak = -1, as = -1, seen = 0
       for (const j of [0, 1]) {
         for (const k of slots) {
           if (!(hp[j][k] > 0)) continue
           const times = next[j][k]
           for (let s = 0; s < times.length; s++) {
-            if (times[s] < at) { at = times[s]; aj = j; ak = k; as = s }
+            if (times[s] !== at) continue
+            seen++
+            if (rand() * seen < 1) { aj = j; ak = k; as = s }
           }
         }
       }
-      if (aj < 0 || at > cap) break
+      if (aj < 0) break
       t = at
       const me = base[aj][ak]
       const sk = me.skills[as]
