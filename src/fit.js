@@ -205,6 +205,16 @@ export function fitHeroes(reports, model, { runs = 150, shrink = 2, simulateWith
   return { ...model, hero }
 }
 
+// Whether a stored model can be the starting point of a fit. A model fitted before the engine
+// gained a switch was fitted without it, and the search only moves the parameters it knows, so
+// the fit would never turn that switch on. Such a model is still what the page runs now, so the
+// backtest compares against it all the same; only the starting point changes. The id is the fit's
+// own and the hero factors are per hero, so neither is asked for.
+export const canStartFrom = (model, builtin) => {
+  if (!model) return false
+  return Object.entries(builtin).every(([key, value]) => key === 'id' || key === 'hero' || typeof value === 'object' || key in model)
+}
+
 // The parameters a model version is fitted with, the simulator that scores it and the way its
 // rate is derived.
 const specOf = model => (isV4(model)

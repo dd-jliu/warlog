@@ -3,7 +3,7 @@ import { gunzipSync } from 'node:zlib'
 import { read } from '../src/read.js'
 import { backup } from '../src/backup.js'
 import { evaluate, prepare } from '../src/evaluate.js'
-import { fit, split, score, deriveRate, deriveRate4, fitHeroes, deriveCap, CAP_LADDER } from '../src/fit.js'
+import { fit, split, score, deriveRate, deriveRate4, fitHeroes, deriveCap, canStartFrom, CAP_LADDER } from '../src/fit.js'
 import { builtinModel, simulate } from '../src/sim.js'
 import { builtinModel4, simulate4 } from '../src/sim4.js'
 import { deidentify } from '../src/pool.js'
@@ -95,6 +95,26 @@ describe('evaluation', () => {
     const { model } = fit(train, { base: { ...builtinModel, version: 2, hero: undefined }, rounds: 0, runs: 20 })
     expect(model.version).toBe(3)
     expect(model.rate).toBeGreaterThan(0)
+  })
+})
+
+describe('starting point of a fit', () => {
+  it('takes a stored model that carries every switch of the engine', () => {
+    expect(canStartFrom(builtinModel4, builtinModel4)).toBe(true)
+    // The id is the fit's own and the hero factors are per hero, so neither is asked for.
+    expect(canStartFrom({ ...builtinModel4, id: 'fit-202612131849', hero: { 50021: 1.2 } }, builtinModel4)).toBe(true)
+  })
+
+  it('refuses a stored model that predates a switch of the engine', () => {
+    const { buffs, ...before } = builtinModel4
+    expect(canStartFrom(before, builtinModel4)).toBe(false)
+    // A switch that is present and off is still a switch the fit knows.
+    expect(canStartFrom({ ...before, buffs: 0 }, builtinModel4)).toBe(true)
+  })
+
+  it('has no starting point without a stored model', () => {
+    expect(canStartFrom(null, builtinModel4)).toBe(false)
+    expect(canStartFrom(undefined, builtinModel)).toBe(false)
   })
 })
 

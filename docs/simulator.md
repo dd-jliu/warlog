@@ -405,6 +405,14 @@ no front-row bias and no defence scale, so it searches `counter`, `spread` and `
 `defScale` stays 0. Both versions fit one output factor per hero, derive the cap from the ladder
 and keep a candidate only when the training loss drops.
 
+Only a stored model that carries every switch of the engine is the starting point of a fit. A
+model stored before the engine gained one was fitted without it, and the search only moves the
+parameters it knows, so such a fit would stay on the old path for good: with the buffs in the
+engine, a model fitted before them keeps every later fit on the buff-less path. `canStartFrom` in
+`src/fit.js` compares the stored model with the built-in one, and `scripts/fit.mjs` starts from
+the built-in when a switch is missing while it still scores the backtest against the stored
+model, so the new model is activated only when it beats what the page runs now.
+
 v4 has no closed form for the rate, and the damage is the wrong thing to match: a fight ends when
 one side is out of hit points, so its total damage is bounded by that side and barely moves with
 the rate - 0.82 to 0.91 of the reported hero damage from rate 0.5 to rate 5. What the rate sets is
