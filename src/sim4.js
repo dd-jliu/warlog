@@ -11,7 +11,8 @@
 // read is missing from both sides of that division and cancels out (see src/buffmodel.js).
 //
 // Not in the engine: the crit, crit-taken and attack speed buffs, for the reason src/buffmodel.js
-// gives, and the drones and the Gorillas, which are not part of a player record, exactly as in v3.
+// gives, and the damage the drone and the Gorilla deal. The Gorilla is on the field as a target
+// with the hit points and the soldiers the report gives it; the drone only hands out its buffs.
 import { skillOf } from './skillmodel.js'
 import { targetRules, pickTarget } from './targetrules.js'
 import { dealtModifier, takenModifier } from './buffmodel.js'
@@ -102,8 +103,10 @@ export function loadoutOf(u) {
         at: once ? s.firstCastMs : s.intervalMs,
         ratio: s.damageOverAttack.median ?? 0,
         enemyCount: modeReaching(s.enemyTargets),
-        // Only the five hero slots are simulated; the drone and the Gorilla are not in a record.
+        // The five hero slots, and how often the log shows the skill land on the Gorilla. The
+        // drone is never hit, so its share of the declared targets is left out.
         slots: Object.fromEntries(Object.entries(s.enemySlots || {}).filter(([k]) => /^[1-5]$/.test(k)).map(([k, n]) => [Number(k), n])),
+        gorilla: num(s.enemySlots?.gorilla),
         rule: s.targetRule && s.targetRule.accuracy >= 0.9 ? targetRules[s.targetRule.name] || null : null,
         // The buff state the ratio was measured in, and the buffs a cast applies.
         state: { dealt: state.dealt > 0 ? state.dealt : 1, taken: state.taken > 0 ? state.taken : 1 },
@@ -123,24 +126,46 @@ export function lineUp4(side) {
     critMult: critMultOf(u),
     army: heroArmy(u.id),
     slot: k + 1,
+    soldiers: num(u.soldiers),
     skills: loadoutOf(u)
   }))
 }
 
-// The units a side brings besides its five heroes. They are never targeted and deal no damage
-// here: the drone only hands out the buffs the log shows it hand out. Every skill ratio was
-// measured while those buffs were on the field, so leaving them out would make the engine divide
-// a measured state out and multiply nothing back in.
+// The units a side brings besides its five heroes. Neither deals damage here. The Gorilla
+// stands in slot 6 with the hit points and the soldiers the report gives it and can be hit; the
+// drone only hands out the buffs the log shows it hand out. Every skill ratio was measured while
+// those buffs were on the field, so leaving them out would make the engine divide a measured state
+// out and multiply nothing back in.
+export const GORILLA_SLOT = 6
 export function supportOf(side) {
+  const out = []
+  const gorilla = side?.gorilla
+  if (gorilla && num(gorilla.hp ?? gorilla.maxHp) > 0) {
+    out.push({
+      id: gorilla.id,
+      hp: num(gorilla.hp ?? gorilla.maxHp),
+      attack: 0,
+      def: defenseOf(gorilla),
+      critRate: 0,
+      critMult: 1,
+      army: null,
+      slot: GORILLA_SLOT,
+      target: true,
+      soldiers: num(gorilla.soldiers),
+      skills: []
+    })
+  }
   const drone = side?.droneUnit
-  if (!drone || !Array.isArray(drone.skills)) return []
-  return [{ id: drone.id, hp: Infinity, attack: 0, def: 0, critRate: 0, critMult: 1, army: null, slot: 6, skills: loadoutOf(drone) }]
+  if (drone && Array.isArray(drone.skills)) {
+    out.push({ id: drone.id, hp: Infinity, attack: 0, def: 0, critRate: 0, critMult: 1, army: null, slot: 7, target: false, soldiers: 0, skills: loadoutOf(drone) })
+  }
+  return out
 }
 
 // Monte Carlo over the skill timeline: win counts, average duration and average damage per hero.
 export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   const base = [lineUp4(a), lineUp4(b)]
-  // Everything that casts, heroes first: a support unit is never a target and never takes damage.
+  // Everything on the field, heroes first: the Gorilla can be hit, the drone only casts.
   const heroes = [base[0].length, base[1].length]
   const units = [supportOf(a), supportOf(b)].map((sup, j) => [...base[j], ...sup])
   const n = Math.max(base[0].length, base[1].length)
@@ -157,6 +182,13 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   // unless it is asked for, so a plain call keeps the shape it returned before.
   const wantTaken = !!opts.taken
   const taken = wantTaken ? [base[0].map(() => 0), base[1].map(() => 0)] : null
+  // What the Gorilla of each side took, kept apart from the hero rows.
+  const takenSupport = wantTaken ? [0, 0] : null
+  // The troops each side still has at the end of a run, averaged over the runs. Off unless asked
+  // for, so a plain call keeps the shape it returned before.
+  const wantTroops = !!opts.troops
+  const troopsSum = wantTroops ? [0, 0] : null
+  const hasTroops = [0, 1].map(j => units[j].some(u => num(u.soldiers) > 0))
   let seconds = 0
 
   // Recording is off unless it is asked for, so a plain call stays as cheap and as shaped as
@@ -173,11 +205,16 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   let trace = null
 
   for (let run = 0; run < runs; run++) {
-    const hp = base.map(s => s.map(u => u.hp))
+    const hp = units.map(s => s.map(u => u.hp))
     const next = units.map(s => s.map(u => u.skills.map(sk => sk.at ?? sk.every)))
     // The buffs each unit carries: buff id -> the moment it runs out and what it changes. A second
     // application of the same buff replaces the first.
-    const carried = [base[0].map(() => new Map()), base[1].map(() => new Map())]
+    const carried = units.map(s => s.map(() => new Map()))
+    // A side is out when it has no troops left. A unit's soldiers fall with its hit points, so the
+    // troops a side still has are its units' soldiers scaled by the share of hit points each has
+    // left. A record that carries no soldier counts falls back on having no unit left alive.
+    const troopsOf = j => units[j].reduce((s, u, k) => s + (num(u.soldiers) > 0 && u.hp > 0 ? num(u.soldiers) * Math.min(1, Math.max(0, hp[j][k]) / u.hp) : 0), 0)
+    const outOf = j => (hasTroops[j] ? !(troopsOf(j) > 1e-9) : !units[j].some((u, k) => u.target !== false && hp[j][k] > 0))
     let t = cap
     // A bucket the fight has left behind is settled with the state it ended in.
     let lastBucket = 0
@@ -205,12 +242,12 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
     }
     const events = wantTrace && run === 0 ? [] : null
     for (;;) {
-      if (!hp[0].some(v => v > 0) || !hp[1].some(v => v > 0)) break
+      if (outOf(0) || outOf(1)) break
       // The next cast anywhere in the fight.
       let at = Infinity
       for (const j of [0, 1]) {
         for (let k = 0; k < units[j].length; k++) {
-          if (k < heroes[j] && !(hp[j][k] > 0)) continue
+          if (!(hp[j][k] > 0)) continue
           for (const time of next[j][k]) if (time < at) at = time
         }
       }
@@ -220,7 +257,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
       let aj = -1, ak = -1, as = -1, seen = 0
       for (const j of [0, 1]) {
         for (let k = 0; k < units[j].length; k++) {
-          if (k < heroes[j] && !(hp[j][k] > 0)) continue
+          if (!(hp[j][k] > 0)) continue
           const times = next[j][k]
           for (let s = 0; s < times.length; s++) {
             if (times[s] !== at) continue
@@ -256,22 +293,28 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
       }
 
       const foeSide = 1 - aj
-      const live = slots.filter(k => hp[foeSide][k] > 0)
+      // Everything on the other side that can be hit: the five heroes and the Gorilla.
+      const live = units[foeSide].map((u, k) => k).filter(k => units[foeSide][k].target !== false && hp[foeSide][k] > 0)
+      const heroLive = live.filter(k => k < heroes[foeSide])
       const hits = []
       if (ak < heroes[aj] && sk.ratio > 0 && sk.enemyCount > 0 && live.length) {
-        const ctx = { alive: live.map(k => k + 1), attack: {}, hp: {} }
-        for (const k of live) {
-          ctx.attack[k + 1] = base[foeSide][k].attack
+        const ctx = { alive: heroLive.map(k => k + 1), attack: {}, hp: {} }
+        for (const k of heroLive) {
+          ctx.attack[k + 1] = units[foeSide][k].attack
           ctx.hp[k + 1] = hp[foeSide][k]
         }
         let targets = []
-        if (sk.rule && sk.enemyCount === 1) {
+        // A rule only orders the hero slots, so a skill that also lands on the Gorilla draws its
+        // targets from the measured weights instead.
+        if (sk.rule && sk.enemyCount === 1 && !(sk.gorilla > 0 && live.length > heroLive.length)) {
           const pick = pickTarget(sk.rule, me.slot, ctx)
           if (pick !== undefined) targets = [pick - 1]
         }
         if (!targets.length) {
           // Otherwise the target is drawn from the slots the log shows this skill hitting.
-          const pool = live.map(k => ({ k, w: sk.slots[k + 1] || 0 }))
+          const pool = live
+            .map(k => ({ k, w: (units[foeSide][k].slot === GORILLA_SLOT ? sk.gorilla : sk.slots[k + 1]) || 0 }))
+            .filter(p => p.w > 0)
           for (let n = 0; n < sk.enemyCount && pool.length; n++) {
             const total = pool.reduce((x, p) => x + p.w, 0)
             if (!(total > 0)) break
@@ -287,16 +330,16 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
         // measured in.
         const dealtScale = useBuffs ? dealtModifier(liveEffects(aj, ak, at)) / sk.state.dealt : 1
         for (const k of targets) {
-          const foe = base[foeSide][k]
+          const foe = units[foeSide][k]
           const crit = rand() < me.critRate ? me.critMult : 1
           const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
           const takenScale = useBuffs ? takenModifier(liveEffects(foeSide, k, at)) / sk.state.taken : 1
           const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counterOf(me.army, foe.army, m) * dealtScale * takenScale
           hp[foeSide][k] -= dmg
           dealt[aj][ak] += dmg
-          if (wantTaken) taken[foeSide][k] += dmg
+          if (wantTaken) { if (k < heroes[foeSide]) taken[foeSide][k] += dmg; else takenSupport[foeSide] += dmg }
           if (bucketMs) dmgSum[aj][bucket] += dmg
-          hits.push({ slot: k + 1, damage: dmg, crit: crit > 1, hpAfter: Math.max(0, hp[foeSide][k]) })
+          hits.push({ slot: foe.slot, damage: dmg, crit: crit > 1, hpAfter: Math.max(0, hp[foeSide][k]) })
         }
       }
 
@@ -328,13 +371,21 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
     }
     if (events) trace = events
 
-    const [x, y] = hp.map(s => s.some(v => v > 0))
+    const [x, y] = [0, 1].map(j => !outOf(j))
     wins[x === y ? 2 : x ? 0 : 1]++
     seconds += t / 1000
+    if (wantTroops) for (const j of [0, 1]) troopsSum[j] += troopsOf(j)
   }
 
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
-  if (wantTaken) result.taken = taken.map(s => s.map(v => v / runs))
+  if (wantTaken) {
+    result.taken = taken.map(s => s.map(v => v / runs))
+    result.takenSupport = takenSupport.map(v => v / runs)
+  }
+  if (wantTroops) {
+    result.troops = troopsSum.map(v => v / runs)
+    result.troopsStart = units.map(s => s.reduce((n, u) => n + num(u.soldiers), 0))
+  }
   if (trace) result.trace = trace
   if (bucketMs) {
     const buckets = []

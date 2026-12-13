@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { simulate4, lineUp4, loadoutOf, isV4, builtinModel4 } from '../src/sim4.js'
+import { simulate4, lineUp4, loadoutOf, supportOf, isV4, builtinModel4 } from '../src/sim4.js'
 import { builtinModel } from '../src/sim.js'
 
 const eff = (effectId, value) => ({ effectId, value })
@@ -205,5 +205,49 @@ describe('v4 simulator', () => {
     const [skill] = loadoutOf({ ...hero(1e6), id: 50027, skills: [{ skillId: 502715 }] })
     expect(skill.ratio).toBeGreaterThan(0)
     expect(skill.enemyCount).toBeGreaterThan(0)
+  })
+})
+
+describe('the Gorilla and the troops', () => {
+  const gorilla = (hp = 5e6, soldiers = 350) => ({ id: 1000000, name: 'Harambe', hp, maxHp: hp, soldiers, effects: [] })
+  const soldiers = (list, n) => list.map(h => ({ ...h, soldiers: n }))
+  // 50006 casts 500645, which the log shows landing on the Gorilla as often as on the heroes.
+  const murphy = (hp = 1e6, n = 500) => ({ id: 50006, hp, soldiers: n, skills: [{ skillId: 500645 }], effects: [eff(50015, 1e5), eff(50017, 2e4), eff(50011, 0.4), eff(50012, 2.1)] })
+
+  it('puts the Gorilla on the field as a target and keeps the drone out of reach', () => {
+    const units = supportOf({ heroes: team(), gorilla: gorilla(), droneUnit: { id: 1000, level: 145, skills: [{ skillId: 700105 }] } })
+    expect(units.map(u => [u.slot, u.target])).toEqual([[6, true], [7, false]])
+    expect(units[0].hp).toBe(5e6)
+    expect(units[0].soldiers).toBe(350)
+    expect(units[0].skills).toEqual([])
+    expect(units[1].skills.map(s => s.id)).toEqual([700105])
+  })
+
+  it('lets the Gorilla take the share of the hits the log shows', () => {
+    const [skill] = loadoutOf(murphy())
+    expect(skill.gorilla).toBeGreaterThan(0)
+    const sim = simulate4({ heroes: [murphy(), murphy(), murphy(), murphy(), murphy()], gorilla: gorilla() }, { heroes: team(1e9), gorilla: gorilla() }, builtinModel4, 5, { trace: true })
+    expect(sim.trace.flatMap(e => e.hits).filter(h => h.slot === 6).length).toBeGreaterThan(0)
+  })
+
+  it('keeps a side alive while its Gorilla stands', () => {
+    const foe = { heroes: soldiers(team(1e6), 100) }
+    const withGorilla = simulate4({ heroes: soldiers(team(1e6), 100), gorilla: gorilla() }, foe, builtinModel4, 20, { troops: true })
+    const without = simulate4({ heroes: soldiers(team(1e6), 100) }, foe, builtinModel4, 20, { troops: true })
+    expect(withGorilla.troopsStart).toEqual([850, 500])
+    expect(withGorilla.wins[0]).toBeGreaterThan(without.wins[0])
+  })
+
+  it('calls a side out when it has no soldiers left', () => {
+    const sim = simulate4({ heroes: [soldiers([hero(1e6)], 100)[0]], gorilla: gorilla() }, { heroes: soldiers(team(1e6), 100) }, builtinModel4, 20, { troops: true })
+    expect(sim.wins[0]).toBe(0)
+    expect(sim.troops[0]).toBe(0)
+    expect(sim.troops[1]).toBeGreaterThan(0)
+  })
+
+  it('falls back on the units when a record carries no soldier counts', () => {
+    const sim = simulate4(team(2e6), team(1e6), builtinModel4, 20, { troops: true })
+    expect(sim.troopsStart).toEqual([0, 0])
+    expect(sim.wins[0]).toBeGreaterThan(sim.wins[1])
   })
 })

@@ -298,8 +298,12 @@ its targets from the measured `enemySlots` weights. The number of enemies a cast
 mode of the casts that reach one, so the buff half of a split cast does not turn a skill that hits
 into one that hits nobody. A cast also
 hands out the buffs the log shows it apply, and a hit is scaled by the buff state of its caster
-and its target (see Buffs below). The Gorilla does not act, as in v3, and no support unit is
-ever a target; the drone deals no damage but hands out the buffs the log shows it apply.
+and its target (see Buffs below). The Gorilla stands on the field in slot 6 with the hit points and
+the soldiers the report gives it: it takes the share of the hits the log shows landing on it and
+casts nothing. The drone is never a target and deals no damage; it only hands out the buffs the
+log shows it apply. A side is out when it has no troops left: a unit keeps the share of its
+soldiers its remaining hit points allow, so a side whose heroes and Gorilla are all down has lost
+(see The Gorilla and the troops below).
 
 `defScale` stays 0 in v4. The measured damage per point of attack already contains the defence cut,
 so applying it again counts the mitigation twice: with `defScale` 37500 the fights take twice as
@@ -329,7 +333,10 @@ exactly what it returned before, so the evaluator and the fitter are unaffected.
   where `hits` carries `{ slot, damage, crit, hpAfter }` per target and `hp` is the hit points of
   both formations after the cast. The seed is fixed, so the same call repeats the same list.
 - `opts.taken` adds `taken`, the mean damage every hero took over the runs, including the part
-  of a hit that goes past its last hit point.
+  of a hit that goes past its last hit point, and `takenSupport`, what the Gorilla of each side
+  took.
+- `opts.troops` adds `troops`, the mean number of soldiers each side had left at the end of a
+  run, and `troopsStart`, the number each side brought.
 - `opts.bucketMs` averages every run into buckets of the timeline. A bucket carries `t`, the
   `samples` that reached it, the mean remaining hit points per hero, and the mean damage, cast
   count and survivor count per side. A bucket only counts the runs that lived long enough to
@@ -349,8 +356,28 @@ is flat at about a million per second per side while the log is bursty: one repo
 million in its tenth second and 8.1 million in its twentieth. Two of the missing mechanisms
 explain it - the casts with a zero interval are the bursts, and they are the ones the engine
 drops, and no buff ever changes an attribute. The log also shows what the engine has no model for
-at all: 16.5% of the hit damage lands on the drone and the Gorilla, and 14.7% is eaten by a
-shield.
+at all: 14.7% of the hit damage is eaten by a shield. The 18.0% that lands on the Gorilla is
+replayed since the Gorilla became a target; nothing lands on the drone.
+
+### The Gorilla and the troops
+
+The Gorilla is the one unit besides the heroes that takes damage: over the 65 reports of the
+refetched pool 82.0% of the hit damage lands on the heroes, 18.0% on the Gorilla and none on the
+drone, which is never a target. It carries a median 18.4% of a side's hit points (112 of the 130
+sides bring one) and 350 soldiers. The support units deal little: 2.7% of the hit damage comes
+from the drone and 2.5% from the Gorilla, and neither carries the attack effect the heroes are
+measured against, so the table has no damage per point of attack for them. The engine replays the
+Gorilla as a target only; the drone replays the buffs it hands out and nothing else.
+
+A skill hits the Gorilla as often as the log shows it does: 41 of the 97 hero skills carry a
+`gorilla` weight in `enemySlots`, and a skill that has one draws its targets from the measured
+weights instead of its target rule, because a rule only orders the five hero slots.
+
+Every report of the pool ends with one side wiped out and the other with soldiers left, so the
+winner is the side with troops. A unit's soldiers fall with its hit points, so the engine counts
+the soldiers a side still has as each unit's soldiers scaled by the share of its hit points it has
+left, and a side with none left is out. A record that carries no soldier counts, as a bare list of
+heroes, falls back on having no unit left alive.
 
 ### Buffs
 

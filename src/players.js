@@ -5,6 +5,10 @@
 import { heroArmy } from './lookup.js'
 import { sideOfIndex } from './analyze.js'
 
+const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+// The soldiers a hero leads: the report sends them as a list of soldier types with a count each.
+const soldiersOf = h => (Array.isArray(h.soldiers) ? h.soldiers.reduce((n, s) => n + num(Number(s?.total ?? s)), 0) : num(h.soldiers))
+
 const KEY = 'warlog.players.v1'
 const SEEDED = 'warlog.players.seeded'
 const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffects', 'buffs', 'powers', 'decor', 'form', 'chip', 'drone', 'chips', 'components', 'ape', 'gorilla', 'soldiers']
@@ -33,13 +37,21 @@ export function toPlayer(report, side) {
   const p = { v: 1, reportId: report.id, side }
   for (const f of SIDE_FIELDS) if (x[f] !== undefined) p[f] = structuredClone(x[f])
   if (p.gorilla) delete p.gorilla.damage
+  const unitOf = type => (report.units || []).find(u => u.unitType === type && sideOfIndex(u.index) === side)
   // The side fields carry the drone level only; its skills are what the simulator replays its
   // buffs from, so they travel with the record.
-  const drone = (report.units || []).find(u => u.unitType === 2 && sideOfIndex(u.index) === side)
+  const drone = unitOf(2)
   if (drone) p.droneUnit = { id: drone.heroId, level: drone.level, skills: structuredClone(drone.skills || []) }
+  // The Gorilla stands on the field as a target, so its soldiers travel with the record as well;
+  // the side field already carries its hit points, its skills and its effects.
+  const gorilla = unitOf(4)
+  if (p.gorilla && gorilla) p.gorilla.soldiers = num(gorilla.soldiers)
   p.heroes = x.heroes.map(h => {
     const o = {}
     for (const f of HERO_FIELDS) if (h[f] !== undefined) o[f] = structuredClone(h[f])
+    // A side is out when it has no soldiers left, so the count travels with the record.
+    const soldiers = soldiersOf(h)
+    if (soldiers > 0) o.soldiers = soldiers
     return o
   })
   p.key = playerKey(p)
