@@ -127,9 +127,22 @@ export function lineUp4(side) {
   }))
 }
 
+// The units a side brings besides its five heroes. They are never targeted and deal no damage
+// here: the drone only hands out the buffs the log shows it hand out. Every skill ratio was
+// measured while those buffs were on the field, so leaving them out would make the engine divide
+// a measured state out and multiply nothing back in.
+export function supportOf(side) {
+  const drone = side?.droneUnit
+  if (!drone || !Array.isArray(drone.skills)) return []
+  return [{ id: drone.id, hp: Infinity, attack: 0, def: 0, critRate: 0, critMult: 1, army: null, slot: 6, skills: loadoutOf(drone) }]
+}
+
 // Monte Carlo over the skill timeline: win counts, average duration and average damage per hero.
 export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   const base = [lineUp4(a), lineUp4(b)]
+  // Everything that casts, heroes first: a support unit is never a target and never takes damage.
+  const heroes = [base[0].length, base[1].length]
+  const units = [supportOf(a), supportOf(b)].map((sup, j) => [...base[j], ...sup])
   const n = Math.max(base[0].length, base[1].length)
   const slots = Array.from({ length: n }, (_, k) => k)
   const rate = m.rate > 0 ? m.rate : 1
@@ -161,7 +174,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
 
   for (let run = 0; run < runs; run++) {
     const hp = base.map(s => s.map(u => u.hp))
-    const next = base.map(s => s.map(u => u.skills.map(sk => sk.at ?? sk.every)))
+    const next = units.map(s => s.map(u => u.skills.map(sk => sk.at ?? sk.every)))
     // The buffs each unit carries: buff id -> the moment it runs out and what it changes. A second
     // application of the same buff replaces the first.
     const carried = [base[0].map(() => new Map()), base[1].map(() => new Map())]
@@ -196,8 +209,8 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
       // The next cast anywhere in the fight.
       let at = Infinity
       for (const j of [0, 1]) {
-        for (const k of slots) {
-          if (!(hp[j][k] > 0)) continue
+        for (let k = 0; k < units[j].length; k++) {
+          if (k < heroes[j] && !(hp[j][k] > 0)) continue
           for (const time of next[j][k]) if (time < at) at = time
         }
       }
@@ -206,8 +219,8 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
       // match is not decided by which side the loop reads first.
       let aj = -1, ak = -1, as = -1, seen = 0
       for (const j of [0, 1]) {
-        for (const k of slots) {
-          if (!(hp[j][k] > 0)) continue
+        for (let k = 0; k < units[j].length; k++) {
+          if (k < heroes[j] && !(hp[j][k] > 0)) continue
           const times = next[j][k]
           for (let s = 0; s < times.length; s++) {
             if (times[s] !== at) continue
@@ -218,7 +231,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
       }
       if (aj < 0) break
       t = at
-      const me = base[aj][ak]
+      const me = units[aj][ak]
       const sk = me.skills[as]
       next[aj][ak][as] = at + sk.every
 
@@ -245,7 +258,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
       const foeSide = 1 - aj
       const live = slots.filter(k => hp[foeSide][k] > 0)
       const hits = []
-      if (sk.ratio > 0 && sk.enemyCount > 0 && live.length) {
+      if (ak < heroes[aj] && sk.ratio > 0 && sk.enemyCount > 0 && live.length) {
         const ctx = { alive: live.map(k => k + 1), attack: {}, hp: {} }
         for (const k of live) {
           ctx.attack[k + 1] = base[foeSide][k].attack

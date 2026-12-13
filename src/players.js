@@ -3,6 +3,7 @@
 // reloaded without carrying duration, troops lost or damage.
 
 import { heroArmy } from './lookup.js'
+import { sideOfIndex } from './analyze.js'
 
 const KEY = 'warlog.players.v1'
 const SEEDED = 'warlog.players.seeded'
@@ -32,6 +33,10 @@ export function toPlayer(report, side) {
   const p = { v: 1, reportId: report.id, side }
   for (const f of SIDE_FIELDS) if (x[f] !== undefined) p[f] = structuredClone(x[f])
   if (p.gorilla) delete p.gorilla.damage
+  // The side fields carry the drone level only; its skills are what the simulator replays its
+  // buffs from, so they travel with the record.
+  const drone = (report.units || []).find(u => u.unitType === 2 && sideOfIndex(u.index) === side)
+  if (drone) p.droneUnit = { id: drone.heroId, level: drone.level, skills: structuredClone(drone.skills || []) }
   p.heroes = x.heroes.map(h => {
     const o = {}
     for (const f of HERO_FIELDS) if (h[f] !== undefined) o[f] = structuredClone(h[f])
