@@ -5,15 +5,33 @@
 //   damageMape  - mean relative error of each hero's share of its side's damage
 //   durationMae - mean absolute error of the fight length in seconds
 import { analyze } from './analyze.js'
+import { toPlayer } from './players.js'
 import { simulate, builtinModel } from './sim.js'
 
 const mean = list => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0)
 
+// The analysis and the two player records of a report, derived once per report object and reused
+// by every candidate model: a fit runs hundreds of candidates and must not re-read the action log
+// for each of them. The simulator only ever sees the player record, which carries no outcome
+// field, so no model can be scored against numbers it was given.
+const prepared = new WeakMap()
+export function prepare(report) {
+  let p = prepared.get(report)
+  if (!p) {
+    const sides = [0, 1].map(j => {
+      const s = report.sides?.[j]
+      return s && Array.isArray(s.heroes) ? toPlayer(report, j) : { heroes: [] }
+    })
+    prepared.set(report, p = { a: analyze(report), sides })
+  }
+  return p
+}
+
 export function evaluate(reports, model = builtinModel, runs = 200) {
   const rows = []
   for (const r of reports) {
-    const a = analyze(r)
-    const sim = simulate(r.sides[0].heroes, r.sides[1].heroes, model, runs)
+    const { a, sides } = prepare(r)
+    const sim = simulate(sides[0], sides[1], model, runs)
     const pA = (sim.wins[0] + sim.wins[2] / 2) / sim.runs
     const decided = a.winner === 0 || a.winner === 1
     const errs = []

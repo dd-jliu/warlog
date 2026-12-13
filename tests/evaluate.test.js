@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { gunzipSync } from 'node:zlib'
 import { read } from '../src/read.js'
 import { backup } from '../src/backup.js'
-import { evaluate } from '../src/evaluate.js'
-import { fit, split, score } from '../src/fit.js'
+import { evaluate, prepare } from '../src/evaluate.js'
+import { fit, split, score, deriveRate, fitHeroes } from '../src/fit.js'
 import { builtinModel } from '../src/sim.js'
 import { deidentify } from '../src/pool.js'
 
@@ -21,11 +21,51 @@ describe('evaluation', () => {
     expect(m.durationMae).toBeGreaterThanOrEqual(0)
   })
 
-  it('holds out every third report', () => {
-    const { train, test } = split(reports)
+  it('hands the simulator player records that carry no battle outcome', () => {
+    const p = prepare(reports[0])
+    expect(p.sides[0].heroes).toHaveLength(5)
+    expect(p.sides[1].heroes).toHaveLength(5)
+    expect(p.sides[0].lost).toBeUndefined()
+    expect(p.sides[0].heroes[0].damage).toBeUndefined()
+    expect(p.sides[0].heroes[0].hp).toBe(reports[0].sides[0].heroes[0].hp)
+    // The same report object is prepared once, so a fit does not re-read the action log.
+    expect(prepare(reports[0])).toBe(p)
+  })
+
+  it('holds out reports without leaking one into both sides', () => {
+    const { train, test, by } = split(reports)
     expect(train.length + test.length).toBe(reports.length)
     expect(test.length).toBeGreaterThan(0)
     expect(train.some(r => test.includes(r))).toBe(false)
+    expect(['build', 'report']).toContain(by)
+  })
+
+  it('keeps reports that share a build on one side of the split', () => {
+    // Two copies of one report share every build, so they must not be split apart.
+    const pool = [reports[0], reports[0], reports[1], reports[1], reports[2], reports[2]]
+    const { train, test, by } = split(pool)
+    expect(by).toBe('build')
+    const side = r => (train.includes(r) ? 'train' : 'test')
+    expect(side(pool[0])).toBe(side(pool[1]))
+    expect(side(pool[2])).toBe(side(pool[3]))
+  })
+
+  it('derives a rate that matches the damage the reports show', () => {
+    const rate = deriveRate(reports, builtinModel)
+    expect(rate).toBeGreaterThan(0)
+    // The derived rate is the one that makes the model deal the reported damage per second.
+    expect(deriveRate(reports, { ...builtinModel, rate })).toBeCloseTo(rate, 6)
+  })
+
+  it('moves a hero factor toward the share the reports show', () => {
+    const model = { ...builtinModel, hero: { [reports[0].sides[0].heroes[0].id]: 1 } }
+    const moved = fitHeroes(reports, model, { runs: 40 })
+    expect(Object.keys(moved.hero).length).toBeGreaterThan(0)
+    for (const f of Object.values(moved.hero)) expect(f).toBeGreaterThan(0)
+    // The geometric mean of the factors stays 1, so the scale stays in rate.
+    const ids = Object.keys(moved.hero)
+    const g = Math.exp(ids.reduce((s, id) => s + Math.log(moved.hero[id]), 0) / ids.length)
+    expect(g).toBeCloseTo(1, 6)
   })
 
   it('never fits worse than the model it started from', () => {
@@ -34,6 +74,14 @@ describe('evaluation', () => {
     const { model, trainLoss } = fit(train, { rounds: 1, runs: 40 })
     expect(trainLoss).toBeLessThanOrEqual(before)
     expect(model.id).toBe('builtin')
+    expect(model.version).toBe(2)
+  })
+
+  it('starts from the built-in model when the active one is not v2', () => {
+    const { train } = split(reports)
+    const { model } = fit(train, { base: { ...builtinModel, version: 1, hero: undefined }, rounds: 0, runs: 20 })
+    expect(model.version).toBe(2)
+    expect(model.rate).toBeGreaterThan(0)
   })
 })
 

@@ -8,11 +8,17 @@ section, so what is in the repository can be told from what is only designed.
 
 | File | Role |
 |---|---|
-| `src/sim.js` | `simulate(a, b, model, runs)`: Monte Carlo over two line-ups; returns win counts, average duration and average damage per hero |
+| `src/sim.js` | `simulate(a, b, model, runs)`: Monte Carlo over two sides; returns win counts, average duration and average damage per hero |
 | `src/evaluate.js` | scores a model against real reports |
-| `src/fit.js` | fits the global parameters and splits the reports into train and test |
+| `src/fit.js` | fits the parameters and splits the reports into train and test |
 | `scripts/fit.mjs` | reads the sample pool, fits, backtests on the held-out reports, activates the model only when the held-out loss improves |
 | `scripts/evaluate.mjs` | prints the baseline of the built-in model on the six embedded reports |
+
+A side is a player record: anything carrying a `heroes` array. `src/evaluate.js` hands the
+simulator `toPlayer(report, j)`, which carries no outcome field at all, so no model can be scored
+against numbers it was given. The analysis that supplies the real damage shares is derived once
+per report object and cached in a `WeakMap`, so a fit does not re-read the action log for every
+candidate.
 
 The simulation loop is the same in every version so far:
 
@@ -40,11 +46,12 @@ Scoring (`src/evaluate.js`) is the same for every version:
 
 The fit loss is `brier + damageMape`, so a model has to call wins and damage shares at once.
 
-## v1 - shipped
+## v1 - replaced
 
-Status: implemented. `src/sim.js` is v1, and the page uses it until a fitted model replaces it.
+Status: no longer in the repository. `src/sim.js` is v2; this section records what the site
+shipped before the change and what its numbers were.
 
-Parameters of `builtinModel`:
+Parameters of the v1 `builtinModel`:
 
 | Parameter | Meaning |
 |---|---|
@@ -60,7 +67,7 @@ Parameters of `builtinModel`:
 | `cap` | seconds after which a fight is a draw (120) |
 | `seed` | seed of the random generator (1397) |
 
-Per hero, `lineUp` returns `[hp, damage per second]`:
+Per hero, `lineUp` returned `[hp, damage per second]`:
 
     gearScore(g) = equipLv + promote + floor(equipId / 100000) * 5
     atk(u)       = hp * (1 + weapon * u.weapon) * (1 + gearDamage * score(u, odd slots))
@@ -68,9 +75,9 @@ Per hero, `lineUp` returns `[hp, damage per second]`:
     output(u)    = ((1 - blend) * atk(u) + blend * avg) / tempo
     hp(u)        = hp * (1 + gearHp * score(u, even slots))
 
-Fit (`src/fit.js`): coordinate descent over the nine global parameters above (`cap` and `seed`
-are fixed), three rounds, the step halved each round, and a candidate is kept only when the
-training loss drops. `split` holds out every third report.
+Fit: coordinate descent over the nine global parameters above (`cap` and `seed` fixed), three
+rounds, the step halved each round, a candidate kept only when the training loss drops. `split`
+held out every third report.
 
 Measured on 2026-12-12:
 
@@ -79,37 +86,91 @@ Measured on 2026-12-12:
 | the six embedded reports (`scripts/evaluate.mjs`) | 16.7% | 0.718 | 182.4% | 19.0 s |
 | the 62 PvP reports of the sample pool | 80.6% | 0.173 | 159.6% | 18.3 s |
 
-## v2 - designed, not implemented
+## v2 - shipped
 
-Status: not in the repository. `src/sim.js`, `src/fit.js` and `src/evaluate.js` are still v1.
+Status: implemented. `src/sim.js`, `src/fit.js` and `src/evaluate.js` are v2, and the page and
+the fitter accept a model only when `model.version === 2`.
 
-Parameters: `version: 2`, `rate`, `hero` (a map from hero id to an output factor, 1 when the
-hero is unknown), `weapon`, `gear`, `skills`, `gearHp`, `critRate`, `critMult`, `spread`,
-`frontBias`, `cap`, `seed`. `tempo` and `blend` are gone.
+Parameters of `builtinModel`:
+
+| Parameter | Meaning |
+|---|---|
+| `version` | `2` |
+| `rate` | damage per second of a hero with factor 1, no weapon, no gear and no skill (105664, the closed-form rate on the six embedded reports) |
+| `hero` | map from hero id to an output factor; 1 when the hero is not listed or the entry is not a positive number |
+| `weapon` | output bonus per exclusive weapon level (0.01) |
+| `gear` | output bonus per gear score point on slots 1 and 3 (0.005) |
+| `skills` | output bonus per skill the hero carries (0.01) |
+| `gearHp` | hp bonus per gear score point on slots 2 and 4 (0.005) |
+| `critRate`, `critMult`, `spread`, `frontBias`, `cap`, `seed` | as in v1 |
+
+Hit points are survival only. `tempo`, `blend` and `gearDamage` are gone.
 
     strength(u) = (1 + weapon * u.weapon) * (1 + gear * score(u, odd slots)) * (1 + skills * skillCount(u))
     output(u)   = rate * (hero[u.id] ?? 1) * strength(u)
     hp(u)       = hp * (1 + gearHp * score(u, even slots))
 
-Fit:
+A missing or non-finite `hp` counts as 0: the game sends no hit points for some heroes, and such
+a hero is dead from the first second, deals nothing and is never targeted.
 
-- `rate` in closed form: the geometric mean of `heroDamage / (sum of output at rate 1 x duration)`
-  over both sides of every training report, divided by the expected critical factor;
-- hero factors by iteration: simulate the training reports, compare each hero's real share of its
-  side's damage with the predicted share, move `hero[id]` by that ratio shrunk toward 1 with a
-  pseudo-count, then normalise the geometric mean to 1;
-- the remaining global parameters by coordinate descent, with `rate` re-derived for every
-  candidate;
+Fit (`src/fit.js`):
+
+- `rate` in closed form (`deriveRate`): the geometric mean of
+  `heroDamage / (unit output x crit factor x duration)` over both sides of every training report,
+  where unit output is what the side deals at rate 1;
+- hero factors by iteration (`fitHeroes`): simulate the training reports, compare each hero's
+  real share of its side's damage with the predicted share, move `hero[id]` by that ratio to the
+  power `n / (n + shrink)` with `shrink = 2`, then renormalise so the geometric mean of the
+  factors stays 1 and the scale stays in `rate`;
+- the remaining globals by coordinate descent over `critRate`, `critMult`, `spread`, `frontBias`,
+  `weapon`, `gear`, `skills`, `gearHp` and `rate`, three rounds, the step halved each round, with
+  `rate` re-derived in closed form for every candidate and also searched relatively;
 - a candidate is kept only when the training loss drops, so the fit never ends up worse than the
-  model it started from.
+  model it started from; a base model that is not v2 is replaced by the built-in one.
 
-Split: reports are grouped by the build fingerprint of a side (hero id, level, star, weapon level
-and every piece of gear with its level and promotion) and whole groups are held out, so a build
-the fit has seen is not scored as well. It falls back to report-level when one group holds more
-than two thirds of the reports.
+Split: reports are joined through any shared build fingerprint (hero id, level, star, weapon
+level and every piece of gear with its id, level and promotion), smallest groups are held out
+first, and the split falls back to every third report when one group holds more than two thirds
+of the pool. It returns `{ train, test, by }` with `by` set to `build` or `report`.
 
-Guards: the page and the fitter accept a model only when `version === 2`, and the minimum pool
-size rises above the current three reports.
+Guards: `src/ui.js` replaces the built-in model only when the served model is v2, `scripts/fit.mjs`
+starts from the built-in model when the active one is not v2, and it does nothing below 12 reports.
+
+Measured on 2026-12-12 with the 62 PvP reports of the sample pool export (200 runs):
+
+| Model | Reports | Win accuracy | Brier | Damage-share MAPE | Duration MAE |
+|---|---|---|---|---|---|
+| built-in v2 | the six embedded reports | 33.3% | 0.655 | 174.3% | 46.1 s |
+| built-in v2 | all 62 | 87.1% | 0.112 | 193.1% | 52.1 s |
+| built-in v2 | the held-out 24 | 75.0% | 0.194 | 325.7% | 54.4 s |
+| fitted v2 | all 62 | 85.5% | 0.123 | 81.4% | 63.6 s |
+| fitted v2 | the held-out 24 | 70.8% | 0.214 | 132.8% | 64.4 s |
+
+The split was by build: 38 training reports and 24 held-out ones. The held-out loss
+(`brier + damageMape`) fell from 3.4511 for the built-in model to 1.5417 for the fitted one, which
+is the condition `scripts/fit.mjs` uses to activate a model.
+
+Fitted globals: `rate` 66824, `weapon` 0.01875, `gear` 0.007, `skills` 0.01625, `gearHp` 0.008,
+`critRate` 0.2375, `critMult` 1.8, `spread` 0.225, `frontBias` 0.775. 22 heroes received a factor,
+from 50009 at 2.72 down to 50022 at 0.35.
+
+Against v1 on the same 62 reports, v2 wins on three of the four metrics (accuracy 80.6% to 85.5%,
+Brier 0.173 to 0.123, damage-share MAPE 159.6% to 81.4%) and loses badly on the fourth: duration
+MAE went from 18.3 s to 63.6 s. That is structural, not a tuning miss. v1 scaled output with hit
+points, so every fight ended after roughly `tempo` seconds whatever the armies were. v2 sets the
+damage rate from the reported damage and then runs until the hit-point pools are spent, and the
+real fights end long before that: the pools are about four times the damage a side deals.
+
+Shortening `cap` is not a fix. Measured on the same fitted model:
+
+| `cap` | Win accuracy (all 62) | Brier | Damage-share MAPE | Duration MAE |
+|---|---|---|---|---|
+| 120 s | 85.5% | 0.123 | 81.4% | 63.6 s |
+| 90 s | 69.4% | 0.177 | 78.0% | 49.3 s |
+| 60 s | 46.8% | 0.218 | 72.3% | 27.0 s |
+| 30 s | 43.5% | 0.243 | 69.5% | 12.3 s |
+
+The duration error shrinks only because fights are cut off, and the win accuracy collapses with it.
 
 ## What the measurements say
 
@@ -161,8 +222,8 @@ Grouping, which decides how the backtest can be split:
 | hero ids only | 19 | 1 | 62 |
 | full build | 74 | 19 | 19, 10, 9, 5, 2, 2, 2, 2 and eleven groups of one |
 
-55 of the 74 builds appear once. Three of the 630 heroes carry `hp: null` with `maxHp: 0`, so
-the model needs a fallback for a missing hit-point value.
+55 of the 74 builds appear once. Three of the 630 heroes carry `hp: null` with `maxHp: 0`, which
+is why v2 treats a missing hit-point value as 0.
 
 Stored payload, per report:
 
@@ -174,9 +235,14 @@ Stored payload, per report:
 
 ## Open points
 
-- Hit points are treated as survival only in v2. The measurement above says they also track output
+- Duration. v2 calls wins and damage shares better than v1 and calls the fight length much worse.
+  A fitted global multiplier on hit points would bring the simulated length back in line without
+  touching output, but it is a parameter the v2 design does not have yet.
+- Hit points are treated as survival only. The measurement above says they also track output
   inside one hero, which a per-hero factor absorbs only on average; a term relative to the hero's
   own typical hit points is the obvious next step.
+- The split is by build, so no build appears on both sides, but the same accounts still show up
+  in training and test. The held-out numbers are optimistic for that reason.
 - The hourly fit schedule has never fired: zero scheduled runs as of 2026-12-12 22:50Z, while the
   manual runs succeed. Whatever the fitter does, it does not run on its own yet.
 - The fit does not use the action log. With the actions removed the four metrics are identical
