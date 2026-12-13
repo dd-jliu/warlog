@@ -1,17 +1,24 @@
 // Fits the trial model on the sample pool and activates it when the backtest beats the model
 // that is active now. Run it from CI on a schedule, or by hand:
 //   SUPABASE_URL=... SUPABASE_KEY=... node scripts/fit.mjs
+// WARLOG_FIT_VERSION=3 fits the v3 flat-output model instead. The page simulates with v4, so the
+// fitter fits v4 by default: a v3 model the pool activates is one the page ignores.
 import { readReports, activeModel, saveModel, configured } from '../src/pool.js'
 import { fit, split } from '../src/fit.js'
 import { evaluate } from '../src/evaluate.js'
-import { builtinModel, isV3 } from '../src/sim.js'
+import { builtinModel, isV3, simulate } from '../src/sim.js'
+import { builtinModel4, isV4, simulate4 } from '../src/sim4.js'
 
 const env = { SUPABASE_URL: process.env.SUPABASE_URL, SUPABASE_KEY: process.env.SUPABASE_KEY }
 if (!configured(env)) { console.error('SUPABASE_URL and SUPABASE_KEY are required'); process.exit(1) }
 
-// v3 fits a factor per hero on top of the global parameters, so a handful of reports would fit
-// the noise instead of the game. Below this the fitter does nothing at all.
+// Both versions fit a factor per hero on top of the global parameters, so a handful of reports
+// would fit the noise instead of the game. Below this the fitter does nothing at all.
 const MIN_REPORTS = 12
+const VERSION = process.env.WARLOG_FIT_VERSION === '3' ? 3 : 4
+const isCurrent = VERSION === 4 ? isV4 : isV3
+const fallback = VERSION === 4 ? builtinModel4 : builtinModel
+const simulateWith = VERSION === 4 ? simulate4 : simulate
 
 const brief = m => ({ reports: m.reports, decided: m.decided, accuracy: m.accuracy, brier: m.brier, damageMape: m.damageMape, durationMae: m.durationMae })
 const loss = m => m.brier + m.damageMape
@@ -20,15 +27,15 @@ const reports = await readReports(env)
 if (reports.length < MIN_REPORTS) { console.log('only ' + reports.length + ' reports in the pool; at least ' + MIN_REPORTS + ' are needed to fit'); process.exit(0) }
 
 const { train, test, by } = split(reports)
-// A model of another version rebuilds attributes the report already carries. It is not a
-// starting point, and it is not what the page may use, so the fit starts from the built-in model.
+// A model of another version is not a starting point, and it is not what the page may use, so the
+// fit starts from the built-in model of the version being fitted.
 const stored = await activeModel(env)
-const current = isV3(stored?.model) ? stored.model : builtinModel
-if (stored && !isV3(stored.model)) console.log('the active model ' + stored.id + ' is not v3; starting from the built-in model')
+const current = isCurrent(stored?.model) ? stored.model : fallback
+if (stored && !isCurrent(stored.model)) console.log('the active model ' + stored.id + ' is not v' + VERSION + '; starting from the built-in model')
 
-const fitted = fit(train, { base: current })
-const before = evaluate(test, current)
-const after = evaluate(test, fitted.model)
+const fitted = fit(train, { base: current, simulateWith })
+const before = evaluate(test, current, 200, simulateWith)
+const after = evaluate(test, fitted.model, 200, simulateWith)
 
 console.log('reports', reports.length, 'train', train.length, 'test', test.length, 'split by', by)
 console.log('active ', current.id, JSON.stringify(brief(before)), 'loss', loss(before).toFixed(4))

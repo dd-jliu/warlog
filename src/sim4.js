@@ -8,12 +8,13 @@
 // do not act either, exactly as in v3.
 import { skillOf } from './skillmodel.js'
 import { targetRules, pickTarget } from './targetrules.js'
-import { attackOf, counterOf, critMultOf, critRateOf, defenseOf, heroesOf } from './sim.js'
+import { attackOf, counterOf, critMultOf, critRateOf, defenseOf, heroFactor, heroesOf } from './sim.js'
 import { heroArmy } from './lookup.js'
 
 export const builtinModel4 = {
   id: 'builtin-v4',
   version: 4,
+  hero: {},      // hero id -> output factor; 1 when the hero is not listed
   rate: 1,        // scale on the measured damage per point of attack
   defScale: 0,    // 0 leaves the defence cut out: the measured ratio already contains it
   counter: 0.2,   // damage a hero does not deal to the troop type it is countered by
@@ -192,7 +193,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
         const foe = base[foeSide][k]
         const crit = rand() < me.critRate ? me.critMult : 1
         const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
-        const dmg = me.attack * sk.ratio * rate * (1 - spread + 2 * spread * rand()) * crit * cut * counterOf(me.army, foe.army, m)
+        const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counterOf(me.army, foe.army, m)
         hp[foeSide][k] -= dmg
         dealt[aj][ak] += dmg
         if (bucketMs) dmgSum[aj][bucket] += dmg

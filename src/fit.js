@@ -6,6 +6,7 @@
 // model it started from.
 import { evaluate, prepare } from './evaluate.js'
 import { builtinModel, attackOf, counterOf, critFactorOf, defenseOf, heroFactor, isV3, simulate } from './sim.js'
+import { builtinModel4, isV4, simulate4 } from './sim4.js'
 import { heroArmy } from './lookup.js'
 
 // `rate` and `defScale` are scales, so they are searched relatively; the rest absolutely.
@@ -14,11 +15,19 @@ const STEP = { defScale: 0.5, spread: 0.05, frontBias: 0.05, rate: 0.1 }
 const LIMIT = { spread: [0, 0.6], frontBias: [0, 1] }
 const RELATIVE = new Set(['defScale', 'rate'])
 
+// v4 has no front-row bias and no defence scale: the measured damage per point of attack
+// already contains the mitigation. What is left to search is the troop counter, the spread and
+// the rate.
+const KEYS4 = ['counter', 'spread', 'rate']
+const STEP4 = { counter: 0.05, spread: 0.05, rate: 0.1 }
+const LIMIT4 = { spread: [0, 0.6], counter: [0, 1] }
+const RELATIVE4 = new Set(['rate'])
+
 const mean = list => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0)
 const mitigate = (m, u) => m.defScale / (m.defScale + defenseOf(u))
 
-export const score = (reports, model, runs = 150) => {
-  const m = evaluate(reports, model, runs)
+export const score = (reports, model, runs = 150, simulateWith = simulate) => {
+  const m = evaluate(reports, model, runs, simulateWith)
   return m.brier + m.damageMape
 }
 
@@ -109,6 +118,35 @@ export function deriveRate(reports, model) {
   return logs.length ? Math.exp(mean(logs)) : model.rate
 }
 
+// v4 has no closed form for the rate, and the damage is the wrong thing to match: a fight ends
+// when one side is out of hit points, so its total damage is bounded by that side and barely
+// moves with the rate (0.82 to 0.91 of the reported damage from rate 0.5 to rate 5). What the rate
+// sets is how long a fight lasts, and the length falls close to 1 / rate, so a multiplicative
+// correction on the ratio of the simulated length to the reported one converges in a few rounds.
+export function deriveRate4(reports, model, { runs = 150, rounds = 4, simulateWith = simulate4 } = {}) {
+  let rate = model.rate > 0 ? model.rate : 1
+  for (let k = 0; k < rounds; k++) {
+    let real = 0
+    let sim = 0
+    let n = 0
+    const m = { ...model, rate }
+    for (const r of reports) {
+      const { a, sides } = prepare(r)
+      if (!(a.duration > 0)) continue
+      real += a.duration
+      sim += simulateWith(sides[0], sides[1], m, runs).seconds
+      n++
+    }
+    if (!n || !(real > 0) || !(sim > 0)) break
+    const next = (rate * sim) / real
+    if (!Number.isFinite(next) || next <= 0) break
+    const moved = Math.abs(next - rate) / rate
+    rate = Math.min(Math.max(next, 0.05), 20)
+    if (moved < 0.01) break
+  }
+  return rate
+}
+
 // The cap is the time limit after which a fight counts as a draw. It is not searched against the
 // loss: a cut-off fight scores as a half win, so the loss is indifferent to it and even prefers
 // it, and a search shrinks the cap until every fight is a draw. It is derived instead, as the
@@ -117,14 +155,14 @@ export function deriveRate(reports, model) {
 // the cap to the top of the ladder.
 export const CAP_LADDER = [60, 90, 120, 150, 180, 210, 240, 300, 360, 480, 600]
 
-export function deriveCap(train, model, { runs = 150, ladder = CAP_LADDER, tolerance = 0.01 } = {}) {
+export function deriveCap(train, model, { runs = 150, ladder = CAP_LADDER, tolerance = 0.01, simulateWith = simulate } = {}) {
   const fights = train.map(r => prepare(r).sides)
   const total = fights.length * runs
   if (!total) return model.cap
   for (const cap of ladder) {
     const m = { ...model, cap }
     let draws = 0
-    for (const [a, b] of fights) draws += simulate(a, b, m, runs).wins[2]
+    for (const [a, b] of fights) draws += simulateWith(a, b, m, runs).wins[2]
     if (draws / total <= tolerance) return cap
   }
   return ladder[ladder.length - 1]
@@ -134,13 +172,13 @@ export function deriveCap(train, model, { runs = 150, ladder = CAP_LADDER, toler
 // share the model predicts, move the factor by that ratio shrunk toward 1 with a pseudo-count of
 // `shrink` observations, then renormalise so the geometric mean of the factors stays 1 and the
 // scale stays in `rate`.
-export function fitHeroes(reports, model, { runs = 150, shrink = 2 } = {}) {
+export function fitHeroes(reports, model, { runs = 150, shrink = 2, simulateWith = simulate } = {}) {
   const real = new Map()
   const pred = new Map()
   const seen = new Map()
   for (const r of reports) {
     const { a, sides } = prepare(r)
-    const sim = simulate(sides[0], sides[1], model, runs)
+    const sim = simulateWith(sides[0], sides[1], model, runs)
     for (const j of [0, 1]) {
       const total = sim.damage[j].reduce((x, y) => x + y, 0)
       a.sides[j].heroes.forEach((h, k) => {
@@ -167,40 +205,49 @@ export function fitHeroes(reports, model, { runs = 150, shrink = 2 } = {}) {
   return { ...model, hero }
 }
 
-export function fit(train, { base = builtinModel, rounds = 3, runs = 150, shrink = 2 } = {}) {
-  // A model of another version has no defScale and rebuilds attributes the report already
-  // carries, so it cannot be the starting point.
-  let best = isV3(base) ? { ...base, hero: { ...base.hero } } : { ...builtinModel, hero: {} }
+// The parameters a model version is fitted with, the simulator that scores it and the way its
+// rate is derived.
+const specOf = model => (isV4(model)
+  ? { version: 4, base: builtinModel4, simulate: simulate4, keys: KEYS4, step: STEP4, limit: LIMIT4, relative: RELATIVE4, derive: (reports, m, opts) => deriveRate4(reports, m, opts) }
+  : { version: 3, base: builtinModel, simulate, keys: KEYS, step: STEP, limit: LIMIT, relative: RELATIVE, derive: (reports, m) => deriveRate(reports, m) })
+
+export function fit(train, { base = builtinModel, rounds = 3, runs = 150, shrink = 2, simulateWith } = {}) {
+  const spec = specOf(base)
+  const run = simulateWith || spec.simulate
+  const derive = (reports, m) => spec.derive(reports, m, { runs, simulateWith: run })
+  // A model of another version cannot be the starting point: it rebuilds attributes the report
+  // already carries, and the search would move parameters that version does not have.
+  const known = spec.version === 4 ? isV4(base) : isV3(base)
+  let best = known ? { ...base, hero: { ...(base.hero || {}) } } : { ...spec.base, hero: {} }
   // The search runs at a cap that does not cut fights off, so a candidate is never rewarded for
   // turning a fight into a draw.
-  best = { ...best, cap: deriveCap(train, best, { runs }) }
-  let bestLoss = score(train, best, runs)
+  best = { ...best, cap: deriveCap(train, best, { runs, simulateWith: run }) }
+  let bestLoss = score(train, best, runs, run)
   const accept = candidate => {
-    const loss = score(train, candidate, runs)
+    const loss = score(train, candidate, runs, run)
     if (loss < bestLoss) { best = candidate; bestLoss = loss }
   }
   for (let round = 0; round < rounds; round++) {
-    const withHeroes = fitHeroes(train, best, { runs, shrink })
-    accept({ ...withHeroes, rate: deriveRate(train, withHeroes) })
-    for (const key of KEYS) {
-      const step = STEP[key] / 2 ** round
-      const [lo, hi] = LIMIT[key] || [0, Infinity]
-      const anchor = key === 'rate' ? deriveRate(train, best) : best[key]
-      const values = RELATIVE.has(key)
+    const withHeroes = fitHeroes(train, best, { runs, shrink, simulateWith: run })
+    accept({ ...withHeroes, rate: derive(train, withHeroes) })
+    for (const key of spec.keys) {
+      const step = spec.step[key] / 2 ** round
+      const [lo, hi] = spec.limit[key] || [0, Infinity]
+      const anchor = key === 'rate' ? derive(train, best) : best[key]
+      const values = spec.relative.has(key)
         ? (key === 'rate' ? [anchor, anchor * (1 + step), anchor * (1 - step)] : [anchor * (1 + step), anchor * (1 - step)])
         : [anchor + step, anchor - step]
       for (const value of values) {
         if (!(value > 0) || value < lo || value > hi) continue
         const candidate = { ...best, [key]: value }
-        // Every other key changes the unit output or the mitigation, so the closed-form rate is
-        // derived again.
-        if (key !== 'rate') candidate.rate = deriveRate(train, candidate)
+        // Every other key changes the unit output or the mitigation, so the rate is derived again.
+        if (key !== 'rate') candidate.rate = derive(train, candidate)
         accept(candidate)
       }
     }
   }
   // The parameters moved, so the fights may need a different limit.
-  const cap = deriveCap(train, best, { runs })
-  if (cap !== best.cap) { best = { ...best, cap }; bestLoss = score(train, best, runs) }
+  const cap = deriveCap(train, best, { runs, simulateWith: run })
+  if (cap !== best.cap) { best = { ...best, cap }; bestLoss = score(train, best, runs, run) }
   return { model: best, trainLoss: bestLoss }
 }

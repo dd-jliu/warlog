@@ -254,7 +254,8 @@ held-out ones, a held-out loss of 1.5988 against 1.3134.
 Status: the skill table and the engine are in the repository (`src/dict/skillmodel.js`,
 `src/skillmodel.js`, `src/targetrules.js`, `src/sim4.js`). The engine is not fitted. Since
 2026-12-13 the simulator page runs it as its default model and draws the per-second timeline it
-records; the fitter still fits v3.
+records. The fitter fits v4, the version the page simulates with; `WARLOG_FIT_VERSION=3` fits v3
+instead.
 
 The action log is the source. One cast is one action id: phase 1 declares the targets, phase 2
 resolves the hits, phase 3 applies the buffs, phase 4 is periodic damage that carries no skill,
@@ -335,6 +336,35 @@ explain it - the casts with a zero interval are the bursts, and they are the one
 drops, and no buff ever changes an attribute. The log also shows what the engine has no model for
 at all: 16.5% of the hit damage lands on the drone and the Gorilla, and 14.7% is eaten by a
 shield.
+
+### Fitting v4
+
+`src/fit.js` fits either version. v3 searches `defScale`, `spread`, `frontBias` and `rate`; v4 has
+no front-row bias and no defence scale, so it searches `counter`, `spread` and `rate` and
+`defScale` stays 0. Both versions fit one output factor per hero, derive the cap from the ladder
+and keep a candidate only when the training loss drops.
+
+v4 has no closed form for the rate, and the damage is the wrong thing to match: a fight ends when
+one side is out of hit points, so its total damage is bounded by that side and barely moves with
+the rate - 0.82 to 0.91 of the reported hero damage from rate 0.5 to rate 5. What the rate sets is
+how long a fight lasts, and the length falls close to 1 / rate, so `deriveRate4` corrects the rate
+by the ratio of the simulated length to the reported one until it stops moving.
+
+Measured on 2026-12-13 with the 65 reports of the refetched pool (43 train, 22 held out, split by
+build, 3 rounds, 150 runs to fit, 200 runs to score):
+
+| Model | Win accuracy | Brier | Damage-share MAPE | Duration MAE | Loss |
+|---|---|---|---|---|---|
+| built-in v4 | 63.6% | 0.291 | 153.2% | 18.8 s | 1.8223 |
+| fitted v4 | 68.2% | 0.309 | 100.8% | 15.1 s | 1.3166 |
+| built-in v3 | 86.4% | 0.117 | 329.5% | 13.5 s | 3.4124 |
+| fitted v3 | 90.9% | 0.099 | 127.8% | 20.5 s | 1.3766 |
+
+The fitted v4 beats the built-in v4 on the held-out reports (1.3166 against 1.8223), so fitting v4
+is worth doing. It also reaches a lower loss than the fitted v3 on the same reports, on the damage
+shares alone: v4 still calls the winner far worse (68.2% against 90.9%, Brier 0.309 against 0.099).
+The fitted parameters are rate 0.9632, spread 0.175, counter 0.150, cap 90 and 21 hero factors from
+0.58 to 3.46.
 
 What the log does not settle:
 

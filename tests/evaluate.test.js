@@ -3,8 +3,9 @@ import { gunzipSync } from 'node:zlib'
 import { read } from '../src/read.js'
 import { backup } from '../src/backup.js'
 import { evaluate, prepare } from '../src/evaluate.js'
-import { fit, split, score, deriveRate, fitHeroes, deriveCap, CAP_LADDER } from '../src/fit.js'
+import { fit, split, score, deriveRate, deriveRate4, fitHeroes, deriveCap, CAP_LADDER } from '../src/fit.js'
 import { builtinModel, simulate } from '../src/sim.js'
+import { builtinModel4, simulate4 } from '../src/sim4.js'
 import { deidentify } from '../src/pool.js'
 
 const load = id => read(new Uint8Array(gunzipSync(Buffer.from(backup[id], 'base64'))))
@@ -119,5 +120,55 @@ describe('de-identification', () => {
     const text = JSON.stringify(clean)
     expect(text).not.toMatch(/uid|allianceInfo|pointId|srcServerId/)
     expect(clean.id).toBe('1')
+  })
+})
+
+describe('fitting v4', () => {
+  it('derives the rate that makes v4 fights last as long as the reported ones', () => {
+    const rate = deriveRate4(reports, builtinModel4, { runs: 40 })
+    expect(rate).toBeGreaterThan(0)
+    // The derived rate is a fixed point: deriving again from it barely moves it.
+    const again = deriveRate4(reports, { ...builtinModel4, rate }, { runs: 40 })
+    expect(Math.abs(again - rate) / rate).toBeLessThan(0.1)
+    // And it is the rate at which the simulated fights last about as long as the reported ones.
+    const lengths = list => list.reduce((s, r) => s + prepare(r).a.duration, 0) / list.length
+    const simulated = reports.reduce((s, r) => {
+      const { sides } = prepare(r)
+      return s + simulate4(sides[0], sides[1], { ...builtinModel4, rate }, 40).seconds
+    }, 0) / reports.length
+    expect(Math.abs(simulated - lengths(reports)) / lengths(reports)).toBeLessThan(0.2)
+  })
+
+  it('moves a v4 hero factor toward the share the reports show', () => {
+    const moved = fitHeroes(reports, builtinModel4, { runs: 20, simulateWith: simulate4 })
+    const ids = Object.keys(moved.hero)
+    expect(ids.length).toBeGreaterThan(0)
+    for (const f of Object.values(moved.hero)) expect(f).toBeGreaterThan(0)
+    // The geometric mean of the factors stays 1, so the scale stays in rate.
+    const g = Math.exp(ids.reduce((s, id) => s + Math.log(moved.hero[id]), 0) / ids.length)
+    expect(g).toBeCloseTo(1, 6)
+  })
+
+  it('fits a v4 model that is never worse than the built-in one', () => {
+    const { train } = split(reports)
+    const { model, trainLoss } = fit(train, { base: builtinModel4, rounds: 1, runs: 20 })
+    expect(model.version).toBe(4)
+    expect(model.id).toBe('builtin-v4')
+    expect(model.defScale).toBe(0)
+    expect(model.rate).toBeGreaterThan(0)
+    expect(CAP_LADDER).toContain(model.cap)
+    const before = score(train, { ...builtinModel4, cap: model.cap }, 20, simulate4)
+    expect(trainLoss).toBeLessThanOrEqual(before)
+  })
+
+  it('derives a v4 cap that cuts off at most one training fight in a hundred', () => {
+    const { train } = split(reports)
+    const cap = deriveCap(train, builtinModel4, { runs: 20, simulateWith: simulate4 })
+    expect(CAP_LADDER).toContain(cap)
+    const share = c => train.reduce((s, r) => {
+      const p = prepare(r)
+      return s + simulate4(p.sides[0], p.sides[1], { ...builtinModel4, cap: c }, 20).wins[2]
+    }, 0) / (train.length * 20)
+    expect(share(cap)).toBeLessThanOrEqual(0.01)
   })
 })
