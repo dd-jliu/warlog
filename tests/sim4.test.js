@@ -1,0 +1,137 @@
+import { describe, it, expect } from 'vitest'
+import { simulate4, lineUp4, loadoutOf, isV4, builtinModel4 } from '../src/sim4.js'
+import { builtinModel } from '../src/sim.js'
+
+const eff = (effectId, value) => ({ effectId, value })
+// 50021 carries 502145, which the pool has seen it cast, and 502125, which it never casts.
+const hero = (hp = 1e6, skills = [{ skillId: 502145 }, { skillId: 502125 }], id = 50021) => ({
+  id,
+  hp,
+  skills,
+  effects: [eff(50015, 1e5), eff(50017, 2e4), eff(50011, 0.4), eff(50012, 2.1)]
+})
+const team = (hp = 1e6, n = 5) => Array.from({ length: n }, () => hero(hp))
+
+describe('v4 simulator', () => {
+  it('is a v4 model', () => {
+    expect(isV4(builtinModel4)).toBe(true)
+    expect(isV4(builtinModel)).toBe(false)
+    expect(isV4(null)).toBe(false)
+  })
+
+  it('casts only the carried skills the pool has seen that hero cast', () => {
+    expect(loadoutOf(hero()).map(s => s.id)).toEqual([502145])
+    // A skill of another hero, and one the table does not know at all, are left out.
+    expect(loadoutOf(hero(1e6, [{ skillId: 502145 }], 50006)).map(s => s.id)).toEqual([])
+    expect(loadoutOf(hero(1e6, [{ skillId: 1 }])).map(s => s.id)).toEqual([])
+    expect(loadoutOf({ id: 50021, skills: [] })).toEqual([])
+  })
+
+  it('is deterministic for a fixed seed', () => {
+    expect(simulate4(team(), team(), builtinModel4, 30)).toEqual(simulate4(team(), team(), builtinModel4, 30))
+  })
+
+  it('gives the stronger side the win and counts every run', () => {
+    const sim = simulate4(team(2e6), team(1e6), builtinModel4, 100)
+    expect(sim.wins[0]).toBeGreaterThan(sim.wins[1])
+    expect(sim.wins[0] + sim.wins[1] + sim.wins[2]).toBe(100)
+  })
+
+  it('a hero without hit points is dead from the start', () => {
+    const sim = simulate4([hero(null)], team(1e6, 1), builtinModel4, 20)
+    expect(sim.wins).toEqual([0, 20, 0])
+    expect(sim.damage[0][0]).toBe(0)
+    expect(sim.damage[1][0]).toBe(0)
+  })
+
+  it('a hero that casts nothing deals nothing and the fight draws', () => {
+    const idle = team(1e6, 5).map(h => ({ ...h, skills: [] }))
+    const sim = simulate4(idle, idle, builtinModel4, 20)
+    expect(sim.wins).toEqual([0, 0, 20])
+    expect(sim.seconds).toBe(builtinModel4.cap)
+  })
+
+  it('reads a side as a player record as well as a list of heroes', () => {
+    const list = team()
+    expect(lineUp4({ heroes: list })).toEqual(lineUp4(list))
+  })
+
+  it('scales the damage with the model rate', () => {
+    const total = sim => sim.damage[0].reduce((x, y) => x + y, 0)
+    const fast = total(simulate4(team(1e9), team(1e9), { ...builtinModel4, cap: 20 }, 10))
+    const slow = total(simulate4(team(1e9), team(1e9), { ...builtinModel4, cap: 20, rate: 0.5 }, 10))
+    expect(slow).toBeCloseTo(fast / 2, 6)
+  })
+
+  it('leaves the shape alone when nothing is recorded', () => {
+    expect(Object.keys(simulate4(team(), team(), builtinModel4, 5)).sort()).toEqual(['damage', 'runs', 'seconds', 'wins'])
+  })
+
+  it('records the cast list of the first run when asked', () => {
+    const sim = simulate4(team(2e6), team(1e6), builtinModel4, 5, { trace: true })
+    expect(sim.trace.length).toBeGreaterThan(0)
+    for (const e of sim.trace) {
+      expect(e.t).toBeGreaterThanOrEqual(0)
+      expect([0, 1]).toContain(e.side)
+      expect(e.slot).toBeGreaterThanOrEqual(1)
+      expect(e.heroId).toBe(50021)
+      expect(typeof e.skillId).toBe('number')
+      expect(e.hp).toHaveLength(2)
+      expect(e.hp[0]).toHaveLength(5)
+      for (const h of e.hits) {
+        expect(h.damage).toBeGreaterThan(0)
+        expect(h.hpAfter).toBeGreaterThanOrEqual(0)
+      }
+    }
+    // Time never runs backwards, and the last cast of a dead side leaves no hit points behind.
+    const times = sim.trace.map(e => e.t)
+    expect([...times].sort((x, y) => x - y)).toEqual(times)
+    const last = sim.trace[sim.trace.length - 1]
+    expect(Math.min(...last.hp[0], ...last.hp[1])).toBe(0)
+  })
+
+  it('records nothing for a side that casts nothing', () => {
+    const idle = team(1e6, 5).map(h => ({ ...h, skills: [] }))
+    expect(simulate4(idle, idle, builtinModel4, 3, { trace: true }).trace).toEqual([])
+  })
+
+  it('repeats the same cast list for the same seed', () => {
+    const one = simulate4(team(), team(), builtinModel4, 5, { trace: true }).trace
+    const two = simulate4(team(), team(), builtinModel4, 5, { trace: true }).trace
+    expect(one).toEqual(two)
+  })
+
+  it('averages every run into buckets of the timeline', () => {
+    const runs = 40
+    const sim = simulate4(team(2e6), team(1e6), builtinModel4, runs, { bucketMs: 1000 })
+    const b = sim.series.buckets
+    expect(sim.series.bucketMs).toBe(1000)
+    expect(b.length).toBeGreaterThan(0)
+    expect(b[0].t).toBe(0)
+    // A bucket only counts the runs that reached it.
+    expect(b[0].samples).toBe(runs)
+    for (let i = 1; i < b.length; i++) {
+      expect(b[i].t).toBe(i * 1000)
+      expect(b[i].samples).toBeLessThanOrEqual(b[i - 1].samples)
+      expect(b[i].samples).toBeGreaterThan(0)
+    }
+    // Hit points only ever go down while the same runs are still counted: a later bucket averages
+    // over the runs that lived long enough to reach it, so it is not comparable to an earlier one.
+    for (const side of [0, 1]) {
+      for (let k = 0; k < 5; k++) {
+        expect(b[0].hp[side][k]).toBeLessThanOrEqual(side === 0 ? 2e6 : 1e6)
+        for (let i = 1; i < b.length; i++) {
+          if (b[i].samples === b[i - 1].samples) expect(b[i].hp[side][k]).toBeLessThanOrEqual(b[i - 1].hp[side][k] + 1e-6)
+        }
+      }
+    }
+    const end = b[b.length - 1]
+    expect(end.alive[0]).toBeGreaterThan(end.alive[1])
+    // The buckets add up to the damage the plain result reports.
+    for (const side of [0, 1]) {
+      const total = b.reduce((x, r) => x + (r.damage[side] * r.samples) / runs, 0)
+      const plain = sim.damage[side].reduce((x, y) => x + y, 0)
+      expect(Math.abs(total - plain) / plain).toBeLessThan(1e-9)
+    }
+  })
+})

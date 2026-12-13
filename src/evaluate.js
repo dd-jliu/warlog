@@ -27,11 +27,13 @@ export function prepare(report) {
   return p
 }
 
-export function evaluate(reports, model = builtinModel, runs = 200) {
+// The simulator is a parameter so a version that is not the one src/sim.js ships can be scored
+// with the same metrics.
+export function evaluate(reports, model = builtinModel, runs = 200, simulateWith = simulate) {
   const rows = []
   for (const r of reports) {
     const { a, sides } = prepare(r)
-    const sim = simulate(sides[0], sides[1], model, runs)
+    const sim = simulateWith(sides[0], sides[1], model, runs)
     const pA = (sim.wins[0] + sim.wins[2] / 2) / sim.runs
     const decided = a.winner === 0 || a.winner === 1
     const errs = []

@@ -251,8 +251,9 @@ held-out ones, a held-out loss of 1.5988 against 1.3134.
 
 ## v4 - in progress
 
-Status: the skill table is in the repository (`src/dict/skillmodel.js`, read through
-`src/skillmodel.js`); the simulator that uses it is not written yet.
+Status: the skill table and the engine are in the repository (`src/dict/skillmodel.js`,
+`src/skillmodel.js`, `src/targetrules.js`, `src/sim4.js`). The engine is not fitted, and no page
+uses it yet.
 
 The action log is the source. One cast is one action id: phase 1 declares the targets, phase 2
 resolves the hits, phase 3 applies the buffs, phase 4 is periodic damage that carries no skill,
@@ -277,6 +278,62 @@ best rule that holds for every skill reaches 50.8%. Scored per skill, 27 of the 
 make such casts have a rule that explains 90% or more of them and 14 have none that explains 60%.
 The generator stores the best rule and its accuracy in `targetRule`, so a simulator can replay a
 rule when it fits and sample `enemySlots` when it does not.
+
+The engine (`src/sim4.js`) runs the skill timeline instead of one flat output per second. A hero
+casts the skills it carries that the pool has seen that hero cast, each every `intervalMs`; a hit
+deals `attack x damageOverAttack x rate`, varied by `spread`, with the hero's own crit numbers and
+the troop counter. A skill whose target rule explains 90% or more of its casts is replayed with
+that rule; any other skill draws its targets from the measured `enemySlots` weights. Buffs are not
+applied yet, and the drones and the Gorillas do not act, as in v3.
+
+`defScale` stays 0 in v4. The measured damage per point of attack already contains the defence cut,
+so applying it again counts the mitigation twice: with `defScale` 37500 the fights take twice as
+long and the loss does not improve. Over all reports the built-in v4 deals 0.83 times the real hero
+damage, against 0.89 for the built-in v3.
+
+Measured on 2026-12-13 with the 65 reports of the refetched pool (200 runs, no fit):
+
+| Model | Win accuracy | Brier | Damage-share MAPE | Duration MAE | Loss |
+|---|---|---|---|---|---|
+| built-in v3, cap 90 | 84.6% | 0.149 | 176.7% | 11.6 s | 1.9159 |
+| built-in v4, cap 120, defScale 0 | 72.3% | 0.230 | 94.2% | 14.5 s | 1.1720 |
+| v4, defScale 37500 | 75.4% | 0.227 | 94.7% | 29.8 s | 1.1742 |
+| v4, defScale 100000 | 73.8% | 0.230 | 94.3% | 18.4 s | 1.1724 |
+
+Unfitted, v4 already calls the damage shares far better than the built-in v3 (94.2% against 176.7%)
+and worse than v3 at calling the winner (72.3% against 84.6%), so the loss is lower without a fit
+but the win call is not. The fitted v3 reaches a loss of 0.8921 on its 62 reports; v4 has no fit
+yet.
+
+### Recording the timeline
+
+`simulate4(a, b, model, runs, opts)` takes two optional recording switches. A plain call returns
+exactly what it returned before, so the evaluator and the fitter are unaffected.
+
+- `opts.trace` keeps the cast list of the first run: `{ t, side, slot, heroId, skillId, hits, hp }`,
+  where `hits` carries `{ slot, damage, crit, hpAfter }` per target and `hp` is the hit points of
+  both formations after the cast. The seed is fixed, so the same call repeats the same list.
+- `opts.bucketMs` averages every run into buckets of the timeline. A bucket carries `t`, the
+  `samples` that reached it, the mean remaining hit points per hero, and the mean damage, cast
+  count and survivor count per side. A bucket only counts the runs that lived long enough to
+  reach it, so two buckets with different sample counts are not comparable.
+
+Measured against the action log on the 65 reports of the refetched pool (100 runs):
+
+| What | v4 against the log |
+|---|---|
+| first cast of a hero | mean abs error 0.10 s, median 0.00 s, over 647 heroes |
+| duration | mean abs error 14.5 s |
+| the second at which half the damage is dealt | mean abs error 5.65 s, over 130 side-fights |
+| casts, simulated over real | mean 1.25, from 0.44 to 3.89 |
+
+The order is right and the shape is wrong. The first casts land on time, but the simulated damage
+is flat at about a million per second per side while the log is bursty: one report deals 7.9
+million in its tenth second and 8.1 million in its twentieth. Two of the missing mechanisms
+explain it - the casts with a zero interval are the bursts, and they are the ones the engine
+drops, and no buff ever changes an attribute. The log also shows what the engine has no model for
+at all: 16.5% of the hit damage lands on the drone and the Gorilla, and 14.7% is eaten by a
+shield.
 
 What the log does not settle:
 
