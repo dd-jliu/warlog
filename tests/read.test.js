@@ -30,6 +30,40 @@ describe('read', () => {
     })
   }
 
+  it('reports how many actions the reader dropped', () => {
+    for (const id of ids) {
+      const r = read(decode(id))
+      // The count has to travel with the report, or a truncated log looks complete.
+      expect('droppedActions' in r).toBe(true)
+      expect(typeof r.droppedActions).toBe('number')
+      // No snapshot reaches the 20,000 cap, so a complete log reports nothing dropped.
+      expect(r.droppedActions).toBe(0)
+      expect(r.actions.length).toBeLessThan(20000)
+    }
+  })
+
+  it('counts the actions past the 20,000 cap', () => {
+    const base = decode(ids[0])
+    const extra = 5
+    // Field 2 of LwBattleDetail is actions; an empty entry is the smallest valid one.
+    const actions = new Uint8Array((20000 + extra) * 2)
+    for (let k = 0; k < 20000 + extra; k++) actions[k * 2] = 0x12
+    const varint = v => {
+      const out = []
+      for (; v > 127; v = Math.floor(v / 128)) out.push((v & 127) | 128)
+      out.push(v)
+      return out
+    }
+    // Field 12 of LwBattleReport is detail, and a later one replaces the earlier.
+    const detail = [0x62, ...varint(actions.length), ...actions]
+    const bytes = new Uint8Array(base.length + detail.length)
+    bytes.set(base)
+    bytes.set(detail, base.length)
+    const r = read(bytes)
+    expect(r.actions).toHaveLength(20000)
+    expect(r.droppedActions).toBe(extra)
+  })
+
   it('rejects truncated input', () => {
     expect(() => read(new Uint8Array([1, 2, 3]))).toThrow()
   })
