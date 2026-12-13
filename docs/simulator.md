@@ -249,6 +249,40 @@ The troop counter alone accounts for most of the gain. The same code with `count
 scores 80.6% / 0.184 / 81.7% / 16.3 s on all 62 and 70.8% / 0.272 / 132.7% / 21.6 s on the
 held-out ones, a held-out loss of 1.5988 against 1.3134.
 
+## v4 - in progress
+
+Status: the skill table is in the repository (`src/dict/skillmodel.js`, read through
+`src/skillmodel.js`); the simulator that uses it is not written yet.
+
+The action log is the source. One cast is one action id: phase 1 declares the targets, phase 2
+resolves the hits, phase 3 applies the buffs, phase 4 is periodic damage that carries no skill,
+phases 5, 6 and 7 carry a skill without damage, and phase 11 carries a skill id without damage or
+buffs in about the same number as phase 1.
+
+`scripts/skillmodel.mjs` reads an export of the sample pool and writes, per skill: the heroes that
+cast it, the casts and the casters, the median time between two casts of the same unit and the
+share of those gaps that are zero, how many enemy and ally targets a cast declares, which enemy
+formation slot they sit in, the quartiles of a non-critical hit divided by the attack of the caster
+(effect 50015), and every buff it applies with the effect it changes, the value and the duration.
+
+Unit indexes follow `sideOfIndex`: 1-5 are the attacker heroes, 6-10 the defender heroes, 11/12 the
+drones and 13/14 the Gorillas. A hit on the caster's own side is an ally target, and an enemy hero
+is recorded as its slot 1-5 in the enemy formation.
+
+Measured on 2026-12-13 with the 65 reports of the refetched pool: 234 skills and 27260 casts.
+
+What the log does not settle:
+
+- `stat.damage` and the action log disagree for 117 of the 764 units that are not drones. For the
+  other 647, `stat.damage` equals the non-critical hits plus `stat.critDamage`, and the hit counts
+  match `stat.damageNum` for 822 of 885 units, so no hit is missing or counted twice. The
+  difference sits in the amount of single hits and runs from 0.74 to 1.04 times the log total.
+  Shields, periodic damage, counter-attacks, the target type and every action attribute were tried
+  and explain none of it. The drones are the exception: their `skillDamageMap` sums to
+  `stat.damage` exactly, and the skills that are missing from the log account for the rest.
+- `buffDuration` arrives as a string, because the schema declares it an int64.
+- A skill the pool never casts has no entry, so the simulator needs a default for it.
+
 ## Why v2 ran longer than the real fight
 
 A real fight does run until the loser's hit points are spent. Over the 62 reports the winner's
