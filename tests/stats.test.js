@@ -1,0 +1,73 @@
+import { describe, it, expect } from 'vitest'
+import { gunzipSync } from 'node:zlib'
+import { read } from '../src/read.js'
+import { analyze } from '../src/analyze.js'
+import { statsPanel, simStats, short } from '../src/stats.js'
+import { toPlayer } from '../src/players.js'
+import { simulate4, builtinModel4 } from '../src/sim4.js'
+import { backup } from '../src/backup.js'
+
+const decode = id => new Uint8Array(gunzipSync(Buffer.from(backup[id], 'base64')))
+const sum = (list, pick) => list.reduce((n, x) => n + (pick(x) || 0), 0)
+
+describe('statistics panel', () => {
+  const report = read(decode(Object.keys(backup)[0]))
+  const a = analyze(report)
+
+  it('cuts a number down to one decimal, as the game does', () => {
+    expect(short(14295066)).toBe('14.2M')
+    expect(short(43918400)).toBe('43.9M')
+    expect(short(3698233)).toBe('3.6M')
+    expect(short(872)).toBe('872')
+    expect(short(null)).toBe('—')
+  })
+
+  it('reads the four troop counts under the labels of the game', () => {
+    let seen = 0
+    for (const [j, s] of report.sides.entries()) {
+      const d = s.lostDetail || []
+      if (!d.length) { expect(a.sides[j].units).toBeNull(); continue }
+      seen++
+      expect(a.sides[j].units).toEqual({
+        killed: sum(d, t => t.dead),
+        hospital: sum(d, t => t.injured),
+        injured: sum(d, t => t.wounded),
+        survive: sum(d, t => t.total) - sum(d, t => t.lost)
+      })
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+
+  it('draws every unit of both sides and the drone, once for damage and once for damage taken', () => {
+    const html = statsPanel(a)
+    for (const label of ['阵亡', '住院', '受伤', '存活', '输出', '承伤', '无人机等价输出', '无人机等价承伤']) expect(html).toContain(label)
+    const rows = Math.max(...a.sides.map(s => s.heroes.length + s.support.filter(u => u.unitType === 4).length))
+    expect(html.match(/gs-cell/g).length).toBe((rows + 1) * 2 * 2)
+  })
+
+  it('puts both sides on one scale, so the biggest bar is full and none is longer', () => {
+    const html = statsPanel(a)
+    expect(html).toContain('width:100.0%')
+    for (const m of html.matchAll(/width:([\d.]+)%/g)) expect(Number(m[1])).toBeLessThanOrEqual(100)
+  })
+
+  it('leaves the troops, the drone and the Gorilla out of a simulated fight', () => {
+    const sides = [0, 1].map(j => toPlayer(report, j))
+    const sim = simulate4(sides[0], sides[1], builtinModel4, 20, { taken: true })
+    const html = simStats(sides, sim)
+    expect(html).toContain('模拟不含兵力、无人机与猩猩')
+    // four troop counts per side, and no drone band at all
+    expect(html.match(/<b>—<\/b>/g).length).toBe(8)
+    expect(html).not.toContain('无人机等价输出')
+    expect(html.match(/gs-cell/g).length).toBe(5 * 2 * 2)
+  })
+
+  it('averages what a hero took over the runs', () => {
+    const sides = [0, 1].map(j => toPlayer(report, j))
+    const sim = simulate4(sides[0], sides[1], builtinModel4, 20, { taken: true })
+    expect(sim.taken).toHaveLength(2)
+    expect(sim.taken[0]).toHaveLength(sides[0].heroes.length)
+    expect(sum(sim.taken[0], v => v)).toBeCloseTo(sum(sim.damage[1], v => v), 0)
+    expect(sum(sim.taken[1], v => v)).toBeCloseTo(sum(sim.damage[0], v => v), 0)
+  })
+})

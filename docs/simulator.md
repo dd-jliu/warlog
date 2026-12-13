@@ -253,8 +253,8 @@ held-out ones, a held-out loss of 1.5988 against 1.3134.
 
 Status: the skill table and the engine are in the repository (`src/dict/skillmodel.js`,
 `src/skillmodel.js`, `src/targetrules.js`, `src/sim4.js`). The engine is not fitted. Since
-2026-12-13 the simulator page runs it as its default model and draws the per-second timeline it
-records. The fitter fits v4, the version the page simulates with; `WARLOG_FIT_VERSION=3` fits v3
+2026-12-13 the simulator page runs it as its default model and shows the damage every hero
+dealt and took, averaged over the runs. The fitter fits v4, the version the page simulates with; `WARLOG_FIT_VERSION=3` fits v3
 instead.
 
 The action log is the source. One cast is one action id: phase 1 declares the targets, phase 2
@@ -263,11 +263,19 @@ phases 5, 6 and 7 carry a skill without damage, and phase 11 carries a skill id 
 buffs in about the same number as phase 1.
 
 `scripts/skillmodel.mjs` reads an export of the sample pool and writes, per skill: the heroes that
-cast it, the casts and the casters, the median time between two casts of the same unit and the
-share of those gaps that are zero, how many enemy and ally targets a cast declares, which enemy
-formation slot they sit in, the quartiles of a non-critical hit divided by the attack of the caster
-(effect 50015), every buff it applies with the effect it changes, the value and the duration, and
-the target rule that explains most of its single-target casts.
+cast it, the casts and the casters, the median time between two moments the same unit cast at and
+the share of the raw gaps that are zero, the moment of its first cast, how many enemy and ally
+targets a cast declares, which enemy formation slot they sit in, the quartiles of a non-critical
+hit divided by the attack of the caster (effect 50015), every buff it applies with the effect it
+changes, the value and the duration, and the target rule that explains most of its single-target
+casts.
+
+One trigger can be written as several action ids at the same moment: the buff it hands out in one
+action and its hits in another. A median over every gap counts those as a cadence of zero, which
+used to drop the whole skill from the engine with its buffs, so the interval is measured between
+the moments instead and `burst` records how many casts one moment carries. On the 65 reports of
+the refetched pool that takes the skills with a cadence from 86 to 125 and leaves 109 that are
+cast once; a skill that is cast once is described by `firstCastMs` alone.
 
 Unit indexes follow `sideOfIndex`: 1-5 are the attacker heroes, 6-10 the defender heroes, 11/12 the
 drones and 13/14 the Gorillas. A hit on the caster's own side is an ally target, and an enemy hero
@@ -282,10 +290,13 @@ The generator stores the best rule and its accuracy in `targetRule`, so a simula
 rule when it fits and sample `enemySlots` when it does not.
 
 The engine (`src/sim4.js`) runs the skill timeline instead of one flat output per second. A hero
-casts the skills it carries that the pool has seen that hero cast, each every `intervalMs`; a hit
-deals `attack x damageOverAttack x rate`, varied by `spread`, with the hero's own crit numbers and
-the troop counter. A skill whose target rule explains 90% or more of its casts is replayed with
-that rule; any other skill draws its targets from the measured `enemySlots` weights. A cast also
+casts the skills it carries that the pool has seen that hero cast, each every `intervalMs`, and a
+skill that is cast once at `firstCastMs` and never again; a hit deals `attack x damageOverAttack x
+rate`, varied by `spread`, with the hero's own crit numbers and the troop counter. A skill whose
+target rule explains 90% or more of its casts is replayed with that rule; any other skill draws
+its targets from the measured `enemySlots` weights. The number of enemies a cast reaches is the
+mode of the casts that reach one, so the buff half of a split cast does not turn a skill that hits
+into one that hits nobody. A cast also
 hands out the buffs the log shows it apply, and a hit is scaled by the buff state of its caster
 and its target (see Buffs below). The drones and the Gorillas do not act, as in v3.
 
@@ -316,6 +327,8 @@ exactly what it returned before, so the evaluator and the fitter are unaffected.
 - `opts.trace` keeps the cast list of the first run: `{ t, side, slot, heroId, skillId, hits, hp }`,
   where `hits` carries `{ slot, damage, crit, hpAfter }` per target and `hp` is the hit points of
   both formations after the cast. The seed is fixed, so the same call repeats the same list.
+- `opts.taken` adds `taken`, the mean damage every hero took over the runs, including the part
+  of a hit that goes past its last hit point.
 - `opts.bucketMs` averages every run into buckets of the timeline. A bucket carries `t`, the
   `samples` that reached it, the mean remaining hit points per hero, and the mean damage, cast
   count and survivor count per side. A bucket only counts the runs that lived long enough to

@@ -14,7 +14,7 @@ import { components } from './dict/components.js'
 import { toPlayer, loadPlayers, savePlayers, mergePlayers, dropPlayer, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
 import { loadReports, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { simulate4, builtinModel4, isV4, loadoutOf } from './sim4.js'
-import { timelineSvg } from './timeline.js'
+import { simStats } from './stats.js'
 // The player library lives on the host: the page reads /players on load and writes it back after
 // every change. No credential is involved, so a saved player is shared without any setup.
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
@@ -337,7 +337,7 @@ function analysisHtml(){
  const stored=loadReports(),full=analysisId&&cache.get(analysisId)
  const r=full&&full.actions?full:null
  const second=compareId&&compareId!==analysisId&&cache.get(compareId)?.actions?cache.get(compareId):null
- const title='<div class="pair title"><div><h1>战报分析</h1><p>选一份已上传的战报：分析在最上面，下面是双方属性对比、技能触发次数、时间线和双方详情。</p></div></div>'
+ const title='<div class="pair title"><div><h1>战报分析</h1><p>选一份已上传的战报：分析在最上面，下面是输出与承伤面板，其余表格收在「详细数据」里。</p></div></div>'
  const picker='<section class="card"><div class=tools>'
   +'<select aria-label="选择战报" style="flex:1" onchange="pickAnalysis(this.value)"><option value="">选择战报</option>'+reportOptions('',analysisId)+'</select>'
   +(stored.some(e=>e.id===analysisId)?'<button type=button onclick="dropAnalysis()">删除这份战报</button>':'')
@@ -386,7 +386,7 @@ export function draw(){
  main.innerHTML=`<div class="pair title"><div><h1>对战模拟</h1><p>两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。</p></div><button class=go onclick="run()">▶ 模拟 1,000 场</button></div>
  <div id=result>${out}</div><div class=grid>${states.map((s,i)=>panel(s,i)).join('')}</div>
  <section class="card">${buffBlock(states.map(s=>s.player))}</section>
- <details open><summary>试算假设与限制</summary><p>每个英雄按样本池里实测的间隔，释放它携带且被样本池见过该英雄释放的技能；一次命中造成 战报里的英雄攻击 × 该技能实测的伤害/攻击 比值，再按模型的浮动比例随机变化，并按该英雄战报里的暴击率与暴击伤害暴击。目标按技能选：能解释九成以上施法的规则直接重演，其余按实测的站位权重抽取。战前生命直接取战报里的值，只决定存活；战报没有下发生命值的英雄按 0 处理。兵种克制：坦克受到导弹的伤害减少 20%，导弹受到飞机的伤害减少 20%，飞机受到坦克的伤害减少 20%，其余组合不减伤。增益效果按实测重演：一次施法把它带的增益发给实测落点的单位，命中按施法者与目标当时的增益状态相对该技能实测时的状态缩放；暴击类增益、控制、护盾、无人机与主宰未重演；样本池里没有的技能不释放，间隔为零的爆发技能也暂未重演。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。</p></details>
+ <details open><summary>试算假设与限制</summary><p>每个英雄按样本池里实测的间隔，释放它携带且被样本池见过该英雄释放的技能；一次命中造成 战报里的英雄攻击 × 该技能实测的伤害/攻击 比值，再按模型的浮动比例随机变化，并按该英雄战报里的暴击率与暴击伤害暴击。目标按技能选：能解释九成以上施法的规则直接重演，其余按实测的站位权重抽取。战前生命直接取战报里的值，只决定存活；战报没有下发生命值的英雄按 0 处理。兵种克制：坦克受到导弹的伤害减少 20%，导弹受到飞机的伤害减少 20%，飞机受到坦克的伤害减少 20%，其余组合不减伤。增益效果按实测重演：一次施法把它带的增益发给实测落点的单位，命中按施法者与目标当时的增益状态相对该技能实测时的状态缩放；暴击类增益、控制、护盾、无人机与主宰未重演；样本池里没有的技能不释放；只施放一次的技能按实测时刻施放一次。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。</p></details>
  <p>默认展示两份样本。仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
 }
 export function pickPlayer(i,key){
@@ -423,14 +423,13 @@ export async function downloadBin(i){
 // the backtest keep the model's own seed: comparing two models needs the same random stream.
 export function run(){
  const sides=[0,1].map(i=>({...states[i].player,heroes:states[i].h}))
- const sim=simulate4(sides[0],sides[1],{...model,seed:(Math.random()*4294967296)>>>0},1000,{bucketMs:1000})
+ const sim=simulate4(sides[0],sides[1],{...model,seed:(Math.random()*4294967296)>>>0},1000,{taken:true})
  const w=sim.wins
  // A hero whose skills the sample pool has never seen casts nothing, so it deals no damage.
  const mute=[0,1].map(i=>sides[i].heroes.filter(u=>!loadoutOf(u).length).map(u=>u.name||'#'+u.id))
- const initial=[0,1].map(i=>sides[i].heroes.reduce((s,u)=>s+(Number(u.hp)||0),0))
  out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span translate=no>${esc(model.id)}</span></small></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#f69965 ${w[1]/10}%,#ddd 0)"><div style="width:${w[0]/10}%"></div></div><p>试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出来自技能时间线，见下方假设。</p></div>`
   +(mute.some(l=>l.length)?`<div class="card"><small>这些英雄没有模型认识的技能，本次试算里不会造成伤害：${mute.map((l,i)=>l.length?'AB'[i]+' '+l.map(esc).join('、'):'').filter(Boolean).join(' · ')}</small></div>`:'')
-  +`<div class="card"><div class=pair><b>战斗时间线 · 每秒</b><small>1,000 场平均</small></div>${timelineSvg(sim.series,initial)}</div>`
+  +`<div class="card"><div class=pair><b>战斗统计</b><small>1,000 场平均</small></div>${simStats(sides,sim)}</div>`
  draw();window.scrollTo(0,0)
 }
 // Saved players come from the host. They were read once on load only, so the page also refreshes

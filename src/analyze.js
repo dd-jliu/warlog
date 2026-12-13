@@ -132,7 +132,7 @@ export function analyze(report) {
     })
     const support = (report.units || [])
       .filter(u => sideOfIndex(u.index) === j && u.unitType !== 1)
-      .map(u => ({ index: u.index, unitType: u.unitType, name: u.name || '#' + u.heroId, damage: num(u.stat?.damage), injured: num(u.stat?.injured) }))
+      .map(u => ({ index: u.index, unitType: u.unitType, heroId: u.heroId, level: num(u.level), rankLv: num(u.rankLv), name: u.name || '#' + u.heroId, damage: num(u.stat?.damage), injured: num(u.stat?.injured) }))
     const heroDamage = sum(heroes, h => h.damage)
     for (const h of heroes) h.share = share(h.damage, heroDamage)
     const supportDamage = sum(support, u => u.damage)
@@ -142,6 +142,13 @@ export function analyze(report) {
     const crits = sum(heroes, h => h.crits)
     const soldiers = num(s.soldiers)
     const lost = num(s.lost)
+    // The four troop counts of the game's Statistics tab. Its labels do not match the field names
+    // of the report: the report's `injured` is what the game calls Hospital and its `wounded` is
+    // what the game calls Injured, checked against the counts of a real report.
+    const lostDetail = s.lostDetail || []
+    const units = lostDetail.length
+      ? { killed: sum(lostDetail, t => t.dead), hospital: sum(lostDetail, t => t.injured), injured: sum(lostDetail, t => t.wounded), survive: sum(lostDetail, t => t.total) - sum(lostDetail, t => t.lost) }
+      : null
     return {
       name: s.name,
       monster: num(s.monster),
@@ -154,6 +161,7 @@ export function analyze(report) {
       soldiers,
       lost,
       remaining: soldiers - lost,
+      units,
       damage,
       heroDamage,
       supportDamage,

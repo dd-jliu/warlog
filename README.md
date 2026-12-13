@@ -44,7 +44,8 @@ Requirement: Node 20 or newer. The sources use ??= and optional chaining.
 | src/read.js | schema-driven protobuf reader plus report normalisation (read, slot) |
 | src/players.js | player records (one report side without the battle outcome) and the local library |
 | src/analyze.js | battle analysis: per-unit damage, skill damage, control, win/loss, advice and report comparison |
-| src/analysis.js | renders the analysis, the attribute comparison, the skill casts, the timeline and the two-report comparison |
+| src/analysis.js | renders the analysis, the attribute comparison, the skill casts and the two-report comparison |
+| src/stats.js | the statistics panel of the game: the four troop counts, the damage every unit dealt and took, and the drone's equivalent damage |
 | src/reports.js | uploaded reports in localStorage (the original .bin bytes and the imported side) |
 | src/ocr.js | reads a 19-digit report ID out of a screenshot with Tesseract.js: a tall screenshot is cropped to its bottom fifth first, and the whole screenshot is read when the crop has no ID |
 | src/fonts.js | digit templates of the earlier template matcher; nothing imports it any more |
@@ -142,13 +143,14 @@ record.
 ## Battle analysis
 
 The analysis tab picks one uploaded report; the six embedded snapshots are listed as built-in
-samples. From top to bottom: the analysis (verdict, observations, advice for the imported side,
-the same hero on both sides, one table per side), both sides as two columns of the same
-attributes, skill casts per hero (casts, hits, damage, share of the hero), the timeline (damage
-per second for both sides with the biggest cast of each second marked, and the 40 highest-damage
-casts in time order), the two detail panels side by side, and at the bottom research progress and
-buffs as two-column charts: the same branch or buff of both sides always sits on one row, with a
-bar per side and the leading value in bold.
+samples. From top to bottom: the analysis (verdict, observations, advice for the imported side),
+the statistics panel of the game (the four troop counts, the damage every unit dealt and took as
+two bars that face each other on one scale, and the equivalent damage of the drone), the totals
+of each side, and a folded "Detailed data" section with the same hero on both sides, both sides
+as two columns of the same attributes and skill casts per hero (casts, hits, damage, share of
+the hero). Below that sit the two detail panels side by side, and at the bottom research progress
+and buffs as two-column charts: the same branch or buff of both sides always sits on one row,
+with a bar per side and the leading value in bold.
 
 Advice compares the numbers of this report only; it is not derived from the game's formulas.
 Skill names are not in the data, so a skill shows its icon or its id. Damage per unit comes from

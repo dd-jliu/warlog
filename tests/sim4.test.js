@@ -176,4 +176,34 @@ describe('v4 simulator', () => {
   it('switches the buffs off without changing the shape', () => {
     expect(Object.keys(simulate4(team(), team(), { ...builtinModel4, buffs: 0 }, 5)).sort()).toEqual(['damage', 'runs', 'seconds', 'wins'])
   })
+
+  it('casts a skill that is cast once, at the moment the log shows', () => {
+    // 501775 opens a fight: every caster in the pool casts it once, a little over a second in.
+    const opener = { ...hero(1e9), id: 50017, skills: [{ skillId: 501775 }] }
+    const [skill] = loadoutOf(opener)
+    expect(skill.id).toBe(501775)
+    expect(skill.every).toBe(Infinity)
+    expect(skill.at).toBeGreaterThan(0)
+    const sim = simulate4([opener], team(1e9, 1), builtinModel4, 5, { trace: true })
+    const casts = sim.trace.filter(e => e.skillId === 501775)
+    expect(casts.length).toBe(1)
+    expect(casts[0].t).toBe(skill.at)
+  })
+
+  it('keeps a support skill whose one cast is split over several actions', () => {
+    // 502155 is cast once per cooldown, but the game writes its three effects as three actions at
+    // the same moment, which used to measure a cadence of zero and drop the skill with its buffs.
+    const support = { ...hero(1e6), id: 50021, skills: [{ skillId: 502155 }] }
+    const [skill] = loadoutOf(support)
+    expect(skill.id).toBe(502155)
+    expect(skill.every).toBeGreaterThan(0)
+    expect(skill.buffs.length).toBeGreaterThan(0)
+  })
+
+  it('counts the enemies a cast reaches from the casts that reach one', () => {
+    // 502715 hands out its buff in one action and hits in another; the buff half declares no enemy.
+    const [skill] = loadoutOf({ ...hero(1e6), id: 50027, skills: [{ skillId: 502715 }] })
+    expect(skill.ratio).toBeGreaterThan(0)
+    expect(skill.enemyCount).toBeGreaterThan(0)
+  })
 })

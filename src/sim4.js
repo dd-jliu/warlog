@@ -45,6 +45,18 @@ const mode = hist => {
   return best
 }
 
+// The same over the counts above zero. The game splits one cast into the action that hands out a
+// buff and the action that hits, and the first declares no enemy at all; a skill that is mostly
+// buff would otherwise be measured as one that never reaches anyone.
+const modeReaching = hist => {
+  let best = 0, most = -1
+  for (const [k, n] of Object.entries(hist || {})) {
+    const value = Number(k)
+    if (Number.isFinite(value) && value > 0 && n > most) { best = value; most = n }
+  }
+  return best
+}
+
 // The buffs a skill applies, as the engine needs them: who carries them, how many units a cast
 // reaches, how long they last and what they change. A buff that changes nothing the engine reads,
 // or that never lands on a hero, is left out.
@@ -66,22 +78,30 @@ function buffsOf(skill) {
 }
 
 // The skills a hero casts: the ones it carries that the pool has seen this hero cast. A skill the
-// table does not know, one only other heroes cast, or one without a measured interval is left out.
+// table does not know, one only other heroes cast, and one that is cast once and does nothing the
+// engine reads are left out.
 export function loadoutOf(u) {
   return (u.skills || [])
     .map(s => s.skillId)
     .filter(id => {
       const s = skillOf(id)
-      return !!s && s.heroes.includes(u.id) && s.intervalMs > 0
+      if (!s || !s.heroes.includes(u.id)) return false
+      if (s.intervalMs > 0) return true
+      // Cast once, at the moment the log shows: kept when it damages or hands out a buff.
+      return s.firstCastMs != null && (s.damageOverAttack?.median > 0 || Object.keys(s.buffs || {}).length > 0)
     })
     .map(id => {
       const s = skillOf(id)
       const state = s.buffState || {}
+      const once = !(s.intervalMs > 0)
       return {
         id,
-        every: s.intervalMs,
+        // A skill with a cadence is cast on it; one that is cast once goes off at the moment the
+        // log shows and never again.
+        every: once ? Infinity : s.intervalMs,
+        at: once ? s.firstCastMs : s.intervalMs,
         ratio: s.damageOverAttack.median ?? 0,
-        enemyCount: mode(s.enemyTargets),
+        enemyCount: modeReaching(s.enemyTargets),
         // Only the five hero slots are simulated; the drone and the Gorilla are not in a record.
         slots: Object.fromEntries(Object.entries(s.enemySlots || {}).filter(([k]) => /^[1-5]$/.test(k)).map(([k, n]) => [Number(k), n])),
         rule: s.targetRule && s.targetRule.accuracy >= 0.9 ? targetRules[s.targetRule.name] || null : null,
@@ -120,6 +140,10 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   const rand = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
   const wins = [0, 0, 0]
   const dealt = [base[0].map(() => 0), base[1].map(() => 0)]
+  // What every hero took, including the part of a hit that goes past its last hit point. Off
+  // unless it is asked for, so a plain call keeps the shape it returned before.
+  const wantTaken = !!opts.taken
+  const taken = wantTaken ? [base[0].map(() => 0), base[1].map(() => 0)] : null
   let seconds = 0
 
   // Recording is off unless it is asked for, so a plain call stays as cheap and as shaped as
@@ -137,7 +161,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
 
   for (let run = 0; run < runs; run++) {
     const hp = base.map(s => s.map(u => u.hp))
-    const next = base.map(s => s.map(u => u.skills.map(sk => sk.every)))
+    const next = base.map(s => s.map(u => u.skills.map(sk => sk.at ?? sk.every)))
     // The buffs each unit carries: buff id -> the moment it runs out and what it changes. A second
     // application of the same buff replaces the first.
     const carried = [base[0].map(() => new Map()), base[1].map(() => new Map())]
@@ -245,6 +269,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
           const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counterOf(me.army, foe.army, m) * dealtScale * takenScale
           hp[foeSide][k] -= dmg
           dealt[aj][ak] += dmg
+          if (wantTaken) taken[foeSide][k] += dmg
           if (bucketMs) dmgSum[aj][bucket] += dmg
           hits.push({ slot: k + 1, damage: dmg, crit: crit > 1, hpAfter: Math.max(0, hp[foeSide][k]) })
         }
@@ -284,6 +309,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   }
 
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
+  if (wantTaken) result.taken = taken.map(s => s.map(v => v / runs))
   if (trace) result.trace = trace
   if (bucketMs) {
     const buckets = []

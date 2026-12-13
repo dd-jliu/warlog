@@ -7,6 +7,7 @@ import { skillIcons } from './dict/skillicons.js'
 import { buffChart } from './buffs.js'
 import { iconImage } from './art.js'
 import { scienceName, scienceIcon } from './lookup.js'
+import { statsPanel } from './stats.js'
 
 const pct = v => (v == null ? '—' : (v * 100).toFixed(1) + '%')
 const share = (part, whole) => (whole > 0 ? part / whole : null)
@@ -35,23 +36,6 @@ const skillIcon = id => {
 // Skills have no readable name in the data, so a skill without an icon shows its id.
 const skillCell = id => (id ? skillIcon(id) || '<span class=muted>#' + id + '</span>' : '<span>其他</span>')
 
-// The three skills that dealt the most damage; skill 0 is an action without a skill id.
-const topSkills = h => {
-  const list = h.skills.filter(k => k.damage > 0).slice(0, 3)
-  if (!list.length) return '—'
-  return list.map(k => '<span>' + skillCell(k.skillId) + fmt(k.damage) + '</span>').join('')
-}
-
-const HEAD = '<div class=h>英雄</div><div class=h>输出</div><div class=h>占比</div><div class=h>承伤</div><div class=h>暴击率</div><div class=h>被控</div><div class=h>主要技能</div>'
-
-const row = (h, s) => '<div translate=no>' + esc(h.name) + '</div>'
-  + '<div>' + fmt(h.damage) + '</div>'
-  + '<div>' + pct(share(h.damage, s.heroDamage)) + '</div>'
-  + '<div>' + fmt(h.injured) + '</div>'
-  + '<div>' + pct(h.critRate) + '</div>'
-  + '<div>' + (h.control || '—') + '</div>'
-  + '<div class=sk>' + topSkills(h) + '</div>'
-
 const sideHead = (a, j) => {
   const s = a.sides[j]
   // A monster side has no player name, so it shows its monster id instead.
@@ -59,11 +43,10 @@ const sideHead = (a, j) => {
   return '<h4 class=ah>' + (j ? '防守方' : '进攻方') + ' · ' + who + '</h4>'
 }
 
-const sideBlock = (a, j) => {
+// What the statistics panel leaves out: the totals of a side, support units included.
+const sideSum = (a, j) => {
   const s = a.sides[j]
-  return sideHead(a, j)
-    + '<div class=atable>' + HEAD + s.heroes.map(h => row(h, s)).join('') + '</div>'
-    + '<div class=asum>总输出 ' + fmt(s.damage)
+  return '<div class="gs-sum ' + (j ? 'b' : 'a') + '">总输出 ' + fmt(s.damage)
     + ' · 支援单位输出占比 ' + pct(share(s.supportDamage, s.damage))
     + ' · 兵力剩余 ' + fmt(s.remaining) + ' / ' + fmt(s.soldiers)
     + ' · 暴击率 ' + pct(s.critRate) + '</div>'
@@ -106,8 +89,7 @@ const mirrorBlock = (a, j) => {
     + list.flatMap(m => [row('你 · ' + esc(m.name), m.mine), row('对方 · ' + esc(m.name), m.theirs)]).join('') + '</div>'
 }
 
-// Why the fight went the way it did: the verdict, the observations, the advice for one
-// side, the same hero on both sides, and one table per side.
+// Why the fight went the way it did: the verdict, the observations and the advice for one side.
 const analysisTop = (a, side) => {
   const head = a.winner == null
     ? '时长 ' + a.duration.toFixed(1) + ' 秒 · 胜负未判定'
@@ -115,7 +97,7 @@ const analysisTop = (a, side) => {
   const notes = a.notes.length ? '<ul class=notes>' + a.notes.map(n => '<li>' + noteText(n, a) + '</li>').join('') + '</ul>' : ''
   const stray = a.stray.damage > 0 ? '<div class=asum>未归属伤害 (召唤物) ' + fmt(a.stray.damage) + '</div>' : ''
   return '<div class=pair><b>战报分析</b><small>' + head + '</small></div>'
-    + notes + adviceBlock(a, side) + mirrorBlock(a, side) + sideBlock(a, 0) + sideBlock(a, 1) + stray
+    + notes + adviceBlock(a, side) + stray
     + '<small>数据来自这份战报的动作日志与每单位统计，只描述数值，不解释游戏规则。</small>'
 }
 
@@ -206,46 +188,12 @@ export function castPanel(a) {
   return '<h4 class=ah>技能触发次数</h4>' + block(0) + block(1)
 }
 
-// Damage per second for both sides, with the biggest cast of each second marked, and the
-// highest-damage casts in time order.
-export function timelinePanel(a) {
-  const who = new Map()
-  for (const s of a.sides) {
-    for (const h of s.heroes) who.set(h.index, h.name)
-    for (const u of s.support) who.set(u.index, u.name)
-  }
-  const top = new Map()
-  for (const e of a.events) {
-    if (!(e.damage > 0) || e.side < 0) continue
-    const key = Math.floor(e.t) + ':' + e.side
-    if (!top.has(key) || e.damage > top.get(key).damage) top.set(key, e)
-  }
-  const max = Math.max(1, ...a.timeline.flatMap(b => b.damage))
-  const mark = (sec, side) => {
-    const e = top.get(sec + ':' + side)
-    return '<i class="m s' + side + '">' + (e && e.skillId ? skillIcon(e.skillId) : '') + '</i>'
-  }
-  const cols = a.timeline.map(b => {
-    const sec = Math.round(b.t)
-    const ha = Math.max(1, Math.round((b.damage[0] / max) * 100))
-    const hb = Math.max(1, Math.round((b.damage[1] / max) * 100))
-    return '<div class=tlcol>' + mark(sec, 0) + mark(sec, 1)
-      + '<div class=tlbar><i class=a style="height:' + ha + '%"></i><i class=b style="height:' + hb + '%"></i></div><small>' + sec + '</small></div>'
-  }).join('')
-  const biggest = a.events.filter(e => e.damage > 0 && e.side >= 0).sort((x, y) => y.damage - x.damage).slice(0, 40).sort((x, y) => x.t - y.t)
-  const rows = biggest.map(e => '<div>' + e.t.toFixed(1) + ' 秒</div>'
-    + '<div>' + (e.side ? '防守方' : '进攻方') + ' · <span translate=no>' + esc(who.get(e.index) || '#' + e.index) + '</span></div>'
-    + '<div class=sk>' + skillCell(e.skillId) + '</div>'
-    + '<div>' + fmt(e.damage) + '</div>'
-    + '<div>' + e.hits + ' 次命中' + (e.crits ? ' · 暴击 ' + e.crits : '') + '</div>').join('')
-  return '<h4 class=ah>时间线</h4><small>每秒双方输出 · 上排进攻方，下排防守方，方块是该秒伤害最高的一次释放</small><div class=tl>' + cols + '</div>'
-    + '<h4 class=ah>事件列表</h4><small>伤害最高的 40 次释放，按时间排序。</small><div class=evlist>' + rows + '</div>'
-}
-
-// Everything the analysis tab shows above the two detail panels.
+// Everything the analysis tab shows: the verdict, the statistics panel of the game, and the
+// tables that carry what that panel leaves out, folded away.
 export function analysisPage(report, side = 0) {
   const a = analyze(report)
-  return analysisTop(a, side) + sideCompare(a) + castPanel(a) + timelinePanel(a)
+  return analysisTop(a, side) + statsPanel(a) + '<div class=gs-sums>' + sideSum(a, 0) + sideSum(a, 1) + '</div>'
+    + '<details><summary>详细数据</summary>' + mirrorBlock(a, side) + sideCompare(a) + castPanel(a) + '</details>'
 }
 
 const resultText = r => (r === 'win' ? '胜' : r === 'lose' ? '负' : '未判定')
