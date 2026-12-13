@@ -10,6 +10,10 @@
 // measured state is what keeps the buff from being counted twice. An effect the engine does not
 // read is missing from both sides of that division and cancels out (see src/buffmodel.js).
 //
+// Shields are in: a cast hands the shield the log shows it hand to the units of its own side the
+// log shows it land on, and a hit eats the shield before it reaches the hit points. The measured
+// ratio is the whole hit, shield included, so the shield is what keeps a protected unit alive.
+//
 // Not in the engine: the crit, crit-taken and attack speed buffs, for the reason src/buffmodel.js
 // gives, and the damage the drone and the Gorilla deal. The Gorilla is on the field as a target
 // with the hit points and the soldiers the report gives it; the drone only hands out its buffs.
@@ -29,6 +33,7 @@ export const builtinModel4 = {
   spread: 0.2,    // every hit varies by +/- this share
   cap: 120,       // seconds after which a fight is a draw
   buffs: 1,       // 1 lets a cast apply its buffs and scales a hit by them, 0 switches that off
+  shields: 1,     // 1 lets a cast hand out its shield and a hit eat it before the hit points, 0 switches that off
   seed: 1397
 }
 
@@ -78,6 +83,24 @@ function buffsOf(skill) {
   return out
 }
 
+// The shield a skill hands to its own side: what one cast gives in total, what that is per
+// point of the caster's attack when the caster has an attack, the slots it lands on and how long
+// it lasts. A skill that never shields has none.
+function shieldOfSkill(s) {
+  const sh = s.shields
+  if (!sh || !(sh.n > 0) || !(sh.perCast > 0)) return null
+  const slots = new Map()
+  let total = 0
+  for (const [slot, amount] of Object.entries(sh.slots || {})) {
+    const k = /^[1-5]$/.test(slot) ? Number(slot) : slot === 'gorilla' ? GORILLA_SLOT : null
+    if (k == null || !(amount > 0)) continue
+    slots.set(k, (slots.get(k) || 0) + amount)
+    total += amount
+  }
+  if (!slots.size || !(total > 0)) return null
+  return { perCast: sh.perCast, perAttack: sh.perAttack > 0 ? sh.perAttack : null, every: sh.durationMs > 0 ? sh.durationMs : Infinity, slots, total }
+}
+
 // The skills a hero casts: the ones it carries that the pool has seen this hero cast. A skill the
 // table does not know, one only other heroes cast, and one that is cast once and does nothing the
 // engine reads are left out.
@@ -88,8 +111,8 @@ export function loadoutOf(u) {
       const s = skillOf(id)
       if (!s || !s.heroes.includes(u.id)) return false
       if (s.intervalMs > 0) return true
-      // Cast once, at the moment the log shows: kept when it damages or hands out a buff.
-      return s.firstCastMs != null && (s.damageOverAttack?.median > 0 || Object.keys(s.buffs || {}).length > 0)
+      // Cast once, at the moment the log shows: kept when it damages, hands out a buff or shields.
+      return s.firstCastMs != null && (s.damageOverAttack?.median > 0 || Object.keys(s.buffs || {}).length > 0 || s.shields?.perCast > 0)
     })
     .map(id => {
       const s = skillOf(id)
@@ -110,7 +133,8 @@ export function loadoutOf(u) {
         rule: s.targetRule && s.targetRule.accuracy >= 0.9 ? targetRules[s.targetRule.name] || null : null,
         // The buff state the ratio was measured in, and the buffs a cast applies.
         state: { dealt: state.dealt > 0 ? state.dealt : 1, taken: state.taken > 0 ? state.taken : 1 },
-        buffs: buffsOf(s)
+        buffs: buffsOf(s),
+        shield: shieldOfSkill(s)
       }
     })
 }
@@ -174,6 +198,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   const spread = num(m.spread)
   const cap = (m.cap > 0 ? m.cap : 120) * 1000
   const useBuffs = num(m.buffs) !== 0
+  const useShields = m.shields !== 0
   let seed = (m.seed || 1) >>> 0
   const rand = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
   const wins = [0, 0, 0]
@@ -210,6 +235,28 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
     // The buffs each unit carries: buff id -> the moment it runs out and what it changes. A second
     // application of the same buff replaces the first.
     const carried = units.map(s => s.map(() => new Map()))
+    // The shields each unit carries: what is left of every grant, and when it runs out.
+    const shields = units.map(s => s.map(() => []))
+    const shieldOf = (j, k, at) => {
+      const list = shields[j][k]
+      let sum = 0
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i].until <= at) list.splice(i, 1)
+        else sum += list[i].left
+      }
+      return sum
+    }
+    // A hit eats the oldest grant first; the share the shields took is returned.
+    const absorb = (j, k, amount) => {
+      let left = amount
+      for (const grant of shields[j][k]) {
+        if (left <= 0) break
+        const take = Math.min(grant.left, left)
+        grant.left -= take
+        left -= take
+      }
+      return amount - left
+    }
     // A side is out when it has no troops left. A unit's soldiers fall with its hit points, so the
     // troops a side still has are its units' soldiers scaled by the share of hit points each has
     // left. A record that carries no soldier counts falls back on having no unit left alive.
@@ -335,11 +382,14 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
           const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
           const takenScale = useBuffs ? takenModifier(liveEffects(foeSide, k, at)) / sk.state.taken : 1
           const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counterOf(me.army, foe.army, m) * dealtScale * takenScale
-          hp[foeSide][k] -= dmg
+          // A shield takes what it can of the hit; only the rest reaches the hit points. The hit
+          // itself still counts as damage dealt and taken, as the report counts it.
+          const absorbed = useShields ? absorb(foeSide, k, Math.min(shieldOf(foeSide, k, at), dmg)) : 0
+          hp[foeSide][k] -= dmg - absorbed
           dealt[aj][ak] += dmg
           if (wantTaken) { if (k < heroes[foeSide]) taken[foeSide][k] += dmg; else takenSupport[foeSide] += dmg }
           if (bucketMs) dmgSum[aj][bucket] += dmg
-          hits.push({ slot: foe.slot, damage: dmg, crit: crit > 1, hpAfter: Math.max(0, hp[foeSide][k]) })
+          hits.push({ slot: foe.slot, damage: dmg, crit: crit > 1, absorbed, hpAfter: Math.max(0, hp[foeSide][k]) })
         }
       }
 
@@ -360,6 +410,22 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
             carried[side][pool[i].k].set(buff.id, { until: at + buff.every, effects: buff.effects })
             pool.splice(i, 1)
           }
+        }
+      }
+      if (useShields && sk.shield) {
+        // The cast hands its shield to the units of its own side the log shows it land on, split
+        // the way the log splits it. A caster with an attack gives what the log measured per point
+        // of attack; the drone has none and gives the measured amount.
+        const amount = sk.shield.perAttack != null && me.attack > 0 ? sk.shield.perAttack * me.attack : sk.shield.perCast
+        const pool = units[aj]
+          .map((u, k) => ({ k, w: u.target !== false && hp[aj][k] > 0 ? sk.shield.slots.get(u.slot) || 0 : 0 }))
+          .filter(p => p.w > 0)
+        const total = pool.reduce((x, p) => x + p.w, 0)
+        for (const p of pool) {
+          // A second application from the same skill replaces the first, as a buff does.
+          const list = shields[aj][p.k]
+          for (let i = list.length - 1; i >= 0; i--) if (list[i].skill === sk.id) list.splice(i, 1)
+          list.push({ skill: sk.id, until: at + sk.shield.every, left: (amount * p.w) / total })
         }
       }
       note(hits)

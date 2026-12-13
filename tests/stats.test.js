@@ -55,7 +55,7 @@ describe('statistics panel', () => {
     const sides = [0, 1].map(j => toPlayer(report, j))
     const sim = simulate4(sides[0], sides[1], builtinModel4, 20, { taken: true })
     const html = simStats(sides, sim)
-    expect(html).toContain('模拟含兵力与猩猩承伤；无人机只上增益')
+    expect(html).toContain('模拟含兵力、猩猩承伤与护盾；无人机只上增益')
     // four troop counts per side, and no drone band at all
     expect(html.match(/<b>—<\/b>/g).length).toBe(8)
     expect(html).not.toContain('无人机等价输出')

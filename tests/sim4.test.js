@@ -251,3 +251,28 @@ describe('the Gorilla and the troops', () => {
     expect(sim.wins[0]).toBeGreaterThan(sim.wins[1])
   })
 })
+
+describe('shields', () => {
+  // 50021 casts 502180, which deals nothing and hands a shield to its own side.
+  const lucius = (hp = 1e6) => ({ id: 50021, hp, skills: [{ skillId: 502180 }], effects: [eff(50015, 1e5), eff(50017, 2e4), eff(50011, 0.4), eff(50012, 2.1)] })
+
+  it('reads the shield a skill hands to its own side', () => {
+    const [skill] = loadoutOf(lucius())
+    expect(skill.id).toBe(502180)
+    expect(skill.shield.perCast).toBeGreaterThan(0)
+    expect(skill.shield.perAttack).toBeGreaterThan(0)
+    expect(skill.shield.every).toBeGreaterThan(0)
+    expect([...skill.shield.slots.keys()].sort()).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('lets a shield take a hit before the hit points do', () => {
+    // Hit points high enough that the fight outlasts the first shield, which goes out two seconds in.
+    const side = [lucius(1e9), ...team(1e9, 4)]
+    const on = simulate4(side, team(1e9), builtinModel4, 3, { trace: true }).trace.flatMap(e => e.hits)
+    const off = simulate4(side, team(1e9), { ...builtinModel4, shields: 0 }, 3, { trace: true }).trace.flatMap(e => e.hits)
+    expect(on.some(h => h.absorbed > 0)).toBe(true)
+    expect(off.every(h => h.absorbed === 0)).toBe(true)
+    // The hit itself is still counted whole, shield or no shield.
+    expect(on.every(h => h.damage > 0)).toBe(true)
+  })
+})

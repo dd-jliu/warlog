@@ -298,7 +298,9 @@ its targets from the measured `enemySlots` weights. The number of enemies a cast
 mode of the casts that reach one, so the buff half of a split cast does not turn a skill that hits
 into one that hits nobody. A cast also
 hands out the buffs the log shows it apply, and a hit is scaled by the buff state of its caster
-and its target (see Buffs below). The Gorilla stands on the field in slot 6 with the hit points and
+and its target (see Buffs below). A cast also hands out the shield the log shows it hand to its
+own side, and a hit eats the shield before it reaches the hit points (see Shields below). The
+Gorilla stands on the field in slot 6 with the hit points and
 the soldiers the report gives it: it takes the share of the hits the log shows landing on it and
 casts nothing. The drone is never a target and deals no damage; it only hands out the buffs the
 log shows it apply. A side is out when it has no troops left: a unit keeps the share of its
@@ -356,8 +358,8 @@ is flat at about a million per second per side while the log is bursty: one repo
 million in its tenth second and 8.1 million in its twentieth. Two of the missing mechanisms
 explain it - the casts with a zero interval are the bursts, and they are the ones the engine
 drops, and no buff ever changes an attribute. The log also shows what the engine has no model for
-at all: 14.7% of the hit damage is eaten by a shield. The 18.0% that lands on the Gorilla is
-replayed since the Gorilla became a target; nothing lands on the drone.
+at all: the part of a hit a shield eats and the 18.0% that lands on the Gorilla are both replayed
+since the Gorilla and the shields went in; nothing lands on the drone.
 
 ### The Gorilla and the troops
 
@@ -378,6 +380,35 @@ winner is the side with troops. A unit's soldiers fall with its hit points, so t
 the soldiers a side still has as each unit's soldiers scaled by the share of its hit points it has
 left, and a side with none left is out. A record that carries no soldier counts, as a bare list of
 heroes, falls back on having no unit left alive.
+
+### Shields
+
+A shield is written twice in the log. The cast that hands it to its own side carries a
+`shieldChange` on every target it lands on, next to a buff that carries its duration; a hit that
+eats a shield carries the eaten part as `shieldChange` on the target. Over the 65 reports of the
+refetched pool 24 skills hand out a shield, 1.55 billion is handed out and 1.06 billion of it is
+eaten by hits, which is 15.5% of all hit damage.
+
+The amount follows the caster. Per application a shield is 2.58 times the caster's attack at a
+coefficient of variation of 0.23, against 0.70 for the absolute amount and 0.72 for a share of the
+target's hit points. The table therefore stores what one cast gives in total (`perCast`), what that
+is per point of the caster's attack (`perAttack`), how long it lasts and which slots it lands on.
+The engine gives `perAttack` times the caster's attack when the caster has one; the drone has none
+and gives the measured amount. A cast splits its shield over the units of its own side the way the
+log splits it, a grant runs out after its measured duration, and a hit eats the oldest grant first
+and only then reaches the hit points. The hit itself still counts whole as damage dealt and as
+damage taken, the way the report counts it. `shields: 0` in the model switches the mechanism off.
+
+Measured on 2026-12-14 with the same pool (200 runs, built-in v4, buffs on): switching the shields
+on costs accuracy, 80.0% against 76.9%, and Brier, 0.196 against 0.224, raises the damage-share
+MAPE from 96.8% to 110.5% and the duration error from 11.4 s to 12.8 s, and lifts total hero damage
+from 0.98 to 1.11 times the real one. Three ways of stacking were tried - every grant kept, a second
+grant from the same skill replacing the first, and one grant per unit - and the loss is 1.3490,
+1.3323 and 1.3287 against 1.1637 with the shields off. The amounts are right: report 610520, which
+is not in the pool, gives 2.359 and 2.249 shields per point of attack for 502190 and 502180 against
+2.152 and 2.600 in the pool. The engine is simply slow already - with the shields off its mean
+duration is 33.1 s against 30.7 s real - so a mechanism that keeps units alive longer widens the
+gap. The shields stay on by default.
 
 ### Buffs
 
