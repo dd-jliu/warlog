@@ -21,7 +21,9 @@ export const builtinModel = {
   critMult: 1.6,    // damage multiplier of a crit
   spread: 0.2,      // every hit varies by +/- this share
   frontBias: 0.85,  // chance that a hero picks a living front-row target
-  cap: 120,         // seconds after which a fight is a draw
+  cap: 150,         // seconds after which a fight is a draw; the smallest limit at which this
+                    // model still resolves the sample pool and the embedded reports. A fitted model
+                    // derives its own cap with deriveCap in src/fit.js.
   seed: 1397
 }
 

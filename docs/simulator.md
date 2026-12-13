@@ -102,7 +102,8 @@ Parameters of `builtinModel`:
 | `gear` | output bonus per gear score point on slots 1 and 3 (0.005) |
 | `skills` | output bonus per skill the hero carries (0.01) |
 | `gearHp` | hp bonus per gear score point on slots 2 and 4 (0.005) |
-| `critRate`, `critMult`, `spread`, `frontBias`, `cap`, `seed` | as in v1 |
+| `critRate`, `critMult`, `spread`, `frontBias`, `seed` | as in v1 |
+| `cap` | seconds after which a fight is a draw: 150 in the built-in model, derived by the fit for a fitted one |
 
 Hit points are survival only. `tempo`, `blend` and `gearDamage` are gone.
 
@@ -126,7 +127,13 @@ Fit (`src/fit.js`):
   `weapon`, `gear`, `skills`, `gearHp` and `rate`, three rounds, the step halved each round, with
   `rate` re-derived in closed form for every candidate and also searched relatively;
 - a candidate is kept only when the training loss drops, so the fit never ends up worse than the
-  model it started from; a base model that is not v2 is replaced by the built-in one.
+  model it started from; a base model that is not v2 is replaced by the built-in one;
+- `cap` is derived, not searched (`deriveCap`): the smallest limit on a ladder from 60 to 600
+  seconds at which the model cuts off at most 1% of the training fights. It cannot go into the
+  coordinate descent: a cut-off fight scores as a half win, so the loss is indifferent to it and
+  even prefers it, and a search shortens the cap until every fight is a draw. Demanding no cut-off
+  at all is not usable either: one long fight in a few thousand pushes the cap to the top of the
+  ladder.
 
 Split: reports are joined through any shared build fingerprint (hero id, level, star, weapon
 level and every piece of gear with its id, level and promotion), smallest groups are held out
@@ -136,41 +143,49 @@ of the pool. It returns `{ train, test, by }` with `by` set to `build` or `repor
 Guards: `src/ui.js` replaces the built-in model only when the served model is v2, `scripts/fit.mjs`
 starts from the built-in model when the active one is not v2, and it does nothing below 12 reports.
 
-Measured on 2026-12-12 with the 62 PvP reports of the sample pool export (200 runs):
+Measured on 2026-12-13 with the 62 PvP reports of the sample pool export (200 runs):
 
 | Model | Reports | Win accuracy | Brier | Damage-share MAPE | Duration MAE |
 |---|---|---|---|---|---|
-| built-in v2 | the six embedded reports | 33.3% | 0.655 | 174.3% | 46.1 s |
-| built-in v2 | all 62 | 87.1% | 0.112 | 193.1% | 52.1 s |
-| built-in v2 | the held-out 24 | 75.0% | 0.194 | 325.7% | 54.4 s |
-| fitted v2 | all 62 | 85.5% | 0.123 | 81.4% | 63.6 s |
-| fitted v2 | the held-out 24 | 70.8% | 0.214 | 132.8% | 64.4 s |
+| built-in v2, cap 150 | all 62 | 85.5% | 0.113 | 193.1% | 52.2 s |
+| built-in v2, cap 150 | the held-out 24 | 75.0% | 0.195 | 325.8% | 54.6 s |
+| fitted v2, cap 210 | all 62 | 82.3% | 0.154 | 83.1% | 75.2 s |
+| fitted v2, cap 210 | the held-out 24 | 70.8% | 0.260 | 134.3% | 85.5 s |
 
 The split was by build: 38 training reports and 24 held-out ones. The held-out loss
-(`brier + damageMape`) fell from 3.4511 for the built-in model to 1.5417 for the fitted one, which
-is the condition `scripts/fit.mjs` uses to activate a model.
+(`brier + damageMape`) fell from 3.4530 for the built-in model to 1.6036 for the fitted one, which
+is the condition `scripts/fit.mjs` uses to activate a model. All of that gain is in the damage
+shares: on the held-out reports the fitted model is slightly worse than the built-in one at calling
+the winner (70.8% against 75.0%, Brier 0.260 against 0.195).
 
 Fitted globals: `rate` 66824, `weapon` 0.01875, `gear` 0.007, `skills` 0.01625, `gearHp` 0.008,
-`critRate` 0.2375, `critMult` 1.8, `spread` 0.225, `frontBias` 0.775. 22 heroes received a factor,
-from 50009 at 2.72 down to 50022 at 0.35.
+`critRate` 0.2375, `critMult` 1.8, `spread` 0.225, `frontBias` 0.775, `cap` 210. 22 heroes received
+a factor, from 50009 at 2.72 down to 50022 at 0.35.
 
-Against v1 on the same 62 reports, v2 wins on three of the four metrics (accuracy 80.6% to 85.5%,
-Brier 0.173 to 0.123, damage-share MAPE 159.6% to 81.4%) and loses badly on the fourth: duration
-MAE went from 18.3 s to 63.6 s. That is structural, not a tuning miss. v1 scaled output with hit
-points, so every fight ended after roughly `tempo` seconds whatever the armies were. v2 sets the
-damage rate from the reported damage and then runs until the hit-point pools are spent, and the
-real fights end long before that: the pools are about four times the damage a side deals.
+Against v1 on the same 62 reports, v2 is far better on the damage shares (159.6% to 83.1%), about
+level on the win call (80.6% to 82.3%, Brier 0.173 to 0.154) and much worse on the duration (18.3 s
+to 75.2 s).
 
-Shortening `cap` is not a fix. Measured on the same fitted model:
+## Why the model runs longer than the real fight
 
-| `cap` | Win accuracy (all 62) | Brier | Damage-share MAPE | Duration MAE |
-|---|---|---|---|---|
-| 120 s | 85.5% | 0.123 | 81.4% | 63.6 s |
-| 90 s | 69.4% | 0.177 | 78.0% | 49.3 s |
-| 60 s | 46.8% | 0.218 | 72.3% | 27.0 s |
-| 30 s | 43.5% | 0.243 | 69.5% | 12.3 s |
+A real fight does run until the loser's hit points are spent. Over the 62 reports the winner's
+damage is 1.26 times the loser's hit-point pool, heroes and Gorilla together (p10 1.15, p90 1.42),
+and the loser always ends with no troops left. Damage and hit points are on the same scale, so no
+conversion factor is missing.
 
-The duration error shrinks only because fights are cut off, and the win accuracy collapses with it.
+The model is slow because the fit inflates the pool. `gearHp` lands at 0.008, which multiplies the
+hit points of a geared hero by 2.35 on the median report, and the simulation then needs 3.47 times
+the real duration to spend it. Measured on the same fitted model at a cap that cuts nothing off:
+
+| `gearHp` | Pool inflation | Simulated / real duration (median) | Win accuracy | Brier | Duration MAE |
+|---|---|---|---|---|---|
+| 0.008 (fitted) | 2.35x | 3.47x | 82.3% | 0.155 | 76.7 s |
+| 0.004 | 1.68x | 2.72x | 80.6% | 0.162 | 48.0 s |
+| 0.002 | 1.34x | 2.36x | 80.6% | 0.163 | 34.6 s |
+| 0 | 1.00x | 1.79x | 75.8% | 0.192 | 22.2 s |
+
+With the raw hit points the duration error is back near v1, but the win call gets worse, and the
+loss contains no duration term, so nothing pulls `gearHp` back.
 
 ## What the measurements say
 
@@ -235,9 +250,9 @@ Stored payload, per report:
 
 ## Open points
 
-- Duration. v2 calls wins and damage shares better than v1 and calls the fight length much worse.
-  A fitted global multiplier on hit points would bring the simulated length back in line without
-  touching output, but it is a parameter the v2 design does not have yet.
+- Duration. The model runs 1.8 to 3.5 times the real fight length because the fitted `gearHp`
+  inflates the hit-point pool and nothing in the loss pulls it back. Either the duration joins the
+  loss or the pool gets a fitted scale of its own; both change the design.
 - Hit points are treated as survival only. The measurement above says they also track output
   inside one hero, which a per-hero factor absorbs only on average; a term relative to the hero's
   own typical hit points is the obvious next step.

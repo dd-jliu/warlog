@@ -3,8 +3,8 @@ import { gunzipSync } from 'node:zlib'
 import { read } from '../src/read.js'
 import { backup } from '../src/backup.js'
 import { evaluate, prepare } from '../src/evaluate.js'
-import { fit, split, score, deriveRate, fitHeroes } from '../src/fit.js'
-import { builtinModel } from '../src/sim.js'
+import { fit, split, score, deriveRate, fitHeroes, deriveCap, CAP_LADDER } from '../src/fit.js'
+import { builtinModel, simulate } from '../src/sim.js'
 import { deidentify } from '../src/pool.js'
 
 const load = id => read(new Uint8Array(gunzipSync(Buffer.from(backup[id], 'base64'))))
@@ -68,10 +68,22 @@ describe('evaluation', () => {
     expect(g).toBeCloseTo(1, 6)
   })
 
+  it('derives a cap that cuts off at most one training fight in a hundred', () => {
+    const { train } = split(reports)
+    const cap = deriveCap(train, builtinModel, { runs: 40 })
+    expect(CAP_LADDER).toContain(cap)
+    const share = c => train.reduce((s, r) => {
+      const p = prepare(r)
+      return s + simulate(p.sides[0], p.sides[1], { ...builtinModel, cap: c }, 40).wins[2]
+    }, 0) / (train.length * 40)
+    expect(share(cap)).toBeLessThanOrEqual(0.01)
+  })
+
   it('never fits worse than the model it started from', () => {
     const { train } = split(reports)
-    const before = score(train, builtinModel, 40)
     const { model, trainLoss } = fit(train, { rounds: 1, runs: 40 })
+    // The fit derives the cap, so the model it started from is compared at that same cap.
+    const before = score(train, { ...builtinModel, cap: model.cap }, 40)
     expect(trainLoss).toBeLessThanOrEqual(before)
     expect(model.id).toBe('builtin')
     expect(model.version).toBe(2)

@@ -100,6 +100,27 @@ export function deriveRate(reports, model) {
   return logs.length ? Math.exp(mean(logs)) : model.rate
 }
 
+// The cap is the time limit after which a fight counts as a draw. It is not searched against the
+// loss: a cut-off fight scores as a half win, so the loss neither punishes nor rewards it, and a
+// search shrinks the cap until every fight is a draw. It is derived instead, as the smallest
+// limit on a ladder at which the model cuts off at most `tolerance` of the training fights.
+// Demanding no cut-off at all is not usable: one long fight in a few thousand would push the
+// cap to the top of the ladder.
+export const CAP_LADDER = [60, 90, 120, 150, 180, 210, 240, 300, 360, 480, 600]
+
+export function deriveCap(train, model, { runs = 150, ladder = CAP_LADDER, tolerance = 0.01 } = {}) {
+  const fights = train.map(r => prepare(r).sides)
+  const total = fights.length * runs
+  if (!total) return model.cap
+  for (const cap of ladder) {
+    const m = { ...model, cap }
+    let draws = 0
+    for (const [a, b] of fights) draws += simulate(a, b, m, runs).wins[2]
+    if (draws / total <= tolerance) return cap
+  }
+  return ladder[ladder.length - 1]
+}
+
 // One step of the hero factors: compare each hero's real share of its side's damage with the
 // share the model predicts, move the factor by that ratio shrunk toward 1 with a pseudo-count of
 // `shrink` observations, then renormalise so the geometric mean of the factors stays 1 and the
@@ -140,6 +161,9 @@ export function fitHeroes(reports, model, { runs = 150, shrink = 2 } = {}) {
 export function fit(train, { base = builtinModel, rounds = 3, runs = 150, shrink = 2 } = {}) {
   // A model of another version has no hero factors and no rate, so it cannot be the starting point.
   let best = isV2(base) ? { ...base, hero: { ...base.hero } } : { ...builtinModel, hero: {} }
+  // The search runs at a cap that does not cut fights off, so a candidate is never rewarded for
+  // turning a fight into a draw.
+  best = { ...best, cap: deriveCap(train, best, { runs }) }
   let bestLoss = score(train, best, runs)
   const accept = candidate => {
     const loss = score(train, candidate, runs)
@@ -162,5 +186,8 @@ export function fit(train, { base = builtinModel, rounds = 3, runs = 150, shrink
       }
     }
   }
+  // The parameters moved, so the fights may need a different limit.
+  const cap = deriveCap(train, best, { runs })
+  if (cap !== best.cap) { best = { ...best, cap }; bestLoss = score(train, best, runs) }
   return { model: best, trainLoss: bestLoss }
 }
