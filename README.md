@@ -240,6 +240,11 @@ the reports, backtests on the held-out third and activates the new model only wh
 loss (Brier score plus damage-share error) beats the active one. `.github/workflows/fit.yml`
 runs it hourly; it needs the repository secrets `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`.
 
+A report stored by an older reader is brought up to date with `node scripts/refetch.mjs`: it reads
+the ids in the pool, fetches each `.bin` from the game CDN again, parses it with the current
+reader and rewrites the payload. `saveReport` deliberately leaves an existing id alone, so a
+refresh needs `SUPABASE_SERVICE_KEY`; `--dry` fetches and parses without writing anything.
+
 `node scripts/evaluate.mjs` prints the baseline the fitter has to beat. On the six embedded
 reports the built-in model scores 16.7% win accuracy, a Brier score of 0.718, a damage-share
 MAPE of 182% and a duration error of 19 s, so there is a lot to gain and it will take reports

@@ -30,6 +30,40 @@ describe('read', () => {
     })
   }
 
+  it('keeps every combatant, not only the ten heroes', () => {
+    const r = read(decode(ids[0]))
+    expect(r.units.length).toBeGreaterThanOrEqual(10)
+    for (const u of r.units) {
+      expect(typeof u.hp).toBe('number')
+      expect(typeof u.maxHp).toBe('number')
+      expect(Array.isArray(u.effects)).toBe(true)
+      expect(Array.isArray(u.skills)).toBe(true)
+      expect(Array.isArray(u.soldierBeforeStart)).toBe(true)
+    }
+  })
+
+  it('keeps the army figures and the buff breakdown of a side', () => {
+    for (const id of ids) {
+      const r = read(decode(id))
+      for (const side of r.sides) {
+        expect(Array.isArray(side.extraPowers)).toBe(true)
+        expect(Array.isArray(side.powerTabMap)).toBe(true)
+        expect(Array.isArray(side.soldierBeforeStart)).toBe(true)
+        expect(Array.isArray(side.injuredRateBreakdown)).toBe(true)
+        expect(Array.isArray(side.deadRateBreakdown)).toBe(true)
+        expect(Array.isArray(side.dominatorTrain)).toBe(true)
+        expect(Array.isArray(side.deco)).toBe(true)
+        expect(Array.isArray(side.honorWall)).toBe(true)
+        // The Overlord fights like any other unit, so it carries its own attributes and skills.
+        if (side.gorilla) {
+          expect(typeof side.gorilla.hp).toBe('number')
+          expect(Array.isArray(side.gorilla.effects)).toBe(true)
+          expect(Array.isArray(side.gorilla.skills)).toBe(true)
+        }
+      }
+    }
+  })
+
   it('reports how many actions the reader dropped', () => {
     for (const id of ids) {
       const r = read(decode(id))

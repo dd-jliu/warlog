@@ -46,6 +46,20 @@ export async function saveReport(env, report) {
   return row.id
 }
 
+// Rewrites the payload of a report that is already in the pool. saveReport deliberately leaves
+// an existing id alone, so a row can only be refreshed through here. The anon key has no UPDATE
+// policy; a service key bypasses RLS, which is what a refresh needs.
+export async function refreshReport(env, report) {
+  if (!isPvP(report)) return null
+  const res = await fetch(endpoint(env, 'reports', 'id=eq.' + encodeURIComponent(report.id)), {
+    method: 'PATCH',
+    headers: headers(env.SUPABASE_SERVICE_KEY || env.SUPABASE_KEY, { Prefer: 'return=minimal' }),
+    body: JSON.stringify({ payload: JSON.stringify(deidentify(report)), version: report.version ?? null })
+  })
+  if (!res.ok) throw Error('database write failed with ' + res.status)
+  return report.id
+}
+
 export async function readReports(env) {
   const res = await fetch(endpoint(env, 'reports', 'select=payload&order=created_at.asc'), { headers: headers(env.SUPABASE_KEY) })
   if (!res.ok) throw Error('database read failed with ' + res.status)
