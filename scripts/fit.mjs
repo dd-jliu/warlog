@@ -4,12 +4,12 @@
 import { readReports, activeModel, saveModel, configured } from '../src/pool.js'
 import { fit, split } from '../src/fit.js'
 import { evaluate } from '../src/evaluate.js'
-import { builtinModel, isV2 } from '../src/sim.js'
+import { builtinModel, isV3 } from '../src/sim.js'
 
 const env = { SUPABASE_URL: process.env.SUPABASE_URL, SUPABASE_KEY: process.env.SUPABASE_KEY }
 if (!configured(env)) { console.error('SUPABASE_URL and SUPABASE_KEY are required'); process.exit(1) }
 
-// v2 fits a factor per hero on top of the global parameters, so a handful of reports would fit
+// v3 fits a factor per hero on top of the global parameters, so a handful of reports would fit
 // the noise instead of the game. Below this the fitter does nothing at all.
 const MIN_REPORTS = 12
 
@@ -20,11 +20,11 @@ const reports = await readReports(env)
 if (reports.length < MIN_REPORTS) { console.log('only ' + reports.length + ' reports in the pool; at least ' + MIN_REPORTS + ' are needed to fit'); process.exit(0) }
 
 const { train, test, by } = split(reports)
-// A model of another version has no hero factors and no rate. It is not a starting point, and
-// it is not what the page may use, so the fit starts from the built-in model instead.
+// A model of another version rebuilds attributes the report already carries. It is not a
+// starting point, and it is not what the page may use, so the fit starts from the built-in model.
 const stored = await activeModel(env)
-const current = isV2(stored?.model) ? stored.model : builtinModel
-if (stored && !isV2(stored.model)) console.log('the active model ' + stored.id + ' is not v2; starting from the built-in model')
+const current = isV3(stored?.model) ? stored.model : builtinModel
+if (stored && !isV3(stored.model)) console.log('the active model ' + stored.id + ' is not v3; starting from the built-in model')
 
 const fitted = fit(train, { base: current })
 const before = evaluate(test, current)

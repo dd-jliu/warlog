@@ -86,13 +86,13 @@ describe('evaluation', () => {
     const before = score(train, { ...builtinModel, cap: model.cap }, 40)
     expect(trainLoss).toBeLessThanOrEqual(before)
     expect(model.id).toBe('builtin')
-    expect(model.version).toBe(2)
+    expect(model.version).toBe(3)
   })
 
-  it('starts from the built-in model when the active one is not v2', () => {
+  it('starts from the built-in model when the active one is not v3', () => {
     const { train } = split(reports)
-    const { model } = fit(train, { base: { ...builtinModel, version: 1, hero: undefined }, rounds: 0, runs: 20 })
-    expect(model.version).toBe(2)
+    const { model } = fit(train, { base: { ...builtinModel, version: 2, hero: undefined }, rounds: 0, runs: 20 })
+    expect(model.version).toBe(3)
     expect(model.rate).toBeGreaterThan(0)
   })
 })

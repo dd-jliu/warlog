@@ -13,7 +13,7 @@ import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
 import { toPlayer, loadPlayers, savePlayers, mergePlayers, dropPlayer, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
 import { loadReports, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
-import { simulate, builtinModel, isV2 } from './sim.js'
+import { simulate, builtinModel, isV3 } from './sim.js'
 // The player library lives on the host: the page reads /players on load and writes it back after
 // every change. No credential is involved, so a saved player is shared without any setup.
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
@@ -29,8 +29,8 @@ const pickBox=document.createElement('div');pickBox.id='pick';pickBox.hidden=tru
 const cache=new Map()
 const binaries=new Map()
 let library=loadPlayers()
-// The trial model the page simulates with; a fitted v2 model from the server replaces it. A model
-// of another version is ignored: it has no hero factors and no rate.
+// The trial model the page simulates with; a fitted v3 model from the server replaces it. A model
+// of another version is ignored: it rebuilds attributes the report already carries.
 let model=builtinModel
 let timer;export function notice(s){msg.textContent=s;clearTimeout(timer);timer=setTimeout(()=>msg.textContent='',5000)}
 // One panel shows one player; h is the working copy that positions and gear swaps edit.
@@ -385,7 +385,7 @@ export function draw(){
  main.innerHTML=`<div class="pair title"><div><h1>对战模拟</h1><p>两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。</p></div><button class=go onclick="run()">▶ 模拟 1,000 场</button></div>
  <div id=result>${out}</div><div class=grid>${states.map((s,i)=>panel(s,i)).join('')}</div>
  <section class="card">${buffBlock(states.map(s=>s.player))}</section>
- <details open><summary>试算假设与限制</summary><p>每秒同时行动；每个存活英雄按模型的前排偏好在存活前排中随机选目标，其余时候从全队存活目标中选。每秒输出 = 速率 × 英雄系数 ×（1 + 专武系数 × 专武等级）×（1 + 装备系数 × 槽 1、3 装备评分）×（1 + 技能系数 × 技能数）；英雄系数由样本池拟合，模型里没有的英雄取 1。战前生命只决定存活：HP ×（1 + 生命系数 × 槽 2、4 装备评分）；战报没有下发生命值的英雄按 0 处理，从第一秒起不出手也不被攻击。每次出手按模型的浮动比例随机变化，并按模型的暴击率与暴击倍率暴击。装备评分 = 等级 + 进阶码 + 品质首位 × 5。不使用原战时长、兵损和伤害；科技和无人机仅通过战力间接体现，未重演技能、控制、护盾和兵种克制。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。</p></details>
+ <details open><summary>试算假设与限制</summary><p>每秒同时行动；每个存活英雄按模型的前排偏好在存活前排中随机选目标，其余时候从全队存活目标中选。每秒输出 = 速率 × 英雄系数 × 战报里的英雄攻击；英雄系数由样本池拟合，模型里没有的英雄取 1。目标防御按 防御常数 /（防御常数 + 目标防御）减伤。每次出手按模型的浮动比例随机变化，并按该英雄战报里的暴击率与暴击伤害暴击。战前生命直接取战报里的值，只决定存活；战报没有下发生命值的英雄按 0 处理，从第一秒起不出手也不被攻击。不使用原战时长、兵损和伤害；装备、科技和无人机已经包含在战报的属性里，所以单独换装备不再改变结果。兵种克制：坦克受到导弹的伤害减少 20%，导弹受到飞机的伤害减少 20%，飞机受到坦克的伤害减少 20%，其余组合不减伤。未重演技能、控制和护盾。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。</p></details>
  <p>默认展示两份样本。仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
 }
 export function pickPlayer(i,key){
@@ -483,6 +483,6 @@ const ready=page===2
   :Promise.all(['left','right'].map(async(key,i)=>{const id=params.get(key)||['1447880376000610520','1447880387786606626'][i];if(!backup[id])return;await getBin(id);states[i]=init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1))})).catch(()=>notice('无法加载预设，请手动上传战报'))
 ready.finally(()=>{draw();seed().then(pullServer)})
 // A fitted model is data, not code: the page asks for it, so a new model needs no redeploy.
-fetch('/model').then(r=>r.ok?r.json():null).then(d=>{if(isV2(d&&d.model))model=d.model}).catch(()=>{})
+fetch('/model').then(r=>r.ok?r.json():null).then(d=>{if(isV3(d&&d.model))model=d.model}).catch(()=>{})
 // Players synced from another browser show up without a reload.
 setInterval(()=>{refreshLibrary().then(changed=>{if(changed)draw()}).catch(()=>{})},3600000)

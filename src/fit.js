@@ -1,19 +1,21 @@
-// Fits the v2 trial model on real reports and backtests it on reports the fit never saw. The loss
+// Fits the v3 trial model on real reports and backtests it on reports the fit never saw. The loss
 // is the Brier score plus the damage-share error, so a model has to call wins and damage shares
 // at the same time. `rate` is solved in closed form, the hero factors move by the ratio of the
 // real share to the predicted share, and the remaining globals are searched by coordinate descent.
 // A candidate is kept only when the training loss drops, so the fit never ends up worse than the
 // model it started from.
 import { evaluate, prepare } from './evaluate.js'
-import { builtinModel, heroFactor, isV2, simulate, strength } from './sim.js'
+import { builtinModel, attackOf, counterOf, critFactorOf, defenseOf, heroFactor, isV3, simulate } from './sim.js'
+import { heroArmy } from './lookup.js'
 
-// `rate` is searched relatively, every other key absolutely.
-const KEYS = ['critRate', 'critMult', 'spread', 'frontBias', 'weapon', 'gear', 'skills', 'gearHp', 'rate']
-const STEP = { critRate: 0.05, critMult: 0.2, spread: 0.05, frontBias: 0.05, weapon: 0.005, gear: 0.002, skills: 0.005, gearHp: 0.002, rate: 0.1 }
-const LIMIT = { critRate: [0, 1], critMult: [1, 4], spread: [0, 0.6], frontBias: [0, 1], weapon: [0, 0.05], gear: [0, 0.03], skills: [0, 0.05], gearHp: [0, 0.03] }
+// `rate` and `defScale` are scales, so they are searched relatively; the rest absolutely.
+const KEYS = ['defScale', 'spread', 'frontBias', 'rate']
+const STEP = { defScale: 0.5, spread: 0.05, frontBias: 0.05, rate: 0.1 }
+const LIMIT = { spread: [0, 0.6], frontBias: [0, 1] }
+const RELATIVE = new Set(['defScale', 'rate'])
 
 const mean = list => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0)
-const critFactor = m => (1 - m.critRate) + m.critRate * m.critMult
+const mitigate = (m, u) => m.defScale / (m.defScale + defenseOf(u))
 
 export const score = (reports, model, runs = 150) => {
   const m = evaluate(reports, model, runs)
@@ -82,8 +84,10 @@ export function split(reports) {
 }
 
 // The rate that makes the model's damage per second match the damage the reports show: the
-// geometric mean of heroDamage / (unit output x crit factor x duration) over both sides of every
-// training report. `unit output` is what the side deals at rate 1.
+// geometric mean of heroDamage / (unit output x duration) over both sides of every training
+// report. `unit output` is what the side deals at rate 1, which already folds in the average
+// mitigation each hero meets: every hit lands on one of the opposing heroes, so it is the mean
+// over them of the defence cut times the troop counter.
 export function deriveRate(reports, model) {
   const logs = []
   for (const r of reports) {
@@ -92,20 +96,25 @@ export function deriveRate(reports, model) {
     for (const j of [0, 1]) {
       const total = a.sides[j].heroDamage
       if (!(total > 0)) continue
-      const unit = sides[j].heroes.reduce((s, u) => s + heroFactor(u.id, model) * strength(u, model), 0)
+      const foe = sides[1 - j].heroes
+      const unit = sides[j].heroes.reduce((s, u) => {
+        const army = heroArmy(u.id)
+        const cut = foe.length ? mean(foe.map(v => mitigate(model, v) * counterOf(army, heroArmy(v.id), model))) : 1
+        return cut > 0 ? s + heroFactor(u.id, model) * attackOf(u) * critFactorOf(u) * cut : s
+      }, 0)
       if (!(unit > 0)) continue
-      logs.push(Math.log(total / (unit * critFactor(model) * a.duration)))
+      logs.push(Math.log(total / (unit * a.duration)))
     }
   }
   return logs.length ? Math.exp(mean(logs)) : model.rate
 }
 
 // The cap is the time limit after which a fight counts as a draw. It is not searched against the
-// loss: a cut-off fight scores as a half win, so the loss neither punishes nor rewards it, and a
-// search shrinks the cap until every fight is a draw. It is derived instead, as the smallest
-// limit on a ladder at which the model cuts off at most `tolerance` of the training fights.
-// Demanding no cut-off at all is not usable: one long fight in a few thousand would push the
-// cap to the top of the ladder.
+// loss: a cut-off fight scores as a half win, so the loss is indifferent to it and even prefers
+// it, and a search shrinks the cap until every fight is a draw. It is derived instead, as the
+// smallest limit on a ladder at which the model cuts off at most `tolerance` of the training
+// fights. Demanding no cut-off at all is not usable: one long fight in a few thousand would push
+// the cap to the top of the ladder.
 export const CAP_LADDER = [60, 90, 120, 150, 180, 210, 240, 300, 360, 480, 600]
 
 export function deriveCap(train, model, { runs = 150, ladder = CAP_LADDER, tolerance = 0.01 } = {}) {
@@ -159,8 +168,9 @@ export function fitHeroes(reports, model, { runs = 150, shrink = 2 } = {}) {
 }
 
 export function fit(train, { base = builtinModel, rounds = 3, runs = 150, shrink = 2 } = {}) {
-  // A model of another version has no hero factors and no rate, so it cannot be the starting point.
-  let best = isV2(base) ? { ...base, hero: { ...base.hero } } : { ...builtinModel, hero: {} }
+  // A model of another version has no defScale and rebuilds attributes the report already
+  // carries, so it cannot be the starting point.
+  let best = isV3(base) ? { ...base, hero: { ...base.hero } } : { ...builtinModel, hero: {} }
   // The search runs at a cap that does not cut fights off, so a candidate is never rewarded for
   // turning a fight into a draw.
   best = { ...best, cap: deriveCap(train, best, { runs }) }
@@ -175,12 +185,15 @@ export function fit(train, { base = builtinModel, rounds = 3, runs = 150, shrink
     for (const key of KEYS) {
       const step = STEP[key] / 2 ** round
       const [lo, hi] = LIMIT[key] || [0, Infinity]
-      const closed = key === 'rate' ? deriveRate(train, best) : best[key]
-      const values = key === 'rate' ? [closed, closed * (1 + step), closed * (1 - step)] : [best[key] + step, best[key] - step]
+      const anchor = key === 'rate' ? deriveRate(train, best) : best[key]
+      const values = RELATIVE.has(key)
+        ? (key === 'rate' ? [anchor, anchor * (1 + step), anchor * (1 - step)] : [anchor * (1 + step), anchor * (1 - step)])
+        : [anchor + step, anchor - step]
       for (const value of values) {
         if (!(value > 0) || value < lo || value > hi) continue
         const candidate = { ...best, [key]: value }
-        // Every other key changes the unit output, so the closed-form rate is derived again.
+        // Every other key changes the unit output or the mitigation, so the closed-form rate is
+        // derived again.
         if (key !== 'rate') candidate.rate = deriveRate(train, candidate)
         accept(candidate)
       }

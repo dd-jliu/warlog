@@ -1,42 +1,62 @@
 // The trial simulator as a pure function: two sides and a model in, a distribution out.
 // The page, the evaluator and the fitter all run this same code, and a model is a flat object
 // of numbers, so a fitted model can be stored as JSON and shipped without redeploying the site.
-import { gearSlot } from './gear.js'
 
-// v2. Hit points decide who survives and nothing else; output comes from the hero's own factor,
-// its weapon, its odd-slot gear and its skill count. `rate` is the scale of the whole model and
-// is what the fit derives in closed form.
+// v3. The report already carries every hero's final attributes, so the model reads them instead
+// of rebuilding them: attack, defence, crit rate and crit damage are effects on the unit, and the
+// hit points are used as they are. Nothing is added on top, because the report's values already
+// include gear, research and buffs.
+import { heroArmy } from './lookup.js'
+
 export const builtinModel = {
   id: 'builtin',
-  version: 2,
-  rate: 105664,     // damage per second of a hero with factor 1, no weapon, no gear and no skill;
-                    // the closed-form rate on the six embedded reports, so the default page
-                    // ends its fights instead of drawing every one of them
-  hero: {},         // hero id -> output factor; 1 when the hero is not listed
-  weapon: 0.01,     // output bonus per exclusive weapon level
-  gear: 0.005,      // output bonus per gear score point on slots 1 and 3
-  skills: 0.01,     // output bonus per skill the hero carries
-  gearHp: 0.005,    // hp bonus per gear score point on slots 2 and 4
-  critRate: 0.2,    // chance that one hit crits
-  critMult: 1.6,    // damage multiplier of a crit
-  spread: 0.2,      // every hit varies by +/- this share
-  frontBias: 0.85,  // chance that a hero picks a living front-row target
-  cap: 150,         // seconds after which a fight is a draw; the smallest limit at which this
-                    // model still resolves the sample pool and the embedded reports. A fitted model
-                    // derives its own cap with deriveCap in src/fit.js.
+  version: 3,
+  rate: 1.7001,       // damage per second per point of attack of a hero with factor 1
+  hero: {},           // hero id -> output factor; 1 when the hero is not listed
+  defScale: 100000,   // a target's defence halves the damage it takes when it equals this
+  counter: 0.2,       // damage a hero does not deal to the troop type it is countered by
+  spread: 0.2,        // every hit varies by +/- this share
+  frontBias: 0.85,   // chance that a hero picks a living front-row target
+  cap: 90,            // seconds after which a fight is a draw; a fitted model derives its own
   seed: 1397
 }
 
-// The page and the fitter accept a model only when it is v2: an older model has no hero factors
-// and no rate, and would silently simulate something else.
-export const isV2 = m => !!m && m.version === 2
+// The page and the fitter accept a model only when it is v3: an older model has no defScale and
+// rebuilds attributes the report already carries.
+export const isV3 = m => !!m && m.version === 3
+
+// The effect ids of a unit's final attributes.
+export const ATTACK = 50015
+export const DEFENSE = 50017
+export const CRIT_RATE = 50011
+export const CRIT_DAMAGE = 50012
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
-const gearScore = g => num(g.equipLv) + num(g.promote) + Math.floor(num(g.equipId) / 100000) * 5
-const score = (u, k) => (u.gear || []).filter(g => gearSlot(g) % 2 === k).reduce((s, g) => s + gearScore(g), 0)
+const effectOf = (u, id) => {
+  const e = (u.effects || []).find(x => x.effectId === id)
+  return e ? num(e.value) : 0
+}
 
 // A side is a player record: anything carrying a heroes array. A bare array of heroes works too.
 export const heroesOf = side => (Array.isArray(side) ? side : side?.heroes || [])
+
+export const attackOf = u => effectOf(u, ATTACK)
+export const defenseOf = u => effectOf(u, DEFENSE)
+export const critRateOf = u => Math.min(Math.max(effectOf(u, CRIT_RATE), 0), 1)
+export const critMultOf = u => Math.max(effectOf(u, CRIT_DAMAGE), 1)
+// The average multiplier a hero's hits get from its own crit numbers.
+export const critFactorOf = u => 1 + critRateOf(u) * (critMultOf(u) - 1)
+
+// Troop counters: a tank takes less from a missile, a missile takes less from an aircraft, an
+// aircraft takes less from a tank. The key is the attacker, the value the defender that takes
+// less from it. A hero the dictionary does not list has no troop type and counters nothing.
+const COUNTERED = { missile: 'tank', air: 'missile', tank: 'air' }
+
+// The share of a hit that lands when one hero of troop type `attacker` hits one of type `defender`.
+export const counterOf = (attacker, defender, m = builtinModel) => {
+  const cut = Math.min(Math.max(num(m.counter), 0), 1)
+  return attacker && defender && COUNTERED[attacker] === defender ? 1 - cut : 1
+}
 
 // The hero's output factor. A factor the fit never wrote, or one that is not a positive number,
 // counts as 1, so a broken model entry cannot zero a hero out.
@@ -45,16 +65,18 @@ export const heroFactor = (id, m = builtinModel) => {
   return f > 0 ? f : 1
 }
 
-// Everything that multiplies a hero's output except the model rate and the hero factor.
-export function strength(u, m = builtinModel) {
-  return (1 + m.weapon * num(u.weapon)) * (1 + m.gear * score(u, 1)) * (1 + m.skills * (u.skills || []).length)
-}
-
-// [hp, damage per second] for every hero of one side. A missing or invalid hp counts as 0: the
-// report does not send hit points for some heroes, and such a hero is dead from the first
-// second, deals nothing and is never targeted.
+// What one side brings to the fight. A missing or invalid hp counts as 0: the game sends no hit
+// points for some heroes, and such a hero is dead from the first second, deals nothing and is
+// never targeted. A hero without an attack effect deals nothing as well.
 export function lineUp(side, m = builtinModel) {
-  return heroesOf(side).map(u => [num(u.hp) * (1 + m.gearHp * score(u, 0)), m.rate * heroFactor(u.id, m) * strength(u, m)])
+  return heroesOf(side).map(u => ({
+    hp: num(u.hp),
+    out: m.rate * heroFactor(u.id, m) * attackOf(u),
+    def: defenseOf(u),
+    critRate: critRateOf(u),
+    critMult: critMultOf(u),
+    army: heroArmy(u.id)
+  }))
 }
 
 // Monte Carlo: win counts, average duration and average damage per hero.
@@ -69,7 +91,7 @@ export function simulate(a, b, m = builtinModel, runs = 1000) {
   const dealt = [base[0].map(() => 0), base[1].map(() => 0)]
   let seconds = 0
   for (let run = 0; run < runs; run++) {
-    const hp = base.map(s => s.map(u => u[0]))
+    const hp = base.map(s => s.map(u => u.hp))
     let t = 0
     for (; t < m.cap && hp.every(s => s.some(v => v > 0)); t++) {
       const delta = [slots.map(() => 0), slots.map(() => 0)]
@@ -80,8 +102,11 @@ export function simulate(a, b, m = builtinModel, runs = 1000) {
         for (const k of slots) {
           if (!(hp[j][k] > 0)) continue
           const pool = front.length && rand() < m.frontBias ? front : live
-          const dmg = base[j][k][1] * (1 - m.spread + 2 * m.spread * rand()) * (rand() < m.critRate ? m.critMult : 1)
           const target = pool[Math.floor(rand() * pool.length)]
+          const me = base[j][k]
+          const foe = base[1 - j][target]
+          const crit = rand() < me.critRate ? me.critMult : 1
+          const dmg = me.out * (1 - m.spread + 2 * m.spread * rand()) * crit * (m.defScale / (m.defScale + foe.def)) * counterOf(me.army, foe.army, m)
           delta[1 - j][target] += dmg
           dealt[j][k] += dmg
         }

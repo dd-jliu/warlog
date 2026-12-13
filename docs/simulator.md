@@ -26,7 +26,9 @@ The simulation loop is the same in every version so far:
 - every living hero picks a living front-row target (the first two slots) with probability
   `frontBias`, and any living target otherwise;
 - one hit deals `output x (1 - spread + 2 x spread x rand)`, times `critMult` on a critical hit,
-  which happens with probability `critRate`;
+  which happens with probability `critRate`; v1 and v2 take both crit numbers from the model,
+  while v3 takes them from the hero's own effects and also cuts the hit by
+  `defScale / (defScale + defence of the target)` and by the troop counter;
 - a hero that is dead deals nothing and is no longer targeted;
 - the fight ends when one side has no hero left, or after `cap` seconds, which counts as a draw;
 - the random numbers come from a 32-bit linear congruential generator seeded with `model.seed`,
@@ -48,7 +50,7 @@ The fit loss is `brier + damageMape`, so a model has to call wins and damage sha
 
 ## v1 - replaced
 
-Status: no longer in the repository. `src/sim.js` is v2; this section records what the site
+Status: no longer in the repository. `src/sim.js` is v3; this section records what the site
 shipped before the change and what its numbers were.
 
 Parameters of the v1 `builtinModel`:
@@ -86,10 +88,10 @@ Measured on 2026-12-12:
 | the six embedded reports (`scripts/evaluate.mjs`) | 16.7% | 0.718 | 182.4% | 19.0 s |
 | the 62 PvP reports of the sample pool | 80.6% | 0.173 | 159.6% | 18.3 s |
 
-## v2 - shipped
+## v2 - replaced
 
-Status: implemented. `src/sim.js`, `src/fit.js` and `src/evaluate.js` are v2, and the page and
-the fitter accept a model only when `model.version === 2`.
+Status: no longer in the repository. `src/sim.js` is v3; this section records what v2 was and
+what it measured. The page and the fitter accepted a model only when `model.version === 2`.
 
 Parameters of `builtinModel`:
 
@@ -166,7 +168,88 @@ Against v1 on the same 62 reports, v2 is far better on the damage shares (159.6%
 level on the win call (80.6% to 82.3%, Brier 0.173 to 0.154) and much worse on the duration (18.3 s
 to 75.2 s).
 
-## Why the model runs longer than the real fight
+## v3 - shipped
+
+Status: implemented. `src/sim.js`, `src/fit.js` and `src/evaluate.js` are v3, and the page and
+the fitter accept a model only when `model.version === 3`.
+
+The report already carries every hero's final attributes, so v3 reads them instead of rebuilding
+them. Against v2:
+
+- attack comes from effect `50015`, defence from `50017`, crit rate from `50011` and crit damage
+  from `50012`;
+- hit points are used exactly as the report gives them, so `gearHp` is gone;
+- `weapon`, `gear` and `skills` are gone, because the attack in the report already includes gear,
+  research and buffs;
+- the defence of the target cuts every hit;
+- troop types counter each other: a hero deals 20% less to the troop type it is countered by.
+
+Parameters of `builtinModel`:
+
+| Parameter | Meaning |
+|---|---|
+| `version` | `3` |
+| `rate` | damage per second per point of attack of a hero with factor 1 (1.7001, the closed-form rate on the 62 PvP reports of the sample pool) |
+| `hero` | map from hero id to an output factor; 1 when the hero is not listed or the entry is not a positive number |
+| `defScale` | defence at which a target takes half the damage (100000) |
+| `counter` | share of a hit a hero does not deal to the troop type it is countered by (0.2) |
+| `spread`, `frontBias`, `seed` | as in v1 |
+| `cap` | seconds after which a fight is a draw: 90 in the built-in model, derived by the fit for a fitted one |
+
+    output(u) = rate * (hero[u.id] ?? 1) * attack(u)
+    hit       = output(u) * (1 - spread + 2 * spread * rand) * crit
+                 * defScale / (defScale + defence(target)) * counterOf(attacker, target)
+
+`counterOf` is 0.8 when the defender counters the attacker and 1 otherwise: a tank takes less from
+a missile, a missile takes less from an aircraft, an aircraft takes less from a tank. The troop
+type comes from the hero dictionary (`army`: 1 tank, 2 missile, 3 aircraft); a hero the dictionary
+does not list counters nothing. `counter` is a fixed rule of the game, not a fitted parameter, and
+a model without it cuts nothing.
+
+`lineUp` returns one object per hero, `{ hp, out, def, critRate, critMult, army }`, not a pair. A
+missing or non-finite `hp` still counts as 0, and a hero without an attack effect deals nothing.
+
+Fit (`src/fit.js`): `rate` in closed form, the hero factors by iteration and `cap` by derivation
+are unchanged. The coordinate descent now searches `defScale`, `spread`, `frontBias` and `rate`
+only, with `defScale` and `rate` searched relatively. `deriveRate` folds the counter into the
+mitigation each hero meets, so the closed-form rate stays consistent with it.
+
+Consequence: because attack and hit points are read from the report, swapping gear on the page no
+longer changes the result. Moving a hero to another slot still does, through `frontBias`.
+
+Measured on 2026-12-13 with the 62 PvP reports of the sample pool export (200 runs):
+
+| Model | Reports | Win accuracy | Brier | Damage-share MAPE | Duration MAE |
+|---|---|---|---|---|---|
+| built-in v3, cap 90 | all 62 | 83.9% | 0.156 | 176.9% | 11.8 s |
+| built-in v3, cap 90 | the held-out 24 | 79.2% | 0.191 | 303.8% | 13.4 s |
+| fitted v3, cap 90 | all 62 | 82.3% | 0.150 | 74.2% | 15.6 s |
+| fitted v3, cap 90 | the held-out 24 | 79.2% | 0.174 | 114.0% | 20.1 s |
+
+The split was by build: 38 training reports and 24 held-out ones, the same split v2 was measured
+on. The built-in `rate` and `cap` are derived on all 62 reports, so its held-out row is not
+strictly held out; deriving both on the 38 training reports alone gives rate 1.7045 and cap 60,
+and scores 79.2% / 0.199 / 303.2% / 13.1 s on the held-out reports, which is the same call.
+
+The held-out loss (`brier + damageMape`) falls from 3.2289 for the built-in model to 1.3134 for
+the fitted one, which is the condition `scripts/fit.mjs` uses to activate a model. The fitted
+model calls the winner as often as the built-in one on the held-out reports (79.2% both) with a
+better Brier score (0.174 against 0.191); most of the gain is still in the damage shares.
+
+Fitted globals: `rate` 1.8801, `defScale` 37500, `counter` 0.2 (fixed), `spread` 0.225,
+`frontBias` 0.7625, `cap` 90. 22 heroes received a factor, from 50009 at 2.72 down to 50022 at
+0.38. The fit took 16 seconds and reached a training loss of 0.6267.
+
+Against v2 on the same 62 reports, the fitted v3 is better on the damage shares (83.1% to 74.2%),
+better on the held-out loss (1.6036 to 1.3134), better on the win call (82.3% to 82.3% on all 62
+with Brier 0.154 to 0.150, 70.8% to 79.2% on the held-out ones) and far better on the duration
+(75.2 s to 15.6 s).
+
+The troop counter alone accounts for most of the gain. The same code with `counter` set to 0
+scores 80.6% / 0.184 / 81.7% / 16.3 s on all 62 and 70.8% / 0.272 / 132.7% / 21.6 s on the
+held-out ones, a held-out loss of 1.5988 against 1.3134.
+
+## Why v2 ran longer than the real fight
 
 A real fight does run until the loser's hit points are spent. Over the 62 reports the winner's
 damage is 1.26 times the loser's hit-point pool, heroes and Gorilla together (p10 1.15, p90 1.42),
@@ -186,6 +269,10 @@ the real duration to spend it. Measured on the same fitted model at a cap that c
 
 With the raw hit points the duration error is back near v1, but the win call gets worse, and the
 loss contains no duration term, so nothing pulls `gearHp` back.
+
+v3 removes the cause rather than tuning around it: hit points are used as the report gives them,
+there is no `gearHp` to inflate the pool, and the simulated fights now land 13.6 to 16.3 seconds
+from the real duration on the same reports.
 
 ## What the measurements say
 
@@ -238,7 +325,7 @@ Grouping, which decides how the backtest can be split:
 | full build | 74 | 19 | 19, 10, 9, 5, 2, 2, 2, 2 and eleven groups of one |
 
 55 of the 74 builds appear once. Three of the 630 heroes carry `hp: null` with `maxHp: 0`, which
-is why v2 treats a missing hit-point value as 0.
+is why the simulator treats a missing hit-point value as 0.
 
 Stored payload, per report:
 
@@ -250,12 +337,16 @@ Stored payload, per report:
 
 ## Open points
 
-- Duration. The model runs 1.8 to 3.5 times the real fight length because the fitted `gearHp`
-  inflates the hit-point pool and nothing in the loss pulls it back. Either the duration joins the
-  loss or the pool gets a fitted scale of its own; both change the design.
+- Duration is no longer open: v3 reads the hit points from the report and the duration error fell
+  from 75.2 s to 16.3 s on the same reports. The loss still contains no duration term, so nothing
+  would pull the model back if a later version reintroduced a pool scale.
 - Hit points are treated as survival only. The measurement above says they also track output
-  inside one hero, which a per-hero factor absorbs only on average; a term relative to the hero's
-  own typical hit points is the obvious next step.
+  inside one hero, which a per-hero factor absorbs only on average. v3 no longer needs hit points
+  as an output proxy, because the attack effect carries it, so this is now a question for the
+  skill and buff work rather than for the attributes.
+- Swapping gear on the page no longer changes the result, because attack and hit points are read
+  from the report. The equipment dictionary carries no stat fields at all, so the page cannot
+  recompute them; only a rule for what each piece of gear adds would restore it.
 - The split is by build, so no build appears on both sides, but the same accounts still show up
   in training and test. The held-out numbers are optimistic for that reason.
 - The hourly fit schedule has never fired: zero scheduled runs as of 2026-12-12 22:50Z, while the
