@@ -263,13 +263,20 @@ buffs in about the same number as phase 1.
 cast it, the casts and the casters, the median time between two casts of the same unit and the
 share of those gaps that are zero, how many enemy and ally targets a cast declares, which enemy
 formation slot they sit in, the quartiles of a non-critical hit divided by the attack of the caster
-(effect 50015), and every buff it applies with the effect it changes, the value and the duration.
+(effect 50015), every buff it applies with the effect it changes, the value and the duration, and
+the target rule that explains most of its single-target casts.
 
 Unit indexes follow `sideOfIndex`: 1-5 are the attacker heroes, 6-10 the defender heroes, 11/12 the
 drones and 13/14 the Gorillas. A hit on the caster's own side is an ally target, and an enemy hero
 is recorded as its slot 1-5 in the enemy formation.
 
 Measured on 2026-12-13 with the 65 reports of the refetched pool: 234 skills and 27260 casts.
+
+No rule explains every skill. Scored on the 13975 casts that declare exactly one enemy hero, the
+best rule that holds for every skill reaches 50.8%. Scored per skill, 27 of the 56 skills that
+make such casts have a rule that explains 90% or more of them and 14 have none that explains 60%.
+The generator stores the best rule and its accuracy in `targetRule`, so a simulator can replay a
+rule when it fits and sample `enemySlots` when it does not.
 
 What the log does not settle:
 
