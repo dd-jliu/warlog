@@ -240,7 +240,17 @@ The page posts every report it imports; the worker does the stripping, not the b
 The fitter (`node scripts/fit.mjs`) reads the pool, fits the global parameters on two thirds of
 the reports, backtests on the held-out third and activates the new model only when its held-out
 loss (Brier score plus damage-share error) beats the active one. `.github/workflows/fit.yml`
-runs it hourly; it needs the repository secrets `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`.
+runs it hourly with the repository secrets `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`, and the
+script takes either spelling of the key:
+
+    SUPABASE_URL=... SUPABASE_SERVICE_KEY=... node scripts/fit.mjs
+    SUPABASE_URL=... SUPABASE_KEY=...         node scripts/fit.mjs
+
+The two forms are equivalent, and `SUPABASE_SERVICE_KEY` wins when both are set. The fitter reads
+`reports` and writes `models`, and the policies above let only a service key do either, so an anon
+key reads an empty pool. That is not an empty pool but a key that may not look: when the key's JWT
+role is not `service_role` the script says the key has no SELECT permission on `reports` and exits
+non-zero instead of reporting a pool of zero reports.
 
 A report stored by an older reader is brought up to date with `node scripts/refetch.mjs`: it reads
 the ids in the pool, fetches each `.bin` from the game CDN again, parses it with the current

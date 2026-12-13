@@ -1,6 +1,8 @@
 // Fits the trial model on the sample pool and activates it when the backtest beats the model
 // that is active now. Run it from CI on a schedule, or by hand:
-//   SUPABASE_URL=... SUPABASE_KEY=... node scripts/fit.mjs
+//   SUPABASE_URL=... SUPABASE_SERVICE_KEY=... node scripts/fit.mjs
+// SUPABASE_KEY is accepted as well and means the same thing here: the fitter reads reports and
+// writes models, and the RLS policies in the README let only a service key do either.
 // WARLOG_FIT_VERSION=3 fits the v3 flat-output model instead. The page simulates with v4, so the
 // fitter fits v4 by default: a v3 model the pool activates is one the page ignores.
 import { readReports, activeModel, saveModel, configured } from '../src/pool.js'
@@ -9,8 +11,23 @@ import { evaluate } from '../src/evaluate.js'
 import { builtinModel, isV3, simulate } from '../src/sim.js'
 import { builtinModel4, isV4, simulate4 } from '../src/sim4.js'
 
-const env = { SUPABASE_URL: process.env.SUPABASE_URL, SUPABASE_KEY: process.env.SUPABASE_KEY }
-if (!configured(env)) { console.error('SUPABASE_URL and SUPABASE_KEY are required'); process.exit(1) }
+const serviceKey = process.env.SUPABASE_SERVICE_KEY
+const env = {
+  SUPABASE_URL: process.env.SUPABASE_URL,
+  // src/pool.js reads reports and writes models with SUPABASE_KEY, so that is where the key the
+  // fitter is allowed to use goes: the service key when there is one, the plain key otherwise.
+  SUPABASE_KEY: serviceKey || process.env.SUPABASE_KEY,
+  SUPABASE_SERVICE_KEY: serviceKey,
+}
+if (!configured(env)) { console.error('SUPABASE_URL and SUPABASE_SERVICE_KEY (or SUPABASE_KEY) are required'); process.exit(1) }
+
+// The role a Supabase key carries, or null when the key is not a JWT and says nothing about it.
+const keyRole = key => {
+  try {
+    const payload = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString('utf8'))
+    return typeof payload.role === 'string' ? payload.role : null
+  } catch { return null }
+}
 
 // Both versions fit a factor per hero on top of the global parameters, so a handful of reports
 // would fit the noise instead of the game. Below this the fitter does nothing at all.
@@ -24,6 +41,16 @@ const brief = m => ({ reports: m.reports, decided: m.decided, accuracy: m.accura
 const loss = m => m.brier + m.damageMape
 
 const reports = await readReports(env)
+// An empty pool from a key without SELECT on reports is not an empty pool, it is a key that was
+// never allowed to look: the policies in the README give anon an INSERT on reports and nothing
+// else, so PostgREST answers such a read with no rows at all and the fitter would idle forever.
+if (reports.length === 0) {
+  const role = keyRole(env.SUPABASE_KEY)
+  if (role && role !== 'service_role') {
+    console.error('this key has no SELECT permission on the reports table (role ' + role + '); the RLS policies in the README only give anon INSERT')
+    process.exit(1)
+  }
+}
 if (reports.length < MIN_REPORTS) { console.log('only ' + reports.length + ' reports in the pool; at least ' + MIN_REPORTS + ' are needed to fit'); process.exit(0) }
 
 const { train, test, by } = split(reports)
