@@ -124,6 +124,13 @@ details{border-top-color:#2c3a63}summary{color:#c7d2ee}
 .growth-detail{margin-top:12px;padding:12px 14px;border:1px solid #2c3a63;border-radius:8px}
 .growth-detail small{display:block;color:#aab8d8}
 .growth-detail ul{margin:8px 0 0;padding-inline-start:20px}
+.growth-up{display:inline-grid;place-items:center;vertical-align:baseline;margin-inline-start:4px;padding:0;width:17px;height:17px;border-radius:4px;color:#67e8a9;background:#123d34;border:1px solid #33745e;font:700 13px/1 system-ui}
+.growth-up:hover,.growth-up:focus-visible{border-color:#a5ffd5;outline:1px solid #a5ffd5}
+.growth-tile{position:relative;display:inline-flex;flex-direction:column;align-items:center}
+.growth-tile>.growth-up{position:absolute;inset-block-start:-3px;inset-inline-end:-3px;margin:0}
+.growth-tile>small{font-size:10px}
+.growth-reference{margin-top:5px;color:#b9c9e8}
+#growth-tip{position:fixed;z-index:8;pointer-events:none;max-width:min(320px,calc(100vw - 16px));padding:6px 9px;border:1px solid #447b68;border-radius:7px;background:#102c27;color:#dcffed;box-shadow:0 6px 20px #0008;font-size:12px;overflow-wrap:anywhere}
 </style>
 <header><nav><strong><i>///</i> WARLOG</strong><a href="/">对战模拟</a><a href="/squad">阵容</a><a href="/analysis">战报分析</a><a href="/report">战报上传</a><a href="/progress">进展</a><span class=spacer></span><small style="color:#adbdcf">LAST WAR　/　PvP</small><select id=language aria-label="Language"><option value=zh>中文</option><option value=en>EN</option><option value=de>DE</option></select></nav></header><div id=versus></div><script>
 // The page ships in Chinese; paint the header and title in the saved language before app.js downloads.

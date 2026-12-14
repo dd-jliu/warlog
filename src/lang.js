@@ -368,11 +368,17 @@ phrases.push(...`查看成长|See progress|Fortschritt ansehen
 收起成长报告|Hide progress|Fortschritt ausblenden
 成长报告|Squad progress|Truppfortschritt
 阵容战力|Squad power|Truppkampfkraft
-悬停、聚焦或点按数据点，查看战力和阵容变化。|Hover, focus or tap a point to see power and lineup changes.|Fahre über einen Punkt, fokussiere ihn oder tippe darauf, um Kampfkraft und Änderungen anzuzeigen.
+按战力从低到高排列。每个数据点与最低战力快照比较。|Sorted by squad power. Each point is compared with the lowest-power snapshot.|Nach Truppkampfkraft sortiert. Jeder Punkt wird mit dem schwächsten Truppstand verglichen.
 再导入一份同阵容的战报即可比较。|Import another report for this lineup to compare.|Importiere einen weiteren Bericht für diese Aufstellung, um zu vergleichen.
-导入时间|Import time|Importzeit
-日期未知|Date unknown|Datum unbekannt
-首份阵容快照|First squad snapshot|Erster Truppstand
+较低战力|Lower power|Niedrigere Kampfkraft
+较高战力|Higher power|Höhere Kampfkraft
+基准战力|Baseline power|Ausgangskampfkraft
+基准快照|Baseline snapshot|Ausgangsstand
+技能等级|Skill level|Fähigkeitsstufe
+芯片等级|Chip level|Chipstufe
+芯片星级|Chip stars|Chipsterne
+组件等级|Component level|Komponentenstufe
+组件进度|Component progress|Komponentenfortschritt
 此处没有可比较的变更|No comparable changes at this point|Keine vergleichbaren Änderungen an diesem Punkt
 英雄等级|Hero level|Heldenstufe
 英雄星级|Hero stars|Heldensterne

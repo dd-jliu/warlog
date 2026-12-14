@@ -42,7 +42,12 @@ export function pipStyle(){
  const gem=icons.equip_promote_gem
  return gem?'.gtiles{--gear-gem:url('+gem+')}':''
 }
-export function gearTiles(list=[],attrs){return '<div class=gtiles>'+list.map((g,i)=>gearTile(g,attrs?attrs(g,i):null)).join('')+'</div>'}
+function annotatedTile(tile, annotation){
+ return annotation?'<span class="growth-tile">'+tile+annotation+'</span>':tile
+}
+export function gearTiles(list=[],attrs,annotate){
+ return '<div class=gtiles>'+list.map((g,i)=>annotatedTile(gearTile(g,attrs?attrs(g,i):null),annotate?.(g))).join('')+'</div>'
+}
 // Drone components reuse the gear tile without the promotion row: icon plus level.
 // The report carries the experience earned inside the current level, and the table
 // says how much the next level needs. Levels 1-7 upgrade with materials only and
@@ -56,7 +61,9 @@ export function componentTile(c,name){
  const tip=[name,'Lv.'+level,pct==null?'':pct+'%'].filter(Boolean).join(' · ')
  return '<span class="gtile q'+(info.quality||0)+'"'+(tip?' title="'+esc(tip)+'"':'')+'>'+(src?'<img alt="" src="'+src+'">':'')+'<em>Lv.'+level+'</em>'+(pct==null?'':'<b class=pct>'+pct+'%</b>')+'</span>'
 }
-export function componentTiles(list=[],nameFor){return '<div class=gtiles>'+list.map(c=>componentTile(c,nameFor?nameFor(c):'')).join('')+'</div>'}
+export function componentTiles(list=[],nameFor,annotate){
+ return '<div class=gtiles>'+list.map(c=>annotatedTile(componentTile(c,nameFor?nameFor(c):''),annotate?.(c))).join('')+'</div>'
+}
 // The report carries every skill the hero has, including the ones the unique
 // weapon adds later. The game shows slots 1 to 4 only.
 export const heroSkillSlots=list=>(list||[]).filter(v=>(v.slot||0)>=1&&(v.slot||0)<=4).sort((a,b)=>(a.slot||0)-(b.slot||0))
@@ -74,10 +81,20 @@ export function skillTile(v,isLast,cap){
  const maxed=isLast||(cap>0&&(v.skillLv||0)>=cap)
  return '<span class=stile>'+(src?'<img alt="" src="'+src+'">':'<span class=noimg></span>')+'<em>'+(maxed?'MAX':'Lv.'+(v.skillLv||0))+'</em></span>'
 }
-export function skillTiles(list=[],weaponLevel){
+export function skillTiles(list=[],weaponLevel,annotate){
  const slots=heroSkillSlots(list)
- return '<div class=stiles>'+slots.map((v,i)=>{const last=i===slots.length-1;return skillTile(v,last,last?0:skillCap(weaponLevel,v.skillId))}).join('')+'</div>'
+ return '<div class=stiles>'+slots.map((v,i)=>{const last=i===slots.length-1;return annotatedTile(skillTile(v,last,last?0:skillCap(weaponLevel,v.skillId)),annotate?.(v))}).join('')+'</div>'
 }
 const gorillaSkill=slot=>portrait('ljq_zhuzai_jineng_xingxing_'+String(slot||0).padStart(2,'0'))
 export function skills(list=[],iconFor,label){return '<div class=skills>'+list.map(v=>{const src=iconFor?iconFor(v):'';return '<span>'+(src?'<img class="iconimg" alt="" src="'+src+'">':icon('skill'))+(label?label(v):v.skillId+' · Lv.'+(v.skillLv||0))+'</span>'}).join('')+'</div>'}
-export function gor(x){let a=x.gorilla;return a?'<div class=gor>'+face(a.id)+'<div><b>Gorilla · <span translate=no>'+esc(a.name||'Overlord')+'</span></b><br>HP '+fmt(a.hp)+'<br>'+'原战力'+' '+fmt(a.power)+'</div>'+skills([...(a.skills||[])].sort((p,q)=>(p.slot||0)-(q.slot||0)),v=>gorillaSkill(v.slot),v=>'Lv.'+(v.skillLv||0))+'</div>':'<p>Gorilla · 未出战</p>'}
+export function gor(x,mark){
+ const a=x.gorilla
+ if(!a)return '<p>Gorilla · 未出战</p>'
+ const key='gorilla.'+a.id
+ const level=mark&&a.level!=null?'<br>Lv.'+esc(a.level)+mark(key+'.level'):''
+ const rank=mark&&a.rankLv!=null?' · '+esc(a.rankLv)+' ★'+mark(key+'.rank'):''
+ const units=[...(a.skills||[])].sort((p,q)=>(p.slot||0)-(q.slot||0))
+ return '<div class=gor>'+face(a.id)+'<div><b>Gorilla · <span translate=no>'+esc(a.name||'Overlord')+
+  '</span></b><br>HP '+fmt(a.hp)+(mark?.(key+'.hp')||'')+'<br>原战力 '+fmt(a.power)+(mark?.(key+'.power')||'')+
+  level+rank+'</div>'+skills(units,v=>gorillaSkill(v.slot),v=>'Lv.'+(v.skillLv||0)+(mark?.(key+'.skill.'+v.skillId)||''))+'</div>'
+}

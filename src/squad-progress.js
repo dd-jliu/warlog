@@ -1,46 +1,108 @@
 import { equipment } from './dict/equipment.js'
 import { esc, fmt } from './format.js'
 import { language, tr } from './lang.js'
-import { scienceName } from './lookup.js'
+import { chipName, scienceName } from './lookup.js'
+import { components } from './dict/components.js'
+import { skillName } from './dict/skillnames.js'
+import { buffName, buffValue } from './buffs.js'
 import { playerParts } from './players.js'
-import { squadTimeline } from './squad-history.js'
+import { squadPower } from './squad-history.js'
 
-const labels = {
-  heroLevel: '英雄等级', heroStars: '英雄星级', exclusiveWeapon: '专武等级',
-  gearItem: '装备更换', gearStars: '装备星级', gearTier: '装备阶级', gearLevel: '装备等级',
-  drone: '无人机等级', research: '科技进度'
-}
 const gearName = id => equipment[id]?.[language] || equipment[id]?.name || '#' + id
-const dateOf = (entry, withTime = true) => entry.at == null ? tr('日期未知') : new Intl.DateTimeFormat(
-  { zh: 'zh-CN', en: 'en-GB', de: 'de-DE' }[language], { dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}) }
-).format(entry.at)
+const exact = n => new Intl.NumberFormat({ zh: 'zh-CN', en: 'en-GB', de: 'de-DE' }[language], {
+  maximumFractionDigits: 4
+}).format(n)
 
-function changeText({ kind, label, from, to }) {
-  const subject = kind === 'research' ? scienceName(label)
-    : kind === 'gearItem' ? label.hero
-      : label?.gear != null ? label.hero + ' · ' + gearName(label.gear) : label
-  const value = kind === 'gearItem' ? gearName
-    : kind === 'research' ? n => n + '%'
-      : kind.endsWith('Stars') ? n => n + ' ★' : String
-  const values = esc(value(from)) + ' → ' + esc(value(to))
-  return (subject ? '<span translate="no">' + esc(subject) + '</span> · ' : '')
-    + tr(labels[kind]) + ' <b>' + values + '</b>'
+function subjectName(subject) {
+  if (!subject || typeof subject === 'string') return subject
+  if (subject.gear != null) return subject.hero + ' · ' + gearName(subject.gear)
+  if (subject.skill != null) return subject.hero + ' · ' + skillName(subject.skill, language)
+  if (subject.chip != null) return chipName(subject.chip)
+  if (subject.component != null) {
+    return components[subject.component]?.[language] || components[subject.component]?.name || '#' + subject.component
+  }
+  if (subject.research != null) return scienceName(subject.research)
+  return buffName(subject.buff, language)
+}
+
+function summary(change) {
+  const format = change.unit === 'gear' ? gearName
+    : change.unit === 'buff' ? n => buffValue(change.subject.buff, n)
+      : change.unit === 'percent' ? n => exact(n) + '%'
+        : change.unit === 'stars' ? n => exact(n) + ' ★' : exact
+  return tr(change.label) + ' ' + format(change.from) + ' → ' + format(change.to)
+}
+
+export function growthMarkers(changes) {
+  const byKey = new Map(changes.filter(change => change.up).map(change => [change.key, change]))
+  return (...keys) => {
+    const notes = keys.map(key => byKey.get(key)).filter(Boolean).map(summary)
+    if (!notes.length) return ''
+    const label = notes.join(' · ')
+    return '<button type="button" class="growth-up" aria-label="'+esc(label)+'" data-growth-tip="'+esc(label)+'">↑</button>'
+  }
+}
+
+export function bindGrowthTips(root) {
+  let active
+  function position() {
+    const tip = root.querySelector('#growth-tip')
+    if (!active || !tip || !root.contains(active)) return
+    const box = active.getBoundingClientRect()
+    const width = document.documentElement.clientWidth
+    tip.hidden = box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > width
+    if (tip.hidden) return
+    const maxLeft = width - tip.offsetWidth - 8
+    tip.style.left = Math.max(8, Math.min(maxLeft, box.left + (box.width - tip.offsetWidth) / 2)) + 'px'
+    const above = box.top - tip.offsetHeight - 8
+    tip.style.top = (above >= 8 ? above : box.bottom + 8) + 'px'
+  }
+
+  function show(event) {
+    const arrow = event.target.closest('.growth-up')
+    const tip = root.querySelector('#growth-tip')
+    if (!arrow || !tip) return
+    if (event.type === 'click') arrow.focus({ preventScroll: true })
+    active = arrow
+    tip.textContent = arrow.dataset.growthTip
+    position()
+  }
+
+  function hide() {
+    active = null
+    const tip = root.querySelector('#growth-tip')
+    if (tip) tip.hidden = true
+  }
+
+  for (const type of ['pointerover', 'focusin', 'click']) root.addEventListener(type, show)
+  for (const type of ['pointerout', 'focusout']) {
+    root.addEventListener(type, event => {
+      if (event.target === active) hide()
+    })
+  }
+  window.addEventListener('scroll', position, true)
+  window.addEventListener('resize', position)
+  root.addEventListener('keydown', event => {
+    if (event.key === 'Escape') hide()
+  })
 }
 
 function pointDetails(entry, i) {
-  const { player, source, changes } = entry
-  const date = esc(dateOf(entry))
-  const imported = source === 'import' ? ' · ' + tr('导入时间') : ''
-  const note = changes.length ? '<ul>' + changes.map(c => '<li>' + changeText(c) + '</li>').join('') + '</ul>'
-    : '<small>' + tr(i === 0 ? '首份阵容快照' : '此处没有可比较的变更') + '</small>'
-  return '<div class="pair"><b>' + date + imported + '</b><b>' + tr('阵容战力') + ' ' + fmt(player.power) +
-    '</b></div><small>' + tr('战报') + ' ' + esc(player.reportId) + '</small>' + note
+  const { player, changes } = entry
+  const note = changes.length ? '<ul>' + changes.map(c => {
+    const subject = subjectName(c.subject)
+    return '<li>' + (subject ? '<span translate="no">' + esc(subject) + '</span> · ' : '') +
+      esc(summary(c)) + '</li>'
+  }).join('') + '</ul>'
+    : '<small>' + tr(i === 0 ? '基准快照' : '此处没有可比较的变更') + '</small>'
+  return '<div class="pair"><b>' + tr('阵容战力') + ' ' + fmt(squadPower(player)) +
+    '</b><small>' + tr('战报') + ' ' + esc(player.reportId) + '</small></div>' + note
 }
 
-export function squadProgressHtml(player, snapshots, open) {
+export function squadProgressHtml(entries, open) {
   if (!open) return '<section id="squad-progress" hidden></section>'
-  const entries = squadTimeline(player, snapshots)
-  const powers = entries.map(({ player }) => Number.isFinite(player.power) && player.power > 0 ? player.power : null)
+  const player = entries.at(-1).player
+  const powers = entries.map(({ player }) => squadPower(player))
   const values = powers.filter(power => power !== null)
   const lo = values.length ? Math.min(...values) : 0
   const hi = values.length ? Math.max(...values) : 0
@@ -48,10 +110,10 @@ export function squadProgressHtml(player, snapshots, open) {
   const ys = powers.map(p => p === null ? 92 : lo === hi ? 50 : 84 - (p - lo) * 68 / (hi - lo))
   const points = entries.map((entry, i) => {
     const active = i === entries.length - 1
-    const name = esc(dateOf(entry) + ' · ' + fmt(powers[i]))
+    const name = esc(fmt(powers[i]) + ' · ' + entry.player.reportId)
     return `<button type="button" class="growth-point${entry.changes.length ? ' changed' : ''}" style="left:${xs[i]}%;top:${ys[i]}%" data-progress-point="${i}" aria-label="${name}" aria-current="${active}"></button>`
   }).join('')
-  const lines = powers.map((p, i) => i && p !== null && powers[i - 1] !== null && entries[i].at != null
+  const lines = powers.map((p, i) => i && p !== null && powers[i - 1] !== null
     ? `<line x1="${xs[i - 1]}" y1="${ys[i - 1]}" x2="${xs[i]}" y2="${ys[i]}" vector-effect="non-scaling-stroke" />` : '').join('')
   const detail = entries.map((entry, i) => pointDetails(entry, i))
   return `<section class="card growth" id="squad-progress" aria-labelledby="growth-title">
@@ -62,10 +124,10 @@ export function squadProgressHtml(player, snapshots, open) {
         <div class="growth-track" style="min-width:${Math.max(180, entries.length * 22)}px">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${points}
         </div>
-        <div class="growth-dates"><small>${esc(dateOf(entries[0], false))}</small><small>${entries.length > 1 ? esc(dateOf(entries.at(-1), false)) : ''}</small></div>
+        <div class="growth-dates"><small>${tr('较低战力')}</small><small>${entries.length > 1 ? tr('较高战力') : ''}</small></div>
       </div>
     </div>
-    <p>${entries.length === 1 ? '再导入一份同阵容的战报即可比较。' : '悬停、聚焦或点按数据点，查看战力和阵容变化。'}</p>
+    <p>${entries.length === 1 ? '再导入一份同阵容的战报即可比较。' : '按战力从低到高排列。每个数据点与最低战力快照比较。'}</p>
     <div class="growth-detail" data-growth-detail>${detail.at(-1)}</div>
     ${detail.map((html, i) => `<template id="growth-point-${i}">${html}</template>`).join('')}
   </section>`

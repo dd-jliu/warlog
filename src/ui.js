@@ -8,15 +8,15 @@ import { analysisPage, comparePanel, detailCompare } from './analysis.js'
 import { language } from './lang.js'
 import { backup } from './backup.js'
 import { demo520 } from './sample520.js'
-import { swapGear } from './gear.js'
+import { gearSlot, swapGear } from './gear.js'
 import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
 import { toPlayer, loadPlayers, savePlayers, mergePlayers, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { simulate4, builtinModel4, isV4, loadoutOf } from './sim4.js'
 import { simStats } from './stats.js'
-import { mergeSquadSnapshots, squadIdentity } from './squad-history.js'
-import { showProgressPoint, squadProgressHtml } from './squad-progress.js'
+import { compareSquadPower, mergeSquadSnapshots, squadIdentity, squadTimeline } from './squad-history.js'
+import { bindGrowthTips, growthMarkers, showProgressPoint, squadProgressHtml } from './squad-progress.js'
 // The player library lives on the host: the page reads /players on load and writes it back after
 // every change. No credential is involved, so a saved player is shared without any setup.
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
@@ -148,33 +148,49 @@ export function searchPlayer(i,v){
 }
 // view renders a read-only panel for the analysis tab; otherwise the panel is a simulator side.
 // solo adds what the squad tab shows for one player: hero data, research progress and buffs.
-export function panel(s,i,view=false,solo=false){
+export function panel(s,i,view=false,solo=false,mark=()=>'',baseline=null){
  const p=s.player,h=s.h,pick=s.pick
  const companion=p.gorilla?'<div class="tile companion">'+face(p.gorilla.id,0)+'<b>Gorilla</b><small translate="no">'+esc(p.gorilla.name||'Overlord')+'</small></div>':''
  const tile=k=>'<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')">'+(face(h[k].id,h[k].weapon)||'<span class=badge>?</span>')+'<b>'+esc(h[k].name)+'</b><small>'+(k<2?'前':'后')+(k+1)+' · Lv.'+h[k].level+'</small></button>'
  const gearAttrs=k=>view?null:(g,m)=>({onclick:'pickGear('+i+','+k+','+m+')',chosen:!!s.gearPick&&s.gearPick.k===k&&s.gearPick.m===m})
  const options=playerOptions(s)
+ const gearGrowth=u=>solo?g=>{
+  const key='gear.'+u.id+'.'+gearSlot(g)
+  const level=g.equipLv!=null?'<small>Lv.'+esc(g.equipLv)+'</small>':''
+  return level+mark(key+'.item',key+'.level',key+'.stars',key+'.tier')
+ }:null
+ const skillGrowth=u=>solo?v=>mark('skill.'+u.id+'.'+v.skillId):null
+ const componentGrowth=solo?c=>{
+  const key='component.'+(c.slot??Math.floor(c.id/100)%10)
+  return mark(key+'.level',key+'.progress')
+ }:null
  return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${solo?'阵容':view?(i?'防守方':'进攻方'):i?'B / 模拟防守方':'A / 模拟进攻方'}</span><span class=id>战报尾号 · ${p.reportId.slice(-6)}</span></div>
  
  ${view?'':'<div class=tools><input aria-label="搜索玩家" placeholder="名字 / 服务器 / 兵种" value="'+esc(s.query||'')+'" oninput="searchPlayer('+i+',this.value)"><select id="playerSelect'+i+'" aria-label="已保存的玩家" style="flex:1" onchange="pickPlayer('+i+',this.value)">'+options+'</select><button type=button onclick="removePlayer('+i+')">删除</button></div>'}
  <div class=links><a href="${cdnUrl(p.reportId)}" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>
- <div class="pair controls"><h2><span translate=no>${esc(p.name)}</span> <small>#${esc(p.server)}</small>${armyLabel(p)?' <small>'+esc(armyLabel(p))+'</small>':''}</h2><b>${fmt(p.power)} <small>原战力</small></b></div>
+ <div class="pair controls"><h2><span translate=no>${esc(p.name)}</span> <small>#${esc(p.server)}</small>${armyLabel(p)?' <small>'+esc(armyLabel(p))+'</small>':''}</h2><b>${fmt(p.power)}${mark('power')} <small>原战力</small></b></div>
+ ${baseline?'<p class=growth-reference>基准战力 · '+fmt(baseline.power)+' <small> · 战报 '+esc(baseline.reportId)+'</small></p>':''}
  <div class=pitch><div class=row>${companion+tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
  <div class=pair><small>${view?'':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'+(view?'':' · 点击两个同类型武器可互换')}</small>${view?'':'<button style="padding:4px 9px" onclick="resetLineup('+i+')">还原阵容</button>'}</div>
- <div class=stats>${stat('兵力',fmt(p.soldiers))+stat('科技战力',fmt(p.tech))+stat('无人机等级',fmt(p.drone))+stat('芯片总等级',fmt(p.chip))}</div>
- ${solo?heroTable(p):''}
+ <div class=stats>${stat('兵力',fmt(p.soldiers)+mark('soldiers'))+stat('科技战力',fmt(p.tech)+mark('tech'))+stat('无人机等级',fmt(p.drone)+mark('drone'))+stat('芯片总等级',fmt(p.chip)+mark('chip'))}</div>
+ ${solo?heroTable(p,mark):''}
  <div class=heroes>${h.map((u,k)=>`<div class=hero><div class=hline><b>${k+1} · ${esc(u.name)}</b><small>专武 Lv.${u.weapon||0} · HP ${fmt(u.hp)}</small></div>
- <div class=tiles>${gearTiles(u.gear,gearAttrs(k))}${skillTiles(u.skills,u.weapon)}</div></div>`).join('')}</div>
- <details ${view?'open':''}><summary>无人机与辅助单位</summary>${gor(p)}<p>无人机 Lv.${fmt(p.drone)}</p>${(p.components||[]).length?'<p>无人机组件</p>'+componentTiles(p.components,compName):''}${(p.chips||[]).map(t=>'<div class=line><span>'+iconImage(chipIcon(t.cfgId), 3)+esc(chipName(t.cfgId))+'</span><b>Lv.'+t.lv+' · '+(t.star||0)+' ★</b></div>').join('')||'无芯片记录'}</details>
- ${view&&!solo?'':'<details><summary>科技进度与加成</summary>'+(p.science||[]).map(t=>'<div class=line><span>'+iconImage(scienceIcon(t.scienceTabId), 'tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%</b></div>').join('')+'</details>'}
- ${solo?buffBlock([p]):''}
- <div class=stats>${stat('装饰战力',fmt(p.decor))+stat('阵型装备',fmt(p.form))}</div>
+ <div class=tiles>${gearTiles(u.gear,gearAttrs(k),gearGrowth(u))}${skillTiles(u.skills,u.weapon,skillGrowth(u))}</div></div>`).join('')}</div>
+ <details ${view?'open':''}><summary>无人机与辅助单位</summary>${gor(p,solo?mark:null)}<p>无人机 Lv.${fmt(p.drone)}${mark('drone')}</p>${(p.components||[]).length?'<p>无人机组件</p>'+componentTiles(p.components,compName,componentGrowth):''}${(p.chips||[]).map(t=>'<div class=line><span>'+iconImage(chipIcon(t.cfgId), 3)+esc(chipName(t.cfgId))+'</span><b>Lv.'+t.lv+mark('chip.'+t.cfgId+'.level')+' · '+(t.star||0)+' ★'+mark('chip.'+t.cfgId+'.star')+'</b></div>').join('')||'无芯片记录'}</details>
+ ${view&&!solo?'':'<details><summary>科技进度与加成</summary>'+(p.science||[]).map(t=>'<div class=line><span>'+iconImage(scienceIcon(t.scienceTabId), 'tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%'+mark('research.'+t.scienceTabId)+'</b></div>').join('')+'</details>'}
+ ${solo?buffBlock([p],mark):''}
+ <div class=stats>${stat('装饰战力',fmt(p.decor)+mark('decor'))+stat('阵型装备',fmt(p.form)+mark('form'))}</div>
  <small>已载入 ${p.reportId}</small> ${view?'':'<button onclick="saveSide('+i+')" style="padding:4px 8px">导出 JSON</button>'}</section>`
 }
 // The numbers behind the tiles of one player; nothing here is a battle outcome.
-function heroTable(p){
+function heroTable(p,mark){
  const head='<div class=h>英雄</div><div class=h>等级</div><div class=h>星级</div><div class=h>HP</div><div class=h>专武等级</div><div class=h>专武战力</div>'
- const rows=p.heroes.map((u,k)=>'<div translate=no>'+(k+1)+' · '+esc(u.name)+'</div><div>Lv.'+(u.level||0)+'</div><div>'+(u.star||0)+' ★</div><div>'+fmt(u.hp)+'</div><div>Lv.'+(u.weapon||0)+'</div><div>'+(u.wp==null?'—':fmt(u.wp))+'</div>').join('')
+ const rows=p.heroes.map((u,k)=>{
+  const key='hero.'+u.id+'.'
+  return '<div translate=no>'+(k+1)+' · '+esc(u.name)+'</div><div>Lv.'+(u.level||0)+mark(key+'level')+
+   '</div><div>'+(u.star||0)+' ★'+mark(key+'star')+'</div><div>'+fmt(u.hp)+mark(key+'hp')+
+   '</div><div>Lv.'+(u.weapon||0)+mark(key+'weapon')+'</div><div>'+fmt(u.wp)+mark(key+'wp')+'</div>'
+ }).join('')
  return '<h4 class=ah>英雄数据</h4><div class="atable c6">'+head+rows+'</div>'
 }
 // Squad tab: one saved player, read-only, with the data behind the line-up.
@@ -186,25 +202,34 @@ export function toggleSquadProgress(){
  document.getElementById('see-squad-progress')?.focus({preventScroll:true})
 }
 for(const type of ['pointerover','focusin','click'])main.addEventListener(type,showProgressPoint)
-const squadOptionKey=p=>JSON.stringify([squadIdentity(p),playerParts(p).power])
+bindGrowthTips(main)
 function squadHtml(){
  const title='<div class="pair title"><div><h1>阵容</h1><p>选一名已保存的玩家，查看阵容和详细数据。</p></div></div>'
- const rows=[...new Map(squadSnapshots.map(p=>[squadOptionKey(p),p])).values()]
- const p=rows.find(q=>squadOptionKey(q)===squadKey)||rows[0]||null
- const key=p?squadOptionKey(p):''
+ const groups=new Map()
+ for(const snapshot of squadSnapshots){
+  const key=squadIdentity(snapshot)
+  const prior=groups.get(key)
+  if(!prior||compareSquadPower(snapshot,prior)>0)groups.set(key,snapshot)
+ }
+ const rows=[...groups.values()]
+ const p=rows.find(q=>squadIdentity(q)===squadKey)||rows[0]||null
+ const key=p?squadIdentity(p):''
  const options=rows.map(q=>{
-  const id=squadOptionKey(q)
+  const id=squadIdentity(q)
   return '<option value="'+esc(id)+'"'+(id===key?' selected':'')+'>'+esc(playerLabel(q))+'</option>'
  }).join('')
  const toggle='<button id="see-squad-progress" type="button" class="progress-trigger" aria-expanded="'+squadProgressOpen+'" aria-controls="squad-progress" onclick="toggleSquadProgress()"'+(p?'':' disabled')+'>'+(squadProgressOpen?'收起成长报告':'查看成长')+'</button>'
  const picker='<section class="card"><div class=tools><select aria-label="已保存的玩家" style="flex:1" onchange="pickSquad(this.value)"><option value="">选择已保存的玩家</option>'+options+'</select>'+toggle+'</div></section>'
  if(!p)return title+picker+'<section class="card"><p>还没有选玩家。玩家库是空的，或先在模拟页导入一名玩家。</p></section>'
- return title+picker+squadProgressHtml(p,squadSnapshots,squadProgressOpen)+panel(init(p),0,true,true)
+ const entries=squadTimeline(p,squadSnapshots)
+ const top=entries.at(-1), baseline=entries.length>1?entries[0].player:null
+ return title+picker+squadProgressHtml(entries,squadProgressOpen)
+  +panel(init(top.player),0,true,true,growthMarkers(top.changes),baseline)+'<div id="growth-tip" role="tooltip" hidden></div>'
 }
 function effects(){return ''}
 // The report lists the buffs of the player being viewed; the simulator compares the two selected players.
-function buffBlock(sides){
- const html=buffPanel({sides},language)
+function buffBlock(sides,mark){
+ const html=buffPanel({sides},language,mark)
  if(!html)return ''
  return '<details open><summary>'+(sides.length>1?'双方加成对比':'加成明细')+'</summary>'+html+'</details>'
 }

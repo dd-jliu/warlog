@@ -85,7 +85,7 @@ export function buffChart(sides, lang = 'name') {
   return '<div class="cmp n' + sides.length + '">' + head + body + '</div>'
 }
 
-export function buffPanel(r, lang = 'name') {
+export function buffPanel(r, lang = 'name', mark) {
   const sides = r.sides || []
   const rows = buffRows(sides)
   if (!rows.length) return ''
@@ -96,7 +96,7 @@ export function buffPanel(r, lang = 'name') {
     const lines = list.map(row => {
       const texts = row.sum.map((v, i) => row.has[i] ? buffValue(row.id, v) : '—')
       const top = row.has.every(Boolean) && new Set(texts).size > 1 ? Math.max(...row.sum) : null
-      const cells = row.sum.map((v, i) => '<span class="' + (row.has[i] ? (top != null && v === top ? 'win' : '') : 'none') + '">' + texts[i] + '</span>').join('')
+      const cells = row.sum.map((v, i) => '<span class="' + (row.has[i] ? (top != null && v === top ? 'win' : '') : 'none') + '">' + texts[i] + (mark?.('buff.' + row.src + '.' + row.id) || '') + '</span>').join('')
       return '<div class=brow title="#' + row.id + '"><span class=n translate=no>' + esc(buffName(row.id, lang)) + '</span>' + cells + '</div>'
     }).join('')
     return '<h4>' + label + power(sides, src) + '</h4>' + lines
