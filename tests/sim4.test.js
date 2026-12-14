@@ -276,3 +276,38 @@ describe('shields', () => {
     expect(on.every(h => h.damage > 0)).toBe(true)
   })
 })
+describe('the damage-taken scale', () => {
+  const total = list => list.reduce((x, y) => x + y, 0)
+  const POWER = 5e7
+  const side = (extra = {}) => ({ power: POWER, heroes: team(1e9).map(h => ({ ...h, ...extra })) })
+  const took = (a, b, m = builtinModel4) => total(simulate4(a, b, m, 5, { taken: true }).taken[1])
+
+  it('leaves a fight alone when a side carries no power', () => {
+    // A bare list of heroes has no power, and the power ratio carries the scale.
+    expect(simulate4(team(), team(), builtinModel4, 5)).toEqual(simulate4(team(), team(), { ...builtinModel4, scale: 0 }, 5))
+  })
+
+  it('switches the scale off without changing the shape', () => {
+    expect(Object.keys(simulate4(side(), side(), { ...builtinModel4, scale: 0 }, 5)).sort()).toEqual(['damage', 'runs', 'seconds', 'wins'])
+  })
+
+  it('makes a target that resists more take less, and only when the scale is on', () => {
+    const tough = side({ effects: [...hero().effects, eff(76057, 0.6), eff(76050, 0.4), eff(76150, 0.3)] })
+    const plain = side()
+    expect(took(plain, tough)).toBeLessThan(took(plain, plain))
+    // The same two fights without the scale are the same fight.
+    expect(took(plain, tough, { ...builtinModel4, scale: 0 })).toBe(took(plain, plain, { ...builtinModel4, scale: 0 }))
+  })
+
+  it('makes a target that wears better gear take less', () => {
+    const geared = side({ gear: [{ equipId: 410100, equipLv: 40, promote: 25 }, { equipId: 410200, equipLv: 40, promote: 25 }] })
+    expect(took(side(), geared)).toBeLessThan(took(side(), side()))
+  })
+
+  it('makes the stronger side hit harder', () => {
+    const strong = { power: POWER * 2, heroes: team(1e9) }
+    expect(took(strong, side())).toBeGreaterThan(took(side(), side()))
+    expect(took(strong, side(), { ...builtinModel4, scale: 0 })).toBe(took(side(), side(), { ...builtinModel4, scale: 0 }))
+  })
+})
+

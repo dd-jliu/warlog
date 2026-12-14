@@ -14,12 +14,17 @@
 // log shows it land on, and a hit eats the shield before it reaches the hit points. The measured
 // ratio is the whole hit, shield included, so the shield is what keeps a protected unit alive.
 //
+// The damage-taken scale is in: a hit is scaled by what the target brings to the fight - the
+// resistance package it stands with, the power of the two sides and its gear - so a hit is not the
+// flat value the skill table predicts for it (see src/scalemodel.js).
+//
 // Not in the engine: the crit, crit-taken and attack speed buffs, for the reason src/buffmodel.js
 // gives, and the damage the drone and the Gorilla deal. The Gorilla is on the field as a target
 // with the hit points and the soldiers the report gives it; the drone only hands out its buffs.
 import { skillOf } from './skillmodel.js'
 import { targetRules, pickTarget } from './targetrules.js'
 import { dealtModifier, takenModifier } from './buffmodel.js'
+import { baseLogScale, damageTypeOf, gearOf, resistOf, scaleOf, TEAM_BUFF } from './scalemodel.js'
 import { attackOf, counterOf, critMultOf, critRateOf, defenseOf, heroFactor, heroesOf } from './sim.js'
 import { heroArmy } from './lookup.js'
 
@@ -34,6 +39,7 @@ export const builtinModel4 = {
   cap: 120,       // seconds after which a fight is a draw
   buffs: 1,       // 1 lets a cast apply its buffs and scales a hit by them, 0 switches that off
   shields: 1,     // 1 lets a cast hand out its shield and a hit eat it before the hit points, 0 switches that off
+  scale: 1,       // 1 scales a hit by what the target brings to the fight, 0 leaves the skill table alone
   seed: 1397
 }
 
@@ -139,6 +145,13 @@ export function loadoutOf(u) {
     })
 }
 
+// What the damage-taken scale reads off a unit: its resistance package, its gear and whether it
+// is the Gorilla.
+const scaleFields = (u, gorilla) => {
+  const gear = gearOf(u)
+  return { res: resistOf(u), gearLevel: gear.level, gearPromote: gear.promote, gearTier: gear.tier, gorilla }
+}
+
 // What one side brings to the fight, with the skill list each hero acts through.
 export function lineUp4(side) {
   return heroesOf(side).map((u, k) => ({
@@ -151,6 +164,7 @@ export function lineUp4(side) {
     army: heroArmy(u.id),
     slot: k + 1,
     soldiers: num(u.soldiers),
+    ...scaleFields(u, false),
     skills: loadoutOf(u)
   }))
 }
@@ -176,12 +190,13 @@ export function supportOf(side) {
       slot: GORILLA_SLOT,
       target: true,
       soldiers: num(gorilla.soldiers),
+      ...scaleFields(gorilla, true),
       skills: []
     })
   }
   const drone = side?.droneUnit
   if (drone && Array.isArray(drone.skills)) {
-    out.push({ id: drone.id, hp: Infinity, attack: 0, def: 0, critRate: 0, critMult: 1, army: null, slot: 7, target: false, soldiers: 0, skills: loadoutOf(drone) })
+    out.push({ id: drone.id, hp: Infinity, attack: 0, def: 0, critRate: 0, critMult: 1, army: null, slot: 7, target: false, soldiers: 0, ...scaleFields(drone, false), skills: loadoutOf(drone) })
   }
   return out
 }
@@ -199,6 +214,21 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   const cap = (m.cap > 0 ? m.cap : 120) * 1000
   const useBuffs = num(m.buffs) !== 0
   const useShields = m.shields !== 0
+  // The scale turns on the power of both sides, so a record that carries none is left unscaled.
+  const power = [num(a?.power), num(b?.power)]
+  const useScale = m.scale !== 0 && power[0] > 0 && power[1] > 0
+  // The part of the scale that does not move during a fight, worked out once per pair of units. A
+  // side brings at most seven units, so the key of a pair stays small.
+  const scaleCache = useScale ? new Map() : null
+  const baseScale = (aj, ak, foeSide, k) => {
+    const key = ((aj * 16 + ak) * 16 + foeSide) * 16 + k
+    let v = scaleCache.get(key)
+    if (v === undefined) {
+      v = baseLogScale(units[foeSide][k], damageTypeOf(units[aj][ak].id), power[foeSide], power[aj])
+      scaleCache.set(key, v)
+    }
+    return v
+  }
   let seed = (m.seed || 1) >>> 0
   const rand = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
   const wins = [0, 0, 0]
@@ -380,8 +410,11 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
           const foe = units[foeSide][k]
           const crit = rand() < me.critRate ? me.critMult : 1
           const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
-          const takenScale = useBuffs ? takenModifier(liveEffects(foeSide, k, at)) / sk.state.taken : 1
-          const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counterOf(me.army, foe.army, m) * dealtScale * takenScale
+          const live = useBuffs || useScale ? liveEffects(foeSide, k, at) : null
+          const takenScale = useBuffs ? takenModifier(live) / sk.state.taken : 1
+          // What the target brings to the fight, and the team buff it carries at this moment.
+          const scale = useScale ? scaleOf(baseScale(aj, ak, foeSide, k), live.get(TEAM_BUFF)) : 1
+          const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counterOf(me.army, foe.army, m) * dealtScale * takenScale * scale
           // A shield takes what it can of the hit; only the rest reaches the hit points. The hit
           // itself still counts as damage dealt and taken, as the report counts it.
           const absorbed = useShields ? absorb(foeSide, k, Math.min(shieldOf(foeSide, k, at), dmg)) : 0

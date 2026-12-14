@@ -470,6 +470,62 @@ type-specific reductions are applied to every hit because the log does not tell 
 type; and the crit rate, crit-taken and attack speed buffs are not applied, for the reason
 `src/buffmodel.js` gives.
 
+### The damage-taken scale
+
+A hit in the log is not the value the skill table predicts for it. Call the scale of a hit the
+real damage over the predicted one, the prediction being the measured ratio times the buff state
+of the caster and of the target against the state the ratio was measured in. Over the 21,869
+non-critical hits of 80 reports - the 65 of the refetched pool and 15 reports the pool never saw
+- the log of that scale has a standard deviation of 1.00.
+
+What it is not: a constant, a property of the hero, of the slot or of the attack-or-defence role
+of the target. A variance decomposition over the same hits gives 4.7% to the skill, 7.7% to the
+report, 7.1% to the target hero and 4.0% to the caster hero, against 30.9% to the target unit and
+32.5% to the caster unit. In a unit-level regression the slot dummies are not significant (t from
+-1.0 to 0.4) and the attack-or-defence role moves the scale by 13% at the median.
+
+What it is: what the target brings to this fight. `src/scalemodel.js` multiplies every hit by
+
+    exp(-3.369 + 0.348 * log(1 - 76050) + 0.805 * log(1 - 76057) + 0.084 * log(1 - matched)
+         + 0.990 * log(1 - 76150) + 0.127 * log(1 - 76052) on an energy hit
+         + 6.678 * log(1 - live 75971) + 0.504 * log(defence of a hero) + 4.584 * the Gorilla
+         - 0.930 * log(power of the target side) + 0.937 * log(power of the casting side)
+         - 0.0049 * gear levels - 0.0042 * gear promotions + 0.0071 * top-tier pieces)
+
+where `matched` is the resistance of the target that matches the damage type of the caster (76058
+physical, 76059 energy, the mean of the two when the hero is not in `src/dict/herotype.js`) and
+the gear terms are those of the target. The coefficients come from one regression over every
+hit, R2 0.159, and are written as constants the way `src/buffmodel.js` writes the buff effects:
+they are not parameters of `src/fit.js`.
+
+Measured on the 15 reports the regression never saw, with the formula fitted on the 65 of the
+pool alone: the standard deviation of the log falls from 0.572 to 0.399, the median absolute log
+from 0.352 to 0.296, and the share of units whose scale lands within 0.8 to 1.25 rises from 32%
+to 39%. On the whole set the engine reproduces the fitted value of every hit to 3e-15, the median
+scale is 1.17 with p1 0.40 and p99 3.09, and 0.04% of the hits reach the limits the scale is kept
+inside.
+
+Two guards. The scale is applied only when both sides carry a power, because the power ratio
+carries most of the fit and a record without one would extrapolate from nothing. And it is kept
+inside 0.1 to 10, the range the reports reach, because the model is a log-linear extrapolation.
+
+Measured on 2026-12-14 with the built-in v4, unfitted, 200 runs. Over the 65 reports of the
+refetched pool the scale raises the win accuracy from 76.9% to 81.5%, lowers Brier from 0.228 to
+0.171, the damage-share MAPE from 110.4% to 101.4% and the duration error from 13.1 s to 9.4 s,
+so the loss falls from 1.3323 to 1.1853. On the 15 reports the pool never saw the damage-share
+MAPE falls from 80.3% to 74.4% and the duration error from 13.6 s to 13.1 s, but the win call
+gets worse - 80.0% against 86.7%, Brier 0.181 against 0.090 - so the loss rises from 0.8926 to
+0.9255. The parameters were never fitted with the scale in, and a fit is what decides whether it
+stays.
+`scale: 0` in the model switches it off, and `scale: 1` in `builtinModel4` makes `canStartFrom`
+refuse a model fitted before it, so the next fit starts from the built-in model and is scored
+against the one the page runs now.
+
+Consequence for the page: swapping two weapons now changes the result, but only through the gear
+terms of the target of the swap - the level sum, the promotion sum and the number of top-tier
+pieces. Attack and hit points still come from the report, so a swap that leaves those three sums
+equal changes nothing.
+
 ### Fitting v4
 
 `src/fit.js` fits either version. v3 searches `defScale`, `spread`, `frontBias` and `rate`; v4 has
@@ -614,9 +670,11 @@ Stored payload, per report:
   inside one hero, which a per-hero factor absorbs only on average. v3 no longer needs hit points
   as an output proxy, because the attack effect carries it, so this is now a question for the
   skill and buff work rather than for the attributes.
-- Swapping gear on the page no longer changes the result, because attack and hit points are read
-  from the report. The equipment dictionary carries no stat fields at all, so the page cannot
-  recompute them; only a rule for what each piece of gear adds would restore it.
+- Swapping gear on the page changes the result only through the gear terms of the damage-taken
+  scale: the level sum, the promotion sum and the number of top-tier pieces of the target. Attack
+  and hit points are still read from the report, and the equipment dictionary carries no stat
+  fields at all, so the page cannot recompute them; a swap that leaves those three sums equal
+  changes nothing.
 - The split is by build, so no build appears on both sides, but the same accounts still show up
   in training and test. The held-out numbers are optimistic for that reason.
 - The hourly fit schedule has never fired: zero scheduled runs as of 2026-12-12 22:50Z, while the
