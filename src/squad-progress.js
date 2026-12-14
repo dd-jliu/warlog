@@ -1,10 +1,7 @@
 import { equipment } from './dict/equipment.js'
 import { esc, fmt } from './format.js'
 import { language, tr } from './lang.js'
-import { chipName, scienceName } from './lookup.js'
-import { components } from './dict/components.js'
-import { skillName } from './dict/skillnames.js'
-import { buffName, buffValue } from './buffs.js'
+import { buffValue } from './buffs.js'
 import { playerParts } from './players.js'
 import { squadPower } from './squad-history.js'
 
@@ -12,18 +9,6 @@ const gearName = id => equipment[id]?.[language] || equipment[id]?.name || '#' +
 const exact = n => new Intl.NumberFormat({ zh: 'zh-CN', en: 'en-GB', de: 'de-DE' }[language], {
   maximumFractionDigits: 4
 }).format(n)
-
-function subjectName(subject) {
-  if (!subject || typeof subject === 'string') return subject
-  if (subject.gear != null) return subject.hero + ' · ' + gearName(subject.gear)
-  if (subject.skill != null) return subject.hero + ' · ' + skillName(subject.skill, language)
-  if (subject.chip != null) return chipName(subject.chip)
-  if (subject.component != null) {
-    return components[subject.component]?.[language] || components[subject.component]?.name || '#' + subject.component
-  }
-  if (subject.research != null) return scienceName(subject.research)
-  return buffName(subject.buff, language)
-}
 
 function summary(change) {
   const format = change.unit === 'gear' ? gearName
@@ -94,26 +79,11 @@ export function battleDate(at, withTime = true) {
   ).format(at)
 }
 
-function pointDetails(entry, baseline, dated) {
-  const { player, changes } = entry
-  const note = changes.length ? '<ul>' + changes.map(c => {
-    const subject = subjectName(c.subject)
-    return '<li>' + (subject ? '<span translate="no">' + esc(subject) + '</span> · ' : '') +
-      esc(summary(c)) + '</li>'
-  }).join('') + '</ul>'
-    : '<small>' + tr(player === baseline ? '基准快照' : '此处没有可比较的变更') + '</small>'
-  const date = battleDate(entry.at)
-  const dateLabel = dated ? ' · ' + (date || tr('战斗日期未知')) : ''
-  return '<div class="pair"><b>' + tr('阵容战力') + ' ' + fmt(squadPower(player)) +
-    '</b><small>' + tr('战报') + ' ' + esc(player.reportId + dateLabel) + '</small></div>' + note
-}
-
-export function squadProgressHtml(entries, activeEntry, baseline, open) {
+export function squadProgressHtml(entries, activeEntry, open) {
   if (!open) return '<section id="squad-progress" hidden></section>'
   const player = activeEntry.player
   const activeIndex = entries.indexOf(activeEntry)
   const dated = entries[0].at !== null
-  const undated = entries.at(-1).at === null
   const firstLabel = dated ? battleDate(entries[0].at, false) : tr('较低战力')
   const lastLabel = dated
     ? (battleDate(entries.at(-1).at, false) || tr('战斗日期未知'))
@@ -131,11 +101,6 @@ export function squadProgressHtml(entries, activeEntry, baseline, open) {
   }).join('')
   const lines = powers.map((p, i) => i && p !== null && powers[i - 1] !== null && (entries[i].at === null) === (entries[i - 1].at === null)
     ? `<line x1="${xs[i - 1]}" y1="${ys[i - 1]}" x2="${xs[i]}" y2="${ys[i]}" vector-effect="non-scaling-stroke" />` : '').join('')
-  const detail = entries.map(entry => pointDetails(entry, baseline, dated))
-  const description = entries.length === 1 ? '再导入一份同阵容的战报即可比较。'
-    : dated && undated ? '按战斗日期排列。缺少日期的战报在右侧按战力排列。'
-      : dated ? '按战斗日期从早到晚排列。每个数据点与最低战力快照比较。'
-        : '按战力从低到高排列。每个数据点与最低战力快照比较。'
   return `<section class="card growth" id="squad-progress" aria-labelledby="growth-title">
     <div class="pair"><h2 id="growth-title">成长报告</h2><b translate="no">${esc(player.name)} #${esc(player.server)} ${esc(playerParts(player).heroes)}</b></div>
     <div class="growth-chart">
@@ -147,16 +112,5 @@ export function squadProgressHtml(entries, activeEntry, baseline, open) {
         <div class="growth-dates"><small>${esc(firstLabel)}</small><small>${entries.length > 1 ? esc(lastLabel) : ''}</small></div>
       </div>
     </div>
-    <p>${description}</p>
-    <div class="growth-detail" data-growth-detail>${detail[activeIndex]}</div>
-    ${detail.map((html, i) => `<template id="growth-point-${i}">${html}</template>`).join('')}
   </section>`
-}
-
-export function showProgressPoint(point) {
-  const panel = point.closest('#squad-progress')
-  panel.querySelector('[aria-current="true"]')?.setAttribute('aria-current', 'false')
-  point.setAttribute('aria-current', 'true')
-  const template = panel.querySelector('#growth-point-' + point.dataset.progressPoint)
-  panel.querySelector('[data-growth-detail]').replaceChildren(template.content.cloneNode(true))
 }

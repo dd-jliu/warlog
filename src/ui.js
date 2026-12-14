@@ -16,7 +16,7 @@ import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase6
 import { simulate4, builtinModel4, isV4, loadoutOf } from './sim4.js'
 import { simStats } from './stats.js'
 import { battleTimeMs, compareSquadPower, mergeSquadSnapshots, orderSquadTimeline, squadIdentity, squadTimeline } from './squad-history.js'
-import { battleDate, bindGrowthTips, growthMarkers, showProgressPoint, squadProgressHtml } from './squad-progress.js'
+import { battleDate, bindGrowthTips, growthMarkers, squadProgressHtml } from './squad-progress.js'
 // The player library lives on the host: the page reads /players on load and writes it back after
 // every change. No credential is involved, so a saved player is shared without any setup.
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
@@ -215,7 +215,9 @@ main.addEventListener('click',event=>{
  const entry=squadChartEntries[Number(point.dataset.progressPoint)]
  if(!entry)return
  squadDetailKey=squadDetailId(entry)
- showProgressPoint(point)
+ const chart=point.closest('#squad-progress')
+ chart.querySelector('[aria-current=true]')?.setAttribute('aria-current','false')
+ point.setAttribute('aria-current','true')
  main.querySelector('#squad-profile').innerHTML=squadProfile(entry)
 })
 bindGrowthTips(main)
@@ -252,7 +254,7 @@ function squadHtml(){
  const current=squadProgressOpen
   ?squadChartEntries.find(entry=>squadDetailId(entry)===squadDetailKey)||squadChartEntries.at(-1)
   :entries.at(-1)
- return title+picker+squadProgressHtml(squadChartEntries,current,entries[0].player,squadProgressOpen)
+ return title+picker+squadProgressHtml(squadChartEntries,current,squadProgressOpen)
   +'<div id="squad-profile">'+squadProfile(current)+'</div><div id="growth-tip" role="tooltip" hidden></div>'
 }
 function effects(){return ''}
