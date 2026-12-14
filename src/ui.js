@@ -384,7 +384,7 @@ function analysisHtml(){
  if(!r)return title+picker+'<section class="card"><p>还没有选战报。上传一份，或从下拉里选一份内置样本。</p></section>'
  const players=[0,1].map(k=>init(toPlayer(r,k)))
  return title+picker
-  +'<section class="card">'+analysisPage(r,analysisSide)+(second?comparePanel(r,second):'')+'</section>'
+  +'<section class="card">'+analysisPage(r,analysisSide,language)+(second?comparePanel(r,second):'')+'</section>'
   +'<div class=grid>'+players.map((s,i)=>panel(s,i,true)).join('')+'</div>'
   +'<section class="card">'+detailCompare(r,language)+'</section>'
 }

@@ -3,6 +3,7 @@
 import { esc, fmt } from './format.js'
 import { analyze, mirror, compareReports } from './analyze.js'
 import { skills as skillTable } from './dict/skills.js'
+import { skillName } from './dict/skillnames.js'
 import { skillIcons } from './dict/skillicons.js'
 import { buffChart } from './buffs.js'
 import { iconImage } from './art.js'
@@ -72,11 +73,11 @@ const evidenceName = (e, index) => {
 
 const windowTime = w => w.start + '–' + w.end + ' s'
 
-const evidenceBlock = (a, side) => {
+const evidenceBlock = (a, side, language) => {
   const e = a.evidence
   const windows = e.windows.map(w => {
     const skill = w.skill
-    const skillLabel = skill?.id ? ' · ' + skillIcon(skill.id) + ' #' + esc(skill.id) : ''
+    const skillLabel = skill?.id ? ' · ' + skillIcon(skill.id) + ' <span translate=no>' + esc(skillName(skill.id, language)) + '</span>' : ''
     return '<li><b>' + windowTime(w) + '</b> · ' + (w.side ? '防守方' : '进攻方')
       + ' 该段伤害领先 ' + fmt(w.gap) + ' · A ' + fmt(w.damage[0]) + ' / B ' + fmt(w.damage[1])
       + '<div>' + evidenceName(e, skill.caster) + skillLabel + ' · ' + fmt(skill.damage)
@@ -111,19 +112,19 @@ const mirrorBlock = (a, j) => {
 }
 
 // Why the fight went the way it did: the verdict, the observations and the advice for one side.
-const analysisTop = (a, side) => {
+const analysisTop = (a, side, language) => {
   const head = a.winner == null
     ? '时长 ' + a.duration.toFixed(1) + ' 秒 · 胜负未判定'
     : '时长 ' + a.duration.toFixed(1) + ' 秒 · ' + (a.winner ? '防守方' : '进攻方') + ' <span translate=no>' + esc(a.sides[a.winner].name) + '</span> 获胜'
   const notes = a.notes.length ? '<ul class=notes>' + a.notes.map(n => '<li>' + noteText(n, a) + '</li>').join('') + '</ul>' : ''
   const stray = a.stray.damage > 0 ? '<div class=asum>未归属伤害 (召唤物) ' + fmt(a.stray.damage) + '</div>' : ''
   return '<div class=pair><b>战报分析</b><small>' + head + '</small></div>'
-    + evidenceBlock(a, side)
+    + evidenceBlock(a, side, language)
     + (notes || stray ? '<details><summary>其他观察</summary>' + notes + stray + '</details>' : '')
 }
 
-export function analysisPanel(report, side = 0) {
-  return analysisTop(analyze(report), side)
+export function analysisPanel(report, side = 0, language = 'en') {
+  return analysisTop(analyze(report), side, language)
 }
 
 // Attribute rows for the two-column table. dir says which side is ahead: 1 the higher
@@ -211,9 +212,9 @@ export function castPanel(a) {
 
 // Everything the analysis tab shows: the verdict, the statistics panel of the game, and the
 // tables that carry what that panel leaves out, folded away.
-export function analysisPage(report, side = 0) {
+export function analysisPage(report, side = 0, language = 'en') {
   const a = analyze(report)
-  return analysisTop(a, side) + statsPanel(a) + '<div class=gs-sums>' + sideSum(a, 0) + sideSum(a, 1) + '</div>'
+  return analysisTop(a, side, language) + statsPanel(a) + '<div class=gs-sums>' + sideSum(a, 0) + sideSum(a, 1) + '</div>'
     + '<details><summary>详细数据</summary>' + mirrorBlock(a, side) + sideCompare(a) + castPanel(a) + '</details>'
 }
 
