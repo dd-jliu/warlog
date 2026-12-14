@@ -315,6 +315,12 @@ Brier 分数（越低越好） · |Brier score (lower is better) · |Brier-Score
 基础暴击按战报属性计算。暴击类增益和控制效果尚未实现。|Base critical hits use report stats. Critical-hit buffs and crowd control are still pending.|Basis-Krits verwenden Berichtswerte. Krit-Buffs und Kontrolleffekte fehlen noch.
 需要更多战力差距大的对局来校准伤害和胜负预测。极端战力差的对局仍可能判反。|We need more reports with large power gaps to calibrate damage and winner predictions. Extreme matchups can still produce the wrong winner.|Wir brauchen mehr Berichte mit großen Kraftunterschieden, um Schaden und Siegprognosen zu kalibrieren. Bei extremen Paarungen kann der falsche Sieger vorhergesagt werden.
 结果是当前模型下模拟场次的胜场占比，实战结果可能不同。|Results show the share of trials won under the current model. Live battles can turn out differently.|Die Ergebnisse zeigen den Sieganteil im aktuellen Modell. Echte Kämpfe können anders ausgehen.
+关键保护|Key protection|Wichtiger Schutz
+战末仍有生命|HP remaining at battle end|Am Kampfende noch LP
+保护覆盖命中|Hits covered by protection|Durch Schutz abgedeckte Treffer
+覆盖期间记录承伤|Logged damage during coverage|Erfasster Schaden während des Schutzes
+仅显示已识别的减伤增益。多个技能可能覆盖同一命中，记录承伤不等于减免量。|Shows recognized damage reduction buffs. Skills can cover the same hit. Logged damage is the recorded damage during coverage.|Zeigt erkannte Schadensminderungsbuffs. Mehrere Fähigkeiten können denselben Treffer abdecken. Angegeben ist der erfasste Schaden während des Schutzes.
+关键窗口内没有可确认的减伤覆盖记录。|No confirmed damage reduction coverage in the key windows.|Kein bestätigter Schadensminderungsschutz in den wichtigen Phasen.
 关键伤害窗口|Key damage windows|Wichtige Schadensphasen
 该段伤害领先|logged damage lead in this window|Schadensvorsprung in dieser Phase
 主要目标|Main target|Hauptziel

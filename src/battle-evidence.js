@@ -1,3 +1,5 @@
+import { protectionEvidence } from './protection-evidence.js'
+
 // Observations from positive, opposing-side hits in the report's damage field.
 const WINDOW = 5
 const MAX_WINDOWS = 3
@@ -86,7 +88,8 @@ export function battleEvidence(report, sideOfIndex, armyOf, isCountered) {
     }
     return null
   })
-  return { windows, counterExamples, suggestions, units }
+  return { windows, counterExamples, suggestions, units,
+    protection: protectionEvidence(report, windows, sideOfIndex) }
 }
 
 function strongest(values) {

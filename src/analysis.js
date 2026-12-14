@@ -73,6 +73,21 @@ const evidenceName = (e, index) => {
 
 const windowTime = w => w.start + '–' + w.end + ' s'
 
+const protectionBlock = (e, side, language) => {
+  const rows = e.protection.filter(row => row.side === side).slice(0, 3)
+  const list = rows.map(row => {
+    const hpAfter = e.units.get(row.target)?.hpAfter
+    const survived = Number.isFinite(hpAfter) && hpAfter > 0 ? ' · 战末仍有生命' : ''
+    return '<li><b>' + windowTime(row) + '</b> · ' + evidenceName(e, row.caster) + ' · '
+      + skillIcon(row.skillId) + ' <span translate=no>' + esc(skillName(row.skillId, language)) + '</span>'
+      + ' → ' + evidenceName(e, row.target) + survived
+      + '<div>保护覆盖命中 ' + row.hits + ' · 覆盖期间记录承伤 ' + fmt(row.loggedDamage) + '</div></li>'
+  }).join('')
+  return '<h4 class=ah>关键保护</h4>' + (list
+    ? '<ul class=notes>' + list + '</ul><small>仅显示已识别的减伤增益。多个技能可能覆盖同一命中，记录承伤不等于减免量。</small>'
+    : '<p>关键窗口内没有可确认的减伤覆盖记录。</p>')
+}
+
 const evidenceBlock = (a, side, language) => {
   const e = a.evidence
   const windows = e.windows.map(w => {
@@ -96,6 +111,7 @@ const evidenceBlock = (a, side, language) => {
     : '<p>这份战报没有足够证据推荐具体换位。</p>'
   return '<h4 class=ah>关键伤害窗口</h4>'
     + (windows ? '<ul class=notes>' + windows + '</ul>' : '<p>没有可用的伤害事件。</p>')
+    + protectionBlock(e, side, language)
     + '<h4 class=ah>实际兵种对位</h4>'
     + (counters ? '<ul class=notes>' + counters + '</ul>' : '<p>没有记录到可确认的不利兵种命中。</p>')
     + '<small>命中比例仅统计双方兵种已知的有效伤害事件。</small>'
