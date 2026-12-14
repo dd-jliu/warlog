@@ -75,12 +75,14 @@ function normalize(p) {
 
 // Accepts { players: [...] } or a bare array; anything that is not a player is
 // dropped and the same army listed twice counts once.
-export function parsePlayers(text) {
+export function parsePlayers(text, { snapshots = false } = {}) {
   let data
   try { data = JSON.parse(text) } catch { throw Error('文件不是有效的 JSON') }
   const list = Array.isArray(data) ? data : Array.isArray(data?.players) ? data.players : null
   if (!list) throw Error('文件里没有玩家列表')
-  return mergePlayers([], list.filter(isPlayer).map(normalize))
+  const players = list.filter(isPlayer).map(({ cloudSnapshot, ...player }) => normalize(player))
+  if (snapshots) return [...new Map(players.map(p => [p.reportId + ':' + p.side, p])).values()]
+  return mergePlayers([], players)
 }
 
 export const loadPlayers = () => readPlayerCache(parsePlayers)

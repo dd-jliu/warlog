@@ -56,18 +56,36 @@ function versusHtml(){
 let uploadChain=Promise.resolve()
 let libraryOff=false
 let cloudReadSucceeded=false
+let playerSyncMode='snapshot'
 
 // The API replaces one shared Postgres snapshot. Serialize writes from this tab.
-function upload(snapshot){
+function upload(snapshot, change){
  const attempt=uploadChain.then(async()=>{
   if(libraryOff)return '云端玩家库不可用'
   if(!cloudReadSucceeded)return '云端玩家库未读取，暂未同步'
   try{
-   const res=await fetch('/players',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({v:1,players:snapshot}),signal:AbortSignal.timeout(15000)})
+   let url='/players', method='PUT', body={v:1,players:snapshot.map(({cloudSnapshot,...player})=>player)}
+   if(playerSyncMode==='rows'){
+    if(change.remove){
+     method='DELETE';body=undefined
+     url+='?'+new URLSearchParams({id:change.remove.reportId,side:change.remove.side})
+    }else{
+     method='POST'
+     body={v:1,players:change.add.map(({cloudSnapshot,...player})=>player)}
+    }
+   }
+   const res=await fetch(url,{method,headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)})
    if(res.status===404){libraryOff=true;return '云端玩家库不可用'}
    const result=await res.json().catch(()=>({}))
    if(!res.ok)return '云端玩家库同步失败 · HTTP '+res.status+(result.error?' · '+result.error:'')
-   if(result.saved===snapshot.length)return '云端玩家库已同步'
+   if(method==='POST'&&result.saved===new Set(change.add.map(p=>p.reportId+':'+p.side)).size){
+    const saved=new Set(change.add.map(p=>p.reportId+':'+p.side))
+    await saveLibrary(library.map(p=>saved.has(p.reportId+':'+p.side)?{...p,cloudSnapshot:true}:p))
+    return '云端玩家库已同步'
+   }
+   if((method==='PUT'&&result.saved===snapshot.length)||(method==='DELETE'&&result.deleted===true)){
+    return '云端玩家库已同步'
+   }
    return '云端玩家库同步失败'
   }catch{return '云端玩家库同步失败'}
  })
@@ -81,9 +99,9 @@ function saveLibrary(list){
  return savePlayers(list)
 }
 
-async function store(list){
+async function store(list,change){
  const local=saveLibrary(list)
- const cloud=upload(list)
+ const cloud=upload(list,change)
  const saved=await local
  return (saved?'本地玩家库已保存':'本地玩家库保存失败')+' · '+await cloud
 }
@@ -330,7 +348,7 @@ export async function uploadConfirm(){
  cache.set(r.id,r);binaries.set(r.id,u.bytes)
  analysisId=r.id;analysisSide=u.side==='both'||u.side==null?0:u.side;compareId=''
  const list=(u.side==='both'?sides:sides.filter(k=>k===u.side)).map(k=>toPlayer(r,k))
- const playerStatus=list.length?store(mergePlayers(library,list)):Promise.resolve('')
+ const playerStatus=list.length?store(mergePlayers(library,list),{add:list}):Promise.resolve('')
  const target=u.target
  closeDialog()
  if(target>=0&&list.length)show(target,list[0]);else draw()
@@ -530,16 +548,16 @@ export async function removePlayer(i){
  const p=states[i].player
  await firstLibraryPull
  if(!library.some(q=>q.key===p.key))return notice('该玩家不在玩家库里')
- const status=store(dropPlayer(library,p.key));draw()
+ const status=store(dropPlayer(library,p.key),{remove:p});draw()
  notice('已从玩家库删除 '+p.name+' · '+await status)
 }
 export function exportPlayers(){
  if(!library.length)return notice('玩家库是空的')
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,players:library},null,2)],{type:'application/json'}));a.download='warlog-players.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,players:library.map(({cloudSnapshot,...p})=>p)},null,2)],{type:'application/json'}));a.download='warlog-players.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)
 }
 export async function importPlayers(el){
  const f=el.files[0];if(!f)return
- try{const list=parsePlayers(await f.text());if(!list.length)throw Error('文件里没有可用的玩家数据');await firstLibraryPull;const status=store(mergePlayers(library,list));draw();notice('已导入 '+list.length+' 名玩家 · '+await status)}catch(e){notice(e.message)}
+ try{await firstLibraryPull;const list=parsePlayers(await f.text(),{snapshots:playerSyncMode==='rows'});if(!list.length)throw Error('文件里没有可用的玩家数据');const status=store(mergePlayers(library,list));draw();notice('已导入 '+list.length+' 名玩家 · '+await status)}catch(e){notice(e.message)}
  el.value=''
 }
 // Saves the .bin of the player shown on one side, when this browser still has it.
@@ -584,8 +602,13 @@ async function refreshLibrary(){
   if(!Array.isArray(data.players))throw Error('Invalid player library response')
   const list=data.players.filter(isPlayer)
   cloudReadSucceeded=true
+  playerSyncMode=data.mode==='rows'?'rows':'snapshot'
   if(revision!==libraryRevision)return false
-  const merged=mergePlayers(library,list)
+  // The server owns previously synced snapshots. Keep browser-only squads, but
+  // do not bring back a row another device has removed.
+  const merged=playerSyncMode==='rows'
+   ?mergePlayers(library.filter(p=>!p.cloudSnapshot),list.map(p=>({...p,cloudSnapshot:true})))
+   :mergePlayers(library,list)
   if(JSON.stringify(merged)===before)return false
   if(!await saveLibrary(merged))notice('本地玩家库保存失败')
   return true

@@ -38,7 +38,7 @@ row in `public.libraries` if configured. Otherwise the pause is isolate-local.
 ## Access and database setup
 
 The Worker currently allows anyone who can reach it to read or replace the
-shared library through `GET /players` and `PUT /players`, and submit reports
+shared library through `/players`, and submit reports
 through `POST /reports`. Repository visibility does not restrict Worker access.
 The report endpoint strips the configured identity fields on the server and
 stores the parsed report, including the outcome and action log. The original
@@ -91,13 +91,37 @@ locally and send it through `PUT /players`. The two outcomes are reported
 separately. A tab must read the shared snapshot successfully before it can
 write one. The built-in sample squads seed the local cache.
 
-The Worker uses PostgREST to upsert the snapshot into `public.libraries.blob`
-under `WARLOG_ROW` (default `default`). In encrypted mode the row ID is derived
-from `WARLOG_PASS`. Writes are serialized within each tab. The current API
-replaces a whole snapshot, so overlapping writes from multiple devices can
-overwrite each other. Check the `PUT /players` response if a player did not
-sync. Report submission uses `POST /reports` and the separate `public.reports`
-table.
+There are two storage modes. By default, imports and deletions still write
+a whole snapshot to `public.libraries`. In row mode, `POST /players` inserts
+only newly imported snapshots and `DELETE /players?id=<reportId>&side=<0|1>`
+deletes one exact snapshot. The database key is `(library_id, report_id, side)`.
+A repeat upload of the same side leaves the existing row intact. Two different
+reports for the same member are separate snapshots. The player picker still
+groups equivalent lineups. After deleting one snapshot, another report for
+the same lineup may become visible. Member names are display data; link to a
+stable alliance account separately before building member-level history.
+
+### Activate row storage
+
+1. Deploy the application. It defaults to the existing snapshot behavior.
+2. On the production Worker, set `SUPABASE_SERVICE_KEY` as a secret. The key
+   stays server-side. Row mode currently supports plain JSON legacy libraries.
+   If `WARLOG_PASS` is set, leave the Worker on snapshot mode.
+3. In the Supabase SQL editor run [the schema script](../sql/player-squads.sql).
+4. Set `WARLOG_PLAYERS_MODE=paused` on the Worker to stop legacy writes while
+   copying the source. Run [the backfill](../sql/backfill-player-squads.sql).
+   If `WARLOG_ROW` is customized, use that row ID in the backfill. Verify
+   `unique_snapshots` and `destination_rows`. An empty destination should
+   have equal counts after the copy.
+5. Set `WARLOG_PLAYERS_MODE=rows`. Check that `GET /players` returns
+   `"mode":"rows"` and the expected count. Reload any old tabs. The Worker
+   rejects whole-library writes in row mode.
+
+The migration keeps the original row as a backup. Run the backfill only
+during migration, since rerunning it later could restore deleted snapshots.
+Switching back to snapshot mode would read the old backup and omit changes
+made in row mode. Export or reconcile the new records before rolling back.
+Report submissions still go to the separate `public.reports` table.
 
 ## Troubleshooting report uploads
 
@@ -150,6 +174,6 @@ and scoring details.
 | GET | `/ocr/<asset>` | Bundled OCR engine and language data |
 | GET | `/data/status` | Whether the host can fetch reports |
 | GET | `/data/<19-digit id>` | Fetch the report BIN when enabled |
-| GET, PUT | `/players` | Read or replace the shared player library |
+| GET, PUT | `/players` | Read the library, or replace it in legacy snapshot mode |\n| POST, DELETE | `/players` | Add or delete exact snapshots in row mode |
 | POST | `/reports` | Submit a BIN to the sample pool |
 | GET | `/model` | Active model, or `null` when no model is active |

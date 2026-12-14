@@ -3,6 +3,8 @@ import js from './.build/client.txt'
 import ocrAssets from './.build/ocr-assets.js'
 import { prefix } from './prefix.js'
 import { configured, readLibrary, writeLibrary, cleanPlayers, readState, writeState } from './library.js'
+import { isPlayer } from './players.js'
+import { addSquads, deleteSquad, listSquads } from './player-squads.js'
 import { createGuard } from './fetchguard.js'
 import { read } from './read.js'
 import { configured as poolConfigured, saveReport, activeModel } from './pool.js'
@@ -48,6 +50,10 @@ const json = (data, status = 200) => Response.json(data, { status, headers: { 'c
 // or to add a player to it. Anyone can replace it, so an empty library is refused instead of
 // wiping what everyone else saved.
 async function players(req, env) {
+  if (env.WARLOG_PLAYERS_MODE === 'rows') return playerRows(req, env)
+  if (env.WARLOG_PLAYERS_MODE === 'paused' && req.method !== 'GET') {
+    return json({ error: 'Player library writes are paused for migration.' }, 409)
+  }
   if (!configured(env)) return json({ error: 'The player library is not configured on this host.' }, 503)
   if (req.method === 'GET') {
     try { return json({ v: 1, players: await readLibrary(env) }) }
@@ -61,6 +67,38 @@ async function players(req, env) {
   const list = cleanPlayers(data)
   try { return json({ v: 1, players: list.length, saved: await writeLibrary(env, list) }) }
   catch (e) { return json({ error: e.message }, 502) }
+}
+
+async function playerRows(req, env) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY || env.WARLOG_PASS) {
+    return json({ error: 'Squad storage requires a Supabase service key and an unencrypted library.' }, 503)
+  }
+  if (req.method === 'PUT') return json({ error: 'Reload Warlog to use per-squad writes.' }, 409)
+  try {
+    if (req.method === 'GET') return json({ v: 1, mode: 'rows', players: await listSquads(env) })
+    if (req.method === 'POST') {
+      const body = await req.text()
+      if (body.length > 8e6) return json({ error: 'The squad upload is too large.' }, 413)
+      let data
+      try { data = JSON.parse(body) } catch { return json({ error: 'The body is not valid JSON.' }, 400) }
+      if (!Array.isArray(data?.players) || !data.players.every(p => isPlayer(p) && typeof p.reportId === 'string')) {
+        return json({ error: 'Expected valid player snapshots.' }, 400)
+      }
+      return json({ v: 1, saved: await addSquads(env, data.players) })
+    }
+    if (req.method === 'DELETE') {
+      const params = new URL(req.url).searchParams
+      const id = params.get('id'), side = params.get('side')
+      if (!/^\d{19}$/.test(id ?? '') || !['0', '1'].includes(side)) {
+        return json({ error: 'Expected a report ID and side.' }, 400)
+      }
+      await deleteSquad(env, id, side)
+      return json({ v: 1, deleted: true })
+    }
+    return new Response(null, { status: 405 })
+  } catch (e) {
+    return json({ error: e.message }, 502)
+  }
 }
 
 // The sample pool: an uploaded report is parsed here, de-identified here and stored here.
