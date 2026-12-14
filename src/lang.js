@@ -315,6 +315,21 @@ Brier 分数（越低越好） · |Brier score (lower is better) · |Brier-Score
 基础暴击按战报属性计算。暴击类增益和控制效果尚未实现。|Base critical hits use report stats. Critical-hit buffs and crowd control are still pending.|Basis-Krits verwenden Berichtswerte. Krit-Buffs und Kontrolleffekte fehlen noch.
 需要更多战力差距大的对局来校准伤害和胜负预测。极端战力差的对局仍可能判反。|We need more reports with large power gaps to calibrate damage and winner predictions. Extreme matchups can still produce the wrong winner.|Wir brauchen mehr Berichte mit großen Kraftunterschieden, um Schaden und Siegprognosen zu kalibrieren. Bei extremen Paarungen kann der falsche Sieger vorhergesagt werden.
 结果是当前模型下模拟场次的胜场占比，实战结果可能不同。|Results show the share of trials won under the current model. Live battles can turn out differently.|Die Ergebnisse zeigen den Sieganteil im aktuellen Modell. Echte Kämpfe können anders ausgehen.
+关键伤害窗口|Key damage windows|Wichtige Schadensphasen
+该段伤害领先|logged damage lead in this window|Schadensvorsprung in dieser Phase
+主要目标|Main target|Hauptziel
+实际兵种对位|Observed unit-type matchups|Beobachtete Truppentyp-Duelle
+不利兵种对位命中|Hits into a counter|Treffer gegen einen Konter
+命中比例仅统计双方兵种已知的有效伤害事件。|Counts include only damaging hits where both unit types are known.|Gezählt werden nur schadenswirksame Treffer mit bekannten Truppentypen auf beiden Seiten.
+没有记录到可确认的不利兵种命中。|No confirmed hits into a unit-type counter.|Keine bestätigten Treffer gegen einen Truppentyp-Konter.
+没有可用的伤害事件。|No usable damage events.|Keine auswertbaren Schadensereignisse.
+下一场可以试什么|What to test next|Was du als Nächstes testen kannst
+试换前排 1 和前排 2|Try swapping Front 1 and Front 2|Vorne 1 und 2 testweise tauschen
+承受该段对方记录伤害的|took this share of the opponent’s logged damage in the window|erlitt diesen Anteil des gegnerischen Schadens in dieser Phase
+另一名前排起始生命更高。用相同对手重新模拟，比较前排承伤和战后剩余兵力。|The other front hero starts with more HP. Simulate against the same opponent and compare front-row damage taken and surviving troops.|Der andere Frontheld startet mit mehr LP. Simuliere gegen denselben Gegner und vergleiche den Schaden in der ersten Reihe und die überlebenden Truppen.
+这份战报没有足够证据推荐具体换位。|This report has too little evidence for a specific swap.|Dieser Bericht liefert zu wenig Hinweise für einen konkreten Tausch.
+动作日志不完整，关键窗口仅供参考。|The action log is incomplete. Use these windows as a guide.|Das Aktionsprotokoll ist unvollständig. Die Phasen dienen zur Orientierung.
+其他观察|Other observations|Weitere Beobachtungen
 模拟器进展|Simulator progress|Simulator-Fortschritt
 这台试算器，是把真实战报拆开、量出每一下伤害怎么来的之后照着做的。这里记着它现在会什么、接下来做什么、还有哪些做不到。|This simulator was built by taking real battle reports apart and measuring where every point of damage comes from. This page records what it does today, what comes next and what it still cannot do.|Dieser Simulator entstand, indem echte Kampfberichte zerlegt und gemessen wurde, woher jeder Schadenspunkt kommt. Diese Seite hält fest, was er heute kann, was als Nächstes kommt und was er noch nicht kann.
 现在会什么|What it does today|Was er heute kann

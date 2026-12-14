@@ -1,7 +1,7 @@
 // Renders the battle analysis of one report and the comparison of two reports.
 // The text is written in Chinese and translated by lang.js, like the rest of the page.
 import { esc, fmt } from './format.js'
-import { analyze, advice, mirror, compareReports } from './analyze.js'
+import { analyze, mirror, compareReports } from './analyze.js'
 import { skills as skillTable } from './dict/skills.js'
 import { skillIcons } from './dict/skillicons.js'
 import { buffChart } from './buffs.js'
@@ -65,20 +65,41 @@ const noteText = (n, a) => {
   }
 }
 
-const adviceText = n => {
-  switch (n.kind) {
-    case 'gap': return n.label + ': ' + (n.diff < 0 ? '落后 ' : '领先 ') + (n.ratio != null ? Math.abs(n.ratio * 100).toFixed(1) + '%' : Math.abs(Math.round(n.diff))) + ' (你 ' + metric(n.key, n.mine) + ' · 对方 ' + metric(n.key, n.theirs) + ')'
-    case 'carry': return '输出集中在 ' + n.hero + ' (' + pct(n.share) + '), 建议培养第二输出点'
-    case 'weak': return n.hero + ' 输出占比仅 ' + pct(n.share) + ', 装备评分 ' + fmt(n.gear) + ', 专武 Lv.' + n.weapon
-    default: return n.hero + ' 全场没有造成伤害 (技能释放次数 ' + n.casts + '), 检查是否被控制或站位'
-  }
+const evidenceName = (e, index) => {
+  const unit = e.units.get(index)
+  return '<span translate=no>' + esc(unit?.name || '#' + index) + '</span>'
 }
 
-const adviceBlock = (a, j) => {
-  const list = advice(a, j)
-  if (!list.length) return ''
-  return '<h4 class=ah>建议</h4><ul class=notes>' + list.map(n => '<li>' + adviceText(n) + '</li>').join('') + '</ul>'
-    + '<small>以下建议来自这份战报的数值对比，不是游戏公式的结论。</small>'
+const windowTime = w => w.start + '–' + w.end + ' s'
+
+const evidenceBlock = (a, side) => {
+  const e = a.evidence
+  const windows = e.windows.map(w => {
+    const skill = w.skill
+    const skillLabel = skill?.id ? ' · ' + skillIcon(skill.id) + ' #' + esc(skill.id) : ''
+    return '<li><b>' + windowTime(w) + '</b> · ' + (w.side ? '防守方' : '进攻方')
+      + ' 该段伤害领先 ' + fmt(w.gap) + ' · A ' + fmt(w.damage[0]) + ' / B ' + fmt(w.damage[1])
+      + '<div>' + evidenceName(e, skill.caster) + skillLabel + ' · ' + fmt(skill.damage)
+      + ' · 主要目标 ' + evidenceName(e, w.target) + '</div></li>'
+  }).join('')
+  const counters = e.counterExamples.map((r, i) => r
+    ? '<li>' + (i ? '防守方' : '进攻方') + ' · ' + evidenceName(e, r.caster)
+      + ' · 不利兵种对位命中 ' + r.disadvantaged + '/' + r.known
+      + ' · 主要目标 ' + evidenceName(e, r.target) + '</li>'
+    : '').join('')
+  const suggestion = e.suggestions[side]
+  const recommendation = suggestion
+    ? '<p><b>试换前排 1 和前排 2</b> · ' + windowTime(suggestion) + ' · '
+      + evidenceName(e, suggestion.index) + ' 承受该段对方记录伤害的 ' + pct(suggestion.fraction)
+      + '</p><small>另一名前排起始生命更高。用相同对手重新模拟，比较前排承伤和战后剩余兵力。</small>'
+    : '<p>这份战报没有足够证据推荐具体换位。</p>'
+  return '<h4 class=ah>关键伤害窗口</h4>'
+    + (windows ? '<ul class=notes>' + windows + '</ul>' : '<p>没有可用的伤害事件。</p>')
+    + '<h4 class=ah>实际兵种对位</h4>'
+    + (counters ? '<ul class=notes>' + counters + '</ul>' : '<p>没有记录到可确认的不利兵种命中。</p>')
+    + '<small>命中比例仅统计双方兵种已知的有效伤害事件。</small>'
+    + '<h4 class=ah>下一场可以试什么</h4>' + recommendation
+    + (a.droppedActions ? '<p>动作日志不完整，关键窗口仅供参考。</p>' : '')
 }
 
 const mirrorBlock = (a, j) => {
@@ -97,8 +118,8 @@ const analysisTop = (a, side) => {
   const notes = a.notes.length ? '<ul class=notes>' + a.notes.map(n => '<li>' + noteText(n, a) + '</li>').join('') + '</ul>' : ''
   const stray = a.stray.damage > 0 ? '<div class=asum>未归属伤害 (召唤物) ' + fmt(a.stray.damage) + '</div>' : ''
   return '<div class=pair><b>战报分析</b><small>' + head + '</small></div>'
-    + notes + adviceBlock(a, side) + stray
-    + '<small>数据来自这份战报的动作日志与每单位统计，只描述数值，不解释游戏规则。</small>'
+    + evidenceBlock(a, side)
+    + (notes || stray ? '<details><summary>其他观察</summary>' + notes + stray + '</details>' : '')
 }
 
 export function analysisPanel(report, side = 0) {

@@ -1,3 +1,7 @@
+import { battleEvidence } from './battle-evidence.js'
+import { heroArmy } from './lookup.js'
+import { counterOf } from './sim.js'
+
 // Battle report analysis: the numbers behind "why did this side win or lose".
 // Everything here is read from one report; nothing is estimated, fitted or guessed.
 // The action log carries the per-hit damage, so skill damage and the damage
@@ -202,6 +206,9 @@ export function analyze(report) {
     timeline: [...buckets.values()].sort((x, y) => x.t - y.t),
     events,
     stray,
+    evidence: battleEvidence(report, sideOfIndex, heroArmy, (caster, target) =>
+      counterOf(caster, target, { counter: 1 }) < 1),
+    droppedActions: report.droppedActions || 0,
     notes: notes(sides, winner)
   }
 }
