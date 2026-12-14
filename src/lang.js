@@ -219,7 +219,11 @@ ID 完整后会自动获取；也可以手动下载。|The report is fetched onc
 只上传战报|Upload the report only|Nur den Bericht hochladen
 请先上传 .bin 文件|Upload the .bin file first|Zuerst die .bin-Datei hochladen
 已保存战报|Report saved|Bericht gespeichert
-战报保存失败：浏览器存储空间不足|Report not saved: browser storage is full|Bericht nicht gespeichert: Browserspeicher voll
+本地战报保存失败|Report could not be saved locally|Bericht konnte lokal nicht gespeichert werden
+本地战报删除失败|Report could not be deleted locally|Bericht konnte lokal nicht gelöscht werden
+云端战报上传失败|Cloud report upload failed|Bericht konnte nicht hochgeladen werden
+云端已接收战报|Cloud received the report|Bericht wurde empfangen
+云端样本池跳过了非玩家对战战报|The cloud pool skipped this non-PvP report|Der Cloud-Datenpool hat diesen Nicht-PvP-Bericht übersprungen
 并导入|and imported|und importiert
 文件里的战报 ID 是|The report ID in the file is|Die Berichts-ID in der Datei ist
 以文件为准|the file wins|die Datei gilt

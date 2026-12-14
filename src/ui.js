@@ -12,7 +12,7 @@ import { swapGear } from './gear.js'
 import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
 import { toPlayer, loadPlayers, savePlayers, mergePlayers, dropPlayer, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
-import { loadReports, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
+import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { simulate4, builtinModel4, isV4, loadoutOf } from './sim4.js'
 import { simStats } from './stats.js'
 // The player library lives on the host: the page reads /players on load and writes it back after
@@ -26,7 +26,9 @@ function markNav(){navLinks.forEach((a,k)=>{a.className=k===page?'on':''})}
 markNav()
 const pipCss=document.createElement('style');pipCss.textContent=pipStyle();document.head.appendChild(pipCss)
 const pickBox=document.createElement('div');pickBox.id='pick';pickBox.hidden=true;document.body.appendChild(pickBox)
-// Every report read in this session, by id. Uploaded reports are re-read from localStorage.
+// Report metadata is loaded separately from the Base64 payload in IndexedDB.
+let storedReports=[]
+const reportsReady=loadReports().then(rows=>{storedReports=rows})
 const cache=new Map()
 const binaries=new Map()
 let library=loadPlayers()
@@ -143,7 +145,7 @@ function buffBlock(sides){
  if(!html)return ''
  return '<details open><summary>'+(sides.length>1?'双方加成对比':'加成明细')+'</summary>'+html+'</details>'
 }
-// A report read from localStorage or from the embedded snapshots; nothing is fetched from the game CDN.
+// A report read from IndexedDB or from the embedded snapshots; nothing is fetched from the game CDN.
 export async function getBin(id){
  if(binaries.has(id))return binaries.get(id)
  if(!backup[id])throw Error('这份战报不在本机，请先上传 .bin 文件')
@@ -156,9 +158,9 @@ export async function getBin(id){
 async function ensureReport(id){
  const c=cache.get(id)
  if(c&&c.actions)return c
- const entry=loadReports().find(e=>e.id===id)
- if(entry){
-  const bytes=fromBase64(entry.bin),r=read(bytes)
+ const bin=await loadReportBin(id)
+ if(bin){
+  const bytes=fromBase64(bin),r=read(bytes)
   binaries.set(r.id,bytes);cache.set(r.id,r)
   return r
  }
@@ -246,9 +248,10 @@ async function maybeFetch(force){
  u.fetching=true
  renderUpload()
  try{
-  const local=loadReports().find(e=>e.id===u.id)
+  const id=u.id,local=await loadReportBin(id)
+  if(up!==u||u.id!==id||u.report)return
   if(local){
-   const bytes=fromBase64(local.bin),r=read(bytes)
+   const bytes=fromBase64(local),r=read(bytes)
    u.report=r;u.bytes=bytes;u.file=u.id+'.bin';u.side=null;u.tried=u.id
    return
   }
@@ -281,25 +284,42 @@ async function maybeFetch(force){
 }
 export function uploadFetch(){maybeFetch(true)}
 export function uploadPick(k){if(up){up.side=k==='both'?'both':+k;renderUpload()}}
-// Confirm saves the report in localStorage and, when a side was picked, that side in the player
-// library. Without a side the report is only stored and sent to the sample pool.
-export function uploadConfirm(){
+// Keep the local report, player import and cloud submission independent.
+async function submitReport(bytes,id){
+ try{
+  const response=await fetch('/reports',{method:'POST',headers:{'content-type':'application/octet-stream'},body:bytes})
+  const body=await response.json().catch(()=>({}))
+  if(!response.ok)return '云端战报上传失败 · HTTP '+response.status+(body.error?' · '+body.error:'')
+  if(body.skipped)return '云端样本池跳过了非玩家对战战报'
+  if(body.id===id)return '云端已接收战报'
+ }catch{}
+ return '云端战报上传失败'
+}
+export async function uploadConfirm(){
  const u=up
  if(!u||!u.report)return notice('请先上传 .bin 文件')
  const r=u.report,sides=[0,1].filter(k=>importable(r,k))
- const saved=saveReport({id:r.id,side:sides.length?(u.side==='both'?null:u.side):null,at:Date.now(),bin:toBase64(u.bytes),names:[r.sides[0].name,r.sides[1].name]})
+ const local=saveReport({id:r.id,side:sides.length?(u.side==='both'?null:u.side):null,at:Date.now(),bin:toBase64(u.bytes),names:[r.sides[0].name,r.sides[1].name]})
+ const cloud=submitReport(u.bytes,r.id)
  cache.set(r.id,r);binaries.set(r.id,u.bytes)
- // The de-identified copy goes to the sample pool; the server strips the identity fields. No
- // credential is involved, so a failure here stays silent: the report is saved locally anyway.
- fetch('/reports',{method:'POST',headers:{'content-type':'application/octet-stream'},body:u.bytes}).catch(()=>{})
- // The analysis tab shows the report that was just uploaded.
  analysisId=r.id;analysisSide=u.side==='both'||u.side==null?0:u.side;compareId=''
  const list=(u.side==='both'?sides:sides.filter(k=>k===u.side)).map(k=>toPlayer(r,k))
  if(list.length)store(mergePlayers(library,list))
  const target=u.target
  closeDialog()
  if(target>=0&&list.length)show(target,list[0]);else draw()
- notice((saved?'已保存战报 ':'战报保存失败：浏览器存储空间不足 · ')+r.id+(list.length?'，并导入 '+list.map(p=>p.name).join('、'):''))
+
+ const saved=await local
+ const oldReports=storedReports
+ storedReports=await loadReports()
+ for(const {id} of oldReports){
+  if(!storedReports.some(entry=>entry.id===id)&&!backup[id]){
+   if(id!==analysisId&&id!==compareId){cache.delete(id);binaries.delete(id)}
+  }
+ }
+ if(page===2)draw()
+ const localStatus=(saved?'已保存战报 ':'本地战报保存失败 · ')+r.id
+ notice(localStatus+' · '+await cloud)
 }
 export function closeDialog(){up=null;pickBox.hidden=true;pickBox.innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pickBox.hidden)closeDialog()})
@@ -308,14 +328,14 @@ let analysisId='',analysisSide=0,compareId=''
 const labelOf=(id,entry)=>{const r=cache.get(id),names=r?[r.sides[0].name,r.sides[1].name]:(entry&&entry.names)||[];return names.length?id.slice(-6)+' · '+names[0]+' vs '+names[1]:id.slice(-6)}
 const option=(id,entry,sel)=>'<option value="'+esc(id)+'"'+(id===sel?' selected':'')+'>'+esc(labelOf(id,entry))+'</option>'
 function reportOptions(skip,sel){
- const stored=loadReports()
+ const stored=storedReports
  const mine=stored.filter(e=>e.id!==skip).map(e=>option(e.id,e,sel)).join('')
  const samples=Object.keys(backup).filter(id=>id!==skip&&!stored.some(e=>e.id===id)).map(id=>option(id,null,sel)).join('')
  return (mine?'<option disabled>已上传战报</option>'+mine:'')+(samples?'<option disabled>内置样本</option>'+samples:'')
 }
 export function pickAnalysis(v){
  analysisId=v;compareId=''
- const entry=loadReports().find(e=>e.id===v)
+ const entry=storedReports.find(e=>e.id===v)
  analysisSide=entry&&entry.side!=null?entry.side:0
  if(v)ensureReport(v).then(draw).catch(e=>{analysisId='';notice(e.message);draw()})
  draw()
@@ -326,24 +346,28 @@ export function pickCompare(v){
  if(v)ensureReport(v).then(draw).catch(()=>{compareId='';draw()})
  draw()
 }
-export function dropAnalysis(){
- if(!analysisId)return
- dropReport(analysisId)
- cache.delete(analysisId);binaries.delete(analysisId)
- analysisId='';compareId=''
+export async function dropAnalysis(){
+ const id=analysisId
+ if(!id)return
+ if(!await dropReport(id))return notice('本地战报删除失败')
+ storedReports=await loadReports()
+ cache.delete(id);binaries.delete(id)
+ if(analysisId===id){analysisId='';compareId=''}
  draw()
  notice('已删除这份战报')
 }
 // Entering the analysis tab with nothing selected shows the newest uploaded report.
 function openAnalysis(){if(analysisId)return draw();loadDefaultAnalysis().then(draw).catch(()=>draw())}
 async function loadDefaultAnalysis(){
- const first=loadReports()[0]
+ await reportsReady
+ if(analysisId)return
+ const first=storedReports[0]
  analysisId=first?first.id:demo520.id
  analysisSide=first&&first.side!=null?first.side:0
  try{await ensureReport(analysisId)}catch{analysisId=''}
 }
 function analysisHtml(){
- const stored=loadReports(),full=analysisId&&cache.get(analysisId)
+ const stored=storedReports,full=analysisId&&cache.get(analysisId)
  const r=full&&full.actions?full:null
  const second=compareId&&compareId!==analysisId&&cache.get(compareId)?.actions?cache.get(compareId):null
  const title='<div class="pair title"><div><h1>战报分析</h1><p>选一份已上传的战报：分析在最上面，下面是输出与承伤面板，其余表格收在「详细数据」里。</p></div></div>'
@@ -536,7 +560,7 @@ const ready=page===2
  :page===1||page===3||page===4
   ?Promise.resolve()
   :Promise.all(['left','right'].map(async(key,i)=>{const id=params.get(key)||['1447880376000610520','1447880387786606626'][i];if(!backup[id])return;await getBin(id);states[i]=init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1))})).catch(()=>notice('无法加载预设，请手动上传战报'))
-ready.finally(()=>{draw();seed().then(pullServer)})
+Promise.all([ready,reportsReady]).finally(()=>{draw();seed().then(pullServer)})
 // A fitted model is data, not code: the page asks for it, so a new model needs no redeploy. Only
 // a v4 model is taken; the pool still holds the v3 fits.
 fetch('/model').then(r=>r.ok?r.json():null).then(d=>{if(isV4(d&&d.model))model=d.model}).catch(()=>{})
