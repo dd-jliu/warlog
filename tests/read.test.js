@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { gunzipSync } from 'node:zlib'
 import { read } from '../src/read.js'
 import { backup } from '../src/backup.js'
+import { parsePlayers, toPlayer } from '../src/players.js'
 
 const decode = id => new Uint8Array(gunzipSync(Buffer.from(backup[id], 'base64')))
 
@@ -29,6 +30,21 @@ describe('read', () => {
       }
     })
   }
+
+  it('preserves an optional battleTime from the BIN header in the saved player payload', () => {
+    const base = decode(ids[0])
+    expect(read(base).battleTime).toBeUndefined()
+    const time = 1796983200
+    const field = [0x18]
+    let n = time
+    for (; n > 127; n = Math.floor(n / 128)) field.push((n & 127) | 128)
+    field.push(n)
+    const bytes = new Uint8Array(base.length + field.length)
+    bytes.set(base)
+    bytes.set(field, base.length)
+    const player = toPlayer(read(bytes), 0)
+    expect(parsePlayers(JSON.stringify([player]), { snapshots: true })[0].battleTime).toBe(String(time))
+  })
 
   it('keeps every combatant, not only the ten heroes', () => {
     const r = read(decode(ids[0]))

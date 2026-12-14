@@ -87,21 +87,37 @@ export function bindGrowthTips(root) {
   })
 }
 
-function pointDetails(entry, i) {
+export function battleDate(at, withTime = true) {
+  return at == null ? '' : new Intl.DateTimeFormat(
+    { zh: 'zh-CN', en: 'en-GB', de: 'de-DE' }[language],
+    { dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}) }
+  ).format(at)
+}
+
+function pointDetails(entry, baseline, dated) {
   const { player, changes } = entry
   const note = changes.length ? '<ul>' + changes.map(c => {
     const subject = subjectName(c.subject)
     return '<li>' + (subject ? '<span translate="no">' + esc(subject) + '</span> · ' : '') +
       esc(summary(c)) + '</li>'
   }).join('') + '</ul>'
-    : '<small>' + tr(i === 0 ? '基准快照' : '此处没有可比较的变更') + '</small>'
+    : '<small>' + tr(player === baseline ? '基准快照' : '此处没有可比较的变更') + '</small>'
+  const date = battleDate(entry.at)
+  const dateLabel = dated ? ' · ' + (date || tr('战斗日期未知')) : ''
   return '<div class="pair"><b>' + tr('阵容战力') + ' ' + fmt(squadPower(player)) +
-    '</b><small>' + tr('战报') + ' ' + esc(player.reportId) + '</small></div>' + note
+    '</b><small>' + tr('战报') + ' ' + esc(player.reportId + dateLabel) + '</small></div>' + note
 }
 
-export function squadProgressHtml(entries, open) {
+export function squadProgressHtml(entries, activeEntry, baseline, open) {
   if (!open) return '<section id="squad-progress" hidden></section>'
-  const player = entries.at(-1).player
+  const player = activeEntry.player
+  const activeIndex = entries.indexOf(activeEntry)
+  const dated = entries[0].at !== null
+  const undated = entries.at(-1).at === null
+  const firstLabel = dated ? battleDate(entries[0].at, false) : tr('较低战力')
+  const lastLabel = dated
+    ? (battleDate(entries.at(-1).at, false) || tr('战斗日期未知'))
+    : tr('较高战力')
   const powers = entries.map(({ player }) => squadPower(player))
   const values = powers.filter(power => power !== null)
   const lo = values.length ? Math.min(...values) : 0
@@ -109,13 +125,17 @@ export function squadProgressHtml(entries, open) {
   const xs = entries.map((_, i) => entries.length === 1 ? 50 : 2 + i * 96 / (entries.length - 1))
   const ys = powers.map(p => p === null ? 92 : lo === hi ? 50 : 84 - (p - lo) * 68 / (hi - lo))
   const points = entries.map((entry, i) => {
-    const active = i === entries.length - 1
-    const name = esc(fmt(powers[i]) + ' · ' + entry.player.reportId)
-    return `<button type="button" class="growth-point${entry.changes.length ? ' changed' : ''}" style="left:${xs[i]}%;top:${ys[i]}%" data-progress-point="${i}" aria-label="${name}" aria-current="${active}"></button>`
+    const active = i === activeIndex
+    const name = esc([fmt(powers[i]), battleDate(entry.at), entry.player.reportId].filter(Boolean).join(' · '))
+    return `<button type="button" class="growth-point${entry.changes.length ? ' changed' : ''}" style="left:${xs[i]}%;top:${ys[i]}%" data-progress-point="${i}" aria-label="${name}" title="${name}" aria-current="${active}"></button>`
   }).join('')
-  const lines = powers.map((p, i) => i && p !== null && powers[i - 1] !== null
+  const lines = powers.map((p, i) => i && p !== null && powers[i - 1] !== null && (entries[i].at === null) === (entries[i - 1].at === null)
     ? `<line x1="${xs[i - 1]}" y1="${ys[i - 1]}" x2="${xs[i]}" y2="${ys[i]}" vector-effect="non-scaling-stroke" />` : '').join('')
-  const detail = entries.map((entry, i) => pointDetails(entry, i))
+  const detail = entries.map(entry => pointDetails(entry, baseline, dated))
+  const description = entries.length === 1 ? '再导入一份同阵容的战报即可比较。'
+    : dated && undated ? '按战斗日期排列。缺少日期的战报在右侧按战力排列。'
+      : dated ? '按战斗日期从早到晚排列。每个数据点与最低战力快照比较。'
+        : '按战力从低到高排列。每个数据点与最低战力快照比较。'
   return `<section class="card growth" id="squad-progress" aria-labelledby="growth-title">
     <div class="pair"><h2 id="growth-title">成长报告</h2><b translate="no">${esc(player.name)} #${esc(player.server)} ${esc(playerParts(player).heroes)}</b></div>
     <div class="growth-chart">
@@ -124,18 +144,16 @@ export function squadProgressHtml(entries, open) {
         <div class="growth-track" style="min-width:${Math.max(180, entries.length * 22)}px">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${points}
         </div>
-        <div class="growth-dates"><small>${tr('较低战力')}</small><small>${entries.length > 1 ? tr('较高战力') : ''}</small></div>
+        <div class="growth-dates"><small>${esc(firstLabel)}</small><small>${entries.length > 1 ? esc(lastLabel) : ''}</small></div>
       </div>
     </div>
-    <p>${entries.length === 1 ? '再导入一份同阵容的战报即可比较。' : '按战力从低到高排列。每个数据点与最低战力快照比较。'}</p>
-    <div class="growth-detail" data-growth-detail>${detail.at(-1)}</div>
+    <p>${description}</p>
+    <div class="growth-detail" data-growth-detail>${detail[activeIndex]}</div>
     ${detail.map((html, i) => `<template id="growth-point-${i}">${html}</template>`).join('')}
   </section>`
 }
 
-export function showProgressPoint(event) {
-  const point = event.target.closest('[data-progress-point]')
-  if (!point || point.getAttribute('aria-current') === 'true') return
+export function showProgressPoint(point) {
   const panel = point.closest('#squad-progress')
   panel.querySelector('[aria-current="true"]')?.setAttribute('aria-current', 'false')
   point.setAttribute('aria-current', 'true')

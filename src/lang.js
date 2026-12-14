@@ -370,6 +370,9 @@ phrases.push(...`查看成长|See progress|Fortschritt ansehen
 阵容战力|Squad power|Truppkampfkraft
 按战力从低到高排列。每个数据点与最低战力快照比较。|Sorted by squad power. Each point is compared with the lowest-power snapshot.|Nach Truppkampfkraft sortiert. Jeder Punkt wird mit dem schwächsten Truppstand verglichen.
 再导入一份同阵容的战报即可比较。|Import another report for this lineup to compare.|Importiere einen weiteren Bericht für diese Aufstellung, um zu vergleichen.
+按战斗日期从早到晚排列。每个数据点与最低战力快照比较。|Sorted by battle date. Each point is compared with the lowest-power snapshot.|Nach Kampfdatum sortiert. Jeder Punkt wird mit dem schwächsten Truppstand verglichen.
+按战斗日期排列。缺少日期的战报在右侧按战力排列。|Sorted by battle date. Undated reports appear on the right, ordered by power.|Nach Kampfdatum sortiert. Berichte ohne Datum stehen rechts, nach Kampfkraft sortiert.
+战斗日期未知|Battle date unknown|Kampfdatum unbekannt
 较低战力|Lower power|Niedrigere Kampfkraft
 较高战力|Higher power|Höhere Kampfkraft
 基准战力|Baseline power|Ausgangskampfkraft

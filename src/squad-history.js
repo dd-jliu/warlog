@@ -133,3 +133,9 @@ export function squadTimeline(selected, snapshots) {
     changes: index === 0 ? [] : changesBetween(baseline, squadFields(player))
   }))
 }
+
+// A report without a battle timestamp has no position on the chronological line.
+export function orderSquadTimeline(entries) {
+  return entries.map(entry => ({ ...entry, at: battleTimeMs(entry.player.battleTime) }))
+    .sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || compareSquadPower(a.player, b.player))
+}

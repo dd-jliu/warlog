@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { battleTimeMs, mergeSquadSnapshots, squadIdentity, squadTimeline } from '../src/squad-history.js'
+import { battleTimeMs, mergeSquadSnapshots, orderSquadTimeline, squadIdentity, squadTimeline } from '../src/squad-history.js'
 import { toPlayer } from '../src/players.js'
 
 const fixture = (n, fields = {}) => ({
@@ -46,6 +46,17 @@ describe('squad growth history', () => {
       expect.objectContaining({ key: 'tech', from: 10_000_000, to: 9_000_000, up: false })
     ]))
     expect(timeline[2].changes.some(c => c.key === 'hero.2.weapon')).toBe(false)
+  })
+
+  it('orders dated reports by battle time and puts undated reports in power order', () => {
+    const later = fixture(1, { battleTime: '1796983200', power: 55_000_000 })
+    const earlier = fixture(2, { battleTime: '1796896800', power: 60_000_000 })
+    const undatedLow = fixture(3, { power: 52_000_000 })
+    const undatedHigh = fixture(4, { power: 63_000_000 })
+    const timeline = squadTimeline(later, [undatedHigh, later, earlier, undatedLow])
+    expect(orderSquadTimeline(timeline).map(({ player }) => player.reportId))
+      .toEqual([earlier.reportId, later.reportId, undatedLow.reportId, undatedHigh.reportId])
+    expect(timeline.at(-1).player.reportId).toBe(undatedHigh.reportId)
   })
 
   it('merges exact report sides and keeps records without power out of the ranked comparison', () => {

@@ -15,8 +15,8 @@ import { toPlayer, loadPlayers, savePlayers, mergePlayers, parsePlayers, playerL
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { simulate4, builtinModel4, isV4, loadoutOf } from './sim4.js'
 import { simStats } from './stats.js'
-import { compareSquadPower, mergeSquadSnapshots, squadIdentity, squadTimeline } from './squad-history.js'
-import { bindGrowthTips, growthMarkers, showProgressPoint, squadProgressHtml } from './squad-progress.js'
+import { battleTimeMs, compareSquadPower, mergeSquadSnapshots, orderSquadTimeline, squadIdentity, squadTimeline } from './squad-history.js'
+import { battleDate, bindGrowthTips, growthMarkers, showProgressPoint, squadProgressHtml } from './squad-progress.js'
 // The player library lives on the host: the page reads /players on load and writes it back after
 // every change. No credential is involved, so a saved player is shared without any setup.
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
@@ -131,12 +131,16 @@ const playerMatches=(p,q)=>{
  const k=playerParts(p)
  return [p.name,p.server,k.heroes,k.power,armyLabel(p),...armyMajority(p)].join(' ').toLowerCase().includes(q)
 }
-// The dropdown of one panel, with the troop type mark on every entry. The player shown stays in
-// the list, so a search never moves the selection.
-const playerOptions=s=>{
- const q=(s.query||'').trim().toLowerCase()
- const list=library.filter(p=>!q||p.key===s.player.key||playerMatches(p,q))
- return '<option value="">选择已保存的玩家</option>'+list.map(p=>{const m=armyLabel(p);return '<option value="'+esc(p.key)+'"'+(p.key===s.player.key?' selected':'')+'>'+esc(playerLabel(p)+(m?' · '+m:''))+'</option>'}).join('')
+// Keep the selected player visible while filtering a dropdown in place.
+const savedPlayerKey=p=>p.key
+function playerOptions(rows,keyOf,selected,query){
+ const q=query.trim().toLowerCase()
+ return '<option value="">选择已保存的玩家</option>'+rows
+  .filter(p=>!q||keyOf(p)===selected||playerMatches(p,q))
+  .map(p=>{
+   const key=keyOf(p),troops=armyLabel(p)
+   return '<option value="'+esc(key)+'"'+(key===selected?' selected':'')+'>'+esc(playerLabel(p)+(troops?' · '+troops:''))+'</option>'
+  }).join('')
 }
 // Filtering in place: a full redraw would drop the caret out of the search box.
 export function searchPlayer(i,v){
@@ -144,7 +148,7 @@ export function searchPlayer(i,v){
  if(!s)return
  s.query=v
  const sel=document.getElementById('playerSelect'+i)
- if(sel)sel.innerHTML=playerOptions(s)
+ if(sel)sel.innerHTML=playerOptions(library,savedPlayerKey,s.player.key,s.query||'')
 }
 // view renders a read-only panel for the analysis tab; otherwise the panel is a simulator side.
 // solo adds what the squad tab shows for one player: hero data, research progress and buffs.
@@ -153,7 +157,8 @@ export function panel(s,i,view=false,solo=false,mark=()=>'',baseline=null){
  const companion=p.gorilla?'<div class="tile companion">'+face(p.gorilla.id,0)+'<b>Gorilla</b><small translate="no">'+esc(p.gorilla.name||'Overlord')+'</small></div>':''
  const tile=k=>'<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')">'+(face(h[k].id,h[k].weapon)||'<span class=badge>?</span>')+'<b>'+esc(h[k].name)+'</b><small>'+(k<2?'前':'后')+(k+1)+' · Lv.'+h[k].level+'</small></button>'
  const gearAttrs=k=>view?null:(g,m)=>({onclick:'pickGear('+i+','+k+','+m+')',chosen:!!s.gearPick&&s.gearPick.k===k&&s.gearPick.m===m})
- const options=playerOptions(s)
+ const options=playerOptions(library,savedPlayerKey,s.player.key,s.query||'')
+ const date=solo?battleDate(battleTimeMs(p.battleTime)):''
  const gearGrowth=u=>solo?g=>{
   const key='gear.'+u.id+'.'+gearSlot(g)
   const level=g.equipLv!=null?'<small>Lv.'+esc(g.equipLv)+'</small>':''
@@ -164,7 +169,7 @@ export function panel(s,i,view=false,solo=false,mark=()=>'',baseline=null){
   const key='component.'+(c.slot??Math.floor(c.id/100)%10)
   return mark(key+'.level',key+'.progress')
  }:null
- return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${solo?'阵容':view?(i?'防守方':'进攻方'):i?'B / 模拟防守方':'A / 模拟进攻方'}</span><span class=id>战报尾号 · ${p.reportId.slice(-6)}</span></div>
+ return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${solo?'阵容':view?(i?'防守方':'进攻方'):i?'B / 模拟防守方':'A / 模拟进攻方'}</span><span class=id>${date?esc(date)+' · ':''}战报尾号 · ${p.reportId.slice(-6)}</span></div>
  
  ${view?'':'<div class=tools><input aria-label="搜索玩家" placeholder="名字 / 服务器 / 兵种" value="'+esc(s.query||'')+'" oninput="searchPlayer('+i+',this.value)"><select id="playerSelect'+i+'" aria-label="已保存的玩家" style="flex:1" onchange="pickPlayer('+i+',this.value)">'+options+'</select><button type=button onclick="removePlayer('+i+')">删除</button></div>'}
  <div class=links><a href="${cdnUrl(p.reportId)}" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>
@@ -194,37 +199,61 @@ function heroTable(p,mark){
  return '<h4 class=ah>英雄数据</h4><div class="atable c6">'+head+rows+'</div>'
 }
 // Squad tab: one saved player, read-only, with the data behind the line-up.
-let squadKey='',squadProgressOpen=false
-export function pickSquad(key){squadKey=key;draw()}
+let squadKey='',squadQuery='',squadProgressOpen=false,squadDetailKey=null
+let squadChartEntries=[],squadBaseline=null
+const squadDetailId=({player})=>player.reportId+':'+player.side
+export function pickSquad(key){squadKey=key;squadDetailKey=null;draw()}
 export function toggleSquadProgress(){
  squadProgressOpen=!squadProgressOpen
+ squadDetailKey=null
  draw()
  document.getElementById('see-squad-progress')?.focus({preventScroll:true})
 }
-for(const type of ['pointerover','focusin','click'])main.addEventListener(type,showProgressPoint)
+main.addEventListener('click',event=>{
+ const point=event.target.closest('[data-progress-point]')
+ if(!point||point.getAttribute('aria-current')==='true')return
+ const entry=squadChartEntries[Number(point.dataset.progressPoint)]
+ if(!entry)return
+ squadDetailKey=squadDetailId(entry)
+ showProgressPoint(point)
+ main.querySelector('#squad-profile').innerHTML=squadProfile(entry)
+})
 bindGrowthTips(main)
-function squadHtml(){
- const title='<div class="pair title"><div><h1>阵容</h1><p>选一名已保存的玩家，查看阵容和详细数据。</p></div></div>'
+function squadRows(){
  const groups=new Map()
  for(const snapshot of squadSnapshots){
   const key=squadIdentity(snapshot)
   const prior=groups.get(key)
   if(!prior||compareSquadPower(snapshot,prior)>0)groups.set(key,snapshot)
  }
- const rows=[...groups.values()]
+ return [...groups.values()]
+}
+export function searchSquad(query){
+ squadQuery=query
+ const select=document.getElementById('squadPlayerSelect')
+ if(select)select.innerHTML=playerOptions(squadRows(),squadIdentity,select.value,query)
+}
+function squadProfile(entry){
+ return panel(init(entry.player),0,true,true,growthMarkers(entry.changes),squadBaseline)
+}
+function squadHtml(){
+ const title='<div class="pair title"><div><h1>阵容</h1><p>选一名已保存的玩家，查看阵容和详细数据。</p></div></div>'
+ const rows=squadRows()
  const p=rows.find(q=>squadIdentity(q)===squadKey)||rows[0]||null
  const key=p?squadIdentity(p):''
- const options=rows.map(q=>{
-  const id=squadIdentity(q)
-  return '<option value="'+esc(id)+'"'+(id===key?' selected':'')+'>'+esc(playerLabel(q))+'</option>'
- }).join('')
+ const options=playerOptions(rows,squadIdentity,key,squadQuery)
  const toggle='<button id="see-squad-progress" type="button" class="progress-trigger" aria-expanded="'+squadProgressOpen+'" aria-controls="squad-progress" onclick="toggleSquadProgress()"'+(p?'':' disabled')+'>'+(squadProgressOpen?'收起成长报告':'查看成长')+'</button>'
- const picker='<section class="card"><div class=tools><select aria-label="已保存的玩家" style="flex:1" onchange="pickSquad(this.value)"><option value="">选择已保存的玩家</option>'+options+'</select>'+toggle+'</div></section>'
+ const search='<input aria-label="搜索玩家" placeholder="名字 / 服务器 / 兵种" value="'+esc(squadQuery)+'" oninput="searchSquad(this.value)">'
+ const picker='<section class="card"><div class=tools>'+search+'<select id="squadPlayerSelect" aria-label="已保存的玩家" style="flex:1" onchange="pickSquad(this.value)">'+options+'</select>'+toggle+'</div></section>'
  if(!p)return title+picker+'<section class="card"><p>还没有选玩家。玩家库是空的，或先在模拟页导入一名玩家。</p></section>'
  const entries=squadTimeline(p,squadSnapshots)
- const top=entries.at(-1), baseline=entries.length>1?entries[0].player:null
- return title+picker+squadProgressHtml(entries,squadProgressOpen)
-  +panel(init(top.player),0,true,true,growthMarkers(top.changes),baseline)+'<div id="growth-tip" role="tooltip" hidden></div>'
+ squadBaseline=entries.length>1?entries[0].player:null
+ squadChartEntries=squadProgressOpen?orderSquadTimeline(entries):[]
+ const current=squadProgressOpen
+  ?squadChartEntries.find(entry=>squadDetailId(entry)===squadDetailKey)||squadChartEntries.at(-1)
+  :entries.at(-1)
+ return title+picker+squadProgressHtml(squadChartEntries,current,entries[0].player,squadProgressOpen)
+  +'<div id="squad-profile">'+squadProfile(current)+'</div><div id="growth-tip" role="tooltip" hidden></div>'
 }
 function effects(){return ''}
 // The report lists the buffs of the player being viewed; the simulator compares the two selected players.
@@ -567,7 +596,8 @@ export function draw(){
  if(page===1){
   main.innerHTML=squadHtml()
   const chart=main.querySelector('[data-growth-scroll]')
-  if(chart)chart.scrollLeft=chart.scrollWidth
+  const point=chart?.querySelector('[aria-current=true]')
+  if(point)chart.scrollLeft=point.offsetLeft-chart.clientWidth/2
   return
  }
  if(page===2){main.innerHTML=analysisHtml();return}
