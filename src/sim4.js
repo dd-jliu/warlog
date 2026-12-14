@@ -22,9 +22,10 @@
 // gives, and the damage the drone and the Gorilla deal. The Gorilla is on the field as a target
 // with the hit points and the soldiers the report gives it; the drone only hands out its buffs.
 import { skillOf } from './skillmodel.js'
+import { castIntervalOf } from './castinterval.js'
 import { targetRules, pickTarget } from './targetrules.js'
 import { dealtModifier, takenModifier } from './buffmodel.js'
-import { baseLogScale, damageTypeOf, gearOf, resistOf, scaleOf, TEAM_BUFF } from './scalemodel.js'
+import { baseLogScale, damageTypeOf, gearOf, resistOf, scaleOf } from './scalemodel.js'
 import { attackOf, counterOf, critMultOf, critRateOf, defenseOf, heroFactor, heroesOf } from './sim.js'
 import { heroArmy } from './lookup.js'
 
@@ -124,11 +125,15 @@ export function loadoutOf(u) {
       const s = skillOf(id)
       const state = s.buffState || {}
       const once = !(s.intervalMs > 0)
+      // The gap between two casts is the one the skill table declares, unless the log shows the
+      // same gap in every report (see scripts/castinterval.mjs). The log still says when the
+      // first cast goes off.
+      const declared = castIntervalOf(id)
       return {
         id,
         // A skill with a cadence is cast on it; one that is cast once goes off at the moment the
         // log shows and never again.
-        every: once ? Infinity : s.intervalMs,
+        every: once ? Infinity : (declared ? declared.ms : s.intervalMs),
         at: once ? s.firstCastMs : s.intervalMs,
         ratio: s.damageOverAttack.median ?? 0,
         enemyCount: modeReaching(s.enemyTargets),
@@ -410,10 +415,10 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
           const foe = units[foeSide][k]
           const crit = rand() < me.critRate ? me.critMult : 1
           const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
-          const live = useBuffs || useScale ? liveEffects(foeSide, k, at) : null
+          const live = useBuffs ? liveEffects(foeSide, k, at) : null
           const takenScale = useBuffs ? takenModifier(live) / sk.state.taken : 1
-          // What the target brings to the fight, and the team buff it carries at this moment.
-          const scale = useScale ? scaleOf(baseScale(aj, ak, foeSide, k), live.get(TEAM_BUFF)) : 1
+          // What the target brings to the fight.
+          const scale = useScale ? scaleOf(baseScale(aj, ak, foeSide, k)) : 1
           const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counterOf(me.army, foe.army, m) * dealtScale * takenScale * scale
           // A shield takes what it can of the hit; only the rest reaches the hit points. The hit
           // itself still counts as damage dealt and taken, as the report counts it.

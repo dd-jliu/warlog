@@ -27,23 +27,27 @@ export function buffValue(id, val) {
   return (shown > 0 ? '+' : '') + text
 }
 
+// The game sometimes sends an effect with no value at all. Such an entry says nothing about what
+// the player has, so it never becomes a row: the panel must not show it as a buff worth 0.
+const valued = b => typeof b.val === 'number' && Number.isFinite(b.val)
+
 // One row per effect and source; the same effect twice in one source adds up.
 // The report repeats some otherEffects entries in extraEffects and the mail counts them once.
 export function buffRows(sides) {
   const seen = new Map()
   const repeated = sides.map(side => new Set((side.buffs || [])
-    .filter(b => b.src === 'other')
+    .filter(b => b.src === 'other' && valued(b))
     .map(b => b.id + '|' + b.val)))
   for (const [src] of sources) {
     sides.forEach((side, index) => {
       for (const b of side.buffs || []) {
-        if (b.src !== src) continue
+        if (b.src !== src || !valued(b)) continue
         if (src === 'extra' && repeated[index].has(b.id + '|' + b.val)) continue
         const key = src + '|' + b.id
         if (!seen.has(key)) seen.set(key, { src, id: b.id, sum: sides.map(() => 0), has: sides.map(() => false) })
         const row = seen.get(key)
         row.has[index] = true
-        row.sum[index] += b.val ?? 0
+        row.sum[index] += b.val
       }
     })
   }

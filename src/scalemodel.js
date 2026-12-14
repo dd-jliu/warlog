@@ -8,9 +8,21 @@
 // it stands with, the power of the two sides and its gear.
 //
 // The coefficients are measured, not fitted by src/fit.js: one regression over every
-// non-critical hit of the pool and of 15 reports the regression never saw, R2 0.159. They are
+// non-critical hit of the pool and of 15 reports the regression never saw, R2 0.123. They are
 // written here as constants the way src/buffmodel.js writes the buff effects, so a fit only has
 // to re-derive the rate around them.
+//
+// The regression used to carry a live team buff, effect 75971, on the target. It is gone: the
+// game describes 75971 as the counterattack damage the bearer's own squad deals (skill 502265,
+// "raises the Counterattack damage of your entire squad by 6%"), not as anything the target
+// takes, and its coefficient was 6.678, which turned a 6% buff into 34% less damage taken. The
+// buff is on every unit of a side from the first hit to the last, so the regression could only
+// read it as a difference between sides that carry hero 50022 and sides that do not; dropping it
+// moves the accuracy on the 15 held-out reports from 80.0% to 93.3%.
+//
+// With it went the energy damage-taken effect 76052. Once 75971 was out its coefficient was
+// -0.039 with t -0.9: the data does not separate it from zero, and the sign is the wrong way
+// round for what the effect says it does. Leaving it out costs nothing - R2 stays at 0.123.
 //
 // The model is a log-linear extrapolation, so the scale is kept inside the range the reports
 // reach. A record that carries no power for either side is not scaled at all: the power ratio
@@ -27,27 +39,23 @@ export const RESIST_ALL = 76057        // Resistance to all Damage Types
 export const RESIST_PHYSICAL = 76058   // Physical Damage Resistance
 export const RESIST_ENERGY = 76059     // Energy Damage Resistance
 export const DAMAGE_REDUCTION = 76150  // Damage Reduction
-export const ENERGY_TAKEN = 76052      // Reduces Energy Damage Taken
-export const TEAM_BUFF = 75971         // the team-wide buff a cast hands to the other side
 
-const STATIC = [REDUCE_TAKEN, RESIST_ALL, RESIST_PHYSICAL, RESIST_ENERGY, DAMAGE_REDUCTION, ENERGY_TAKEN]
+const STATIC = [REDUCE_TAKEN, RESIST_ALL, RESIST_PHYSICAL, RESIST_ENERGY, DAMAGE_REDUCTION]
 
 // The measured coefficients of the log of the scale.
 const BETA = {
-  intercept: -3.3690054380175356,
-  reduceTaken: 0.3478201957504182,
-  resistAll: 0.8050651608616994,
-  resistType: 0.08420122136076424,
-  reduction: 0.9899499715750888,
-  energyTaken: 0.12729188564907554,
-  teamBuff: 6.6779280325729555,
-  defence: 0.5040996797854285,
-  gorilla: 4.5837252392201195,
-  ownPower: -0.9304483031637895,
-  foePower: 0.9366581650289653,
-  gearLevel: -0.004909489708097448,
-  gearPromote: -0.004224068537265924,
-  gearTier: 0.007134774808614873
+  intercept: -2.8320572821014327,
+  reduceTaken: 0.41938205498926817,
+  resistAll: 0.7677767671870661,
+  resistType: 0.05903468205365779,
+  reduction: 0.1523260768052873,
+  defence: 0.65251087481279,
+  gorilla: 5.9203722101733955,
+  ownPower: -0.9456630197906766,
+  foePower: 0.8352656279538806,
+  gearLevel: -0.005211330114896914,
+  gearPromote: -0.006971686127449061,
+  gearTier: 0.034497741683701115
 }
 
 // The range the reports reach. Outside it the extrapolation is not trusted.
@@ -93,7 +101,6 @@ export function baseLogScale(target, type, ownPower, foePower) {
     + BETA.resistAll * lg(1 - num(res[RESIST_ALL]))
     + BETA.resistType * lg(1 - matched)
     + BETA.reduction * lg(1 - num(res[DAMAGE_REDUCTION]))
-    + (type ? BETA.energyTaken * lg(1 - num(res[ENERGY_TAKEN])) : 0)
     + (target.gorilla ? BETA.gorilla : BETA.defence * lg(Math.max(1, num(target.def))))
     + BETA.ownPower * lg(Math.max(1, num(ownPower)))
     + BETA.foePower * lg(Math.max(1, num(foePower)))
@@ -102,9 +109,6 @@ export function baseLogScale(target, type, ownPower, foePower) {
     + BETA.gearTier * num(target.gearTier)
 }
 
-// What a live team buff on the target adds to the log of the scale.
-export const buffLogScale = value => BETA.teamBuff * lg(1 - num(value))
-
-// The scale of one hit: what the target brings to the fight, the team buff it carries at that
-// moment, and the range the reports reach.
-export const scaleOf = (base, teamBuff) => Math.min(Math.max(Math.exp(base + buffLogScale(teamBuff)), SCALE_MIN), SCALE_MAX)
+// The scale of one hit: what the target brings to the fight, kept inside the range the reports
+// reach.
+export const scaleOf = base => Math.min(Math.max(Math.exp(base), SCALE_MIN), SCALE_MAX)

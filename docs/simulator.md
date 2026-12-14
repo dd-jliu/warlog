@@ -326,6 +326,40 @@ and worse than v3 at calling the winner (72.3% against 84.6%), so the loss is lo
 but the win call is not. The fitted v3 reaches a loss of 0.8921 on its 62 reports; v4 has no fit
 yet.
 
+### The interval between two casts
+
+The gap between two casts comes from the skill table, not from the action log. `attack_interval` in
+`lw_hero_skill` is the interval the game declares; the log measures something else, because it
+mixes in everything the engine does not model, attack speed above all. Of the 89 skills with at
+least 20 casts the log's median gap equals the declared interval for 19 and differs for 39, and
+the same skill shows a different gap from one report to the next: 502245 is cast every 674 ms at
+skill level 36, every 746 ms at level 37 and every 1000 ms at level 40.
+
+The one case where the log wins is a skill whose gap is the same in every report. There the log is
+measuring the interval itself and the table field means something else: 502155 declares 10000 and
+is cast every 9090 ms in every report. `scripts/castinterval.mjs` reads a pool export and the
+dumped skill table and writes `src/dict/castinterval.js`, one `[intervalMs, source]` per skill:
+the declared interval, unless at least two reports agree within 2%, in which case the log's. 56 of
+the 125 skills the pool has seen repeat take the table and 69 keep the log, and 30 intervals move.
+
+The log still says when the first cast goes off, and a skill the pool never caught twice stays a
+one-off: the table says how often a skill repeats, not when it first fires.
+
+Measured on 2026-12-14 with the built-in v4, unfitted, 200 runs, scale on:
+
+| Reports | Interval | Win accuracy | Brier | Damage-share MAPE | Duration MAE | Loss |
+|---|---|---|---|---|---|---|
+| the 65 of the pool | the log's | 81.5% | 0.171 | 101.4% | 9.4 s | 1.1853 |
+| the 65 of the pool | the table's | 83.1% | 0.152 | 122.4% | 10.7 s | 1.3757 |
+| the 15 the pool never saw | the log's | 80.0% | 0.181 | 74.4% | 13.1 s | 0.9255 |
+| the 15 the pool never saw | the table's | 80.0% | 0.188 | 66.2% | 12.2 s | 0.8503 |
+
+The declared interval is the base the game casts from, and the log shows the game casting faster
+than it: 501755 goes from 675 ms to 1350 ms, 502605 from 1058 ms to 4000 ms and the Gorilla skill
+800024 from 863 ms to 10000 ms. Fights therefore run longer, which is why the duration error and
+the damage shares get worse on the pool. The built-in rate was derived for the old intervals, so a
+fit is what settles it.
+
 ### Recording the timeline
 
 `simulate4(a, b, model, runs, opts)` takes two optional recording switches. A plain call returns
@@ -486,37 +520,50 @@ report, 7.1% to the target hero and 4.0% to the caster hero, against 30.9% to th
 
 What it is: what the target brings to this fight. `src/scalemodel.js` multiplies every hit by
 
-    exp(-3.369 + 0.348 * log(1 - 76050) + 0.805 * log(1 - 76057) + 0.084 * log(1 - matched)
-         + 0.990 * log(1 - 76150) + 0.127 * log(1 - 76052) on an energy hit
-         + 6.678 * log(1 - live 75971) + 0.504 * log(defence of a hero) + 4.584 * the Gorilla
-         - 0.930 * log(power of the target side) + 0.937 * log(power of the casting side)
-         - 0.0049 * gear levels - 0.0042 * gear promotions + 0.0071 * top-tier pieces)
+    exp(-2.832 + 0.419 * log(1 - 76050) + 0.768 * log(1 - 76057) + 0.059 * log(1 - matched)
+         + 0.152 * log(1 - 76150)
+         + 0.653 * log(defence of a hero) + 5.920 * the Gorilla
+         - 0.946 * log(power of the target side) + 0.835 * log(power of the casting side)
+         - 0.0052 * gear levels - 0.0070 * gear promotions + 0.0345 * top-tier pieces)
 
 where `matched` is the resistance of the target that matches the damage type of the caster (76058
 physical, 76059 energy, the mean of the two when the hero is not in `src/dict/herotype.js`) and
 the gear terms are those of the target. The coefficients come from one regression over every
-hit, R2 0.159, and are written as constants the way `src/buffmodel.js` writes the buff effects:
+hit, R2 0.123, and are written as constants the way `src/buffmodel.js` writes the buff effects:
 they are not parameters of `src/fit.js`.
 
+The regression used to carry the live team buff 75971 on the target, with a coefficient of 6.678,
+which read a 6% buff as 34% less damage taken. The game describes 75971 as the counterattack
+damage the bearer's own squad deals (skill 502265, Spike Armor II), so it is not something the
+target takes; and the buff sits on every unit of a side from the first hit to the last, which
+left the regression reading it as the difference between sides that carry hero 50022 and sides
+that do not. It is gone, and the energy damage-taken effect 76052 went with it: once 75971 was
+out its coefficient was -0.039 with t -0.9, so the data does not separate it from zero and its
+sign is the wrong way round for what the effect says it does. Leaving it out costs nothing - R2
+stays at 0.123. One coefficient that moved with the two is worth knowing: 76150 falls from 0.990
+to 0.152.
+
 Measured on the 15 reports the regression never saw, with the formula fitted on the 65 of the
-pool alone: the standard deviation of the log falls from 0.572 to 0.399, the median absolute log
-from 0.352 to 0.296, and the share of units whose scale lands within 0.8 to 1.25 rises from 32%
-to 39%. On the whole set the engine reproduces the fitted value of every hit to 3e-15, the median
-scale is 1.17 with p1 0.40 and p99 3.09, and 0.04% of the hits reach the limits the scale is kept
-inside.
+pool alone: the standard deviation of the log falls from 0.910 to 0.862, while the median absolute
+log rises from 0.366 to 0.519 and the share of hits whose scale lands within 0.8 to 1.25 falls
+from 19% to 18%. The hit-level fit barely carries over on its own; what it buys shows in the
+engine, below. On the whole set the engine reproduces the fitted value of every hit exactly, and
+over 21,988 hits of 81 reports the median scale is 1.09 with p1 0.40 and p99 2.86, a geometric
+mean of 1.12, and no hit reaches the limits the scale is kept inside.
 
 Two guards. The scale is applied only when both sides carry a power, because the power ratio
 carries most of the fit and a record without one would extrapolate from nothing. And it is kept
 inside 0.1 to 10, the range the reports reach, because the model is a log-linear extrapolation.
 
-Measured on 2026-12-14 with the built-in v4, unfitted, 200 runs. Over the 65 reports of the
-refetched pool the scale raises the win accuracy from 76.9% to 81.5%, lowers Brier from 0.228 to
-0.171, the damage-share MAPE from 110.4% to 101.4% and the duration error from 13.1 s to 9.4 s,
-so the loss falls from 1.3323 to 1.1853. On the 15 reports the pool never saw the damage-share
-MAPE falls from 80.3% to 74.4% and the duration error from 13.6 s to 13.1 s, but the win call
-gets worse - 80.0% against 86.7%, Brier 0.181 against 0.090 - so the loss rises from 0.8926 to
-0.9255. The parameters were never fitted with the scale in, and a fit is what decides whether it
-stays.
+Measured on 2026-12-14 with the built-in v4, unfitted, 200 runs, on the engine of `origin/main`.
+Over the 65 reports of the refetched pool the scale raises the win accuracy from 76.9% to 80.0%,
+lowers Brier from 0.228 to 0.170, the damage-share MAPE from 110.4% to 95.2% and the duration
+error from 13.1 s to 9.6 s, so the loss falls from 1.3323 to 1.1214. On the 15 reports the pool
+never saw it raises the win accuracy from 86.7% to 93.3% and lowers Brier from 0.090 to 0.050 and
+the damage-share MAPE from 80.3% to 73.5%, while the duration error rises from 13.6 s to 14.2 s,
+so the loss falls from 0.8926 to 0.7845. Before 75971 was dropped the same comparison ran the other
+way on those 15 reports: the win call got worse, 80.0% against 86.7%. The parameters were never
+fitted with the scale in, and a fit is what decides whether it stays.
 `scale: 0` in the model switches it off, and `scale: 1` in `builtinModel4` makes `canStartFrom`
 refuse a model fitted before it, so the next fit starts from the built-in model and is scored
 against the one the page runs now.
