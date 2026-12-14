@@ -35,6 +35,7 @@ let library=loadPlayers()
 // The model the page simulates with: the built-in v4 skill timeline. A v4 model fitted on the
 // server replaces it; a model of another version is ignored.
 let model=builtinModel4
+let modelMetrics=null, modelPending=true
 let timer;export function notice(s){msg.textContent=s;clearTimeout(timer);timer=setTimeout(()=>msg.textContent='',5000)}
 // One panel shows one player; h is the working copy that positions and gear swaps edit.
 export function init(p){return {player:p,h:structuredClone(p.heroes),pick:null,gearPick:null,query:''}}
@@ -388,30 +389,51 @@ function analysisHtml(){
   +'<section class="card">'+detailCompare(r,language)+'</section>'
 }
 // Progress tab: a plain-language note on what the simulator does, how accurate it is and what is next.
+function modelProgress(){
+ const correction=model.scale===0?'已关闭':'已开启'
+ const items=[
+  '模型 <span translate=no>'+esc(model.id||'V4')+'</span>',
+  '伤害校正 · '+correction
+ ]
+ if(modelPending){items.push('正在读取已发布模型');return items}
+ const metrics=modelMetrics
+ const after=metrics?.after
+ if(!after){items.push('当前模型没有可显示的留出集评估数据');return items}
+ const pct=n=>(100*n).toFixed(1)+'%'
+ if(Number.isFinite(metrics.train)&&Number.isFinite(metrics.test)){
+  items.push('评估样本 · '+metrics.train+' 场训练，'+metrics.test+' 场留出')
+ }
+ if(Number.isFinite(after.accuracy)&&Number.isFinite(after.decided)&&after.decided>0){
+  items.push('胜负预测正确 · '+Math.round(after.accuracy*after.decided)+'/'+after.decided+'（'+pct(after.accuracy)+'）')
+ }
+ if(Number.isFinite(after.durationMae)){
+  items.push('战斗时长平均绝对误差 · '+after.durationMae.toFixed(1)+' 秒')
+ }
+ if(Number.isFinite(after.damageMape)){
+  items.push('英雄伤害占本方总伤害比例的平均相对误差 · '+pct(after.damageMape))
+ }
+ if(Number.isFinite(after.brier)){
+  const before=metrics.before?.brier
+  items.push('Brier 分数（越低越好） · '+(Number.isFinite(before)?before.toFixed(3)+' → ':'')+after.brier.toFixed(3))
+ }
+ return items
+}
 function progressHtml(){
  const sec=(h,items)=>'<section class="card"><h2>'+h+'</h2><ul class=notes>'+items.map(t=>'<li>'+t+'</li>').join('')+'</ul></section>'
- return '<div class="pair title"><div><h1>模拟器进展</h1><p>这台试算器，是把真实战报拆开、量出每一下伤害怎么来的之后照着做的。这里记着它现在会什么、接下来做什么、还有哪些做不到。</p></div></div><div class=report>'
+ return '<div class="pair title"><div><h1>模拟器进展</h1><p>V4 根据真实战报估算阵容、技能和装备变化对战斗的影响。</p></div></div><div class=report>'
+  +sec('当前模型与留出集评估',modelProgress())
   +sec('现在会什么',[
-   '英雄按真实节奏放技能：不再每秒固定打一套，而是照着战报里实测的间隔，放它带的技能。',
-   '增益和护盾照战报重演：一次施法把增益和护盾发给实际落到的单位；挨打时先扣护盾，再扣生命。',
-   '猩猩和兵力：猩猩带着战报里的生命和士兵上场挨打；哪一方的士兵先打光，哪一方就判负。',
-   '换站位：在页面上点两个英雄就能对调，结果会跟着变。',
-   '换武器：现在也会改变结果，但只认装备的等级、进阶和高阶件数；攻击和生命还是照战报里的数值，所以有些对调结果不变。',
-   '伤害校正（刚做完，要不要默认打开还没定）：战报里实际打出的伤害，和按技能表算出来的预期伤害并不一样；差多少，主要看挨打的人身上的抗性、双方战力差多少、以及他穿的装备。'])
-  +sec('现在准到什么程度',[
-   '胜负：线上模型在没见过的战报里，猜对大约 85%。',
-   '战斗时长：平均差 6.5 秒。',
-   '每个英雄打了多少伤害：还有明显误差，大约差一倍，这是接下来要改的。'])
-  +sec('接下来做什么',[
-   '把新抓的战报放进战报库（现在 72 份），让模型见到战力差更大的对局。',
-   '让上面那个伤害校正公平地参与校准，再决定页面上要不要默认打开。',
-   '士兵、无人机和猩猩还要再打磨：士兵现在只按剩余生命折算；无人机和猩猩只挨打、不出手，它们打出的伤害还没算进去。',
-   '换武器现在是权宜之计：要做到真正换装，得知道每件装备加多少攻击和生命，游戏里没有这张表。',
-   '还没做的：暴击类增益和控制效果。',
-   '之后还要优化技能释放：现在技能的间隔、目标数量和落点照战报实测重演，接下来要让释放时机更贴近实战。',
-   '已知会判错：战力差好几倍的极端对局，胜负可能判反。'])
+   '英雄按样本中的施法间隔和目标规则释放技能。模拟包含兵种克制、增益和护盾。',
+   '伤害校正按目标抗性、双方战力比和目标装备调整伤害。',
+   '可以互换英雄站位或同类型装备。修改后请重新模拟，上次结果会保留并标记为旧结果。',
+   '换装会影响装备评分。模拟中的基础攻击和生命仍来自战报。'])
+  +sec('部分实现与待完善',[
+   '无人机只应用已建模的增益。猩猩可以承伤并带兵入场。两者的输出伤害尚未实现。',
+   '有兵力数据时按剩余生命比例估算剩余兵力。缺少兵力数据时，按可被攻击的单位是否还存活判定落败。',
+   '基础暴击按战报属性计算。暴击类增益和控制效果尚未实现。',
+   '需要更多战力差距大的对局来校准伤害和胜负预测。极端战力差的对局仍可能判反。'])
   +sec('它不保证什么',[
-   '结果只代表这套简化规则下谁赢的场次多，可能和实际打起来相反，不是游戏里的真实胜率。'])
+   '结果是当前模型下模拟场次的胜场占比，实战结果可能不同。'])
   +'</div>'
 }
 function uploadHtml(){
@@ -576,6 +598,11 @@ const ready=page===2
 Promise.all([ready,reportsReady]).finally(()=>{draw();seed().then(pullServer)})
 // A fitted model is data, not code: the page asks for it, so a new model needs no redeploy. Only
 // a v4 model is taken; the pool still holds the v3 fits.
-fetch('/model').then(r=>r.ok?r.json():null).then(d=>{if(isV4(d&&d.model))model=d.model}).catch(()=>{})
+fetch('/model').then(r=>r.ok?r.json():null).then(d=>{
+ if(isV4(d?.model)){model=d.model;modelMetrics=d.metrics??null}
+}).catch(()=>{}).finally(()=>{
+ modelPending=false
+ if(page===4)draw()
+})
 // Players synced from another browser show up without a reload.
 setInterval(()=>{refreshLibrary().then(changed=>{if(changed)draw()}).catch(()=>{})},3600000)

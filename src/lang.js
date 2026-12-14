@@ -291,6 +291,30 @@ phrases.push(...`阵亡|Killed|Gefallen
 模拟含兵力、猩猩承伤与护盾；无人机只上增益|The engine simulates the troops, the Gorilla taking damage and the shields; the drone only hands out buffs|Die Simulation rechnet Truppen, den Schaden am Gorilla und die Schilde mit; die Drohne vergibt nur Buffs
 详细数据|Detailed data|Detaildaten`.split('\n').map(x=>x.split('|')))
 phrases.push(...`进展|Progress|Fortschritt
+V4 根据真实战报估算阵容、技能和装备变化对战斗的影响。|V4 uses battle reports to estimate how lineups, skills and gear affect a fight.|V4 schätzt anhand von Kampfberichten, wie Aufstellungen, Fähigkeiten und Ausrüstung einen Kampf beeinflussen.
+当前模型与留出集评估|Current model and holdout results|Aktuelles Modell und Testergebnisse
+伤害校正 · |Damage correction · |Schadenskorrektur · 
+已开启|On|An
+已关闭|Off|Aus
+正在读取已发布模型|Loading the published model|Das veröffentlichte Modell wird geladen
+当前模型没有可显示的留出集评估数据|No holdout metrics available for this model|Für dieses Modell liegen keine Testergebnisse vor
+评估样本 · |Evaluation sample · |Teststichprobe · 
+场训练，| training, | Training, 
+场留出| holdout| Test
+胜负预测正确 · |Correct winner predictions · |Korrekte Siegprognosen · 
+战斗时长平均绝对误差 · |Fight duration mean absolute error · |Mittlerer absoluter Fehler der Kampfdauer · 
+英雄伤害占本方总伤害比例的平均相对误差 · |Mean relative error in hero damage share · |Mittlerer relativer Fehler des Heldenschadensanteils · 
+Brier 分数（越低越好） · |Brier score (lower is better) · |Brier-Score (niedriger ist besser) · 
+部分实现与待完善|Partial support and next steps|Teilweise unterstützt und nächste Schritte
+英雄按样本中的施法间隔和目标规则释放技能。模拟包含兵种克制、增益和护盾。|Heroes cast using observed timings and targeting rules. The simulation includes unit counters, buffs and shields.|Helden nutzen beobachtete Zauberintervalle und Zielregeln. Die Simulation berücksichtigt Konter, Buffs und Schilde.
+伤害校正按目标抗性、双方战力比和目标装备调整伤害。|Damage correction accounts for target resistance and gear as well as the power ratio between sides.|Die Schadenskorrektur berücksichtigt Resistenz und Ausrüstung des Ziels sowie das Kräfteverhältnis.
+可以互换英雄站位或同类型装备。修改后请重新模拟，上次结果会保留并标记为旧结果。|Swap hero positions or gear of the same type, then rerun the simulation. The previous result stays visible and is marked as outdated.|Tausche Heldenpositionen oder Ausrüstung desselben Typs und starte die Simulation erneut. Das vorige Ergebnis bleibt sichtbar und wird als veraltet markiert.
+换装会影响装备评分。模拟中的基础攻击和生命仍来自战报。|Gear swaps affect the gear score. Base attack and HP still come from the report.|Ausrüstungstausch ändert den Ausrüstungswert. Basisangriff und LP stammen weiterhin aus dem Bericht.
+无人机只应用已建模的增益。猩猩可以承伤并带兵入场。两者的输出伤害尚未实现。|The drone applies modeled buffs. The Gorilla takes damage and brings troops. Damage dealt by either unit is still pending.|Die Drohne wendet modellierte Buffs an. Der Gorilla nimmt Schaden und bringt Truppen mit. Der ausgeteilte Schaden beider Einheiten fehlt noch.
+有兵力数据时按剩余生命比例估算剩余兵力。缺少兵力数据时，按可被攻击的单位是否还存活判定落败。|Remaining troops are estimated from remaining HP. When troop data is missing, a side loses once it has no surviving targetable units.|Verbleibende Truppen werden anhand der LP geschätzt. Ohne Truppendaten verliert eine Seite, sobald keine angreifbare Einheit überlebt.
+基础暴击按战报属性计算。暴击类增益和控制效果尚未实现。|Base critical hits use report stats. Critical-hit buffs and crowd control are still pending.|Basis-Krits verwenden Berichtswerte. Krit-Buffs und Kontrolleffekte fehlen noch.
+需要更多战力差距大的对局来校准伤害和胜负预测。极端战力差的对局仍可能判反。|We need more reports with large power gaps to calibrate damage and winner predictions. Extreme matchups can still produce the wrong winner.|Wir brauchen mehr Berichte mit großen Kraftunterschieden, um Schaden und Siegprognosen zu kalibrieren. Bei extremen Paarungen kann der falsche Sieger vorhergesagt werden.
+结果是当前模型下模拟场次的胜场占比，实战结果可能不同。|Results show the share of trials won under the current model. Live battles can turn out differently.|Die Ergebnisse zeigen den Sieganteil im aktuellen Modell. Echte Kämpfe können anders ausgehen.
 模拟器进展|Simulator progress|Simulator-Fortschritt
 这台试算器，是把真实战报拆开、量出每一下伤害怎么来的之后照着做的。这里记着它现在会什么、接下来做什么、还有哪些做不到。|This simulator was built by taking real battle reports apart and measuring where every point of damage comes from. This page records what it does today, what comes next and what it still cannot do.|Dieser Simulator entstand, indem echte Kampfberichte zerlegt und gemessen wurde, woher jeder Schadenspunkt kommt. Diese Seite hält fest, was er heute kann, was als Nächstes kommt und was er noch nicht kann.
 现在会什么|What it does today|Was er heute kann
