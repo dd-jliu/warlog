@@ -39,13 +39,15 @@ let timer;export function notice(s){msg.textContent=s;clearTimeout(timer);timer=
 // One panel shows one player; h is the working copy that positions and gear swaps edit.
 export function init(p){return {player:p,h:structuredClone(p.heroes),pick:null,gearPick:null,query:''}}
 let states=[init(toPlayer(demo520,1)),init(toPlayer(demo520,0))],out=''
-// The last trial, shown in the standing strip under the header while its line-up is still the one on screen.
-let last=null
+// Preserve the result card while editing the lineup. Only current results belong in the header.
+let last=null,resultStale=false
 function versusHtml(){
  const [a,b]=states.map(s=>s.player)
- const mid=out&&last
+ const mid=out&&last&&!resultStale
   ?`<div class=vmid><div class=vshare><i class=a style="width:${last.wins[0]/10}%"></i><i class=b style="width:${last.wins[1]/10}%"></i></div><div class=vnum>A ${last.wins[0]/10}% · ${last.wins[1]/10}% B</div></div>`
-  :'<div class=vmid><span class=vs>VS</span></div>'
+  :(out&&resultStale
+   ?'<div class=vmid><div class=vshare style="visibility:hidden"></div><div class=vnum>上次结果</div></div>'
+   :'<div class=vmid><span class=vs>VS</span></div>')
  return `<div class=vwrap><div class="vside a"><small>A</small><span translate=no>${esc(a.name)}</span></div>${mid}<div class="vside b"><span translate=no>${esc(b.name)}</span><small>B</small></div></div>`
 }
 function store(list){library=list;if(!savePlayers(list))notice('玩家库保存失败：浏览器存储空间不足');upload()}
@@ -418,6 +420,16 @@ function uploadHtml(){
   +'<div class=tools><button type=button onclick="reloadHeroes()">重新载入已保存的英雄</button><small>重新读取玩家库，每小时也会自动刷新一次。</small></div></section>'
 }
 export function saveSide(i){const p=states[i].player,a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,players:[p]},null,2)],{type:'application/json'}));a.download=p.reportId+'-'+p.side+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+function redrawLineup(){
+ const handler=main.contains(document.activeElement)?document.activeElement.getAttribute('onclick'):null
+ const {scrollX,scrollY}=window
+ draw()
+ if(handler){
+  const button=[...main.querySelectorAll('button[onclick]')].find(el=>el.getAttribute('onclick')===handler)
+  button?.focus({preventScroll:true})
+ }
+ window.scrollTo({left:scrollX,top:scrollY,behavior:'instant'})
+}
 // Only the simulator swaps heroes; the analysis tab shows the line-up as it was.
 export function choose(i,k){
  if(page!==0)return
@@ -425,19 +437,19 @@ export function choose(i,k){
  s.gearPick=null
  if(p==null)s.pick=k
  else if(p===k)s.pick=null
- else{[s.h[k],s.h[p]]=[s.h[p],s.h[k]];s.pick=null;out=''}
- draw()
+ else{[s.h[k],s.h[p]]=[s.h[p],s.h[k]];s.pick=null;resultStale=!!out}
+ redrawLineup()
 }
-export function resetLineup(i){states[i]=init(states[i].player);out='';draw()}
+export function resetLineup(i){states[i]=init(states[i].player);resultStale=!!out;redrawLineup()}
 // Simulator: pick one weapon, then another of the same slot to swap them.
 export function pickGear(i,k,m){
  const s=states[i],p=s.gearPick
- if(!p||(p.k===k&&p.m===m)){s.gearPick=p?null:{k,m};return draw()}
+ if(!p||(p.k===k&&p.m===m)){s.gearPick=p?null:{k,m};return redrawLineup()}
  const result=swapGear(s.h,p,{k,m})
  if(result!=='swapped')notice('只能交换同类型的武器')
  s.gearPick=null
- if(result==='swapped')out=''
- draw()
+ if(result==='swapped')resultStale=!!out
+ redrawLineup()
 }
 export function draw(){
  const versus=document.getElementById('versus')
@@ -447,7 +459,7 @@ export function draw(){
  if(page===3){main.innerHTML=uploadHtml();return}
  if(page===4){main.innerHTML=progressHtml();return}
  main.innerHTML=`<div class="pair title"><div><h1>对战模拟</h1><p>两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。</p></div><button class=go onclick="run()">▶ 模拟 1,000 场</button></div>
- <div id=result>${out}</div><div class=grid>${states.map((s,i)=>panel(s,i)).join('')}</div>
+ <div id=result>${out?`<p class="result-status" role="status"${resultStale?'':' style="visibility:hidden"'}>阵容已修改。下方显示上次模拟结果，请重新模拟。</p>`+out:''}</div><div class=grid>${states.map((s,i)=>panel(s,i)).join('')}</div>
  <section class="card">${buffBlock(states.map(s=>s.player))}</section>
  <details open><summary>试算假设与限制</summary><p>每个英雄按样本池里实测的间隔，释放它携带且被样本池见过该英雄释放的技能；一次命中造成 战报里的英雄攻击 × 该技能实测的伤害/攻击 比值，再按模型的浮动比例随机变化，并按该英雄战报里的暴击率与暴击伤害暴击。目标按技能选：能解释九成以上施法的规则直接重演，其余按实测的站位权重抽取，猩猩按实测比例分摊命中。战前生命直接取战报里的值；战报没有下发生命值的英雄按 0 处理。兵种克制：坦克受到导弹的伤害减少 20%，导弹受到飞机的伤害减少 20%，飞机受到坦克的伤害减少 20%，其余组合不减伤。增益效果按实测重演：一次施法把它带的增益发给实测落点的单位，命中按施法者与目标当时的增益状态相对该技能实测时的状态缩放；暴击类增益与控制未重演；护盾按实测重演：一次施法把护盾发给实测落点的己方单位，命中先扣护盾再扣生命；命中再乘上承伤刻度：按目标抗性包、双方战力比与目标装备拟合的倍率，把技能表预测值校到战报实际值（实测只解释刻度方差的 16%，新战报里约四成单位落在 0.8–1.25 倍之间）；猩猩带战报里的生命与士兵入场，只承伤、不施放技能；无人机只重演它发出的增益，不重演它的伤害；样本池里没有的技能不释放；只施放一次的技能按实测时刻施放一次。胜负按剩余兵力判：单位剩余士兵按剩余生命比例折算，一方士兵全灭即判负。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。</p></details>
  <p>默认展示两份样本。仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
@@ -498,6 +510,7 @@ export function run(){
  const sim=simulate4(sides[0],sides[1],{...model,seed:(Math.random()*4294967296)>>>0},1000,{taken:true})
  const w=sim.wins
  last={wins:w,seconds:sim.seconds}
+ resultStale=false
  // A hero whose skills the sample pool has never seen casts nothing, so it deals no damage.
  const mute=[0,1].map(i=>sides[i].heroes.filter(u=>!loadoutOf(u).length).map(u=>u.name||'#'+u.id))
  out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span translate=no>${esc(model.id)}</span></small></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#ef4444 ${w[1]/10}%,#2c3a63 0)"><div style="width:${w[0]/10}%"></div></div><p>试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出来自技能时间线，见下方假设。</p></div>`

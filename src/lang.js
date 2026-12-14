@@ -77,6 +77,8 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 已读取私有副本|Loaded private copy|Private Kopie geladen
 已读取|Loaded|Geladen
 请先读取新编号或恢复已载入的 ID|Load the new ID or restore the current ID first|Neue ID laden oder bisherige ID wiederherstellen
+上次结果|Previous result|Vorheriges Ergebnis
+阵容已修改。下方显示上次模拟结果，请重新模拟。|Lineup changed. The results below are from the previous run. Run the simulation again.|Aufstellung geändert. Unten steht das vorherige Ergebnis. Simulation erneut starten.
 实验试算 · 1,000 场|Trial · 1,000 battles|Test · 1.000 Kämpfe
 随机种子 · 平均|Random seed · Average|Zufälliger Startwert · Mittel
 平局|Draws|Unentschieden
