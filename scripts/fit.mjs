@@ -6,6 +6,7 @@
 // WARLOG_FIT_VERSION=3 fits the v3 flat-output model instead. The page simulates with v4, so the
 // fitter fits v4 by default: a v3 model the pool activates is one the page ignores.
 import { readReports, activeModel, saveModel, configured } from '../src/pool.js'
+import { createPool } from './fit-pool.mjs'
 import { fit, split, canStartFrom } from '../src/fit.js'
 import { evaluate } from '../src/evaluate.js'
 import { builtinModel, isV3, simulate } from '../src/sim.js'
@@ -68,9 +69,18 @@ if (stored && isCurrent(stored.model) && !fromStored) {
   console.log('the active model ' + stored.id + ' predates the engine (no ' + missing.join(', ') + '); fitting from the built-in model and comparing against ' + stored.id)
 }
 
-const fitted = fit(train, { base, simulateWith })
-const before = evaluate(test, active, 200, simulateWith)
-const after = evaluate(test, fitted.model, 200, simulateWith)
+// The whole training set is scored about eighty times, so the pool spreads the reports over the
+// cores and returns what src/evaluate.js returns. WARLOG_FIT_WORKERS=0 keeps it in this thread.
+const pool = createPool(reports, { version: VERSION })
+const scoreWith = pool ? pool.evaluate : (list, model, runs) => evaluate(list, model, runs, simulateWith)
+let fitted, before, after
+try {
+  fitted = fit(train, { base, simulateWith, evaluateWith: pool ? pool.evaluate : undefined })
+  before = scoreWith(test, active, 200)
+  after = scoreWith(test, fitted.model, 200)
+} finally {
+  pool?.close()
+}
 
 console.log('reports', reports.length, 'train', train.length, 'test', test.length, 'split by', by)
 console.log('active ', active.id, JSON.stringify(brief(before)), 'loss', loss(before).toFixed(4))

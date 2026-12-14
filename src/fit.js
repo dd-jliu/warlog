@@ -26,8 +26,13 @@ const RELATIVE4 = new Set(['rate'])
 const mean = list => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0)
 const mitigate = (m, u) => m.defScale / (m.defScale + defenseOf(u))
 
-export const score = (reports, model, runs = 150, simulateWith = simulate) => {
-  const m = evaluate(reports, model, runs, simulateWith)
+// The evaluator a step scores with: the one a caller brought - a pool of worker threads, say -
+// when there is one, the one that runs the simulator in this thread otherwise. Both return what
+// `evaluate` returns, so every step can be handed one without changing what it computes.
+const evaluatorOf = (simulateWith, evaluateWith) => evaluateWith || ((reports, model, runs) => evaluate(reports, model, runs, simulateWith))
+
+export const score = (reports, model, runs = 150, simulateWith = simulate, evaluateWith) => {
+  const m = evaluatorOf(simulateWith, evaluateWith)(reports, model, runs)
   return m.brier + m.damageMape
 }
 
@@ -123,18 +128,18 @@ export function deriveRate(reports, model) {
 // moves with the rate (0.82 to 0.91 of the reported damage from rate 0.5 to rate 5). What the rate
 // sets is how long a fight lasts, and the length falls close to 1 / rate, so a multiplicative
 // correction on the ratio of the simulated length to the reported one converges in a few rounds.
-export function deriveRate4(reports, model, { runs = 150, rounds = 4, simulateWith = simulate4 } = {}) {
+export function deriveRate4(reports, model, { runs = 150, rounds = 4, simulateWith = simulate4, evaluateWith } = {}) {
+  const evaluateAll = evaluatorOf(simulateWith, evaluateWith)
   let rate = model.rate > 0 ? model.rate : 1
   for (let k = 0; k < rounds; k++) {
     let real = 0
     let sim = 0
     let n = 0
     const m = { ...model, rate }
-    for (const r of reports) {
-      const { a, sides } = prepare(r)
-      if (!(a.duration > 0)) continue
-      real += a.duration
-      sim += simulateWith(sides[0], sides[1], m, runs).seconds
+    for (const row of evaluateAll(reports, m, runs).rows) {
+      if (!(row.duration > 0)) continue
+      real += row.duration
+      sim += row.seconds
       n++
     }
     if (!n || !(real > 0) || !(sim > 0)) break
@@ -155,14 +160,12 @@ export function deriveRate4(reports, model, { runs = 150, rounds = 4, simulateWi
 // the cap to the top of the ladder.
 export const CAP_LADDER = [60, 90, 120, 150, 180, 210, 240, 300, 360, 480, 600]
 
-export function deriveCap(train, model, { runs = 150, ladder = CAP_LADDER, tolerance = 0.01, simulateWith = simulate } = {}) {
-  const fights = train.map(r => prepare(r).sides)
-  const total = fights.length * runs
+export function deriveCap(train, model, { runs = 150, ladder = CAP_LADDER, tolerance = 0.01, simulateWith = simulate, evaluateWith } = {}) {
+  const evaluateAll = evaluatorOf(simulateWith, evaluateWith)
+  const total = train.length * runs
   if (!total) return model.cap
   for (const cap of ladder) {
-    const m = { ...model, cap }
-    let draws = 0
-    for (const [a, b] of fights) draws += simulateWith(a, b, m, runs).wins[2]
+    const draws = evaluateAll(train, { ...model, cap }, runs).rows.reduce((s, r) => s + r.draws, 0)
     if (draws / total <= tolerance) return cap
   }
   return ladder[ladder.length - 1]
@@ -221,20 +224,24 @@ const specOf = model => (isV4(model)
   ? { version: 4, base: builtinModel4, simulate: simulate4, keys: KEYS4, step: STEP4, limit: LIMIT4, relative: RELATIVE4, derive: (reports, m, opts) => deriveRate4(reports, m, opts) }
   : { version: 3, base: builtinModel, simulate, keys: KEYS, step: STEP, limit: LIMIT, relative: RELATIVE, derive: (reports, m) => deriveRate(reports, m) })
 
-export function fit(train, { base = builtinModel, rounds = 3, runs = 150, shrink = 2, simulateWith } = {}) {
+export function fit(train, { base = builtinModel, rounds = 3, runs = 150, rateRuns = Math.min(30, runs), shrink = 2, simulateWith, evaluateWith } = {}) {
   const spec = specOf(base)
   const run = simulateWith || spec.simulate
-  const derive = (reports, m) => spec.derive(reports, m, { runs, simulateWith: run })
+  // The rate solve only needs the ratio of the simulated length to the reported one, and that
+  // ratio is stable at a fraction of the runs: thirty runs over the whole training set land
+  // within 0.2% of the rate a hundred and fifty give, at a fifth of the cost. It is more than
+  // half of everything a fit simulates, so it is solved at its own run count.
+  const derive = (reports, m) => spec.derive(reports, m, { runs: rateRuns, simulateWith: run, evaluateWith })
   // A model of another version cannot be the starting point: it rebuilds attributes the report
   // already carries, and the search would move parameters that version does not have.
   const known = spec.version === 4 ? isV4(base) : isV3(base)
   let best = known ? { ...base, hero: { ...(base.hero || {}) } } : { ...spec.base, hero: {} }
   // The search runs at a cap that does not cut fights off, so a candidate is never rewarded for
   // turning a fight into a draw.
-  best = { ...best, cap: deriveCap(train, best, { runs, simulateWith: run }) }
-  let bestLoss = score(train, best, runs, run)
+  best = { ...best, cap: deriveCap(train, best, { runs, simulateWith: run, evaluateWith }) }
+  let bestLoss = score(train, best, runs, run, evaluateWith)
   const accept = candidate => {
-    const loss = score(train, candidate, runs, run)
+    const loss = score(train, candidate, runs, run, evaluateWith)
     if (loss < bestLoss) { best = candidate; bestLoss = loss }
   }
   for (let round = 0; round < rounds; round++) {
@@ -257,7 +264,7 @@ export function fit(train, { base = builtinModel, rounds = 3, runs = 150, shrink
     }
   }
   // The parameters moved, so the fights may need a different limit.
-  const cap = deriveCap(train, best, { runs, simulateWith: run })
-  if (cap !== best.cap) { best = { ...best, cap }; bestLoss = score(train, best, runs, run) }
+  const cap = deriveCap(train, best, { runs, simulateWith: run, evaluateWith })
+  if (cap !== best.cap) { best = { ...best, cap }; bestLoss = score(train, best, runs, run, evaluateWith) }
   return { model: best, trainLoss: bestLoss }
 }

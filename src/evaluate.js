@@ -27,34 +27,37 @@ export function prepare(report) {
   return p
 }
 
-// The simulator is a parameter so a version that is not the one src/sim.js ships can be scored
-// with the same metrics.
-export function evaluate(reports, model = builtinModel, runs = 200, simulateWith = simulate) {
-  const rows = []
-  for (const r of reports) {
-    const { a, sides } = prepare(r)
-    const sim = simulateWith(sides[0], sides[1], model, runs)
-    const pA = (sim.wins[0] + sim.wins[2] / 2) / sim.runs
-    const decided = a.winner === 0 || a.winner === 1
-    const errs = []
-    for (const j of [0, 1]) {
-      const total = sim.damage[j].reduce((x, y) => x + y, 0)
-      a.sides[j].heroes.forEach((h, k) => {
-        if (!(h.share > 0)) return
-        errs.push(Math.abs((total > 0 ? sim.damage[j][k] / total : 0) - h.share) / h.share)
-      })
-    }
-    rows.push({
-      id: r.id,
-      winner: a.winner,
-      pA,
-      brier: decided ? (pA - (a.winner === 0 ? 1 : 0)) ** 2 : null,
-      correct: decided ? (pA > 0.5 ? 0 : 1) === a.winner : null,
-      damageMape: mean(errs),
-      duration: a.duration,
-      seconds: sim.seconds
+// The row one report contributes: what the model predicted for it against what the report shows.
+// It is split out of the evaluation so a caller that simulated the report somewhere else - a
+// worker thread, say - can still turn the result into the same row.
+export function rowOf(report, sim) {
+  const { a } = prepare(report)
+  const pA = (sim.wins[0] + sim.wins[2] / 2) / sim.runs
+  const decided = a.winner === 0 || a.winner === 1
+  const errs = []
+  for (const j of [0, 1]) {
+    const total = sim.damage[j].reduce((x, y) => x + y, 0)
+    a.sides[j].heroes.forEach((h, k) => {
+      if (!(h.share > 0)) return
+      errs.push(Math.abs((total > 0 ? sim.damage[j][k] / total : 0) - h.share) / h.share)
     })
   }
+  return {
+    id: report.id,
+    winner: a.winner,
+    pA,
+    brier: decided ? (pA - (a.winner === 0 ? 1 : 0)) ** 2 : null,
+    correct: decided ? (pA > 0.5 ? 0 : 1) === a.winner : null,
+    damageMape: mean(errs),
+    duration: a.duration,
+    seconds: sim.seconds,
+    // The fights that reached the cap and count as a draw; the fitter derives the cap from it.
+    draws: sim.wins[2]
+  }
+}
+
+// The metrics a list of rows gives.
+export function summarize(rows) {
   const decided = rows.filter(r => r.brier != null)
   return {
     reports: rows.length,
@@ -65,4 +68,14 @@ export function evaluate(reports, model = builtinModel, runs = 200, simulateWith
     durationMae: mean(rows.map(r => Math.abs(r.seconds - r.duration))),
     rows
   }
+}
+
+// The simulator is a parameter so a version that is not the one src/sim.js ships can be scored
+// with the same metrics.
+export function evaluate(reports, model = builtinModel, runs = 200, simulateWith = simulate) {
+  const rows = reports.map(r => {
+    const { sides } = prepare(r)
+    return rowOf(r, simulateWith(sides[0], sides[1], model, runs))
+  })
+  return summarize(rows)
 }
