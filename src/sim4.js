@@ -23,10 +23,11 @@
 // with the hit points and the soldiers the report gives it; the drone only hands out its buffs.
 import { skillOf } from './skillmodel.js'
 import { castIntervalOf } from './castinterval.js'
+import { counterOver, counterStateOf } from './counterstate.js'
 import { targetRules, pickTarget } from './targetrules.js'
 import { dealtModifier, takenModifier } from './buffmodel.js'
 import { baseLogScale, damageTypeOf, gearOf, resistOf, scaleOf } from './scalemodel.js'
-import { attackOf, counterOf, critMultOf, critRateOf, defenseOf, heroFactor, heroesOf } from './sim.js'
+import { attackOf, critMultOf, critRateOf, defenseOf, heroFactor, heroesOf } from './sim.js'
 import { heroArmy } from './lookup.js'
 
 export const builtinModel4 = {
@@ -129,6 +130,7 @@ export function loadoutOf(u) {
       // same gap in every report (see scripts/castinterval.mjs). The log still says when the
       // first cast goes off.
       const declared = castIntervalOf(id)
+      const measured = counterStateOf(id)
       return {
         id,
         // A skill with a cadence is cast on it; one that is cast once goes off at the moment the
@@ -144,6 +146,8 @@ export function loadoutOf(u) {
         rule: s.targetRule && s.targetRule.accuracy >= 0.9 ? targetRules[s.targetRule.name] || null : null,
         // The buff state the ratio was measured in, and the buffs a cast applies.
         state: { dealt: state.dealt > 0 ? state.dealt : 1, taken: state.taken > 0 ? state.taken : 1 },
+        // The share of the pooled hits whose caster was countered.
+        countered: measured ? measured.countered : 0,
         buffs: buffsOf(s),
         shield: shieldOfSkill(s)
       }
@@ -206,12 +210,30 @@ export function supportOf(side) {
   return out
 }
 
+// The troop type a side is mostly made of, or null when no type holds a clear majority: the
+// context a hero factor fitted per opposing troop type is read in.
+const majorityArmy = list => {
+  const count = { tank: 0, missile: 0, air: 0 }
+  for (const u of list) if (u.army && count[u.army] != null) count[u.army]++
+  const sorted = Object.entries(count).sort((x, y) => y[1] - x[1])
+  return sorted[0][1] > 0 && sorted[0][1] > sorted[1][1] ? sorted[0][0] : null
+}
+
+// The output factor of a hero against a side of troop type `ctx`: the pooled factor times the
+// correction fitted for that context, which is 1 when the fit never wrote one.
+const heroOut = (id, m, ctx) => {
+  const base = heroFactor(id, m)
+  const f = ctx ? num(m.heroBy?.[id]?.[ctx]) : 0
+  return f > 0 ? base * f : base
+}
+
 // Monte Carlo over the skill timeline: win counts, average duration and average damage per hero.
 export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   const base = [lineUp4(a), lineUp4(b)]
   // Everything on the field, heroes first: the Gorilla can be hit, the drone only casts.
   const heroes = [base[0].length, base[1].length]
   const units = [supportOf(a), supportOf(b)].map((sup, j) => [...base[j], ...sup])
+  const context = [0, 1].map(j => majorityArmy(units[j]))
   const n = Math.max(base[0].length, base[1].length)
   const slots = Array.from({ length: n }, (_, k) => k)
   const rate = m.rate > 0 ? m.rate : 1
@@ -419,7 +441,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
           const takenScale = useBuffs ? takenModifier(live) / sk.state.taken : 1
           // What the target brings to the fight.
           const scale = useScale ? scaleOf(baseScale(aj, ak, foeSide, k)) : 1
-          const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counterOf(me.army, foe.army, m) * dealtScale * takenScale * scale
+          const dmg = me.attack * sk.ratio * rate * heroOut(me.id, m, context[foeSide]) * (1 - spread + 2 * spread * rand()) * crit * cut * counterOver(me.army, foe.army, m, sk.countered) * dealtScale * takenScale * scale
           // A shield takes what it can of the hit; only the rest reaches the hit points. The hit
           // itself still counts as damage dealt and taken, as the report counts it.
           const absorbed = useShields ? absorb(foeSide, k, Math.min(shieldOf(foeSide, k, at), dmg)) : 0

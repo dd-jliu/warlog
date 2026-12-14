@@ -312,6 +312,21 @@ so applying it again counts the mitigation twice: with `defScale` 37500 the figh
 long and the loss does not improve. Over all reports the built-in v4 deals 0.83 times the real hero
 damage, against 0.89 for the built-in v3.
 
+The troop counter is applied the same way. A skill's `damageOverAttack` is the median over the
+non-critical hits the pool shows, and those hits already carry whatever the counter of their caster
+against their target did to them, so a hit is scaled by the counter of this caster against this
+target over the mean counter the ratio was measured under. `scripts/counterstate.mjs` measures that
+mean - the share of a skill's hits whose caster was countered by the troop type of its target - and
+writes `src/dict/counterstate.js`; it reports the hits it counted against the ratio table, and over
+the 65 reports of the refetched pool the two agree on all 57 skills and 17592 hits, 25.5% of them
+countered. The mean over a skill's own hits is 1 whatever `counter` is set to, so `rate` keeps its
+meaning, and a skill whose hits were never countered is left as it was. Measured on 2026-12-14 with
+the 80 reports of the pool and the held-out ones (train 49, test 31, split by build, 150 runs to
+fit, 200 to score): a fit from the built-in model lands on `counter` 0.175 with the counter applied
+absolutely and 0.200 with it applied over the measured state, both at 90.3% on the held-out reports,
+with losses 1.0767 and 1.1012 - a difference of the size the simulator's seed alone moves when the
+same model is scored three times (0.03).
+
 Measured on 2026-12-13 with the 65 reports of the refetched pool (200 runs, no fit):
 
 | Model | Win accuracy | Brier | Damage-share MAPE | Duration MAE | Loss |
@@ -573,12 +588,80 @@ terms of the target of the swap - the level sum, the promotion sum and the numbe
 pieces. Attack and hit points still come from the report, so a swap that leaves those three sums
 equal changes nothing.
 
+### The ratio against one troop type of target - measured, not used
+
+A skill's `damageOverAttack` is one median over every hit the pool shows, whatever the target
+was. Whether a skill's damage depends on the troop type it lands on was measured per troop type
+of target - tank, missile, air, and `other` for a target the hero dictionary gives no troop type
+to - keeping a cell only where it held at least twenty hits of its own. **The engine does not read
+it** and stays on the pooled ratio; the generator and the table are not in the repository.
+
+Each cell carried the state its own ratio was measured in: the share of its hits whose caster was
+countered by the troop type of the target, and the mean buff share its caster dealt and its target
+took. Reading all three from the cell is what keeps a grouped ratio from being divided by the
+pooled counter and the pooled buff state - the double count the pooled ratio used to carry, with
+the two halves measured on different hits. It also pins the counter down: 23 of the 83 cells
+(4346 of 17170 hits) were measured on hits that were all countered, where the counter of the model
+does nothing at all, against 60 cells that were never countered.
+
+The measurement left `src/dict/skillmodel.js` alone: regenerating it would have moved every ratio
+and shifted every calibration the other tables were measured against.
+
+Measured on 2026-12-14 with the 65 reports of the refetched pool: 27 skills keep 83 of the 162
+cells, which hold 17170 of the 17592 hits (97.6%); 16 skills have a cell for all three troop
+types, and every one of the 27 has a cell whose ratio differs from its pooled ratio.
+
+Measured on 2026-12-14 with the 80 reports of the pool, split by build (49 training, 31 held out,
+150 runs to fit, 200 to score), two seeds each, every fit from the built-in model: reading the
+per-army cell lowers the training loss from 0.5667 to 0.5011 and raises the held-out loss from
+1.0620 to 1.1653, with the win call falling from 90.3% to 80.6% and the damage-share MAPE rising
+from 94.3% to 100.3%. The cells are measured correctly and the fit does not carry them: a ratio
+per troop type of target fits the reports it was measured on and loses on the ones it was not,
+and both ratio tables were measured on the same 65 reports that 42 of the 49 training and 23 of
+the 31 held-out reports come from, so the finer table is also the one that has seen more of them.
+
+### A hero factor per opposing troop type
+
+A hero's output factor is one number, fitted over every fight the hero appears in.
+`fitHeroesByArmy` fits a correction per opposing troop type on top of it: the comparison
+`fitHeroes` makes - the hero's real share of its side's damage against the share the model
+predicts - over the fights whose enemy side is mostly one troop type. `majorityArmy` reads a side
+as one troop type when that type holds more units than any other; a mixed side gives no context
+and the pooled factor is used as it is. `model.heroBy[heroId][context]` multiplies the pooled
+factor in the engine, and a model fitted without it has no `heroBy` and every hero keeps one
+factor.
+
+Three guards keep it off the noise:
+
+- a hero is touched only when the pool has seen it `minSeen` (20) times, and a cell only when it
+  holds `minCell` (5) observations of its own, so a rare hero keeps 1;
+- the correction is shrunk toward 1 with the same pseudo-count as `fitHeroes`, and the
+  corrections of one context are renormalised to a geometric mean of 1, so that context as a whole
+  does not move and `rate` keeps its meaning;
+- `fit()` keeps the candidate only when the training loss drops, like every other step, and
+  `contextFactors: false` switches the step off.
+
+The first run of this step wrote nothing: the guard compared the key of a cell, which is a string,
+against the hero counts, which are keyed by the number the report carries, so every cell was
+skipped and the arm measured the ratio table alone. With that fixed the step writes 36 corrections
+over 14 heroes on the 49 training reports.
+
+Measured on the same split and the same two seeds as above. On top of the per-army ratio the
+held-out loss is 1.1535 against 1.1653 without it, which is inside what the seed moves - that
+ratio has already taken the signal this step fits. On top of the pooled ratio, the engine the
+repository runs, the same step moves the held-out loss from 1.0620 to 1.0030 (1.0149 and 0.9911
+against 1.1012 and 1.0229 on the two seeds): the damage-share MAPE falls from 94.3% to 87.5%, the
+win call from 90.3% to 87.1%, and the duration error rises from 12.0 s to 13.6 s. That is why the
+per-army ratio is out and this step is in.
+
 ### Fitting v4
 
 `src/fit.js` fits either version. v3 searches `defScale`, `spread`, `frontBias` and `rate`; v4 has
 no front-row bias and no defence scale, so it searches `counter`, `spread` and `rate` and
 `defScale` stays 0. Both versions fit one output factor per hero, derive the cap from the ladder
-and keep a candidate only when the training loss drops.
+and keep a candidate only when the training loss drops. v4 takes one further step per round, on
+the hero factor per opposing troop type (`fitHeroesByArmy`), under the same rule; `contextFactors:
+false` switches it off.
 
 Only a stored model that carries every switch of the engine is the starting point of a fit. A
 model stored before the engine gained one was fitted without it, and the search only moves the
@@ -724,6 +807,11 @@ Stored payload, per report:
   changes nothing.
 - The split is by build, so no build appears on both sides, but the same accounts still show up
   in training and test. The held-out numbers are optimistic for that reason.
+- The damage ratio per troop type of target was measured and is not used: it fits the training
+  reports better than the pooled ratio does (0.5011 against 0.5667) and loses on the held-out ones
+  (1.1653 against 1.0620). The hero factor per opposing troop type is in, on the pooled ratio
+  alone, where it moves the held-out loss from 1.0620 to 1.0030 at the cost of the win call
+  (90.3% to 87.1%) and the duration error (12.0 s to 13.6 s).
 - The hourly fit schedule has never fired: zero scheduled runs as of 2026-12-12 22:50Z, while the
   manual runs succeed. Whatever the fitter does, it does not run on its own yet.
 - The fit does not use the action log. With the actions removed the four metrics are identical

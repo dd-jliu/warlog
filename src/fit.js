@@ -208,6 +208,70 @@ export function fitHeroes(reports, model, { runs = 150, shrink = 2, simulateWith
   return { ...model, hero }
 }
 
+// The troop type a side is mostly made of, or null when no type holds a clear majority.
+const majorityArmy = side => {
+  const count = { tank: 0, missile: 0, air: 0 }
+  for (const h of side?.heroes || []) {
+    const army = heroArmy(h.id)
+    if (army && count[army] != null) count[army]++
+  }
+  const sorted = Object.entries(count).sort((x, y) => y[1] - x[1])
+  return sorted[0][1] > 0 && sorted[0][1] > sorted[1][1] ? sorted[0][0] : null
+}
+
+// One step of the hero factors per opposing troop type: the same comparison as fitHeroes, for the
+// shares a hero deals against a side that is mostly one troop type. The correction multiplies the
+// pooled factor. Only heroes the pool has seen `minSeen` times are touched and a cell needs
+// `minCell` observations of its own, so a hero the pool barely knows keeps one factor; and the
+// corrections of a context are renormalised to a geometric mean of 1, so that context as a whole
+// does not move and the rate keeps its meaning.
+export function fitHeroesByArmy(reports, model, { runs = 150, shrink = 2, minSeen = 20, minCell = 5, simulateWith = simulate } = {}) {
+  const real = new Map(), pred = new Map(), cellSeen = new Map(), heroSeen = new Map()
+  for (const r of reports) {
+    const { a, sides } = prepare(r)
+    const sim = simulateWith(sides[0], sides[1], model, runs)
+    for (const j of [0, 1]) {
+      const total = sim.damage[j].reduce((x, y) => x + y, 0)
+      const ctx = majorityArmy(sides[1 - j])
+      a.sides[j].heroes.forEach((h, k) => {
+        if (!(h.share > 0) || !(total > 0)) return
+        const share = sim.damage[j][k] / total
+        if (!(share > 0)) return
+        heroSeen.set(h.id, (heroSeen.get(h.id) || 0) + 1)
+        if (!ctx) return
+        const key = h.id + '|' + ctx
+        real.set(key, (real.get(key) || 0) + h.share)
+        pred.set(key, (pred.get(key) || 0) + share)
+        cellSeen.set(key, (cellSeen.get(key) || 0) + 1)
+      })
+    }
+  }
+  // Start from the corrections the model already carries: each step moves what the model still
+  // gets wrong, not what it was wrong about before.
+  const by = {}
+  for (const [id, m] of Object.entries(model.heroBy || {})) {
+    for (const [ctx, f] of Object.entries(m || {})) if (typeof f === 'number' && f > 0) (by[id] ||= {})[ctx] = f
+  }
+  for (const [key, n] of cellSeen) {
+    const [id, ctx] = key.split('|')
+    // heroSeen is keyed by the hero id the report carries, which is a number; the key of a cell is
+    // a string, so it has to be read back as one.
+    if ((heroSeen.get(Number(id)) || 0) < minSeen || n < minCell) continue
+    const ratio = real.get(key) / pred.get(key)
+    if (!(ratio > 0) || !Number.isFinite(ratio)) continue
+    ;(by[id] ||= {})[ctx] = (by[id][ctx] || 1) * Math.pow(ratio, n / (n + shrink))
+  }
+  const contexts = new Set()
+  for (const m of Object.values(by)) for (const ctx of Object.keys(m)) contexts.add(ctx)
+  for (const ctx of contexts) {
+    const ids = Object.keys(by).filter(id => by[id][ctx] != null)
+    if (!ids.length) continue
+    const g = Math.exp(mean(ids.map(id => Math.log(by[id][ctx]))))
+    for (const id of ids) by[id][ctx] /= g
+  }
+  return { ...model, heroBy: by }
+}
+
 // Whether a stored model can be the starting point of a fit. A model fitted before the engine
 // gained a switch was fitted without it, and the search only moves the parameters it knows, so
 // the fit would never turn that switch on. Such a model is still what the page runs now, so the
@@ -224,7 +288,7 @@ const specOf = model => (isV4(model)
   ? { version: 4, base: builtinModel4, simulate: simulate4, keys: KEYS4, step: STEP4, limit: LIMIT4, relative: RELATIVE4, derive: (reports, m, opts) => deriveRate4(reports, m, opts) }
   : { version: 3, base: builtinModel, simulate, keys: KEYS, step: STEP, limit: LIMIT, relative: RELATIVE, derive: (reports, m) => deriveRate(reports, m) })
 
-export function fit(train, { base = builtinModel, rounds = 3, runs = 150, rateRuns = Math.min(30, runs), shrink = 2, simulateWith, evaluateWith } = {}) {
+export function fit(train, { base = builtinModel, rounds = 3, runs = 150, rateRuns = Math.min(30, runs), shrink = 2, simulateWith, evaluateWith, contextFactors = true } = {}) {
   const spec = specOf(base)
   const run = simulateWith || spec.simulate
   // The rate solve only needs the ratio of the simulated length to the reported one, and that
@@ -247,6 +311,12 @@ export function fit(train, { base = builtinModel, rounds = 3, runs = 150, rateRu
   for (let round = 0; round < rounds; round++) {
     const withHeroes = fitHeroes(train, best, { runs, shrink, simulateWith: run })
     accept({ ...withHeroes, rate: derive(train, withHeroes) })
+    // v4 reads a hero factor per opposing troop type; the candidate is kept only when the training
+    // loss drops, like every other step.
+    if (spec.version === 4 && contextFactors) {
+      const byArmy = fitHeroesByArmy(train, best, { runs, shrink, simulateWith: run })
+      accept({ ...byArmy, rate: derive(train, byArmy) })
+    }
     for (const key of spec.keys) {
       const step = spec.step[key] / 2 ** round
       const [lo, hi] = spec.limit[key] || [0, Infinity]
