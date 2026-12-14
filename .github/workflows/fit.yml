@@ -6,6 +6,12 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      start:
+        description: 'Where the fit starts from'
+        type: choice
+        options: [stored, builtin]
+        default: stored
 
 jobs:
   fit:
@@ -20,3 +26,5 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          # Empty on the schedule, which leaves the fit on the stored model.
+          WARLOG_FIT_FROM: ${{ github.event.inputs.start }}

@@ -671,6 +671,12 @@ engine, a model fitted before them keeps every later fit on the buff-less path. 
 the built-in when a switch is missing while it still scores the backtest against the stored
 model, so the new model is activated only when it beats what the page runs now.
 
+A search keeps a candidate only when the training loss drops, so a parameter the stored model sits
+on can stay there for good: `counter` stayed at 0.0375 through two consecutive fits, while fits
+started from the built-in model land between 0.16 and 0.25. `WARLOG_FIT_FROM=builtin` starts the
+fit from the built-in model even when the stored one is a legal starting point; the backtest still
+compares against the stored model, and the new model is activated only when it wins.
+
 v4 has no closed form for the rate, and the damage is the wrong thing to match: a fight ends when
 one side is out of hit points, so its total damage is bounded by that side and barely moves with
 the rate - 0.82 to 0.91 of the reported hero damage from rate 0.5 to rate 5. What the rate sets is

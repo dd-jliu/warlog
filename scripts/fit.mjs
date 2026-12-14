@@ -59,12 +59,18 @@ const { train, test, by } = split(reports)
 // fit starts from the built-in model of the version being fitted. Neither is a model stored before
 // the engine gained a switch: it was fitted without that switch and the search would never turn it
 // on. The stored model still is what the page runs now, so the backtest compares against it.
+// WARLOG_FIT_FROM=builtin starts the fit from the built-in model even when the stored one is a
+// legal starting point: a search only keeps a candidate that lowers the training loss, so a
+// parameter the stored model sits on may never move. The backtest still compares against the
+// stored model, and the new model is activated only when it wins.
 const stored = await activeModel(env)
 const active = isCurrent(stored?.model) ? stored.model : fallback
-const fromStored = isCurrent(stored?.model) && canStartFrom(stored.model, fallback)
+const fromBuiltin = process.env.WARLOG_FIT_FROM === 'builtin'
+const fromStored = !fromBuiltin && isCurrent(stored?.model) && canStartFrom(stored.model, fallback)
 const base = fromStored ? stored.model : fallback
 if (stored && !isCurrent(stored.model)) console.log('the active model ' + stored.id + ' is not v' + VERSION + '; starting from the built-in model')
-if (stored && isCurrent(stored.model) && !fromStored) {
+if (stored && isCurrent(stored.model) && fromBuiltin) console.log('WARLOG_FIT_FROM=builtin: fitting from the built-in model and comparing against ' + stored.id)
+if (stored && isCurrent(stored.model) && !fromBuiltin && !fromStored) {
   const missing = Object.keys(fallback).filter(key => key !== 'id' && key !== 'hero' && !(key in stored.model))
   console.log('the active model ' + stored.id + ' predates the engine (no ' + missing.join(', ') + '); fitting from the built-in model and comparing against ' + stored.id)
 }
