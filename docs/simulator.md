@@ -812,8 +812,10 @@ Stored payload, per report:
   (1.1653 against 1.0620). The hero factor per opposing troop type is in, on the pooled ratio
   alone, where it moves the held-out loss from 1.0620 to 1.0030 at the cost of the win call
   (90.3% to 87.1%) and the duration error (12.0 s to 13.6 s).
-- The hourly fit schedule has never fired: zero scheduled runs as of 2026-12-12 22:50Z, while the
-  manual runs succeed. Whatever the fitter does, it does not run on its own yet.
+- The hourly fit schedule does fire, and a scheduled run fits and activates a model without anyone
+  triggering it. The runs are sparse rather than hourly: of the 20 runs listed on 2026-12-14, 3 were
+  scheduled (2026-12-13 09:09Z, 2026-12-14 01:04Z and 15:47Z, all successful) and 17 were dispatched
+  by hand.
 - The fit does not use the action log. With the actions removed the four metrics are identical
   (80.6%, 0.173, 159.6%, 18.3 s), so storing the action log apart from the rest of the payload
   would cut what the hourly fit downloads from 22 MB to about 6 MB.
