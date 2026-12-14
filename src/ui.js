@@ -31,7 +31,9 @@ let storedReports=[]
 const reportsReady=loadReports().then(rows=>{storedReports=rows})
 const cache=new Map()
 const binaries=new Map()
-let library=loadPlayers()
+let library=[]
+let libraryRevision=0
+const libraryReady=loadPlayers().then(rows=>{library=rows})
 // The model the page simulates with: the built-in v4 skill timeline. A v4 model fitted on the
 // server replaces it; a model of another version is ignored.
 let model=builtinModel4
@@ -51,20 +53,39 @@ function versusHtml(){
    :'<div class=vmid><span class=vs>VS</span></div>')
  return `<div class=vwrap><div class="vside a"><small>A</small><span translate=no>${esc(a.name)}</span></div>${mid}<div class="vside b"><span translate=no>${esc(b.name)}</span><small>B</small></div></div>`
 }
-function store(list){library=list;if(!savePlayers(list))notice('玩家库保存失败：浏览器存储空间不足');upload()}
-// The host owns the library and asks for no credential; the sample pool is open as well.
 let uploadChain=Promise.resolve()
-// A host without a library route (the static export) answers 503 or 404: stop asking and keep the
-// library in this browser.
 let libraryOff=false
-// Writes are chained, so two quick changes cannot reach the server out of order.
-function upload(){
- if(libraryOff)return
- uploadChain=uploadChain.then(async()=>{
-  const res=await fetch('/players',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({v:1,players:library})})
-  if(res.status===503||res.status===404){libraryOff=true;return}
-  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
- }).catch(e=>notice('云端写入失败 '+e.message))
+let cloudReadSucceeded=false
+
+// The API replaces one shared Postgres snapshot. Serialize writes from this tab.
+function upload(snapshot){
+ const attempt=uploadChain.then(async()=>{
+  if(libraryOff)return '云端玩家库不可用'
+  if(!cloudReadSucceeded)return '云端玩家库未读取，暂未同步'
+  try{
+   const res=await fetch('/players',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({v:1,players:snapshot}),signal:AbortSignal.timeout(15000)})
+   if(res.status===404){libraryOff=true;return '云端玩家库不可用'}
+   const result=await res.json().catch(()=>({}))
+   if(!res.ok)return '云端玩家库同步失败 · HTTP '+res.status+(result.error?' · '+result.error:'')
+   if(result.saved===snapshot.length)return '云端玩家库已同步'
+   return '云端玩家库同步失败'
+  }catch{return '云端玩家库同步失败'}
+ })
+ uploadChain=attempt
+ return attempt
+}
+
+function saveLibrary(list){
+ library=list
+ libraryRevision++
+ return savePlayers(list)
+}
+
+async function store(list){
+ const local=saveLibrary(list)
+ const cloud=upload(list)
+ const saved=await local
+ return (saved?'本地玩家库已保存':'本地玩家库保存失败')+' · '+await cloud
 }
 function show(i,p){states[i]=init(p);out='';draw()}
 const stat=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>'
@@ -301,13 +322,15 @@ async function submitReport(bytes,id){
 export async function uploadConfirm(){
  const u=up
  if(!u||!u.report)return notice('请先上传 .bin 文件')
+ await firstLibraryPull
+ if(up!==u)return
  const r=u.report,sides=[0,1].filter(k=>importable(r,k))
  const local=saveReport({id:r.id,side:sides.length?(u.side==='both'?null:u.side):null,at:Date.now(),bin:toBase64(u.bytes),names:[r.sides[0].name,r.sides[1].name]})
  const cloud=submitReport(u.bytes,r.id)
  cache.set(r.id,r);binaries.set(r.id,u.bytes)
  analysisId=r.id;analysisSide=u.side==='both'||u.side==null?0:u.side;compareId=''
  const list=(u.side==='both'?sides:sides.filter(k=>k===u.side)).map(k=>toPlayer(r,k))
- if(list.length)store(mergePlayers(library,list))
+ const playerStatus=list.length?store(mergePlayers(library,list)):Promise.resolve('')
  const target=u.target
  closeDialog()
  if(target>=0&&list.length)show(target,list[0]);else draw()
@@ -322,7 +345,8 @@ export async function uploadConfirm(){
  }
  if(page===2)draw()
  const localStatus=(saved?'已保存战报 ':'本地战报保存失败 · ')+r.id
- notice(localStatus+' · '+await cloud)
+ const statuses=await Promise.all([cloud,playerStatus])
+ notice([localStatus,...statuses].filter(Boolean).join(' · '))
 }
 export function closeDialog(){up=null;pickBox.hidden=true;pickBox.innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pickBox.hidden)closeDialog()})
@@ -502,10 +526,12 @@ export function pickPlayer(i,key){
   picker.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
  }
 }
-export function removePlayer(i){
+export async function removePlayer(i){
  const p=states[i].player
+ await firstLibraryPull
  if(!library.some(q=>q.key===p.key))return notice('该玩家不在玩家库里')
- store(dropPlayer(library,p.key));draw();notice('已从玩家库删除 '+p.name)
+ const status=store(dropPlayer(library,p.key));draw()
+ notice('已从玩家库删除 '+p.name+' · '+await status)
 }
 export function exportPlayers(){
  if(!library.length)return notice('玩家库是空的')
@@ -513,7 +539,7 @@ export function exportPlayers(){
 }
 export async function importPlayers(el){
  const f=el.files[0];if(!f)return
- try{const list=parsePlayers(await f.text());if(!list.length)throw Error('文件里没有可用的玩家数据');store(mergePlayers(library,list));draw();notice('已导入 '+list.length+' 名玩家')}catch(e){notice(e.message)}
+ try{const list=parsePlayers(await f.text());if(!list.length)throw Error('文件里没有可用的玩家数据');await firstLibraryPull;const status=store(mergePlayers(library,list));draw();notice('已导入 '+list.length+' 名玩家 · '+await status)}catch(e){notice(e.message)}
  el.value=''
 }
 // Saves the .bin of the player shown on one side, when this browser still has it.
@@ -546,15 +572,23 @@ let refreshing=null
 async function refreshLibrary(){
  if(refreshing)return refreshing
  const run=(async()=>{
-  const before=JSON.stringify(library)
+  await libraryReady
+  await uploadChain
   if(libraryOff)return false
-  const res=await fetch('/players')
-  if(res.status===503||res.status===404){libraryOff=true;return false}
+  const revision=libraryRevision
+  const before=JSON.stringify(library)
+  const res=await fetch('/players',{signal:AbortSignal.timeout(10000)})
+  if(res.status===404){libraryOff=true;return false}
   if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
-  const list=((await res.json()).players||[]).filter(isPlayer)
+  const data=await res.json()
+  if(!Array.isArray(data.players))throw Error('Invalid player library response')
+  const list=data.players.filter(isPlayer)
+  cloudReadSucceeded=true
+  if(revision!==libraryRevision)return false
   const merged=mergePlayers(library,list)
-  if(JSON.stringify(merged)!==before)store(merged)
-  return JSON.stringify(library)!==before
+  if(JSON.stringify(merged)===before)return false
+  if(!await saveLibrary(merged))notice('本地玩家库保存失败')
+  return true
  })()
  refreshing=run
  try{return await run}finally{refreshing=null}
@@ -566,15 +600,16 @@ export async function reloadHeroes(){
   notice((changed?'已刷新玩家库，共 ':'玩家库已是最新，共 ')+library.length+' 名玩家')
  }catch(e){notice('刷新失败 '+e.message)}
 }
-// The library comes from the host on every load; a player saved here is pushed with the next change.
+// Pull the shared player library without echoing the snapshot back to Postgres.
 async function pullServer(){try{if(await refreshLibrary())draw()}catch(e){notice('云端读取失败 '+e.message)}}
 // The six embedded reports seed the library once, so the dropdown is useful on first run.
 async function seed(){
  if(isSeeded())return
  const list=[]
  for(const id of Object.keys(backup)){try{await getBin(id);const r=cache.get(id);if(r)for(const k of [0,1])if(importable(r,k))list.push(toPlayer(r,k))}catch{}}
- if(list.length)store(mergePlayers(library,list))
- markSeeded()
+ const seeded=mergePlayers(list,library)
+ if(await saveLibrary(seeded))markSeeded()
+ draw()
  draw()
 }
 // Dictionary-backed labels are rendered per language, so redraw when the language changes.
@@ -595,7 +630,8 @@ const ready=page===2
  :page===1||page===3||page===4
   ?Promise.resolve()
   :Promise.all(['left','right'].map(async(key,i)=>{const id=params.get(key)||['1447880376000610520','1447880387786606626'][i];if(!backup[id])return;await getBin(id);states[i]=init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1))})).catch(()=>notice('无法加载预设，请手动上传战报'))
-Promise.all([ready,reportsReady]).finally(()=>{draw();seed().then(pullServer)})
+const firstLibraryPull=libraryReady.then(pullServer)
+Promise.all([ready,reportsReady,libraryReady]).finally(()=>{draw();firstLibraryPull.then(seed)})
 // A fitted model is data, not code: the page asks for it, so a new model needs no redeploy. Only
 // a v4 model is taken; the pool still holds the v3 fits.
 fetch('/model').then(r=>r.ok?r.json():null).then(d=>{

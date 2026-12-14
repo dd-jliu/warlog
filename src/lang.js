@@ -110,7 +110,12 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 已从玩家库删除|Removed from the library|Aus der Bibliothek entfernt
 该玩家不在玩家库里|Not in the player library|Nicht in der Spielerbibliothek
 玩家库是空的|Player library is empty|Spielerbibliothek ist leer
-玩家库保存失败：浏览器存储空间不足|Library save failed: browser storage is full|Speichern fehlgeschlagen: Browserspeicher voll
+本地玩家库保存失败|Player library could not be saved locally|Spielerbibliothek konnte lokal nicht gespeichert werden
+本地玩家库已保存|Player library saved locally|Spielerbibliothek lokal gespeichert
+云端玩家库已同步|Player library synced to the server|Spielerbibliothek mit dem Server synchronisiert
+云端玩家库同步失败|Player library sync failed|Synchronisierung der Spielerbibliothek fehlgeschlagen
+云端玩家库未读取，暂未同步|Cloud library has not been read. Changes were not synced.|Die Cloud-Spielerbibliothek wurde noch nicht geladen. Änderungen wurden nicht synchronisiert.
+云端玩家库不可用|Cloud player library is unavailable|Cloud-Spielerbibliothek ist nicht verfügbar
 名玩家|players|Spieler
 文件不是有效的 JSON|Not a valid JSON file|Keine gültige JSON-Datei
 文件里没有玩家列表|No player list in the file|Keine Spielerliste in der Datei

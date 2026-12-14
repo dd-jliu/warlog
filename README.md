@@ -30,8 +30,9 @@ Vitest suite. Run `npx vitest run tests/reports.test.js` for the report cache te
   as Base64. Selecting a report reads only that report's payload. On first
   use, the current cache migrates the latest five valid reports from the old
   `localStorage` report store and removes the old cache after migration commits.
-- Player profiles use a separate browser library and can sync through the
-  configured server. A BIN submission has a separate cloud result. The sample
+- Player profiles use a separate IndexedDB library with no five-report cap.
+  The legacy browser library is removed after migration commits. Local player
+  saves and cloud sync are reported separately. A BIN submission has a separate cloud result. The sample
   pool stores parsed PvP data and skips PvE or NPC battles.
 
 The Worker currently exposes shared player-library reads and writes and report

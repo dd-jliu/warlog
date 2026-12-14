@@ -81,6 +81,24 @@ Reports are deduplicated by ID. The server removes the side name and server,
 as well as the configured identity fields, before writing the parsed payload.
 PvE and NPC reports are skipped.
 
+## How the player library syncs
+
+The browser loads player profiles from its own IndexedDB database and merges
+in the shared snapshot returned by `GET /players` on startup, hourly, or on
+manual refresh. A read refresh updates the local cache without writing back
+to Postgres. Explicit player imports and deletions save the updated snapshot
+locally and send it through `PUT /players`. The two outcomes are reported
+separately. A tab must read the shared snapshot successfully before it can
+write one. The built-in sample squads seed the local cache.
+
+The Worker uses PostgREST to upsert the snapshot into `public.libraries.blob`
+under `WARLOG_ROW` (default `default`). In encrypted mode the row ID is derived
+from `WARLOG_PASS`. Writes are serialized within each tab. The current API
+replaces a whole snapshot, so overlapping writes from multiple devices can
+overwrite each other. Check the `PUT /players` response if a player did not
+sync. Report submission uses `POST /reports` and the separate `public.reports`
+table.
+
 ## Troubleshooting report uploads
 
 Inspect **DevTools → Network → POST /reports**. A successful `GET /model`

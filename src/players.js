@@ -2,6 +2,7 @@
 // A record keeps the army as it entered the fight, so it can be saved, shared and
 // reloaded without carrying duration, troops lost or damage.
 
+import { readPlayerCache, writePlayerCache } from './player-storage.js'
 import { heroArmy } from './lookup.js'
 import { sideOfIndex } from './analyze.js'
 
@@ -9,7 +10,6 @@ const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 // The soldiers a hero leads: the report sends them as a list of soldier types with a count each.
 const soldiersOf = h => (Array.isArray(h.soldiers) ? h.soldiers.reduce((n, s) => n + num(Number(s?.total ?? s)), 0) : num(h.soldiers))
 
-const KEY = 'warlog.players.v1'
 const SEEDED = 'warlog.players.seeded'
 const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffects', 'buffs', 'powers', 'decor', 'form', 'chip', 'drone', 'chips', 'components', 'ape', 'gorilla', 'soldiers']
 const HERO_FIELDS = ['id', 'name', 'level', 'star', 'hp', 'weapon', 'wp', 'gear', 'skills', 'effects']
@@ -83,16 +83,8 @@ export function parsePlayers(text) {
   return mergePlayers([], list.filter(isPlayer).map(normalize))
 }
 
-export function loadPlayers() {
-  try {
-    const list = JSON.parse(localStorage.getItem(KEY) || '[]')
-    return Array.isArray(list) ? mergePlayers([], list.filter(isPlayer).map(normalize)) : []
-  } catch { return [] }
-}
-
-export function savePlayers(list) {
-  try { localStorage.setItem(KEY, JSON.stringify(list)); return true } catch { return false }
-}
+export const loadPlayers = () => readPlayerCache(parsePlayers)
+export const savePlayers = list => writePlayerCache(list, parsePlayers)
 
 // The key is always recomputed, so records saved under an older key still collapse.
 export function mergePlayers(list, incoming) {
