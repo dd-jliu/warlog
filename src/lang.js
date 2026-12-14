@@ -364,6 +364,24 @@ Brier 分数（越低越好） · |Brier score (lower is better) · |Brier-Score
 已知会判错：战力差好几倍的极端对局，胜负可能判反。|Known to be wrong: in extreme fights with a power gap of several times, the winner may come out reversed.|Bekannt falsch: In extremen Kämpfen mit mehrfachem Kräfteunterschied kann der Sieger verdreht sein.
 它不保证什么|What it does not promise|Was er nicht verspricht
 结果只代表这套简化规则下谁赢的场次多，可能和实际打起来相反，不是游戏里的真实胜率。|A result only says which side wins more often under these simplified rules; it may be the opposite of a real fight and is not the real win rate in the game.|Ein Ergebnis sagt nur, welche Seite unter diesen vereinfachten Regeln öfter gewinnt; es kann im echten Kampf umgekehrt sein und ist keine echte Siegquote im Spiel.`.split('\n').map(x=>x.split('|')))
+phrases.push(...`查看成长|See progress|Fortschritt ansehen
+收起成长报告|Hide progress|Fortschritt ausblenden
+成长报告|Squad progress|Truppfortschritt
+阵容战力|Squad power|Truppkampfkraft
+悬停、聚焦或点按数据点，查看战力和阵容变化。|Hover, focus or tap a point to see power and lineup changes.|Fahre über einen Punkt, fokussiere ihn oder tippe darauf, um Kampfkraft und Änderungen anzuzeigen.
+再导入一份同阵容的战报即可比较。|Import another report for this lineup to compare.|Importiere einen weiteren Bericht für diese Aufstellung, um zu vergleichen.
+导入时间|Import time|Importzeit
+日期未知|Date unknown|Datum unbekannt
+首份阵容快照|First squad snapshot|Erster Truppstand
+此处没有可比较的变更|No comparable changes at this point|Keine vergleichbaren Änderungen an diesem Punkt
+英雄等级|Hero level|Heldenstufe
+英雄星级|Hero stars|Heldensterne
+专武等级|Exclusive weapon level|Spezialwaffenstufe
+装备更换|Gear replaced|Ausrüstung gewechselt
+装备星级|Gear stars|Ausrüstungssterne
+装备阶级|Gear tier|Ausrüstungsrang
+装备等级|Gear level|Ausrüstungsstufe
+科技进度|Research progress|Forschungsfortschritt`.split('\n').map(x=>x.split('|')))
 const dictionary=()=>new Map(phrases.map(row=>[row[0],row[['zh','en','de'].indexOf(language)]]))
 let dict=dictionary()
 const tokens=new RegExp([...dict.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')).join('|'),'g')

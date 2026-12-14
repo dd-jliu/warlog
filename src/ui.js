@@ -11,10 +11,12 @@ import { demo520 } from './sample520.js'
 import { swapGear } from './gear.js'
 import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
-import { toPlayer, loadPlayers, savePlayers, mergePlayers, dropPlayer, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
+import { toPlayer, loadPlayers, savePlayers, mergePlayers, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { simulate4, builtinModel4, isV4, loadoutOf } from './sim4.js'
 import { simStats } from './stats.js'
+import { mergeSquadSnapshots, squadIdentity } from './squad-history.js'
+import { showProgressPoint, squadProgressHtml } from './squad-progress.js'
 // The player library lives on the host: the page reads /players on load and writes it back after
 // every change. No credential is involved, so a saved player is shared without any setup.
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
@@ -31,9 +33,12 @@ let storedReports=[]
 const reportsReady=loadReports().then(rows=>{storedReports=rows})
 const cache=new Map()
 const binaries=new Map()
-let library=[]
+let library=[],squadSnapshots=[]
 let libraryRevision=0
-const libraryReady=loadPlayers().then(rows=>{library=rows})
+const libraryReady=loadPlayers().then(rows=>{
+ squadSnapshots=rows
+ library=mergePlayers([],rows)
+})
 // The model the page simulates with: the built-in v4 skill timeline. A v4 model fitted on the
 // server replaces it; a model of another version is ignored.
 let model=builtinModel4
@@ -80,7 +85,7 @@ function upload(snapshot, change){
    if(!res.ok)return '云端玩家库同步失败 · HTTP '+res.status+(result.error?' · '+result.error:'')
    if(method==='POST'&&result.saved===new Set(change.add.map(p=>p.reportId+':'+p.side)).size){
     const saved=new Set(change.add.map(p=>p.reportId+':'+p.side))
-    await saveLibrary(library.map(p=>saved.has(p.reportId+':'+p.side)?{...p,cloudSnapshot:true}:p))
+    await saveLibrary(squadSnapshots.map(p=>saved.has(p.reportId+':'+p.side)?{...p,cloudSnapshot:true}:p))
     return '云端玩家库已同步'
    }
    if((method==='PUT'&&result.saved===snapshot.length)||(method==='DELETE'&&result.deleted===true)){
@@ -94,14 +99,24 @@ function upload(snapshot, change){
 }
 
 function saveLibrary(list){
- library=list
+ squadSnapshots=list
+ library=mergePlayers([],list)
  libraryRevision++
  return savePlayers(list)
 }
 
-async function store(list,change){
- const local=saveLibrary(list)
- const cloud=upload(list,change)
+async function store(change){
+ if(change.add){
+  const known=new Map(squadSnapshots.map(p=>[p.reportId+':'+p.side,p]))
+  const importedAt=new Date().toISOString()
+  change.add=change.add.map(p=>({...p,importedAt:p.importedAt??known.get(p.reportId+':'+p.side)?.importedAt??importedAt}))
+ }
+ const removed=change.remove
+ const next=removed
+  ?squadSnapshots.filter(p=>playerSyncMode==='rows'?p.reportId!==removed.reportId||p.side!==removed.side:p.key!==removed.key)
+  :mergeSquadSnapshots(squadSnapshots,change.add)
+ const local=saveLibrary(next)
+ const cloud=upload(library,change)
  const saved=await local
  return (saved?'本地玩家库已保存':'本地玩家库保存失败')+' · '+await cloud
 }
@@ -163,22 +178,28 @@ function heroTable(p){
  return '<h4 class=ah>英雄数据</h4><div class="atable c6">'+head+rows+'</div>'
 }
 // Squad tab: one saved player, read-only, with the data behind the line-up.
-let squadKey=''
+let squadKey='',squadProgressOpen=false
 export function pickSquad(key){squadKey=key;draw()}
-function openSquad(){
- if(squadKey&&library.some(q=>q.key===squadKey))return draw()
- squadKey=library.length?library[0].key:''
+export function toggleSquadProgress(){
+ squadProgressOpen=!squadProgressOpen
  draw()
+ document.getElementById('see-squad-progress')?.focus({preventScroll:true})
 }
+for(const type of ['pointerover','focusin','click'])main.addEventListener(type,showProgressPoint)
+const squadOptionKey=p=>JSON.stringify([squadIdentity(p),playerParts(p).power])
 function squadHtml(){
  const title='<div class="pair title"><div><h1>阵容</h1><p>选一名已保存的玩家，查看阵容和详细数据。</p></div></div>'
- // Opening the tab by URL never passes through openSquad, so fall back to the first saved player.
- const p=library.find(q=>q.key===squadKey)||library[0]||null
- const key=p?p.key:''
- const options=library.map(q=>'<option value="'+esc(q.key)+'"'+(q.key===key?' selected':'')+'>'+esc(playerLabel(q))+'</option>').join('')
- const picker='<section class="card"><div class=tools><select aria-label="已保存的玩家" style="flex:1" onchange="pickSquad(this.value)"><option value="">选择已保存的玩家</option>'+options+'</select></div></section>'
+ const rows=[...new Map(squadSnapshots.map(p=>[squadOptionKey(p),p])).values()]
+ const p=rows.find(q=>squadOptionKey(q)===squadKey)||rows[0]||null
+ const key=p?squadOptionKey(p):''
+ const options=rows.map(q=>{
+  const id=squadOptionKey(q)
+  return '<option value="'+esc(id)+'"'+(id===key?' selected':'')+'>'+esc(playerLabel(q))+'</option>'
+ }).join('')
+ const toggle='<button id="see-squad-progress" type="button" class="progress-trigger" aria-expanded="'+squadProgressOpen+'" aria-controls="squad-progress" onclick="toggleSquadProgress()"'+(p?'':' disabled')+'>'+(squadProgressOpen?'收起成长报告':'查看成长')+'</button>'
+ const picker='<section class="card"><div class=tools><select aria-label="已保存的玩家" style="flex:1" onchange="pickSquad(this.value)"><option value="">选择已保存的玩家</option>'+options+'</select>'+toggle+'</div></section>'
  if(!p)return title+picker+'<section class="card"><p>还没有选玩家。玩家库是空的，或先在模拟页导入一名玩家。</p></section>'
- return title+picker+panel(init(p),0,true,true)
+ return title+picker+squadProgressHtml(p,squadSnapshots,squadProgressOpen)+panel(init(p),0,true,true)
 }
 function effects(){return ''}
 // The report lists the buffs of the player being viewed; the simulator compares the two selected players.
@@ -348,7 +369,7 @@ export async function uploadConfirm(){
  cache.set(r.id,r);binaries.set(r.id,u.bytes)
  analysisId=r.id;analysisSide=u.side==='both'||u.side==null?0:u.side;compareId=''
  const list=(u.side==='both'?sides:sides.filter(k=>k===u.side)).map(k=>toPlayer(r,k))
- const playerStatus=list.length?store(mergePlayers(library,list),{add:list}):Promise.resolve('')
+ const playerStatus=list.length?store({add:list}):Promise.resolve('')
  const target=u.target
  closeDialog()
  if(target>=0&&list.length)show(target,list[0]);else draw()
@@ -518,7 +539,12 @@ export function pickGear(i,k,m){
 export function draw(){
  const versus=document.getElementById('versus')
  if(versus)versus.innerHTML=page===0?versusHtml():''
- if(page===1){main.innerHTML=squadHtml();return}
+ if(page===1){
+  main.innerHTML=squadHtml()
+  const chart=main.querySelector('[data-growth-scroll]')
+  if(chart)chart.scrollLeft=chart.scrollWidth
+  return
+ }
  if(page===2){main.innerHTML=analysisHtml();return}
  if(page===3){main.innerHTML=uploadHtml();return}
  if(page===4){main.innerHTML=progressHtml();return}
@@ -548,7 +574,7 @@ export async function removePlayer(i){
  const p=states[i].player
  await firstLibraryPull
  if(!library.some(q=>q.key===p.key))return notice('该玩家不在玩家库里')
- const status=store(dropPlayer(library,p.key),{remove:p});draw()
+ const status=store({remove:p});draw()
  notice('已从玩家库删除 '+p.name+' · '+await status)
 }
 export function exportPlayers(){
@@ -557,7 +583,7 @@ export function exportPlayers(){
 }
 export async function importPlayers(el){
  const f=el.files[0];if(!f)return
- try{await firstLibraryPull;const list=parsePlayers(await f.text(),{snapshots:playerSyncMode==='rows'});if(!list.length)throw Error('文件里没有可用的玩家数据');const status=store(mergePlayers(library,list));draw();notice('已导入 '+list.length+' 名玩家 · '+await status)}catch(e){notice(e.message)}
+ try{await firstLibraryPull;const list=parsePlayers(await f.text(),{snapshots:playerSyncMode==='rows'});if(!list.length)throw Error('文件里没有可用的玩家数据');const status=store({add:list});draw();notice('已导入 '+list.length+' 名玩家 · '+await status)}catch(e){notice(e.message)}
  el.value=''
 }
 // Saves the .bin of the player shown on one side, when this browser still has it.
@@ -594,7 +620,7 @@ async function refreshLibrary(){
   await uploadChain
   if(libraryOff)return false
   const revision=libraryRevision
-  const before=JSON.stringify(library)
+  const before=JSON.stringify(squadSnapshots)
   const res=await fetch('/players',{signal:AbortSignal.timeout(10000)})
   if(res.status===404){libraryOff=true;return false}
   if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
@@ -607,8 +633,8 @@ async function refreshLibrary(){
   // The server owns previously synced snapshots. Keep browser-only squads, but
   // do not bring back a row another device has removed.
   const merged=playerSyncMode==='rows'
-   ?mergePlayers(library.filter(p=>!p.cloudSnapshot),list.map(p=>({...p,cloudSnapshot:true})))
-   :mergePlayers(library,list)
+   ?mergeSquadSnapshots(squadSnapshots.filter(p=>!p.cloudSnapshot),list.map(p=>({...p,cloudSnapshot:true})))
+   :mergeSquadSnapshots(squadSnapshots,list)
   if(JSON.stringify(merged)===before)return false
   if(!await saveLibrary(merged))notice('本地玩家库保存失败')
   return true
@@ -630,7 +656,7 @@ async function seed(){
  if(isSeeded())return
  const list=[]
  for(const id of Object.keys(backup)){try{await getBin(id);const r=cache.get(id);if(r)for(const k of [0,1])if(importable(r,k))list.push(toPlayer(r,k))}catch{}}
- const seeded=mergePlayers(list,library)
+ const seeded=mergeSquadSnapshots(list,squadSnapshots)
  if(await saveLibrary(seeded))markSeeded()
  draw()
  draw()
@@ -643,10 +669,10 @@ navLinks.forEach((a,k)=>a.addEventListener('click',e=>{
  if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
  e.preventDefault()
  history.pushState({page:k},'',a.href)
- page=k;markNav();out='';if(k===1)openSquad();else if(k===2)openAnalysis();else draw()
+ page=k;markNav();out='';if(k===2)openAnalysis();else draw()
 }))
 // The first history entry carries no state, so fall back to the URL it landed on.
-addEventListener('popstate',e=>{page=e.state?e.state.page:pageOf(location.pathname);markNav();out='';if(page===1)openSquad();else if(page===2)openAnalysis();else draw()})
+addEventListener('popstate',e=>{page=e.state?e.state.page:pageOf(location.pathname);markNav();out='';if(page===2)openAnalysis();else draw()})
 const params=new URLSearchParams(location.search)
 const ready=page===2
  ?loadDefaultAnalysis()

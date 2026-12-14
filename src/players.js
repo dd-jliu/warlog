@@ -35,6 +35,7 @@ export function playerKey(p) {
 export function toPlayer(report, side) {
   const x = report.sides[side]
   const p = { v: 1, reportId: report.id, side }
+  if (report.battleTime != null) p.battleTime = report.battleTime
   for (const f of SIDE_FIELDS) if (x[f] !== undefined) p[f] = structuredClone(x[f])
   if (p.gorilla) delete p.gorilla.damage
   const unitOf = type => (report.units || []).find(u => u.unitType === type && sideOfIndex(u.index) === side)

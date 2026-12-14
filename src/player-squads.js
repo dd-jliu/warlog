@@ -20,13 +20,13 @@ export async function listSquads(env) {
   const players = []
   for (let offset = 0;; offset += PAGE_SIZE) {
     const response = await request(env, {
-      library_id: 'eq.' + scopeOf(env), select: 'payload',
+      library_id: 'eq.' + scopeOf(env), select: 'payload,created_at',
       order: 'created_at.asc,report_id.asc,side.asc', limit: PAGE_SIZE, offset
     })
     const rows = await response.json()
     if (!Array.isArray(rows)) throw Error('invalid squad database response')
-    for (const { payload } of rows) {
-      if (isPlayer(payload)) players.push({ ...payload, key: playerKey(payload) })
+    for (const { payload, created_at } of rows) {
+      if (isPlayer(payload)) players.push({ ...payload, importedAt: payload.importedAt ?? created_at, key: playerKey(payload) })
     }
     if (rows.length < PAGE_SIZE) return players
   }
