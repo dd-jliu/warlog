@@ -109,18 +109,18 @@ details{border-top-color:#2c3a63}summary{color:#c7d2ee}
 #versus .vnum{font:700 12px system-ui,sans-serif;color:#c7d2ee}
 @media(max-width:600px){#versus .vmid{min-width:0}#versus .vshare{width:120px}}
 </style>
-<header><nav><strong><i>///</i> WARLOG</strong><a href="/">对战模拟</a><a href="/squad">阵容</a><a href="/analysis">战报分析</a><a href="/report">战报上传</a><span class=spacer></span><small style="color:#adbdcf">LAST WAR　/　PvP</small><select id=language aria-label="Language"><option value=zh>中文</option><option value=en>EN</option><option value=de>DE</option></select></nav></header><div id=versus></div><script>
+<header><nav><strong><i>///</i> WARLOG</strong><a href="/">对战模拟</a><a href="/squad">阵容</a><a href="/analysis">战报分析</a><a href="/report">战报上传</a><a href="/progress">进展</a><span class=spacer></span><small style="color:#adbdcf">LAST WAR　/　PvP</small><select id=language aria-label="Language"><option value=zh>中文</option><option value=en>EN</option><option value=de>DE</option></select></nav></header><div id=versus></div><script>
 // The page ships in Chinese; paint the header and title in the saved language before app.js downloads.
 (function(){
  var s=null;try{s=localStorage.getItem('warLang')}catch(e){}
  var b=(navigator.language||'en').toLowerCase().split(/[-_]/)[0];
  var l=['en','de','zh'].includes(s)?s:['zh','de'].includes(b)?b:'en';
- var t={zh:['战报实验室','对战模拟','阵容','战报分析','战报上传'],en:['Battle lab','Simulator','Squad','Analysis','Upload'],de:['Kampflabor','Simulator','Trupp','Analyse','Hochladen']}[l];
+ var t={zh:['战报实验室','对战模拟','阵容','战报分析','战报上传','进展'],en:['Battle lab','Simulator','Squad','Analysis','Upload','Progress'],de:['Kampflabor','Simulator','Trupp','Analyse','Hochladen','Fortschritt']}[l];
  var a=document.querySelectorAll('nav a');
- window.__WARLOG_ZH__={title:document.title,nav:[a[0].textContent,a[1].textContent,a[2].textContent,a[3].textContent]};
+ window.__WARLOG_ZH__={title:document.title,nav:[a[0].textContent,a[1].textContent,a[2].textContent,a[3].textContent,a[4].textContent]};
  document.documentElement.lang=l;
  document.title=document.title.replace('战报实验室',t[0]);
- a[0].textContent=t[1];a[1].textContent=t[2];a[2].textContent=t[3];a[3].textContent=t[4];
+ a[0].textContent=t[1];a[1].textContent=t[2];a[2].textContent=t[3];a[3].textContent=t[4];a[4].textContent=t[5];
  var sel=document.getElementById('language');if(sel)sel.value=l;
 })();
 </script>

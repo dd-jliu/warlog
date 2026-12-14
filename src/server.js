@@ -104,7 +104,7 @@ export default {async fetch(req,env={}){
  if(path==='/model')return model(req,env)
  if(req.method!=='GET')return new Response(null,{status:405})
  if(path.startsWith('/ocr/'))return ocr(path)
- if(path==='/app.js'||path==='/'||path==='/report'||path==='/analysis'||path==='/squad')return new Response(path==='/app.js'?js:html,{headers:{'content-type':path==='/app.js'?'application/javascript; charset=utf-8':'text/html; charset=utf-8','cache-control':'private,no-store'}})
+ if(path==='/app.js'||path==='/'||path==='/report'||path==='/analysis'||path==='/squad'||path==='/progress')return new Response(path==='/app.js'?js:html,{headers:{'content-type':path==='/app.js'?'application/javascript; charset=utf-8':'text/html; charset=utf-8','cache-control':'private,no-store'}})
  // The pause, so a browser can offer the manual download instead of asking for a fetch.
  if(path==='/data/status'){
   if(pausedByHost(env))return json({v:1,paused:true,blockedUntil:0,retryIn:0,trips:0,reason:'switched off by the host'})

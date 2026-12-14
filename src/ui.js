@@ -18,8 +18,8 @@ import { simStats } from './stats.js'
 // The player library lives on the host: the page reads /players on load and writes it back after
 // every change. No credential is involved, so a saved player is shared without any setup.
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
-// Four tabs: 0 simulator, 1 squad, 2 analysis, 3 report uploader.
-const pageOf=p=>p.startsWith('/squad')?1:p.startsWith('/analysis')?2:p.startsWith('/report')||window.__WARLOG_REPORT__===true?3:0
+// Five tabs: 0 simulator, 1 squad, 2 analysis, 3 report uploader, 4 progress.
+const pageOf=p=>p.startsWith('/squad')?1:p.startsWith('/analysis')?2:p.startsWith('/report')||window.__WARLOG_REPORT__===true?3:p.startsWith('/progress')?4:0
 let page=pageOf(location.pathname)
 const main=document.querySelector('main'),msg=document.querySelector('#msg'),navLinks=[...document.querySelectorAll('nav a')]
 function markNav(){navLinks.forEach((a,k)=>{a.className=k===page?'on':''})}
@@ -361,6 +361,33 @@ function analysisHtml(){
   +'<div class=grid>'+players.map((s,i)=>panel(s,i,true)).join('')+'</div>'
   +'<section class="card">'+detailCompare(r,language)+'</section>'
 }
+// Progress tab: a plain-language note on what the simulator does, how accurate it is and what is next.
+function progressHtml(){
+ const sec=(h,items)=>'<section class="card"><h2>'+h+'</h2><ul class=notes>'+items.map(t=>'<li>'+t+'</li>').join('')+'</ul></section>'
+ return '<div class="pair title"><div><h1>模拟器进展</h1><p>这台试算器，是把真实战报拆开、量出每一下伤害怎么来的之后照着做的。这里记着它现在会什么、接下来做什么、还有哪些做不到。</p></div></div><div class=report>'
+  +sec('现在会什么',[
+   '英雄按真实节奏放技能：不再每秒固定打一套，而是照着战报里实测的间隔，放它带的技能。',
+   '增益和护盾照战报重演：一次施法把增益和护盾发给实际落到的单位；挨打时先扣护盾，再扣生命。',
+   '猩猩和兵力：猩猩带着战报里的生命和士兵上场挨打；哪一方的士兵先打光，哪一方就判负。',
+   '换站位：在页面上点两个英雄就能对调，结果会跟着变。',
+   '换武器：现在也会改变结果，但只认装备的等级、进阶和高阶件数；攻击和生命还是照战报里的数值，所以有些对调结果不变。',
+   '伤害校正（刚做完，要不要默认打开还没定）：战报里实际打出的伤害，和按技能表算出来的预期伤害并不一样；差多少，主要看挨打的人身上的抗性、双方战力差多少、以及他穿的装备。'])
+  +sec('现在准到什么程度',[
+   '胜负：线上模型在没见过的战报里，猜对大约 85%。',
+   '战斗时长：平均差 6.5 秒。',
+   '每个英雄打了多少伤害：还有明显误差，大约差一倍，这是接下来要改的。'])
+  +sec('接下来做什么',[
+   '把新抓的战报放进战报库（现在 72 份），让模型见到战力差更大的对局。',
+   '让上面那个伤害校正公平地参与校准，再决定页面上要不要默认打开。',
+   '士兵、无人机和猩猩还要再打磨：士兵现在只按剩余生命折算；无人机和猩猩只挨打、不出手，它们打出的伤害还没算进去。',
+   '换武器现在是权宜之计：要做到真正换装，得知道每件装备加多少攻击和生命，游戏里没有这张表。',
+   '还没做的：暴击类增益和控制效果。',
+   '之后还要优化技能释放：现在技能的间隔、目标数量和落点照战报实测重演，接下来要让释放时机更贴近实战。',
+   '已知会判错：战力差好几倍的极端对局，胜负可能判反。'])
+  +sec('它不保证什么',[
+   '结果只代表这套简化规则下谁赢的场次多，可能和实际打起来相反，不是游戏里的真实胜率。'])
+  +'</div>'
+}
 function uploadHtml(){
  return '<div class="pair title"><div><h1>战报上传</h1><p>输入战报 ID 或识别截图，点上传：服务器会自动获取并解析战报；自动获取不可用时，再手动下载文件上传。</p></div></div>'
   +'<section class="card"><form class=tools onsubmit="event.preventDefault();openUpload(-1)"><input aria-label="战报 ID" placeholder="输入 19 位战报 ID" inputmode=numeric id=uploadId onfocus="this.select()"><button class=go>上传</button></form>'
@@ -394,6 +421,7 @@ export function draw(){
  if(page===1){main.innerHTML=squadHtml();return}
  if(page===2){main.innerHTML=analysisHtml();return}
  if(page===3){main.innerHTML=uploadHtml();return}
+ if(page===4){main.innerHTML=progressHtml();return}
  main.innerHTML=`<div class="pair title"><div><h1>对战模拟</h1><p>两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。</p></div><button class=go onclick="run()">▶ 模拟 1,000 场</button></div>
  <div id=result>${out}</div><div class=grid>${states.map((s,i)=>panel(s,i)).join('')}</div>
  <section class="card">${buffBlock(states.map(s=>s.player))}</section>
@@ -505,7 +533,7 @@ addEventListener('popstate',e=>{page=e.state?e.state.page:pageOf(location.pathna
 const params=new URLSearchParams(location.search)
 const ready=page===2
  ?loadDefaultAnalysis()
- :page===1||page===3
+ :page===1||page===3||page===4
   ?Promise.resolve()
   :Promise.all(['left','right'].map(async(key,i)=>{const id=params.get(key)||['1447880376000610520','1447880387786606626'][i];if(!backup[id])return;await getBin(id);states[i]=init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1))})).catch(()=>notice('无法加载预设，请手动上传战报'))
 ready.finally(()=>{draw();seed().then(pullServer)})
