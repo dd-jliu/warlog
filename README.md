@@ -1,290 +1,56 @@
 # Warlog
 
-Private PvP report explorer for Last War: Survival. The browser decodes five-on-five v8 battle
-reports (protobuf .bin files) from the game CDN and renders both sides.
-A small worker serves the page.
+Warlog explores and simulates Last War: Survival PvP battles. It decodes supported
+five-on-five battle reports, shows both lineups and battle statistics, and lets
+you try lineup changes using the V4 simulator. The simulator is an approximation
+of game mechanics and is still being calibrated.
 
-## Deployment
+## Quick start
 
-The site is a Cloudflare Worker. `npm run build:worker` writes `dist/server/index.js`, one
-self-contained ESM file that exports `default` with a `fetch(request)` handler: no imports, no
-external files. `wrangler.toml` points `main` at it and binds the `WARLOG_KV` namespace that
-`src/fetchguard.js` uses to pause report fetching for everyone. `npm run deploy:worker` builds
-and uploads it.
+Use Node 20 or newer from the repository root.
 
-dist/ and src/.build/ are generated and git-ignored. Never edit them by hand.
+```bash
+npm ci
+npm run build
+npm start
+```
 
-Requirement: Node 20 or newer. The sources use ??= and optional chaining.
+Open [the local site](http://127.0.0.1:8787). Run `npm test` to build and run the
+Vitest suite. Run `npx vitest run tests/reports.test.js` for the report cache tests.
 
-## Routes
+## Reports and players
 
-| Method | Path | Response |
-|---|---|---|
-| GET | / | src/page.html (the client routes on location.pathname) |
-| GET | /report | the same HTML (the report uploader) |
-| GET | /analysis | the same HTML (the battle analysis) |
-| GET | /squad | the same HTML (the squad viewer) |
-| GET | /app.js | the bundled browser script |
-| GET | /ocr/worker.min.js, /ocr/tesseract-core-simd-lstm.wasm.js, /ocr/eng.traineddata.gz | the engine files the in-browser screenshot scanner loads, embedded in the worker at build time. Any other /ocr/ path is 404 |
-| GET | /data/status | whether the host may fetch a report: `{ "v": 1, "paused": false, "retryIn": 0 }` while it may, `paused: true` with `retryIn` in seconds once the game CDN has throttled it |
-| GET | /data/<19-digit id> | the report .bin, fetched by the host from the game CDN: at most 8 IDs per minute per isolate, a report already fetched is answered from memory, and a throttled answer (429 or 503) pauses fetching for everyone. 503 `{"source":"paused"}` while paused, 429 `{"source":"limit"}` over the budget, 422 `{"source":"parse"}` when the bytes are not a report |
-| GET | /players | the player library from Postgres, read over PostgREST. 503 until SUPABASE_URL and SUPABASE_KEY are set |
-| PUT | /players | replaces the library. No credential: the library is shared, so anyone who can reach the page can also replace it |
-| POST | /reports | an uploaded .bin, no credential. The worker parses it, removes the five identity fields and stores it in the sample pool; a report against a monster or an NPC is answered with `skipped` and not stored. 503 until SUPABASE_URL and SUPABASE_KEY are set |
-| GET | /model | the active fitted model, or `null` when none is active |
-| GET | anything else | 404 |
-| non-GET | any except PUT /players | 405 |
+- **Report** accepts a typed ID, an ID read from a screenshot, or a BIN file.
+  **Scan image** runs in the browser and the screenshot stays on the device.
+- **Analysis** shows battle details and supports comparing two reports.
+  The six built-in samples are available independently of uploaded reports.
+- **Squad** shows a saved lineup. **Simulator** uses copies of saved lineups
+  so you can test changes.
+- The browser stores the **five most recently uploaded reports** in IndexedDB
+  as Base64. Selecting a report reads only that report's payload. On first
+  use, the current cache migrates the latest five valid reports from the old
+  `localStorage` report store and removes the old cache after migration commits.
+- Player profiles use a separate browser library and can sync through the
+  configured server. A BIN submission has a separate cloud result. The sample
+  pool stores parsed PvP data and skips PvE or NPC battles.
 
-## Source layout
+The Worker currently exposes shared player-library reads and writes and report
+submission to anyone who can reach it. See [Operations](docs/operations.md)
+for access details.
 
-| File | Purpose |
-|---|---|
-| src/schema.js | protobuf message definitions (256 messages) that drive the parser |
-| src/prefix.js | first byte of MD5(report id), used as the CDN directory |
-| src/read.js | schema-driven protobuf reader plus report normalisation (read, slot) |
-| src/players.js | player records (one report side without the battle outcome) and the local library |
-| src/analyze.js | battle analysis: per-unit damage, skill damage, control, win/loss, advice and report comparison |
-| src/analysis.js | renders the analysis, the attribute comparison, the skill casts and the two-report comparison |
-| src/stats.js | the statistics panel of the game: the four troop counts, the damage every unit dealt and took, and the drone's equivalent damage |
-| src/reports.js | uploaded reports in localStorage (the original .bin bytes and the imported side) |
-| src/ocr.js | reads a 19-digit report ID out of a screenshot with Tesseract.js: a tall screenshot is cropped to its bottom fifth first, and the whole screenshot is read when the crop has no ID |
-| src/fonts.js | digit templates of the earlier template matcher; nothing imports it any more |
-| src/art.js | hero portraits (data URLs) and the small inline SVG icons |
-| src/names.js | hero id to display name |
-| src/lang.js | zh / en / de phrase table and DOM localisation |
-| src/ui.js | all rendering and interaction |
-| src/client.js | browser entry: imports lang.js then ui.js and publishes the inline handlers |
-| src/fetchguard.js | the global pause after the game CDN throttles the host, and how long each further throttled answer keeps it |
-| src/server.js | worker entry |
-| src/page.html | page shell with inline CSS |
-| src/backup.js | six embedded report snapshots (gzip + base64) used when the CDN refuses |
-| src/sample445.js, src/sample520.js | two pre-parsed demo reports |
-| src/skillmodel.js, src/dict/skillmodel.js | the skill table the v4 simulator reads, generated by scripts/skillmodel.mjs |
-| src/targetrules.js | the candidate target rules the generator scores every skill against |
+## Project notes
 
-## Rules that must not be broken
-
-- Report IDs are 19-digit strings. Never convert them to Number: the value exceeds
-  Number.MAX_SAFE_INTEGER, the MD5 prefix changes and the CDN answers 403.
-- page.html uses inline onclick and onchange attributes, so the names they call must exist on the
-  global scope. src/client.js publishes them with Object.assign(globalThis, ...). A new inline
-  handler has to be added there as well.
-- src/.build/client.txt is generated by the build; src/server.js imports it as text.
-
-## Development
-
-    npm install
-    npm run build     # dist/server/index.js
-    npm test          # builds, then runs vitest
-    npm start         # serves the built worker on http://127.0.0.1:8787
-
-## Player library
-
-A player is one side of a report with the battle outcome removed: no duration, no troops lost, no
-damage. Uploading a report asks which of its two sides to take; the chosen player is saved in
-`localStorage` (`warlog.players.v1`) and shows up in the dropdown on both pages. The key is the
-lower-cased name, the first letter of each hero in position order and the power in millions with two
-decimals (`j3ndou_ASMLT_57.71`), so the same army met in another report is stored and listed once. The six embedded
-reports seed the library once. Export and import write and read a JSON file (`{ "v": 1,
-"players": [...] }`) so the library can move between devices. The trial model reads hero attributes
-only, so a saved player is enough to run it.
-
-## Uploading a report
-
-The Upload tab has one input and one button. Pressing Upload opens a dialog with three steps on
-one page: the report ID (typed or read from a screenshot), the .bin file, and the side to import.
-As soon as the ID is complete the host fetches the .bin and the dialog moves on to the side to
-import. A report this browser already holds costs no request at all: an upload in `localStorage`
-or one of the six embedded samples is read locally. Confirming saves the report in `localStorage`
-(`warlog.reports.v1`, the original .bin as base64 plus the imported side) and the chosen side in
-the player library. The simulator uses the same dialog for both sides.
-
-Fetching is a shared resource, because every request leaves from the same host address. The host
-fetches at most 8 IDs per minute, answers a report it already fetched from memory, and pauses
-fetching for everyone as soon as the game CDN answers 429 or 503: 30 minutes at first, then 2, 12
-and 24 hours for a second, third and fourth throttled answer, and back to 30 minutes after a quiet
-day. A browser that sees the pause offers the manual download (a CDN link the player clicks, then
-the .bin file) instead of asking again, so one throttled answer does not turn into a second one.
-The pause is mirrored outside the isolate that was throttled: Cloudflare KV when the deployment
-binds `WARLOG_KV`, otherwise a reserved row (`fetch-guard`) of the `libraries` table. Set
-`WARLOG_FETCH=off` to switch host fetching off entirely.
-
-The tab also carries a **Reload saved heroes** button. The player library is re-read from the server
-(worker build) or the encrypted cloud row when it is pressed, and once an hour on its own, so
-players saved from another browser show up without a reload.
-
-localStorage holds about 5 MB, so roughly a dozen to twenty reports. A full browser storage is
-reported, not thrown. A report is deleted on the analysis tab.
-
-## Scanning a screenshot
-
-The dialog's **Scan image** button reads the 19-digit report ID out of a screenshot in the browser;
-the image is never uploaded. The engine is Tesseract.js 7 (LSTM only) with the English
-`4.0.0_best_int` model, and the worker serves the three files it needs from `/ocr/`, embedded as
-base64 at build time, so the page never asks a CDN for them.
-
-A screenshot at least 1.5 times as tall as it is wide is cropped to its bottom fifth before the
-first pass, because the ID line sits near the bottom; that pass is several times faster. A
-screenshot the player already cropped is read whole, and so is any screenshot whose crop yields no
-ID. The ID is the last 19 digits of the last run of 19 or more digits, because the colon in front of
-it is often read as a digit.
-
-The static export has no `/ocr/` route, so scanning there reports that the scanner could not load
-and the ID has to be typed.
-
-## Squad
-
-The Squad tab (`/squad`) picks one saved player and shows the line-up as it was saved, with the
-numbers behind it and no battle outcome: a hero table (level, stars, HP, exclusive weapon level and
-weapon power), gear and skill tiles, Gorilla, drone, chips and components, research progress and the
-buff details of that one player. It is read-only; the simulator edits a working copy of the same
-record.
-
-## Battle analysis
-
-The analysis tab picks one uploaded report; the six embedded snapshots are listed as built-in
-samples. From top to bottom: the analysis (verdict, observations, advice for the imported side),
-the statistics panel of the game (the four troop counts, the damage every unit dealt and took as
-two bars that face each other on one scale, and the equivalent damage of the drone), the totals
-of each side, and a folded "Detailed data" section with the same hero on both sides, both sides
-as two columns of the same attributes and skill casts per hero (casts, hits, damage, share of
-the hero). Below that sit the two detail panels side by side, and at the bottom research progress
-and buffs as two-column charts: the same branch or buff of both sides always sits on one row,
-with a bar per side and the leading value in bold.
-
-Advice compares the numbers of this report only; it is not derived from the game's formulas.
-Skill names are not in the data, so a skill shows its icon or its id. Damage per unit comes from
-the per-unit totals, and the per-skill split is scaled to those totals, because the action log
-and the totals differ.
-
-A second report can be picked for comparison. The two reports are matched by player name, so
-the same matchup with a different result lines up row by row; the change column is B minus A.
-
-## Cloudflare Workers (free plan)
-
-    npm run build:worker          # dist/server/index.js for Workers: no report proxy, /players enabled
-    npx wrangler@latest deploy    # uploads dist/server/index.js; wrangler.toml is at the repo root
-
-The worker build serves `/data` as well, so the page fetches a report the same way there, and the
-pause in src/fetchguard.js keeps the address out of the CDN's limits. Bind a KV namespace as
-`WARLOG_KV` and the pause lives in KV, where the key expires together with the pause:
-
-    npx wrangler kv namespace create WARLOG_KV   # then uncomment the binding in wrangler.toml
-
-Without the binding the pause is mirrored in the `libraries` table, and without Postgres it stays
-in the isolate that was throttled.
-
-The player library lives in Postgres and is read over PostgREST, so the browser never sees a
-credential. Reads and writes are both open: the page saves a player without asking for anything,
-and anyone who can reach the page can read or replace the library. Set the secrets once:
-
-    npx wrangler secret put SUPABASE_URL    # https://<ref>.supabase.co
-    npx wrangler secret put SUPABASE_KEY    # anon public key; the RLS policies below allow it
-
-The table is the one the static site uses:
-
-    create table public.libraries (
-      id text primary key,
-      blob text not null,
-      updated_at timestamptz not null default now()
-    );
-    alter table public.libraries enable row level security;
-    create policy "anon read" on public.libraries for select to anon using (true);
-    create policy "anon insert" on public.libraries for insert to anon with check (true);
-    create policy "anon update" on public.libraries for update to anon using (true) with check (true);
-
-`GET /players` is public and returns `{ "v": 1, "players": [...] }`; the page merges it into the
-library on load, once an hour afterwards, and when **Reload saved heroes** is pressed. `PUT /players` replaces the row and needs no token: the page sends the merged library after every
-change, so a player imported in one browser shows up in the others. The row id is
-`WARLOG_ROW` (default `default`). Set `WARLOG_PASS` instead to keep the encrypted blob format that
-src/cloud.js writes for the static site; that format derives a key with PBKDF2, which may exceed the
-10 ms CPU budget of the free plan.
-
-## Sample pool and fitted model
-
-The simulator is a pure function of two line-ups and a model (`src/sim.js`), so a model is data:
-the page asks for it with `GET /model` and a better model needs no redeploy.
-
-    upload .bin -> POST /reports -> worker parses and de-identifies -> reports table
-    fitter (hourly) reads reports -> fits -> backtests -> models table -> GET /model
-
-Tables:
-
-    create table public.reports (
-      id text primary key,
-      version int,
-      payload text not null,
-      created_at timestamptz not null default now()
-    );
-    create table public.models (
-      id text primary key,
-      payload text not null,
-      metrics text not null,
-      active boolean not null default false,
-      created_at timestamptz not null default now()
-    );
-    alter table public.reports enable row level security;
-    alter table public.models enable row level security;
-    create policy "anon insert reports" on public.reports for insert to anon with check (true);
-    create policy "anon read models" on public.models for select to anon using (true);
-
-The route is open: anyone who can reach the page can add a report, which is what a shared sample
-pool needs. A report that is already in the pool is left as it is, so the anon role needs an INSERT policy and
-nothing else; with `SUPABASE_SERVICE_KEY` on the worker the writes bypass RLS and that policy can
-be dropped too. Only `name`, `uid`, `allianceInfo`, `srcServerId` and `pointId` are removed from a
-report; the outcome, the damage and the action log stay, because the calibration cannot run
-without them.
-Only player-versus-player reports are kept: a side that is a monster or an NPC leaves no second
-line-up to compare, so such a report is not stored, and rows that are already in the table are
-skipped by the fitter.
-The page posts every report it imports; the worker does the stripping, not the browser.
-
-The fitter (`node scripts/fit.mjs`) reads the pool, fits the global parameters on two thirds of
-the reports, backtests on the held-out third and activates the new model only when its held-out
-loss (Brier score plus damage-share error) beats the active one. `.github/workflows/fit.yml`
-runs it hourly with the repository secrets `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`, and the
-script takes either spelling of the key:
-
-    SUPABASE_URL=... SUPABASE_SERVICE_KEY=... node scripts/fit.mjs
-    SUPABASE_URL=... SUPABASE_KEY=...         node scripts/fit.mjs
-
-The two forms are equivalent, and `SUPABASE_SERVICE_KEY` wins when both are set. The fitter reads
-`reports` and writes `models`, and the policies above let only a service key do either, so an anon
-key reads an empty pool. That is not an empty pool but a key that may not look: when the key's JWT
-role is not `service_role` the script says the key has no SELECT permission on `reports` and exits
-non-zero instead of reporting a pool of zero reports.
-
-A report stored by an older reader is brought up to date with `node scripts/refetch.mjs`: it reads
-the ids in the pool, fetches each `.bin` from the game CDN again, parses it with the current
-reader and rewrites the payload. `saveReport` deliberately leaves an existing id alone, so a
-refresh needs `SUPABASE_SERVICE_KEY`; `--dry` fetches and parses without writing anything.
-
-`node scripts/skillmodel.mjs <reports.csv>` rebuilds `src/dict/skillmodel.js` from an export of
-the pool: what the action log shows for every skill it has seen. The file is generated; rerun the
-script instead of editing it.
-
-`node scripts/evaluate.mjs` prints the baseline the fitter has to beat. On the six embedded
-reports the built-in model scores 16.7% win accuracy, a Brier score of 0.718, a damage-share
-MAPE of 182% and a duration error of 19 s, so there is a lot to gain and it will take reports
-from many match-ups, not six, to get there.
-
-## Tests
-
-- tests/prefix.test.js - the CDN prefix against a real MD5 and against the six verified IDs
-- tests/skillmodel.test.js - the generated skill table and the accessors that read it
-- tests/read.test.js - the parser against the six embedded reports
-- tests/analyze.test.js - the analysis, advice, same-hero comparison and two-report comparison
-- tests/reports.test.js - the uploaded-report store in localStorage
-- tests/artifact.test.js - the built worker: export shape and routing
-- tests/ocr.test.js - the ID extraction and the crop box
-- tests/ocr-route.test.js - the embedded engine files on /ocr/
-- tests/fetchguard.test.js - the global pause after a throttled answer, and its escalation
-- tests/data-route.test.js - /data/status and /data/<id>: cache, budget, pause, KV and Postgres
+- Keep report IDs as 19-digit strings. Numeric conversion loses precision.
+- `src/client.js` exposes inline HTML event handlers.
+- `dist/` and `src/.build/` are generated by the build.
 
 ## Documentation
 
-- docs/PLAN.md - implementation plan for the battle simulator
-- docs/simulator.md - how each simulator version is built: model, fit, split, scoring and measurements
+- [Operations](docs/operations.md) covers Cloudflare deployment, Supabase,
+  scheduled fitting, API routes and upload troubleshooting.
+- [Simulator versions](docs/simulator.md) covers model mechanics, fitting
+  and evaluation.
+- [Implementation plan](docs/PLAN.md) tracks design goals and open work.
 
 ## Acknowledgements
 

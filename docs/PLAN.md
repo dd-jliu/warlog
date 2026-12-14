@@ -4,6 +4,14 @@
 > Deployment target: Cloudflare Worker (`wrangler.toml`, `dist/server/index.js`).
 > Goals: (A) win-rate and loss prediction, (C) line-up and tech recommendations.
 
+This is the design plan. See [Operations](operations.md) for the current deployment and storage behavior and [Simulator versions](simulator.md) for implemented mechanics and measured results.
+
+| Status | Work |
+|---|---|
+| Implemented | Report decoding and analysis, saved lineups, V4 skill simulation, PvP sample pool and fitter |
+| In progress | Model calibration and validation across more matchups |
+| Open | Full fidelity for drone, Gorilla and troop mechanics |
+
 ## 0. Confirmed facts
 
 - Battle reports are server-authoritative, action-by-action logs (`LwBattleReport`, version 8 / type 8). The damage formula is not in the client and can only be approximated.

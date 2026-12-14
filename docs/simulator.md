@@ -168,7 +168,7 @@ Against v1 on the same 62 reports, v2 is far better on the damage shares (159.6%
 level on the win call (80.6% to 82.3%, Brier 0.173 to 0.154) and much worse on the duration (18.3 s
 to 75.2 s).
 
-## v3 - shipped
+## v3 - previous production model
 
 Status: implemented. `src/sim.js`, `src/fit.js` and `src/evaluate.js` are v3, and the page and
 the fitter accept a model only when `model.version === 3`.
@@ -249,7 +249,7 @@ The troop counter alone accounts for most of the gain. The same code with `count
 scores 80.6% / 0.184 / 81.7% / 16.3 s on all 62 and 70.8% / 0.272 / 132.7% / 21.6 s on the
 held-out ones, a held-out loss of 1.5988 against 1.3134.
 
-## v4 - in progress
+## v4 - current model, calibration in progress
 
 Status: the skill table and the engine are in the repository (`src/dict/skillmodel.js`,
 `src/skillmodel.js`, `src/targetrules.js`, `src/sim4.js`). The engine is not fitted. Since
