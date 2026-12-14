@@ -406,6 +406,15 @@ export function pickPlayer(i,key){
  // The search text survives the pick, so a second player can be chosen from the same list.
  const query=states[i].query
  states[i]=init(p);states[i].query=query;out='';draw()
+ // Clearing the result above the panels can leave the replaced picker off screen.
+ const picker=document.getElementById('playerSelect'+i)
+ if(!picker)return
+ picker.focus({preventScroll:true})
+ const rect=picker.getBoundingClientRect()
+ const stickyBottom=document.getElementById('versus')?.getBoundingClientRect().bottom??0
+ if(rect.top<Math.max(0,stickyBottom)||rect.bottom>window.innerHeight){
+  picker.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
+ }
 }
 export function removePlayer(i){
  const p=states[i].player
