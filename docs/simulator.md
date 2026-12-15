@@ -654,6 +654,12 @@ against 1.1012 and 1.0229 on the two seeds): the damage-share MAPE falls from 94
 win call from 90.3% to 87.1%, and the duration error rises from 12.0 s to 13.6 s. That is why the
 per-army ratio is out and this step is in.
 
+Scored again at 2000 runs over two seeds, with each report's numbers averaged, the win call is
+87.1% both with and without the step and the duration error moves 1.5 s with 15 reports better and
+16 worse, so neither is a cost: at 200 runs the win call turned on one report whose probability sits
+near a half. What the step buys is the damage-share MAPE, 87.4% against 95.4%, and it wins every
+resample of the held-out reports.
+
 ### Fitting v4
 
 `src/fit.js` fits either version. v3 searches `defScale`, `spread`, `frontBias` and `rate`; v4 has
@@ -676,6 +682,16 @@ on can stay there for good: `counter` stayed at 0.0375 through two consecutive f
 started from the built-in model land between 0.16 and 0.25. `WARLOG_FIT_FROM=builtin` starts the
 fit from the built-in model even when the stored one is a legal starting point; the backtest still
 compares against the stored model, and the new model is activated only when it wins.
+
+`.github/workflows/fit.yml` passes `builtin` by default, on the schedule and on a manual run that
+leaves the input alone; `stored` is the opt-in. Measured on the 80 reports of the local pool (49
+train, 31 held out, split by build, seeds 1397 and 4242, scored at 2000 runs over two seeds): a
+fit started from a stored model kept every global it started on in one seed and moved only `spread`
+and `rate` in the other, and lost 0.0100 of held-out loss to the fit started from the built-in
+model (1.0109 against 1.0010, the stored start winning 34.6% of resamples over the held-out
+reports). That difference is inside what a seed moves on its own, so the default follows the
+mechanism rather than the number: only a fit started from the built-in model travels, and the gate
+still keeps a worse model out.
 
 v4 has no closed form for the rate, and the damage is the wrong thing to match: a fight ends when
 one side is out of hit points, so its total damage is bounded by that side and barely moves with

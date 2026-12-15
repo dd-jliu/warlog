@@ -11,7 +11,7 @@ on:
         description: 'Where the fit starts from'
         type: choice
         options: [stored, builtin]
-        default: stored
+        default: builtin
 
 jobs:
   fit:
@@ -26,5 +26,8 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          # Empty on the schedule, which leaves the fit on the stored model.
-          WARLOG_FIT_FROM: ${{ github.event.inputs.start }}
+          # Empty on the schedule, so the fit starts from the built-in model there as well: a
+          # search keeps a candidate only when the training loss drops, and a stored model sits
+          # where almost nothing does, so a fit started from it barely moves. The backtest still
+          # compares against the stored model, so a worse fit is never activated.
+          WARLOG_FIT_FROM: ${{ github.event.inputs.start || 'builtin' }}
