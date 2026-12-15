@@ -25,6 +25,11 @@ import { battleDate, bindGrowthTips, growthMarkers, squadProgressHtml } from './
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
 // The skin the drone wears: the one the report names, or the one its level unlocks.
 const droneSkinName=p=>{const s=droneSkinFor(p.droneSkin,p.drone);return s?(language==='zh'?s.zh:s.name):''}
+// A skill name from the game carries colour tags; the page keeps the text and the colour. An id
+// the name table does not know is shown as the id. The names are written when a trial is
+// rendered, so a language change rewrites them in place.
+const skillHtml=id=>{const n=skillName(id,language);return esc(n.startsWith('#')?String(id):n).replace(/&lt;color=(#[0-9a-fA-F]{6})&gt;/g,'<span style="color:$1">').replace(/&lt;\/color&gt;/g,'</span>')}
+document.querySelector('#language')?.addEventListener('change',()=>{document.querySelectorAll('[data-skill]').forEach(el=>{el.innerHTML=skillHtml(Number(el.dataset.skill))})})
 // Five tabs: 0 simulator, 1 squad, 2 analysis, 3 report uploader, 4 progress.
 const pageOf=p=>p.startsWith('/squad')?1:p.startsWith('/analysis')?2:p.startsWith('/report')||window.__WARLOG_REPORT__===true?3:p.startsWith('/progress')?4:0
 let page=pageOf(location.pathname)
@@ -700,7 +705,7 @@ export async function run(){
  const unitsOf=i=>[...sides[i].heroes,...(sides[i].droneUnit?[sides[i].droneUnit]:[])]
  const unitName=u=>esc(u.name||(u.id===1000?'无人机':'#'+u.id))
  // A dropped skill is named when the name table knows it, and left as its id when it does not.
- const skillLabel=id=>{const n=skillName(id,language);return '<span translate=no>'+esc(n.startsWith('#')?String(id):n)+'</span>'}
+ const skillLabel=id=>'<span translate=no data-skill="'+id+'">'+skillHtml(id)+'</span>'
  const mute=[0,1].map(i=>unitsOf(i).filter(u=>!loadoutOf(u).length).map(unitName))
  const partial=[0,1].map(i=>unitsOf(i).filter(u=>loadoutOf(u).length&&droppedOf(u).length).map(u=>unitName(u)+'（'+droppedOf(u).map(skillLabel).join('、')+'）'))
  // One line per side, so a long list on one side does not run into the other.
