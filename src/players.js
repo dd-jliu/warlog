@@ -11,7 +11,7 @@ const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const soldiersOf = h => (Array.isArray(h.soldiers) ? h.soldiers.reduce((n, s) => n + num(Number(s?.total ?? s)), 0) : num(h.soldiers))
 
 const SEEDED = 'warlog.players.seeded'
-const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffects', 'buffs', 'powers', 'decor', 'form', 'chip', 'drone', 'chips', 'components', 'ape', 'gorilla', 'soldiers']
+const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffects', 'buffs', 'powers', 'decor', 'form', 'chip', 'drone', 'chips', 'components', 'ape', 'gorilla', 'soldiers', 'maxSoldierCount']
 const HERO_FIELDS = ['id', 'name', 'level', 'star', 'hp', 'weapon', 'wp', 'gear', 'skills', 'effects']
 
 // The three parts of a player key: the lower-cased name, the first letter of each
@@ -98,6 +98,19 @@ export function fillSquadFromReport(saved, original) {
 export function restoreSimulationInputs(player, report) {
   if (report?.id !== player.reportId || !report.sides?.[player.side]?.heroes) return player
   return fillSquadFromReport(player, toPlayer(report, player.side))
+}
+
+// A side that entered the fight with fewer soldiers than it can field fought at a handicap: the
+// engine reads the troop count and the power, but its damage is driven by attack and the measured
+// skill ratios, so such a line-up is not one to keep in the library. Works on a report side and on
+// a player record alike. A side that does not say how many soldiers it can field cannot be judged
+// and is kept.
+export function isFullSquad(p) {
+  const max = p?.maxSoldierCount
+  const soldiers = p?.soldiers
+  if (typeof max !== 'number' || !Number.isFinite(max) || max <= 0) return true
+  if (typeof soldiers !== 'number' || !Number.isFinite(soldiers)) return true
+  return soldiers >= max
 }
 
 export function isPlayer(p) {

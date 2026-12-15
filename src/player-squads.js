@@ -1,5 +1,5 @@
 // Per-snapshot storage for the shared player library. Credentials stay on the Worker.
-import { fillSquadFromReport, isPlayer, playerKey } from './players.js'
+import { fillSquadFromReport, isFullSquad, isPlayer, playerKey } from './players.js'
 
 const PAGE_SIZE = 200
 const scopeOf = env => env.WARLOG_ROW || 'default'
@@ -38,7 +38,9 @@ export async function listSquads(env) {
 }
 
 export async function addSquads(env, players) {
-  const unique = new Map(players.map(p => [snapshotId(p), p]))
+  // A side that entered the fight below its full squad is not a line-up worth keeping, whatever
+  // the client sent.
+  const unique = new Map(players.filter(isFullSquad).map(p => [snapshotId(p), p]))
   const rows = [...unique.values()].map(({ _repairRevision, ...p }) => ({
     library_id: scopeOf(env),
     report_id: String(p.reportId),

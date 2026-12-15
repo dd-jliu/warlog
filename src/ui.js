@@ -11,7 +11,7 @@ import { demo520 } from './sample520.js'
 import { gearSlot, swapGear } from './gear.js'
 import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
-import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
+import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { simulate4, builtinModel4, isV4, loadoutOf } from './sim4.js'
 import { simStats } from './stats.js'
@@ -139,8 +139,9 @@ async function store(change){
 function show(i,p){states[i]=init(p);out='';draw()}
 const stat=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>'
 const cdnUrl=id=>'https://lastwar-fight-report-s3.akamaized.net/report/'+prefix(id)+'/'+id+'.bin'
-// A report holds two players; a side that is a monster has no player to import.
-const importable=(r,k)=>!r.sides[k].monster&&!r.sides[k].npc
+// A report holds two players; a side that is a monster has no player to import, and a side that
+// entered the fight below its full squad is not a line-up worth importing.
+const importable=(r,k)=>!r.sides[k].monster&&!r.sides[k].npc&&isFullSquad(r.sides[k])
 // A search matches the name, the server, the line-up initials, the power and the troop type:
 // typing missile finds a 4M+1A line-up as well, because missile is what it is mostly made of.
 const playerMatches=(p,q)=>{

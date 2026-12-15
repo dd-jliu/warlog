@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { addSquads, deleteSquad, importSquads, listSquads } from '../src/player-squads.js'
+import { isFullSquad } from '../src/players.js'
 
 const env = { SUPABASE_URL: 'https://x.supabase.co/', SUPABASE_SERVICE_KEY: 'test-key', WARLOG_ROW: 'alliance' }
 const player = (id = '1447880402030460991', side = 0) => ({
@@ -89,11 +90,35 @@ describe('per-squad Postgres API', () => {
     expect(calls[0].params.get('library_id')).toBe('eq.alliance')
   })
 
+  it('leaves out a side that entered the fight below its full squad', async () => {
+    const calls = stub([{}])
+    const full = { ...player(), soldiers: 3000, maxSoldierCount: 3000 }
+    const depleted = { ...player('1447880402030460993'), soldiers: 1303, maxSoldierCount: 3037 }
+    expect(await addSquads(env, [full, depleted])).toBe(1)
+    expect(JSON.parse(calls[0].init.body).map(r => r.report_id)).toEqual([full.reportId])
+  })
+
   it('deletes only the selected report side in its library', async () => {
     const calls = stub([{}])
     const id = player().reportId
     await deleteSquad(env, id, '1')
     expect(calls[0].init.method).toBe('DELETE')
     expect(Object.fromEntries(calls[0].params)).toEqual({ library_id: 'eq.alliance', report_id: 'eq.'+id, side: 'eq.1' })
+  })
+})
+
+describe('a full squad', () => {
+  it('is a side that brought every soldier it can field', () => {
+    expect(isFullSquad({ soldiers: 3037, maxSoldierCount: 3037 })).toBe(true)
+    expect(isFullSquad({ soldiers: 3038, maxSoldierCount: 3037 })).toBe(true)
+    expect(isFullSquad({ soldiers: 1303, maxSoldierCount: 3037 })).toBe(false)
+    expect(isFullSquad({ soldiers: 0, maxSoldierCount: 3037 })).toBe(false)
+  })
+
+  it('cannot be judged when a side does not say how many soldiers it can field', () => {
+    expect(isFullSquad({ soldiers: 1303 })).toBe(true)
+    expect(isFullSquad({ maxSoldierCount: 3037 })).toBe(true)
+    expect(isFullSquad({ soldiers: 1303, maxSoldierCount: 0 })).toBe(true)
+    expect(isFullSquad(undefined)).toBe(true)
   })
 })
