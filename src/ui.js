@@ -1,4 +1,4 @@
-import { esc, fmt } from './format.js'
+import { esc, fmt, gameColorText } from './format.js'
 import { prefix } from './prefix.js'
 import { read, slot } from './read.js'
 import { scan } from './ocr.js'
@@ -28,7 +28,7 @@ const droneSkinName=p=>{const s=droneSkinFor(p.droneSkin,p.drone);return s?(lang
 // A skill name from the game carries colour tags; the page keeps the text and the colour. An id
 // the name table does not know is shown as the id. The names are written when a trial is
 // rendered, so a language change rewrites them in place.
-const skillHtml=id=>{const n=skillName(id,language);return esc(n.startsWith('#')?String(id):n).replace(/&lt;color=(#[0-9a-fA-F]{6})&gt;/g,'<span style="color:$1">').replace(/&lt;\/color&gt;/g,'</span>')}
+const skillHtml=id=>{const n=skillName(id,language);return gameColorText(n.startsWith('#')?String(id):n)}
 document.querySelector('#language')?.addEventListener('change',()=>{document.querySelectorAll('[data-skill]').forEach(el=>{el.innerHTML=skillHtml(Number(el.dataset.skill))})})
 // Five tabs: 0 simulator, 1 squad, 2 analysis, 3 report uploader, 4 progress.
 const pageOf=p=>p.startsWith('/squad')?1:p.startsWith('/analysis')?2:p.startsWith('/report')||window.__WARLOG_REPORT__===true?3:p.startsWith('/progress')?4:0
@@ -699,20 +699,22 @@ export async function run(){
  const w=sim.wins
  last={wins:w,seconds:sim.seconds}
  resultStale=false
- // A unit whose skills the sample pool has never seen casts nothing, so it deals no damage. A unit
- // that casts some of its skills and carries others the pool has no measurement for leaves those
- // out, so the page names them. The drone is a unit like a hero here.
+ // Report omissions from the engine's cast list. An unscheduled skill may
+ // be passive or a duplicate variant, even when it has a measured entry.
  const unitsOf=i=>[...sides[i].heroes,...(sides[i].droneUnit?[sides[i].droneUnit]:[])]
  const unitName=u=>esc(u.name||(u.id===1000?'无人机':'#'+u.id))
- // A dropped skill is named when the name table knows it, and left as its id when it does not.
- const skillLabel=id=>'<span translate=no data-skill="'+id+'">'+skillHtml(id)+'</span>'
+ const skillLabel=id=>'<span translate=no data-skill="'+esc(id)+'">'+skillHtml(id)+'</span>'
  const mute=[0,1].map(i=>unitsOf(i).filter(u=>!loadoutOf(u).length).map(unitName))
- const partial=[0,1].map(i=>unitsOf(i).filter(u=>loadoutOf(u).length&&droppedOf(u).length).map(u=>unitName(u)+'（'+droppedOf(u).map(skillLabel).join('、')+'）'))
- // One line per side, so a long list on one side does not run into the other.
+ const partial=[0,1].map(i=>unitsOf(i).filter(u=>loadoutOf(u).length).flatMap(u=>{
+  const skills=droppedOf(u)
+  return skills.length?['<li>'+unitName(u)+'（'+skills.map(skillLabel).join('、')+'）</li>']:[]
+ }))
  const lines=list=>list.map((l,i)=>l.length?'AB'[i]+' '+l.join('、'):'').filter(Boolean).join('<br>')
+ const skillDetails=partial.map((units,i)=>units.length
+  ?'<div><b>'+'AB'[i]+'</b><ul>'+units.join('')+'</ul></div>':'').join('')
  out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span translate=no>${esc(model.id)}</span></small></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#ef4444 ${w[1]/10}%,#2c3a63 0)"><div style="width:${w[0]/10}%"></div></div><p>试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出来自技能时间线，见下方假设。</p></div>`
-  +(mute.some(l=>l.length)?`<div class="card"><small>这些单位没有模型认识的技能，本次试算里不会造成伤害：<br>${lines(mute)}</small></div>`:'')
-  +(partial.some(l=>l.length)?`<div class="card"><small>这些技能模型没有可用的测量，本次试算里不参与施放：<br>${lines(partial)}</small></div>`:'')
+  +(mute.some(l=>l.length)?`<div class="card"><small>本次模拟未安排以下单位施放技能。<br>${lines(mute)}</small></div>`:'')
+  +(skillDetails?'<details class="card"><summary>本次模拟未安排施放的技能</summary>'+skillDetails+'</details>':'')
   +`<div class="card"><div class=pair><b>战斗统计</b><small>1,000 场平均</small></div>${simStats(sides,sim)}</div>`
  draw();window.scrollTo(0,0)
 }

@@ -387,8 +387,8 @@ phrases.push(...`查看成长|See progress|Fortschritt ansehen
 装备阶级|Gear tier|Ausrüstungsrang
 装备等级|Gear level|Ausrüstungsstufe
 科技进度|Research progress|Forschungsfortschritt`.split('\n').map(x=>x.split('|')))
-phrases.push(...`这些单位没有模型认识的技能，本次试算里不会造成伤害：|These units have no skill the model knows, so they deal no damage in this run:|Diese Einheiten haben keine Fähigkeit, die das Modell kennt, und verursachen in diesem Lauf keinen Schaden:
-这些技能模型没有可用的测量，本次试算里不参与施放：|The model has no usable measurement for these skills, so they are not cast in this run:|Für diese Fähigkeiten hat das Modell keine brauchbare Messung, daher werden sie in diesem Lauf nicht eingesetzt:`.split('\n').map(x=>x.split('|')))
+phrases.push(...`本次模拟未安排以下单位施放技能。|No skill casts are scheduled for these units in this simulation.|Für diese Einheiten sind in dieser Simulation keine Fähigkeitseinsätze vorgesehen.
+本次模拟未安排施放的技能|Skills without scheduled casts in this simulation|Fähigkeiten ohne geplanten Einsatz in dieser Simulation`.split('\n').map(x=>x.split('|')))
 const dictionary=()=>new Map(phrases.map(row=>[row[0],row[['zh','en','de'].indexOf(language)]]))
 let dict=dictionary()
 const tokens=new RegExp([...dict.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')).join('|'),'g')
