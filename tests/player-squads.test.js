@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addSquads, deleteSquad, listSquads } from '../src/player-squads.js'
+import { addSquads, deleteSquad, importSquads, listSquads } from '../src/player-squads.js'
 
 const env = { SUPABASE_URL: 'https://x.supabase.co/', SUPABASE_SERVICE_KEY: 'test-key', WARLOG_ROW: 'alliance' }
 const player = (id = '1447880402030460991', side = 0) => ({
@@ -29,6 +29,56 @@ describe('per-squad Postgres API', () => {
     expect(JSON.parse(init.body).map(r => [r.library_id, r.report_id, r.side])).toEqual([
       ['alliance', old.reportId, 0], ['alliance', other.reportId, 0], ['alliance', old.reportId, 1]
     ])
+  })
+
+  it('repairs only the selected legacy side and preserves known fields', async () => {
+    const original = {
+      ...player(), battleTime: '1796983200',
+      gorilla: { id: 100, hp: 1000, effects: [], soldiers: 90 },
+      droneUnit: { id: 101, skills: [{ skillId: 700105 }] }
+    }
+    original.heroes[0].soldiers = 240
+    const saved = player()
+    saved.name = 'Saved name'
+    saved.heroes.reverse()
+    saved.heroes[0].gear = [{ equipId: 420100 }]
+    saved.gorilla = { id: 100, hp: '1000', soldiers: 81 }
+    const created_at = '2026-12-10T10:00:00Z'
+    const calls = []
+    vi.stubGlobal('fetch', async (url, init) => {
+      calls.push({ params: new URL(url).searchParams, init })
+      if (init.method === 'POST') return new Response(null, { status: 201 })
+      if (init.method === 'PATCH') return Response.json([{ payload: JSON.parse(init.body).payload, created_at }])
+      return Response.json([{ payload: saved, created_at }])
+    })
+
+    const [result] = await importSquads(env, [original])
+    expect(result.gorilla).toEqual({ id: 100, hp: 1000, effects: [], soldiers: 81 })
+    expect(result.droneUnit).toEqual(original.droneUnit)
+    expect(result.battleTime).toBe(original.battleTime)
+    expect(result.importedAt).toBe(created_at)
+    expect(result.name).toBe(saved.name)
+    expect(result.heroes.map(hero => hero.id)).toEqual([5, 4, 3, 2, 1])
+    expect(result.heroes[0].gear).toEqual(saved.heroes[0].gear)
+    expect(result.heroes[4].soldiers).toBe(240)
+    expect(result._repairRevision).toBeUndefined()
+    const { params } = calls[2]
+    expect(params.get('report_id')).toBe('eq.' + original.reportId)
+    expect(params.get('side')).toBe('eq.0')
+    expect(params.get('library_id')).toBe('eq.alliance')
+    expect(params.get('created_at')).toBe('eq.' + created_at)
+    expect(params.get('payload->>_repairRevision')).toBe('is.null')
+  })
+
+  it('keeps the result of a concurrent repair when its conditional update loses', async () => {
+    const old = { ...player(), gorilla: { id: 100, hp: '1000' } }
+    const original = { ...player(), gorilla: { id: 100, hp: 1000, soldiers: 90 } }
+    const repaired = { ...original, _repairRevision: 'other-writer' }
+    const created_at = '2026-12-10T10:00:00Z'
+    const calls = stub([{}, [{ payload: old, created_at }], [], [{ payload: repaired, created_at }]])
+    const [result] = await importSquads(env, [original])
+    expect(result.gorilla).toEqual(original.gorilla)
+    expect(calls.map(c => c.init.method ?? 'GET')).toEqual(['POST', 'GET', 'PATCH', 'GET'])
   })
 
   it('reads past the first page without grouping snapshots by lineup', async () => {

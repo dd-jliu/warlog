@@ -3,8 +3,8 @@ import js from './.build/client.txt'
 import ocrAssets from './.build/ocr-assets.js'
 import { prefix } from './prefix.js'
 import { configured, readLibrary, writeLibrary, cleanPlayers, readState, writeState } from './library.js'
-import { isPlayer } from './players.js'
-import { addSquads, deleteSquad, listSquads } from './player-squads.js'
+import { isPlayer, toPlayer } from './players.js'
+import { addSquads, deleteSquad, importSquads, listSquads } from './player-squads.js'
 import { createGuard } from './fetchguard.js'
 import { read } from './read.js'
 import { configured as poolConfigured, saveReport, activeModel } from './pool.js'
@@ -77,6 +77,20 @@ async function playerRows(req, env) {
   try {
     if (req.method === 'GET') return json({ v: 1, mode: 'rows', players: await listSquads(env) })
     if (req.method === 'POST') {
+      if (req.headers.get('content-type')?.split(';')[0] === 'application/octet-stream') {
+        const side = new URL(req.url).searchParams.get('side')
+        if (!['0', '1', 'both'].includes(side)) return json({ error: 'Expected a report side.' }, 400)
+        const bytes = new Uint8Array(await req.arrayBuffer())
+        if (bytes.length > 8e6) return json({ error: 'The squad upload is too large.' }, 413)
+        let report
+        try { report = read(bytes) } catch (e) { return json({ error: e.message }, 400) }
+        const players = (side === 'both' ? [0, 1] : [Number(side)])
+          .filter(index => !report.sides[index].monster && !report.sides[index].npc)
+          .map(index => toPlayer(report, index))
+        if (!players.length || !players.every(isPlayer)) return json({ error: 'Expected a player in the selected report side.' }, 400)
+        const saved = await importSquads(env, players)
+        return json({ v: 1, saved: saved.length, players: saved })
+      }
       const body = await req.text()
       if (body.length > 8e6) return json({ error: 'The squad upload is too large.' }, 413)
       let data

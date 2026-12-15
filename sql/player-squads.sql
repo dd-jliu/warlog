@@ -18,4 +18,5 @@ create index if not exists player_squads_library_created_idx
 alter table public.player_squads enable row level security;
 revoke all on public.player_squads from public, anon, authenticated;
 grant select, insert, delete on public.player_squads to service_role;
+grant update (payload) on public.player_squads to service_role;
 commit;

@@ -59,29 +59,45 @@ export function toPlayer(report, side) {
   return p
 }
 
-// Early saved squads kept the team troop total and drone level, but not the
-// per-unit troop counts or which skills the drone used. Recover only fields
-// available in the original report, preserving any lineup and equipment edits.
+// Only fill fields recovered from the same original report side. Keep any existing
+// equipment edits, arrangement, import metadata and known combat inputs.
+export function fillSquadFromReport(saved, original) {
+  if (saved.reportId !== original.reportId || saved.side !== original.side) return saved
+  const originals = new Map(original.heroes.map(hero => [hero.id, hero]))
+  if (saved.heroes.length !== original.heroes.length || !saved.heroes.every(hero => originals.has(hero.id))) return saved
+
+  function fill(target, source, fields) {
+    if (!source) return target
+    for (const field of fields) {
+      if (target[field] == null && source[field] != null) {
+        target = { ...target, [field]: source[field] }
+      }
+    }
+    return target
+  }
+
+  const heroes = saved.heroes.map(hero => fill(hero, originals.get(hero.id), ['soldiers']))
+  let gorilla = saved.gorilla
+  if (gorilla && original.gorilla?.id === gorilla.id) {
+    gorilla = fill(gorilla, original.gorilla, ['hp', 'maxHp', 'effects', 'soldiers', 'level', 'rankLv'])
+    if (typeof gorilla.hp === 'string' && /^\d+$/.test(gorilla.hp)) {
+      const hp = Number(gorilla.hp)
+      if (Number.isSafeInteger(hp)) gorilla = { ...gorilla, hp }
+    }
+  }
+  let droneUnit = saved.droneUnit
+  if (!droneUnit) droneUnit = original.droneUnit ?? droneUnit
+  else if (droneUnit.id === original.droneUnit?.id) droneUnit = fill(droneUnit, original.droneUnit, ['level', 'skills'])
+  const withTime = fill(saved, original, ['battleTime'])
+  if (heroes.every((hero, index) => hero === saved.heroes[index]) && gorilla === saved.gorilla && droneUnit === saved.droneUnit) {
+    return withTime
+  }
+  return { ...withTime, heroes, gorilla, droneUnit }
+}
+
 export function restoreSimulationInputs(player, report) {
   if (report?.id !== player.reportId || !report.sides?.[player.side]?.heroes) return player
-  const original = toPlayer(report, player.side)
-  const originals = new Map(original.heroes.map(hero => [hero.id, hero]))
-  if (!player.heroes.every(hero => originals.has(hero.id))) return player
-  const saved = player.gorilla
-  const source = original.gorilla
-  const gorilla = saved && source && source.id === saved.id ? {
-    ...saved,
-    hp: saved.hp ?? source.hp,
-    maxHp: saved.maxHp ?? source.maxHp,
-    effects: saved.effects ?? source.effects,
-    soldiers: saved.soldiers ?? source.soldiers
-  } : saved
-  return {
-    ...player,
-    heroes: player.heroes.map(hero => ({ ...hero, soldiers: hero.soldiers ?? originals.get(hero.id).soldiers })),
-    gorilla,
-    droneUnit: player.droneUnit ?? original.droneUnit
-  }
+  return fillSquadFromReport(player, toPlayer(report, player.side))
 }
 
 export function isPlayer(p) {

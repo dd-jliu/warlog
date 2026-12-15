@@ -11,7 +11,7 @@ import { demo520 } from './sample520.js'
 import { gearSlot, swapGear } from './gear.js'
 import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
-import { toPlayer, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
+import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { simulate4, builtinModel4, isV4, loadoutOf } from './sim4.js'
 import { simStats } from './stats.js'
@@ -69,23 +69,35 @@ function upload(snapshot, change){
   if(libraryOff)return '云端玩家库不可用'
   if(!cloudReadSucceeded)return '云端玩家库未读取，暂未同步'
   try{
-   let url='/players', method='PUT', body={v:1,players:snapshot.map(({cloudSnapshot,...player})=>player)}
+   let url='/players', method='PUT', contentType='application/json', body={v:1,players:snapshot.map(({cloudSnapshot,...player})=>player)}
    if(playerSyncMode==='rows'){
     if(change.remove){
      method='DELETE';body=undefined
      url+='?'+new URLSearchParams({id:change.remove.reportId,side:change.remove.side})
+    }else if(change.bytes){
+     method='POST'
+     contentType='application/octet-stream'
+     url+='?'+new URLSearchParams({side:change.add.length===2?'both':change.add[0].side})
+     body=change.bytes
     }else{
      method='POST'
      body={v:1,players:change.add.map(({cloudSnapshot,...player})=>player)}
     }
    }
-   const res=await fetch(url,{method,headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)})
+   const res=await fetch(url,{method,headers:{'content-type':contentType},body:contentType==='application/json'?JSON.stringify(body):body,signal:AbortSignal.timeout(15000)})
    if(res.status===404){libraryOff=true;return '云端玩家库不可用'}
    const result=await res.json().catch(()=>({}))
    if(!res.ok)return '云端玩家库同步失败 · HTTP '+res.status+(result.error?' · '+result.error:'')
    if(method==='POST'&&result.saved===new Set(change.add.map(p=>p.reportId+':'+p.side)).size){
     const saved=new Set(change.add.map(p=>p.reportId+':'+p.side))
-    await saveLibrary(squadSnapshots.map(p=>saved.has(p.reportId+':'+p.side)?{...p,cloudSnapshot:true}:p))
+    const canonical=new Map((result.players||[]).map(p=>[p.reportId+':'+p.side,p]))
+    if(change.bytes&&(canonical.size!==saved.size||[...saved].some(key=>!isPlayer(canonical.get(key)))))return '云端玩家库同步失败'
+    if(change.revision===libraryRevision){
+     await saveLibrary(squadSnapshots.map(p=>{
+      const key=p.reportId+':'+p.side
+      return saved.has(key)?{...(canonical.get(key)||p),cloudSnapshot:true}:p
+     }))
+    }
     return '云端玩家库已同步'
    }
    if((method==='PUT'&&result.saved===snapshot.length)||(method==='DELETE'&&result.deleted===true)){
@@ -109,14 +121,18 @@ async function store(change){
  if(change.add){
   const known=new Map(squadSnapshots.map(p=>[p.reportId+':'+p.side,p]))
   const importedAt=new Date().toISOString()
-  change.add=change.add.map(p=>({...p,importedAt:p.importedAt??known.get(p.reportId+':'+p.side)?.importedAt??importedAt}))
+  change.add=change.add.map(p=>{
+   const prior=known.get(p.reportId+':'+p.side)
+   const next=change.bytes&&prior?fillSquadFromReport(prior,p):p
+   return {...next,importedAt:next.importedAt??prior?.importedAt??importedAt}
+  })
  }
  const removed=change.remove
  const next=removed
   ?squadSnapshots.filter(p=>playerSyncMode==='rows'?p.reportId!==removed.reportId||p.side!==removed.side:p.key!==removed.key)
   :mergeSquadSnapshots(squadSnapshots,change.add)
  const local=saveLibrary(next)
- const cloud=upload(library,change)
+ const cloud=upload(library,{...change,revision:libraryRevision})
  const saved=await local
  return (saved?'本地玩家库已保存':'本地玩家库保存失败')+' · '+await cloud
 }
@@ -425,7 +441,7 @@ export async function uploadConfirm(){
  cache.set(r.id,r);binaries.set(r.id,u.bytes)
  analysisId=r.id;analysisSide=u.side==='both'||u.side==null?0:u.side;compareId=''
  const list=(u.side==='both'?sides:sides.filter(k=>k===u.side)).map(k=>toPlayer(r,k))
- const playerStatus=list.length?store({add:list}):Promise.resolve('')
+ const playerStatus=list.length?store({add:list,bytes:u.bytes}):Promise.resolve('')
  const target=u.target
  closeDialog()
  if(target>=0&&list.length)show(target,list[0]);else draw()

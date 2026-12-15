@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { gunzipSync } from 'node:zlib'
+import { backup } from '../src/backup.js'
 
 let worker
 beforeAll(async () => {
@@ -53,6 +55,30 @@ describe('player library route', () => {
     stub([])
     const res = await worker.fetch(new Request('https://warlog.test/players', { method: 'PUT', body: 'not json' }), env)
     expect(res.status).toBe(400)
+  })
+
+  it('imports only the selected side of a BIN into the shared squad library', async () => {
+    const id = '1447880376000610520'
+    const created_at = '2026-12-10T10:00:00Z'
+    let inserted
+    vi.stubGlobal('fetch', async (url, init = {}) => {
+      if (init.method === 'POST') {
+        inserted = JSON.parse(init.body)[0]
+        return new Response(null, { status: 201 })
+      }
+      return Response.json([{ payload: inserted.payload, created_at }])
+    })
+    const response = await worker.fetch(new Request('https://warlog.test/players?side=1', {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: gunzipSync(Buffer.from(backup[id], 'base64'))
+    }), { ...env, WARLOG_PLAYERS_MODE: 'rows', SUPABASE_SERVICE_KEY: 'service-key' })
+    expect(response.status).toBe(200)
+    expect(inserted.report_id).toBe(id)
+    expect(inserted.side).toBe(1)
+    const result = await response.json()
+    expect(result.saved).toBe(1)
+    expect(result.players[0].droneUnit.skills.length).toBeGreaterThan(0)
   })
 
   it('answers 405 for other methods', async () => {

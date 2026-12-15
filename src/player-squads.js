@@ -1,5 +1,5 @@
 // Per-snapshot storage for the shared player library. Credentials stay on the Worker.
-import { isPlayer, playerKey } from './players.js'
+import { fillSquadFromReport, isPlayer, playerKey } from './players.js'
 
 const PAGE_SIZE = 200
 const scopeOf = env => env.WARLOG_ROW || 'default'
@@ -16,6 +16,11 @@ async function request(env, query, init = {}) {
 
 export const snapshotId = p => String(p.reportId) + ':' + p.side
 
+function publicSnapshot({ payload, created_at }) {
+  const { _repairRevision, ...player } = payload
+  return { ...player, importedAt: player.importedAt ?? created_at, key: playerKey(player) }
+}
+
 export async function listSquads(env) {
   const players = []
   for (let offset = 0;; offset += PAGE_SIZE) {
@@ -25,8 +30,8 @@ export async function listSquads(env) {
     })
     const rows = await response.json()
     if (!Array.isArray(rows)) throw Error('invalid squad database response')
-    for (const { payload, created_at } of rows) {
-      if (isPlayer(payload)) players.push({ ...payload, importedAt: payload.importedAt ?? created_at, key: playerKey(payload) })
+    for (const row of rows) {
+      if (isPlayer(row.payload)) players.push(publicSnapshot(row))
     }
     if (rows.length < PAGE_SIZE) return players
   }
@@ -34,7 +39,7 @@ export async function listSquads(env) {
 
 export async function addSquads(env, players) {
   const unique = new Map(players.map(p => [snapshotId(p), p]))
-  const rows = [...unique.values()].map(p => ({
+  const rows = [...unique.values()].map(({ _repairRevision, ...p }) => ({
     library_id: scopeOf(env),
     report_id: String(p.reportId),
     side: p.side,
@@ -48,6 +53,38 @@ export async function addSquads(env, players) {
     body: JSON.stringify(rows)
   })
   return rows.length
+}
+
+// Read and fill only the row for this report side. The revision condition makes
+// concurrent imports retry the merge instead of overwriting one another.
+async function repairSquad(env, original) {
+  const query = {
+    library_id: 'eq.' + scopeOf(env), report_id: 'eq.' + original.reportId,
+    side: 'eq.' + original.side, select: 'payload,created_at'
+  }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const [row] = await (await request(env, query)).json()
+    if (!row) throw Error('squad was removed during the import')
+    const payload = fillSquadFromReport(row.payload, original)
+    if (payload === row.payload) return publicSnapshot(row)
+
+    const revision = row.payload._repairRevision
+    const [updated] = await (await request(env, {
+      ...query, created_at: 'eq.' + row.created_at,
+      'payload->>_repairRevision': revision == null ? 'is.null' : 'eq.' + revision
+    }, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({ payload: { ...payload, _repairRevision: crypto.randomUUID() } })
+    })).json()
+    if (updated) return publicSnapshot(updated)
+  }
+  throw Error('squad changed during the import; retry the import')
+}
+
+export async function importSquads(env, players) {
+  await addSquads(env, players)
+  return Promise.all(players.map(player => repairSquad(env, player)))
 }
 
 export async function deleteSquad(env, id, side) {
