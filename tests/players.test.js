@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { toPlayer, isPlayer, parsePlayers, mergePlayers, dropPlayer, playerKey, playerLabel, armyLabel, armyMajority } from '../src/players.js'
+import { toPlayer, restoreSimulationInputs, isPlayer, parsePlayers, mergePlayers, dropPlayer, playerKey, playerLabel, armyLabel, armyMajority } from '../src/players.js'
 import { heroes } from '../src/dict/heroes.js'
+import { gunzipSync } from 'node:zlib'
+import { backup } from '../src/backup.js'
+import { read } from '../src/read.js'
 import { demo520 } from '../src/sample520.js'
 
 describe('player records', () => {
@@ -24,6 +27,25 @@ describe('player records', () => {
     expect(p.heroes[0].gear).toEqual(side.heroes[0].gear)
     expect(p.heroes[0].skills).toEqual(side.heroes[0].skills)
     expect(p.heroes[0].hp).toBe(side.heroes[0].hp)
+  })
+
+  it('restores missing battle inputs from the matching report after a swap', () => {
+    const report = read(gunzipSync(Buffer.from(backup[demo520.id], 'base64')))
+    const player = toPlayer(report, 1)
+    const legacy = {
+      ...player,
+      heroes: player.heroes.toReversed().map(hero => ({ ...hero, soldiers: undefined })),
+      gorilla: { ...player.gorilla, soldiers: undefined, effects: undefined },
+      droneUnit: undefined
+    }
+    const restored = restoreSimulationInputs(legacy, report)
+    expect(restored.heroes).toEqual(player.heroes.toReversed())
+    expect(restored.gorilla.soldiers).toBeGreaterThan(0)
+    expect(restored.gorilla.soldiers).toBe(player.gorilla.soldiers)
+    expect(restored.gorilla.effects).toEqual(player.gorilla.effects)
+    expect(restored.droneUnit).toEqual(player.droneUnit)
+    expect(legacy.gorilla.soldiers).toBeUndefined()
+    expect(restoreSimulationInputs(legacy, { ...report, id: '0000000000000000001' })).toBe(legacy)
   })
 
   it('keys a player by name, line-up initials and power', () => {

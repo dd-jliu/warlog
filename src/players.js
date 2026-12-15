@@ -59,6 +59,31 @@ export function toPlayer(report, side) {
   return p
 }
 
+// Early saved squads kept the team troop total and drone level, but not the
+// per-unit troop counts or which skills the drone used. Recover only fields
+// available in the original report, preserving any lineup and equipment edits.
+export function restoreSimulationInputs(player, report) {
+  if (report?.id !== player.reportId || !report.sides?.[player.side]?.heroes) return player
+  const original = toPlayer(report, player.side)
+  const originals = new Map(original.heroes.map(hero => [hero.id, hero]))
+  if (!player.heroes.every(hero => originals.has(hero.id))) return player
+  const saved = player.gorilla
+  const source = original.gorilla
+  const gorilla = saved && source && source.id === saved.id ? {
+    ...saved,
+    hp: saved.hp ?? source.hp,
+    maxHp: saved.maxHp ?? source.maxHp,
+    effects: saved.effects ?? source.effects,
+    soldiers: saved.soldiers ?? source.soldiers
+  } : saved
+  return {
+    ...player,
+    heroes: player.heroes.map(hero => ({ ...hero, soldiers: hero.soldiers ?? originals.get(hero.id).soldiers })),
+    gorilla,
+    droneUnit: player.droneUnit ?? original.droneUnit
+  }
+}
+
 export function isPlayer(p) {
   return !!p && typeof p === 'object'
     && /^\d{19}$/.test(String(p.reportId || ''))

@@ -5,6 +5,7 @@
 // The text is written in Chinese and translated by lang.js, like the rest of the page.
 import { esc } from './format.js'
 import { face } from './art.js'
+import { gorillaHp } from './sim4.js'
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 
@@ -91,7 +92,7 @@ export function simStats(sides, sim) {
     units: null,
     rows: [
       ...(p.heroes || []).map((u, k) => ({ name: u.name, face: face(u.id, u.weapon), level: u.level, damage: sim.damage[j][k], injured: sim.taken[j][k] })),
-      ...(p.gorilla && sim.takenSupport ? [{ name: p.gorilla.name, face: face(p.gorilla.id), damage: 0, injured: sim.takenSupport[j] }] : [])
+      ...(p.gorilla && sim.takenSupport ? [{ name: p.gorilla.name, face: face(p.gorilla.id), damage: 0, injured: gorillaHp(p.gorilla) > 0 ? sim.takenSupport[j] : null }] : [])
     ],
     drone: null
   }))

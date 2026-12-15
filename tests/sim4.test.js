@@ -223,6 +223,18 @@ describe('the Gorilla and the troops', () => {
     expect(units[1].skills.map(s => s.id)).toEqual([700105])
   })
 
+  it('produces the same second simulation for a saved Gorilla with string HP', () => {
+    const attackers = { heroes: Array.from({ length: 5 }, () => murphy()) }
+    const current = { heroes: soldiers(team(1e6), 100), gorilla: gorilla() }
+    const legacy = { ...current, gorilla: { ...current.gorilla, hp: String(current.gorilla.hp) } }
+    const model = { ...builtinModel4, seed: 42 }
+    const first = simulate4(attackers, current, model, 10, { taken: true })
+    expect(first.takenSupport[1]).toBeGreaterThan(0)
+    expect(simulate4(attackers, legacy, model, 10, { taken: true })).toEqual(first)
+    expect(supportOf({ gorilla: { ...gorilla(), hp: 'not HP' } })).toEqual([])
+    expect(supportOf({ gorilla: { ...gorilla(), hp: undefined, maxHp: '5000000' } })[0].hp).toBe(5e6)
+  })
+
   it('lets the Gorilla take the share of the hits the log shows', () => {
     const [skill] = loadoutOf(murphy())
     expect(skill.gorilla).toBeGreaterThan(0)

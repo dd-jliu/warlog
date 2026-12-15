@@ -11,7 +11,7 @@ import { demo520 } from './sample520.js'
 import { gearSlot, swapGear } from './gear.js'
 import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
-import { toPlayer, loadPlayers, savePlayers, mergePlayers, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
+import { toPlayer, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { simulate4, builtinModel4, isV4, loadoutOf } from './sim4.js'
 import { simStats } from './stats.js'
@@ -654,8 +654,17 @@ export async function downloadBin(i){
 // The model reads hero attributes and skills only, so saved players carry no battle outcome.
 // Every click draws a new seed, so two runs of the same line-up differ a little. The fitter and
 // the backtest keep the model's own seed: comparing two models needs the same random stream.
-export function run(){
- const sides=[0,1].map(i=>({...states[i].player,heroes:states[i].h}))
+let simulationRequest=0
+export async function run(){
+ const request=++simulationRequest
+ const selected=states.slice()
+ const reports=await Promise.all(selected.map(({player:p})=>{
+  const missing=p.heroes.some(h=>h.soldiers==null)||(p.drone>0&&!p.droneUnit)||(p.gorilla&&(p.gorilla.soldiers==null||p.gorilla.effects==null))
+  const available=cache.has(p.reportId)||backup[p.reportId]||storedReports.some(r=>r.id===p.reportId)
+  return missing&&available?ensureReport(p.reportId).catch(()=>null):null
+ }))
+ if(request!==simulationRequest||page!==0||selected.some((state,i)=>state!==states[i]))return
+ const sides=selected.map(({player,h},i)=>restoreSimulationInputs({...player,heroes:h},reports[i]))
  const sim=simulate4(sides[0],sides[1],{...model,seed:(Math.random()*4294967296)>>>0},1000,{taken:true})
  const w=sim.wins
  last={wins:w,seconds:sim.seconds}
