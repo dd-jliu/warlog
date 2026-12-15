@@ -59,6 +59,9 @@ export function toPlayer(report, side) {
     p.droneUnit = { id: drone.heroId, level: drone.level, skills: structuredClone(drone.skills || []) }
     const attack = droneAttack(drone)
     if (attack > 0) p.droneUnit.attack = attack
+    // The skin the drone wears is read off the unit itself. A report parsed before the side
+    // carried it has the skin on the unit only, and a record without it shows the level skin.
+    if (drone.skinId != null) p.droneSkin = drone.skinId
   }
   // The Gorilla stands on the field as a target, so its soldiers travel with the record as well;
   // the side field already carries its hit points, its skills and its effects.

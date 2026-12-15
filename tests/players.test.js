@@ -58,6 +58,19 @@ describe('player records', () => {
     expect(restoreSimulationInputs(legacy, report).droneUnit).toEqual(player.droneUnit)
   })
 
+  it('reads the drone skin off the unit', () => {
+    const report = read(gunzipSync(Buffer.from(backup[demo520.id], 'base64')))
+    const drone = report.units.find(u => u.unitType === 2 && u.index === 12)
+    expect(toPlayer(report, 1).droneSkin).toBe(drone.skinId)
+    // A report parsed before the side carried the skin has it on the unit only, and a record
+    // without it shows the skin the level unlocks instead of the one the player wears.
+    const legacy = { ...report, sides: report.sides.map(({ droneSkin, ...rest }) => rest) }
+    expect(toPlayer(legacy, 1).droneSkin).toBe(drone.skinId)
+    // A record stored without the skin takes it from the report again.
+    const stored = { ...toPlayer(legacy, 1), droneSkin: undefined }
+    expect(restoreSimulationInputs(stored, report).droneSkin).toBe(drone.skinId)
+  })
+
   it('keys a player by name, line-up initials and power', () => {
     const p = toPlayer(demo520, 1)
     expect(playerKey(p)).toBe('j3ndou_ASMLT_57.71')
