@@ -18,9 +18,11 @@ export function buffName(id, lang = 'name') {
 }
 
 // Type 1 and 2 are ratios the game prints as percentages; 0 and 5 are plain numbers.
+export const isRatioBuff = id => [1, 2].includes(effects[id]?.type)
+
 export function buffValue(id, val) {
   if (val == null) return '—'
-  const ratio = [1, 2].includes(effects[id]?.type)
+  const ratio = isRatioBuff(id)
   const n = ratio ? val * 100 : val
   const text = ratio ? n.toFixed(2) + '%' : Math.round(n).toLocaleString('en-US')
   const shown = ratio ? Number(n.toFixed(2)) : Math.round(n)

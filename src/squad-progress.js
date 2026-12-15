@@ -1,27 +1,28 @@
 import { equipment } from './dict/equipment.js'
 import { esc, fmt } from './format.js'
 import { language, tr } from './lang.js'
-import { buffValue } from './buffs.js'
+import { isRatioBuff } from './buffs.js'
 import { playerParts } from './players.js'
 import { squadPower } from './squad-history.js'
 
-const gearName = id => equipment[id]?.[language] || equipment[id]?.name || '#' + id
-const exact = n => new Intl.NumberFormat({ zh: 'zh-CN', en: 'en-GB', de: 'de-DE' }[language], {
-  maximumFractionDigits: 4
+const signed = n => new Intl.NumberFormat({ zh: 'zh-CN', en: 'en-GB', de: 'de-DE' }[language], {
+  maximumFractionDigits: 4, signDisplay: 'always'
 }).format(n)
 
-function summary(change) {
-  const format = change.unit === 'gear' ? gearName
-    : change.unit === 'buff' ? n => buffValue(change.subject.buff, n)
-      : change.unit === 'percent' ? n => exact(n) + '%'
-        : change.unit === 'stars' ? n => exact(n) + ' ★' : exact
-  return tr(change.label) + ' ' + format(change.from) + ' → ' + format(change.to)
+function growthDelta({ unit, from, to, subject, label }) {
+  if (unit === 'gear') {
+    return tr('装备品质') + ' ' + signed(equipment[to].quality - equipment[from].quality)
+  }
+  const ratio = unit === 'buff' && isRatioBuff(subject.buff)
+  const amount = (to - from) * (ratio ? 100 : 1)
+  const suffix = ratio || unit === 'percent' ? ' ' + tr('个百分点') : unit === 'stars' ? ' ★' : ''
+  return tr(label) + ' ' + signed(amount) + suffix
 }
 
 export function growthMarkers(changes) {
   const byKey = new Map(changes.filter(change => change.up).map(change => [change.key, change]))
   return (...keys) => {
-    const notes = keys.map(key => byKey.get(key)).filter(Boolean).map(summary)
+    const notes = keys.map(key => byKey.get(key)).filter(Boolean).map(growthDelta)
     if (!notes.length) return ''
     const label = notes.join(' · ')
     return '<button type="button" class="growth-up" aria-label="'+esc(label)+'" data-growth-tip="'+esc(label)+'">↑</button>'

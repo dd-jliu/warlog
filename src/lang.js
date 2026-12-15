@@ -373,6 +373,8 @@ phrases.push(...`查看成长|See progress|Fortschritt ansehen
 较高战力|Higher power|Höhere Kampfkraft
 基准战力|Baseline power|Ausgangskampfkraft
 技能等级|Skill level|Fähigkeitsstufe
+装备品质|Gear quality|Ausrüstungsqualität
+个百分点|pp|Pp.
 芯片等级|Chip level|Chipstufe
 芯片星级|Chip stars|Chipsterne
 组件等级|Component level|Komponentenstufe
