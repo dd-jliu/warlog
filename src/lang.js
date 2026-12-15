@@ -293,7 +293,7 @@ phrases.push(...`阵亡|Killed|Gefallen
 无人机等价输出|Drone equivalent damage|Äquivalenter Drohnenschaden
 无人机等价承伤|Drone equivalent damage taken|Äquivalenter erlittener Drohnenschaden
 战斗统计|Battle statistics|Kampfstatistik
-模拟含兵力、猩猩承伤与护盾；无人机只上增益|The engine simulates the troops, the Gorilla taking damage and the shields; the drone only hands out buffs|Die Simulation rechnet Truppen, den Schaden am Gorilla und die Schilde mit; die Drohne vergibt nur Buffs
+模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模|The engine simulates the troops, the Gorilla taking damage, the shields and the hits the drone lands; the drone taking damage is not modelled|Die Simulation rechnet Truppen, den Schaden am Gorilla, die Schilde und die Treffer der Drohne mit; der Schaden an der Drohne ist nicht modelliert
 详细数据|Detailed data|Detaildaten`.split('\n').map(x=>x.split('|')))
 phrases.push(...`进展|Progress|Fortschritt
 V4 根据真实战报估算阵容、技能和装备变化对战斗的影响。|V4 uses battle reports to estimate how lineups, skills and gear affect a fight.|V4 schätzt anhand von Kampfberichten, wie Aufstellungen, Fähigkeiten und Ausrüstung einen Kampf beeinflussen.

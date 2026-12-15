@@ -264,6 +264,42 @@ describe('the Gorilla and the troops', () => {
   })
 })
 
+describe('the drone', () => {
+  // 1000 carries 700105, which the log shows it land on the enemy heroes and on the Gorilla.
+  const drone = (attack = 1e5) => ({ id: 1000, level: 166, attack, skills: [{ skillId: 700105 }] })
+  const side = (attack = 1e5) => ({ heroes: team(1e9), droneUnit: drone(attack) })
+
+  it('reads the damage per point of attack the pool measured for it', () => {
+    const [skill] = loadoutOf(drone())
+    expect(skill.id).toBe(700105)
+    expect(skill.ratio).toBeGreaterThan(0)
+    expect(skill.enemyCount).toBeGreaterThan(0)
+    expect(skill.state.taken).toBeGreaterThan(0)
+    expect(supportOf({ droneUnit: drone() })[0].attack).toBe(1e5)
+  })
+
+  it('deals damage without entering the hero rows', () => {
+    const sim = simulate4(side(), team(1e9), builtinModel4, 20, { support: true, trace: true })
+    expect(sim.damageSupport[0]).toBeGreaterThan(0)
+    expect(sim.damageSupport[1]).toBe(0)
+    expect(sim.trace.some(e => e.slot === 7 && e.hits.length > 0)).toBe(true)
+    // The hero rows are still the five heroes, and nothing ever lands on a drone.
+    expect(sim.damage[0]).toHaveLength(5)
+    expect(sim.trace.flatMap(e => e.hits).some(h => h.slot === 7)).toBe(false)
+  })
+
+  it('leaves a record without a drone attack exactly as it was', () => {
+    const without = simulate4(side(null), team(1e9), builtinModel4, 20, { support: true })
+    expect(without.damageSupport).toEqual([0, 0])
+    expect(simulate4(side(null), team(1e9), { ...builtinModel4, drone: 0 }, 20, { support: true })).toEqual(without)
+  })
+
+  it('switches the drone damage off without changing the shape', () => {
+    expect(simulate4(side(), team(1e9), { ...builtinModel4, drone: 0 }, 20, { support: true }).damageSupport).toEqual([0, 0])
+    expect(Object.keys(simulate4(side(), team(1e9), { ...builtinModel4, drone: 0 }, 5)).sort()).toEqual(['damage', 'runs', 'seconds', 'wins'])
+  })
+})
+
 describe('shields', () => {
   // 50021 casts 502180, which deals nothing and hands a shield to its own side.
   const lucius = (hp = 1e6) => ({ id: 50021, hp, skills: [{ skillId: 502180 }], effects: [eff(50015, 1e5), eff(50017, 2e4), eff(50011, 0.4), eff(50012, 2.1)] })

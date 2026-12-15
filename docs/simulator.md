@@ -302,8 +302,9 @@ and its target (see Buffs below). A cast also hands out the shield the log shows
 own side, and a hit eats the shield before it reaches the hit points (see Shields below). The
 Gorilla stands on the field in slot 6 with the hit points and
 the soldiers the report gives it: it takes the share of the hits the log shows landing on it and
-casts nothing. The drone is never a target and deals no damage; it only hands out the buffs the
-log shows it apply. A side is out when it has no troops left: a unit keeps the share of its
+casts nothing. The drone is never a target; it hands out the buffs the log shows it apply and deals the
+damage the log shows it land, measured per point of its own attack. What it deals stays out of
+the hero rows, because a report counts a hero's share of its side's damage over the heroes alone. A side is out when it has no troops left: a unit keeps the share of its
 soldiers its remaining hit points allow, so a side whose heroes and Gorilla are all down has lost
 (see The Gorilla and the troops below).
 
@@ -415,10 +416,19 @@ since the Gorilla and the shields went in; nothing lands on the drone.
 The Gorilla is the one unit besides the heroes that takes damage: over the 65 reports of the
 refetched pool 82.0% of the hit damage lands on the heroes, 18.0% on the Gorilla and none on the
 drone, which is never a target. It carries a median 18.4% of a side's hit points (112 of the 130
-sides bring one) and 350 soldiers. The support units deal little: 2.7% of the hit damage comes
-from the drone and 2.5% from the Gorilla, and neither carries the attack effect the heroes are
-measured against, so the table has no damage per point of attack for them. The engine replays the
-Gorilla as a target only; the drone replays the buffs it hands out and nothing else.
+sides bring one) and 350 soldiers. The support units deal little of the hit damage: 2.7% comes from the drone and 2.5% from the
+Gorilla. Neither carries effect 50015, the attack the heroes are measured against. The drone
+carries its own, effect 50082, so the table measures a drone hit per point of that: skill 700105
+has a median 0.8771 over 1669 non-critical hits, measured with the target carrying buffs that
+left it 0.4655 of the damage. The engine replays the Gorilla as a target only. The drone replays
+the buffs it hands out and the hits it lands; a record that carries no attack for it, as one
+stored before this went in, replays the buffs alone.
+
+A report totals far more for a drone than its hits add up to. Over the held-out reports
+`stat.damage` is a median 5.6 times the damage the drone's hits carry in the log, and
+`skillDamageMap` credits its buff skills with damage the log never shows them land. Its
+`stat.injured` is about 21% of what a side takes, and nothing in the log lands on a drone at all.
+Neither is replayed: the engine has no entry to replay them from.
 
 A skill hits the Gorilla as often as the log shows it does: 41 of the 97 hero skills carry a
 `gorilla` weight in `enemySlots`, and a skill that has one draws its targets from the measured
@@ -442,8 +452,9 @@ The amount follows the caster. Per application a shield is 2.58 times the caster
 coefficient of variation of 0.23, against 0.70 for the absolute amount and 0.72 for a share of the
 target's hit points. The table therefore stores what one cast gives in total (`perCast`), what that
 is per point of the caster's attack (`perAttack`), how long it lasts and which slots it lands on.
-The engine gives `perAttack` times the caster's attack when the caster has one; the drone has none
-and gives the measured amount. A cast splits its shield over the units of its own side the way the
+The engine gives `perAttack` times the caster's attack when the table measured one; a drone's
+shield is still measured against effect 50015, which it does not carry, so the drone gives the
+measured amount. A cast splits its shield over the units of its own side the way the
 log splits it, a grant runs out after its measured duration, and a hit eats the oldest grant first
 and only then reaches the hit points. The hit itself still counts whole as damage dealt and as
 damage taken, the way the report counts it. `shields: 0` in the model switches the mechanism off.
@@ -723,7 +734,9 @@ What the log does not settle:
   difference sits in the amount of single hits and runs from 0.74 to 1.04 times the log total.
   Shields, periodic damage, counter-attacks, the target type and every action attribute were tried
   and explain none of it. The drones are the exception: their `skillDamageMap` sums to
-  `stat.damage` exactly, and the skills that are missing from the log account for the rest.
+  `stat.damage` exactly, and that total is a median 5.6 times the damage their hits carry in the
+  log. The map credits their buff skills with damage the log never shows them land, so that part
+  has no entry to replay; the engine replays the hits (see The Gorilla and the troops).
 - `buffDuration` arrives as a string, because the schema declares it an int64.
 - A skill the pool never casts has no entry, so the simulator needs a default for it.
 
@@ -841,3 +854,12 @@ Stored payload, per report:
 - The fit does not use the action log. With the actions removed the four metrics are identical
   (80.6%, 0.173, 159.6%, 18.3 s), so storing the action log apart from the rest of the payload
   would cut what the hourly fit downloads from 22 MB to about 6 MB.
+- The drone's replayed damage runs high. Over the held-out reports the engine has it deal a median
+  1.5 times what the log shows it deal (1.46 to 1.51, by model and run count), because the hit
+  machinery multiplies every hit by about 1.4 on top of the measured ratio (1.43 on drone hits,
+  1.37 on hero hits) and the fit absorbs that for the heroes through `rate` and the hero factors,
+  while the drone has no factor of its own. With the drone's damage on and off, the built-in model
+  scores 1.7737 and 1.6966 on the held-out reports and the arm with it wins 53.5% of resamples; the
+  active model scores 0.9966 and 1.0065 with 49.5% of resamples, and its duration error moves from
+  11.26 s to 10.52 s. Both are a wash. A factor for the drone, derived against the logged drone
+  damage the way the rate is derived against the duration, would close it.

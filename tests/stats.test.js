@@ -51,26 +51,27 @@ describe('statistics panel', () => {
     for (const m of html.matchAll(/width:([\d.]+)%/g)) expect(Number(m[1])).toBeLessThanOrEqual(100)
   })
 
-  it('draws the Gorilla of a simulated fight and leaves the troops and the drone out', () => {
+  it('draws the Gorilla and the drone of a simulated fight and leaves the troops out', () => {
     const sides = [0, 1].map(j => toPlayer(report, j))
-    const sim = simulate4(sides[0], sides[1], builtinModel4, 20, { taken: true })
+    const sim = simulate4(sides[0], sides[1], builtinModel4, 20, { taken: true, support: true })
     const html = simStats(sides, sim)
-    expect(html).toContain('模拟含兵力、猩猩承伤与护盾；无人机只上增益')
-    // four troop counts per side, and no drone band at all
-    expect(html.match(/<b>—<\/b>/g).length).toBe(8)
-    expect(html).not.toContain('无人机等价输出')
-    // The rows of both sides line up, so the taller side sets the count; there is no drone band.
+    expect(html).toContain('模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模')
+    // four troop counts per side, and the damage the drone took, which the engine does not model
+    expect(html.match(/<b>—<\/b>/g).length).toBe(10)
+    expect(html).toContain('无人机等价输出')
+    // The rows of both sides line up, so the taller side sets the count; the drone has its own band.
     const rows = Math.max(...sides.map(p => p.heroes.length + (p.gorilla ? 1 : 0)))
-    expect(html.match(/gs-cell/g).length).toBe(rows * 2 * 2)
+    expect(html.match(/gs-cell/g).length).toBe((rows + 1) * 2 * 2)
   })
 
   it('averages what a hero took over the runs', () => {
     const sides = [0, 1].map(j => toPlayer(report, j))
-    const sim = simulate4(sides[0], sides[1], builtinModel4, 20, { taken: true })
+    const sim = simulate4(sides[0], sides[1], builtinModel4, 20, { taken: true, support: true })
     expect(sim.taken).toHaveLength(2)
     expect(sim.taken[0]).toHaveLength(sides[0].heroes.length)
-    // What a side took is its heroes plus its Gorilla, against what the other side dealt.
-    expect(sum(sim.taken[0], v => v) + sim.takenSupport[0]).toBeCloseTo(sum(sim.damage[1], v => v), 0)
-    expect(sum(sim.taken[1], v => v) + sim.takenSupport[1]).toBeCloseTo(sum(sim.damage[0], v => v), 0)
+    // What a side took is its heroes plus its Gorilla, against what the other side dealt: its
+    // heroes and its drone.
+    expect(sum(sim.taken[0], v => v) + sim.takenSupport[0]).toBeCloseTo(sum(sim.damage[1], v => v) + sim.damageSupport[1], 0)
+    expect(sum(sim.taken[1], v => v) + sim.takenSupport[1]).toBeCloseTo(sum(sim.damage[0], v => v) + sim.damageSupport[0], 0)
   })
 })

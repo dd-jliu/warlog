@@ -676,13 +676,13 @@ export async function run(){
  const request=++simulationRequest
  const selected=states.slice()
  const reports=await Promise.all(selected.map(({player:p})=>{
-  const missing=p.heroes.some(h=>h.soldiers==null)||(p.drone>0&&!p.droneUnit)||(p.gorilla&&(p.gorilla.soldiers==null||p.gorilla.effects==null))
+  const missing=p.heroes.some(h=>h.soldiers==null)||(p.drone>0&&!p.droneUnit)||(p.droneUnit&&p.droneUnit.attack==null)||(p.gorilla&&(p.gorilla.soldiers==null||p.gorilla.effects==null))
   const available=cache.has(p.reportId)||backup[p.reportId]||storedReports.some(r=>r.id===p.reportId)
   return missing&&available?ensureReport(p.reportId).catch(()=>null):null
  }))
  if(request!==simulationRequest||page!==0||selected.some((state,i)=>state!==states[i]))return
  const sides=selected.map(({player,h},i)=>restoreSimulationInputs({...player,heroes:h},reports[i]))
- const sim=simulate4(sides[0],sides[1],{...model,seed:(Math.random()*4294967296)>>>0},1000,{taken:true})
+ const sim=simulate4(sides[0],sides[1],{...model,seed:(Math.random()*4294967296)>>>0},1000,{taken:true,support:true})
  const w=sim.wins
  last={wins:w,seconds:sim.seconds}
  resultStale=false

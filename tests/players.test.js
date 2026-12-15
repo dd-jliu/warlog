@@ -48,6 +48,16 @@ describe('player records', () => {
     expect(restoreSimulationInputs(legacy, { ...report, id: '0000000000000000001' })).toBe(legacy)
   })
 
+  it('carries the attack a drone deals its damage with', () => {
+    const report = read(gunzipSync(Buffer.from(backup[demo520.id], 'base64')))
+    const player = toPlayer(report, 1)
+    const drone = report.units.find(u => u.unitType === 2 && u.index === 12)
+    expect(player.droneUnit.attack).toBe(drone.effects.find(e => e.effectId === 50082).value)
+    // A record stored before the drone dealt damage carries no attack; the report fills it in.
+    const legacy = { ...player, droneUnit: { id: player.droneUnit.id, level: player.droneUnit.level, skills: player.droneUnit.skills } }
+    expect(restoreSimulationInputs(legacy, report).droneUnit).toEqual(player.droneUnit)
+  })
+
   it('keys a player by name, line-up initials and power', () => {
     const p = toPlayer(demo520, 1)
     expect(playerKey(p)).toBe('j3ndou_ASMLT_57.71')

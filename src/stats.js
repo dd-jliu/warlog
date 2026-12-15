@@ -83,9 +83,11 @@ export function statsPanel(a) {
 }
 
 // A simulated fight: the same panel over the averages of the runs. The Gorilla is on the field
-// and takes damage, so it has a row of its own; the troop counts and the drone stay empty, as the
-// engine reads no wounded or hospital numbers and the drone deals no damage. A hit a shield took
-// still counts as damage taken, the way the report counts it.
+// and takes damage, so it has a row of its own; the troop counts stay empty, as the engine reads
+// no wounded or hospital numbers. The drone has its band: it deals the damage its hits land, which
+// is what the engine replays and less than the equivalent damage a report totals for it, and it
+// takes none, because the engine has no hit points for it. A hit a shield took still counts as
+// damage taken, the way the report counts it.
 export function simStats(sides, sim) {
   const model = sides.map((p, j) => ({
     name: p.name,
@@ -94,7 +96,7 @@ export function simStats(sides, sim) {
       ...(p.heroes || []).map((u, k) => ({ name: u.name, face: face(u.id, u.weapon), level: u.level, damage: sim.damage[j][k], injured: sim.taken[j][k] })),
       ...(p.gorilla && sim.takenSupport ? [{ name: p.gorilla.name, face: face(p.gorilla.id), damage: 0, injured: gorillaHp(p.gorilla) > 0 ? sim.takenSupport[j] : null }] : [])
     ],
-    drone: null
+    drone: p.droneUnit ? { name: '无人机', label: '无人机', level: p.droneUnit.level, damage: sim.damageSupport ? sim.damageSupport[j] : null, injured: null } : null
   }))
-  return statsHtml(model, '模拟含兵力、猩猩承伤与护盾；无人机只上增益')
+  return statsHtml(model, '模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模')
 }

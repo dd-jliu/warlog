@@ -36,6 +36,14 @@ function parseCsv(text) {
 
 // The attack a hit is measured against: effect 50015, the unit's final attack in the report.
 const ATTACK = 50015
+// A drone carries no 50015. Its own final attack is effect 50082, with 50099 as the value before the
+// last round of bonuses, so a hit it lands is measured against that the way a hero's is measured
+// against 50015. The Gorilla carries neither and stays unmeasured.
+const DRONE_ATTACK = 50082
+const DRONE_ATTACK_BASE = 50099
+const hitAttackOf = unit => (unit?.unitType === 2
+  ? effectOf(unit, DRONE_ATTACK) || effectOf(unit, DRONE_ATTACK_BASE)
+  : unit?.unitType === 1 ? effectOf(unit, ATTACK) : 0)
 
 const quantile = (list, p) => {
   if (!list.length) return null
@@ -208,7 +216,10 @@ for (const report of reports) {
       }
     }
 
+    // A shield is still measured against the hero effect; a hit against the attack its caster
+    // carries, which for a drone is its own.
     const attack = effectOf(caster, ATTACK)
+    const hitAttack = hitAttackOf(caster)
     let damaged = false
     const perCast = new Map()
     // The shield a cast hands to its own side, and how long it lasts.
@@ -220,8 +231,8 @@ for (const report of reports) {
         damaged = true
         s.hits++
         if (t.crit) s.critHits++
-        else if (attack > 0) {
-          s.ratios.push(t.damage / attack)
+        else if (hitAttack > 0) {
+          s.ratios.push(t.damage / hitAttack)
           // The buff state the ratio is measured in: what the caster and the target carried.
           s.state.n++
           s.state.dealt += dealtModifier(liveBuffs(applications, c.casterIndex, when))
@@ -355,7 +366,8 @@ const header = [
   '// non-critical hit deals per point of attack, which buffs it applies, the shield it hands to',
   '// its own side, and the target rule that explains most of its single-target casts. intervalMs',
   '// is the gap between two moments the same caster cast at, firstCastMs is when it casts first,',
-  '// and burst is how many casts one moment carries.',
+  '// and burst is how many casts one moment carries. A hit is measured against the attack its',
+  '// caster carries: effect 50015 for a hero, 50082 for a drone.',
   'export const skillModel = ' + JSON.stringify(table),
   ''
 ].join('\n')

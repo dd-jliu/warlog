@@ -10,6 +10,18 @@ const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 // The soldiers a hero leads: the report sends them as a list of soldier types with a count each.
 const soldiersOf = h => (Array.isArray(h.soldiers) ? h.soldiers.reduce((n, s) => n + num(Number(s?.total ?? s)), 0) : num(h.soldiers))
 
+// The drone's own final attack: effect 50082, with 50099 as the value before the last round of
+// bonuses. A drone carries no hero attack effect (50015), so its hits are measured against this.
+const DRONE_ATTACK = 50082
+const DRONE_ATTACK_BASE = 50099
+const droneAttack = u => {
+  const of = id => {
+    const e = (u?.effects || []).find(x => x.effectId === id)
+    return e ? num(e.value) : 0
+  }
+  return of(DRONE_ATTACK) || of(DRONE_ATTACK_BASE)
+}
+
 const SEEDED = 'warlog.players.seeded'
 const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffects', 'buffs', 'powers', 'decor', 'form', 'chip', 'drone', 'chips', 'components', 'ape', 'gorilla', 'soldiers', 'maxSoldierCount']
 const HERO_FIELDS = ['id', 'name', 'level', 'star', 'hp', 'weapon', 'wp', 'gear', 'skills', 'effects']
@@ -40,9 +52,14 @@ export function toPlayer(report, side) {
   if (p.gorilla) delete p.gorilla.damage
   const unitOf = type => (report.units || []).find(u => u.unitType === type && sideOfIndex(u.index) === side)
   // The side fields carry the drone level only; its skills are what the simulator replays its
-  // buffs from, so they travel with the record.
+  // buffs and its hits from, and a hit is measured per point of the drone's own attack, so both
+  // travel with the record.
   const drone = unitOf(2)
-  if (drone) p.droneUnit = { id: drone.heroId, level: drone.level, skills: structuredClone(drone.skills || []) }
+  if (drone) {
+    p.droneUnit = { id: drone.heroId, level: drone.level, skills: structuredClone(drone.skills || []) }
+    const attack = droneAttack(drone)
+    if (attack > 0) p.droneUnit.attack = attack
+  }
   // The Gorilla stands on the field as a target, so its soldiers travel with the record as well;
   // the side field already carries its hit points, its skills and its effects.
   const gorilla = unitOf(4)
@@ -87,7 +104,7 @@ export function fillSquadFromReport(saved, original) {
   }
   let droneUnit = saved.droneUnit
   if (!droneUnit) droneUnit = original.droneUnit ?? droneUnit
-  else if (droneUnit.id === original.droneUnit?.id) droneUnit = fill(droneUnit, original.droneUnit, ['level', 'skills'])
+  else if (droneUnit.id === original.droneUnit?.id) droneUnit = fill(droneUnit, original.droneUnit, ['level', 'skills', 'attack'])
   const withTime = fill(saved, original, ['battleTime'])
   if (heroes.every((hero, index) => hero === saved.heroes[index]) && gorilla === saved.gorilla && droneUnit === saved.droneUnit) {
     return withTime

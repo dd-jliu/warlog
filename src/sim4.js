@@ -18,9 +18,15 @@
 // resistance package it stands with, the power of the two sides and its gear - so a hit is not the
 // flat value the skill table predicts for it (see src/scalemodel.js).
 //
+// The drone deals damage: it casts the skills the log shows it cast and a hit is measured per
+// point of its own attack, the way a hero's is. What it deals stays out of the hero rows, because
+// a report counts a hero's share of its side's damage over the heroes alone. The report totals far
+// more damage for a drone than its hits add up to (see docs/simulator.md); only what the log shows
+// it land is replayed.
+//
 // Not in the engine: the crit, crit-taken and attack speed buffs, for the reason src/buffmodel.js
-// gives, and the damage the drone and the Gorilla deal. The Gorilla is on the field as a target
-// with the hit points and the soldiers the report gives it; the drone only hands out its buffs.
+// gives, and the damage the Gorilla deals. The Gorilla is on the field as a target with the hit
+// points and the soldiers the report gives it.
 import { skillOf } from './skillmodel.js'
 import { castIntervalOf } from './castinterval.js'
 import { targetRules, pickTarget } from './targetrules.js'
@@ -41,6 +47,7 @@ export const builtinModel4 = {
   buffs: 1,       // 1 lets a cast apply its buffs and scales a hit by them, 0 switches that off
   shields: 1,     // 1 lets a cast hand out its shield and a hit eat it before the hit points, 0 switches that off
   scale: 1,       // 1 scales a hit by what the target brings to the fight, 0 leaves the skill table alone
+  drone: 1,       // 1 lets the drone deal the damage the log shows it deal, 0 leaves it handing out buffs only
   seed: 1397
 }
 
@@ -174,11 +181,12 @@ export function lineUp4(side) {
   }))
 }
 
-// The units a side brings besides its five heroes. Neither deals damage here. The Gorilla
-// stands in slot 6 with the hit points and the soldiers the report gives it and can be hit; the
-// drone only hands out the buffs the log shows it hand out. Every skill ratio was measured while
-// those buffs were on the field, so leaving them out would make the engine divide a measured state
-// out and multiply nothing back in.
+// The units a side brings besides its five heroes. The Gorilla stands in slot 6 with the hit
+// points and the soldiers the report gives it and can be hit, and deals nothing itself. The drone
+// cannot be hit: it hands out the buffs the log shows it hand out and deals the damage the log
+// shows it deal, which a record that carries no attack for it does not have. Every skill ratio was
+// measured while those buffs were on the field, so leaving them out would make the engine divide a
+// measured state out and multiply nothing back in.
 export const GORILLA_SLOT = 6
 // Older player snapshots stored this protobuf int64 as a decimal string.
 export function gorillaHp(gorilla) {
@@ -208,7 +216,7 @@ export function supportOf(side) {
   }
   const drone = side?.droneUnit
   if (drone && Array.isArray(drone.skills)) {
-    out.push({ id: drone.id, hp: Infinity, attack: 0, def: 0, critRate: 0, critMult: 1, army: null, slot: 7, target: false, soldiers: 0, ...scaleFields(drone, false), skills: loadoutOf(drone) })
+    out.push({ id: drone.id, hp: Infinity, attack: num(drone.attack), def: 0, critRate: 0, critMult: 1, army: null, slot: 7, target: false, soldiers: 0, ...scaleFields(drone, false), skills: loadoutOf(drone) })
   }
   return out
 }
@@ -226,6 +234,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   const cap = (m.cap > 0 ? m.cap : 120) * 1000
   const useBuffs = num(m.buffs) !== 0
   const useShields = m.shields !== 0
+  const useDrone = m.drone !== 0
   // The scale turns on the power of both sides, so a record that carries none is left unscaled.
   const power = [num(a?.power), num(b?.power)]
   const useScale = m.scale !== 0 && power[0] > 0 && power[1] > 0
@@ -245,6 +254,9 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   const rand = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
   const wins = [0, 0, 0]
   const dealt = [base[0].map(() => 0), base[1].map(() => 0)]
+  // What the drone of each side dealt, kept apart from the hero rows: a report counts a hero's
+  // share of its side's damage over the heroes alone.
+  const dealtSupport = [0, 0]
   // What every hero took, including the part of a hit that goes past its last hit point. Off
   // unless it is asked for, so a plain call keeps the shape it returned before.
   const wantTaken = !!opts.taken
@@ -386,7 +398,9 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
       const live = units[foeSide].map((u, k) => k).filter(k => units[foeSide][k].target !== false && hp[foeSide][k] > 0)
       const heroLive = live.filter(k => k < heroes[foeSide])
       const hits = []
-      if (ak < heroes[aj] && sk.ratio > 0 && sk.enemyCount > 0 && live.length) {
+      // A hero hits whenever its skill has a ratio; the drone only when the model lets it and the
+      // record carries an attack for it, so a record without one fights exactly as it did before.
+      if ((ak < heroes[aj] || (useDrone && me.attack > 0)) && sk.ratio > 0 && sk.enemyCount > 0 && live.length) {
         const ctx = { alive: heroLive.map(k => k + 1), attack: {}, hp: {} }
         for (const k of heroLive) {
           ctx.attack[k + 1] = units[foeSide][k].attack
@@ -431,7 +445,8 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
           // itself still counts as damage dealt and taken, as the report counts it.
           const absorbed = useShields ? absorb(foeSide, k, Math.min(shieldOf(foeSide, k, at), dmg)) : 0
           hp[foeSide][k] -= dmg - absorbed
-          dealt[aj][ak] += dmg
+          if (ak < heroes[aj]) dealt[aj][ak] += dmg
+          else dealtSupport[aj] += dmg
           if (wantTaken) { if (k < heroes[foeSide]) taken[foeSide][k] += dmg; else takenSupport[foeSide] += dmg }
           if (bucketMs) dmgSum[aj][bucket] += dmg
           hits.push({ slot: foe.slot, damage: dmg, crit: crit > 1, absorbed, hpAfter: Math.max(0, hp[foeSide][k]) })
@@ -489,6 +504,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   }
 
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
+  if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
   if (wantTaken) {
     result.taken = taken.map(s => s.map(v => v / runs))
     result.takenSupport = takenSupport.map(v => v / runs)
