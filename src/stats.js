@@ -4,7 +4,7 @@
 // simulated fight; a side without troop counts or without a drone passes null and gets a dash.
 // The text is written in Chinese and translated by lang.js, like the rest of the page.
 import { esc } from './format.js'
-import { face } from './art.js'
+import { face, droneFace } from './art.js'
 import { gorillaHp } from './sim4.js'
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
@@ -77,7 +77,7 @@ export function statsPanel(a) {
       ...s.heroes.map(h => ({ name: h.name, face: face(h.id, h.weapon), level: h.level, damage: h.damage, injured: h.injured })),
       ...s.support.filter(u => u.unitType === 4).map(u => ({ name: u.name, face: face(u.heroId), damage: u.damage, injured: u.injured }))
     ],
-    drone: (d => (d ? { name: '无人机', label: '无人机', level: d.level, damage: d.damage, injured: d.injured } : null))(s.support.find(u => u.unitType === 2))
+    drone: (d => (d ? { name: '无人机', label: '无人机', face: droneFace(d.level), level: d.level, damage: d.damage, injured: d.injured } : null))(s.support.find(u => u.unitType === 2))
   }))
   return statsHtml(sides, '')
 }
@@ -96,7 +96,7 @@ export function simStats(sides, sim) {
       ...(p.heroes || []).map((u, k) => ({ name: u.name, face: face(u.id, u.weapon), level: u.level, damage: sim.damage[j][k], injured: sim.taken[j][k] })),
       ...(p.gorilla && sim.takenSupport ? [{ name: p.gorilla.name, face: face(p.gorilla.id), damage: 0, injured: gorillaHp(p.gorilla) > 0 ? sim.takenSupport[j] : null }] : [])
     ],
-    drone: p.droneUnit ? { name: '无人机', label: '无人机', level: p.droneUnit.level, damage: sim.damageSupport ? sim.damageSupport[j] : null, injured: null } : null
+    drone: p.droneUnit ? { name: '无人机', label: '无人机', face: droneFace(p.droneUnit.level), level: p.droneUnit.level, damage: sim.damageSupport ? sim.damageSupport[j] : null, injured: null } : null
   }))
   return statsHtml(model, '模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模')
 }

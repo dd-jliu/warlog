@@ -23,6 +23,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 RELEASE = 'https://api.github.com/repos/Ogxcoders/last-war-survival-game-RE/releases/tags/assets-1.0.328'
 UA = {'User-Agent': 'Mozilla/5.0'}
 GORILLA_SKILL_ICONS = ['ljq_zhuzai_jineng_xingxing_%02d' % i for i in range(1, 6)]
+# The six level skins of the drone, display_drone_icon of lw_uav_level_preview.json.
+DRONE_ICONS = ['FX_wurenji_pifu%02d' % i for i in range(1, 7)]
 
 
 def hero_icon_names():
@@ -81,7 +83,7 @@ def main():
                 return lower[cand.lower()]
         return None
 
-    names = hero_icon_names() + GORILLA_SKILL_ICONS
+    names = hero_icon_names() + GORILLA_SKILL_ICONS + DRONE_ICONS
     missing, saved, total = [], 0, 0
     os.makedirs(args.out, exist_ok=True)
     for name in names:

@@ -2,7 +2,8 @@ import { esc, fmt } from './format.js'
 import { prefix } from './prefix.js'
 import { read, slot } from './read.js'
 import { scan } from './ocr.js'
-import { face, iconImage, gor, gearTiles, skillTiles, componentTiles, pipStyle } from './art.js'
+import { face, iconImage, gor, drone, droneIcon, skills, gearTiles, skillTiles, componentTiles, pipStyle } from './art.js'
+import { icons } from './dict/icons.js'
 import { buffPanel } from './buffs.js'
 import { analysisPage, comparePanel, detailCompare } from './analysis.js'
 import { language } from './lang.js'
@@ -186,6 +187,9 @@ export function panel(s,i,view=false,solo=false,mark=()=>'',baseline=null){
   const key='component.'+(c.slot??Math.floor(c.id/100)%10)
   return mark(key+'.level',key+'.progress')
  }:null
+ // One row of chips, icon and stars only, and one row of components, under the drone block.
+ const chipRow=(p.chips||[]).length?skills(p.chips,t=>icons[chipIcon(t.cfgId)]||'',t=>(t.star||0)+' ★'+mark('chip.'+t.cfgId+'.star')+mark('chip.'+t.cfgId+'.level'),t=>chipName(t.cfgId)+' · Lv.'+t.lv):'<p>无芯片记录</p>'
+ const componentRow=(p.components||[]).length?componentTiles(p.components,compName,componentGrowth):''
  return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${solo?'阵容':view?(i?'防守方':'进攻方'):i?'B / 模拟防守方':'A / 模拟进攻方'}</span><span class=id>${date?esc(date)+' · ':''}战报尾号 · ${p.reportId.slice(-6)}</span></div>
  
  ${view?'':'<div class=tools><input aria-label="搜索玩家" placeholder="名字 / 服务器 / 兵种" value="'+esc(s.query||'')+'" oninput="searchPlayer('+i+',this.value)"><select id="playerSelect'+i+'" aria-label="已保存的玩家" style="flex:1" onchange="pickPlayer('+i+',this.value)">'+options+'</select><button type=button onclick="removePlayer('+i+')">删除</button></div>'}
@@ -194,11 +198,11 @@ export function panel(s,i,view=false,solo=false,mark=()=>'',baseline=null){
  ${baseline?'<p class=growth-reference>基准战力 · '+fmt(baseline.power)+' <small> · 战报 '+esc(baseline.reportId)+'</small></p>':''}
  <div class=pitch><div class=row>${companion+tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
  <div class=pair><small>${view?'':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'+(view?'':' · 点击两个同类型武器可互换')}</small>${view?'':'<button style="padding:4px 9px" onclick="resetLineup('+i+')">还原阵容</button>'}</div>
- <div class=stats>${stat('兵力',fmt(p.soldiers)+mark('soldiers'))+stat('科技战力',fmt(p.tech)+mark('tech'))+stat('无人机等级',fmt(p.drone)+mark('drone'))+stat('芯片总等级',fmt(p.chip)+mark('chip'))}</div>
+ <div class=stats>${stat('兵力',fmt(p.soldiers)+mark('soldiers'))+stat('科技战力',fmt(p.tech)+mark('tech'))+stat(droneIcon(p.drone)+'无人机等级',fmt(p.drone)+mark('drone'))+stat('芯片总等级',fmt(p.chip)+mark('chip'))}</div>
  ${solo?heroTable(p,mark):''}
  <div class=heroes>${h.map((u,k)=>`<div class=hero><div class=hline><b>${k+1} · ${esc(u.name)}</b><small>专武 Lv.${u.weapon||0} · HP ${fmt(u.hp)}</small></div>
  <div class=tiles>${gearTiles(u.gear,gearAttrs(k),gearGrowth(u))}${skillTiles(u.skills,u.weapon,skillGrowth(u))}</div></div>`).join('')}</div>
- <details ${view?'open':''}><summary>无人机与辅助单位</summary>${gor(p,solo?mark:null)}<p>无人机 Lv.${fmt(p.drone)}${mark('drone')}</p>${(p.components||[]).length?'<p>无人机组件</p>'+componentTiles(p.components,compName,componentGrowth):''}${(p.chips||[]).map(t=>'<div class=line><span>'+iconImage(chipIcon(t.cfgId), 3)+esc(chipName(t.cfgId))+'</span><b>Lv.'+t.lv+mark('chip.'+t.cfgId+'.level')+' · '+(t.star||0)+' ★'+mark('chip.'+t.cfgId+'.star')+'</b></div>').join('')||'无芯片记录'}</details>
+ <details ${view?'open':''}><summary>无人机与辅助单位</summary>${drone(p,solo?mark:null)}${chipRow}${componentRow}${gor(p,solo?mark:null)}</details>
  ${view&&!solo?'':'<details><summary>科技进度与加成</summary>'+(p.science||[]).map(t=>'<div class=line><span>'+iconImage(scienceIcon(t.scienceTabId), 'tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%'+mark('research.'+t.scienceTabId)+'</b></div>').join('')+'</details>'}
  ${solo?buffBlock([p],mark):''}
  <div class=stats>${stat('装饰战力',fmt(p.decor)+mark('decor'))+stat('阵型装备',fmt(p.form)+mark('form'))}</div>

@@ -8,6 +8,7 @@ import { weaponSkillCaps } from './dict/weaponcaps.js'
 import { weaponFaces } from './dict/weaponfaces.js'
 import { equipment } from './dict/equipment.js'
 import { components } from './dict/components.js'
+import { droneSkinAt } from './dict/drone.js'
 import { gearRank } from './gear.js'
 export const paths={1:'M3 18l5-7 2 2L20 3l2 2-10 10 2 2-7 4z',2:'M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM12 6v12',3:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M2 9h3m-3 6h3m4 4v3m6-3v3m4-13h3m-3 6h3',4:'M12 12l8-6A10 10 0 1 1 15 3M12 7a5 5 0 1 0 5 5',skill:'M14 2L4 14h7l-1 8 10-12h-7z',tech:'M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',star:'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'}
 export function iconImage(name, kind){return icons[name]?'<img class="iconimg" alt="" src="'+icons[name]+'">':icon(kind)}
@@ -86,7 +87,7 @@ export function skillTiles(list=[],weaponLevel,annotate){
  return '<div class=stiles>'+slots.map((v,i)=>{const last=i===slots.length-1;return annotatedTile(skillTile(v,last,last?0:skillCap(weaponLevel,v.skillId)),annotate?.(v))}).join('')+'</div>'
 }
 const gorillaSkill=slot=>portrait('ljq_zhuzai_jineng_xingxing_'+String(slot||0).padStart(2,'0'))
-export function skills(list=[],iconFor,label){return '<div class=skills>'+list.map(v=>{const src=iconFor?iconFor(v):'';return '<span>'+(src?'<img class="iconimg" alt="" src="'+src+'">':icon('skill'))+(label?label(v):v.skillId+' · Lv.'+(v.skillLv||0))+'</span>'}).join('')+'</div>'}
+export function skills(list=[],iconFor,label,tipFor){return '<div class=skills>'+list.map(v=>{const src=iconFor?iconFor(v):'',tip=tipFor?tipFor(v):'';return '<span'+(tip?' title="'+esc(tip)+'"':'')+'>'+(src?'<img class="iconimg" alt="" src="'+src+'">':icon('skill'))+(label?label(v):v.skillId+' · Lv.'+(v.skillLv||0))+'</span>'}).join('')+'</div>'}
 export function gor(x,mark){
  const a=x.gorilla
  if(!a)return '<p>Gorilla · 未出战</p>'
@@ -97,4 +98,13 @@ export function gor(x,mark){
  return '<div class=gor>'+face(a.id)+'<div><b>Gorilla · <span translate=no>'+esc(a.name||'Overlord')+
   '</span></b><br>HP '+fmt(a.hp)+(mark?.(key+'.hp')||'')+'<br>原战力 '+fmt(a.power)+(mark?.(key+'.power')||'')+
   level+rank+'</div>'+skills(units,v=>gorillaSkill(v.slot),v=>'Lv.'+(v.skillLv||0)+(mark?.(key+'.skill.'+v.skillId)||''))+'</div>'
+}
+// The drone wears the skin its level unlocks; src/dict/drone.js names the icon of every skin.
+export function droneIcon(level){const skin=droneSkinAt(level);return skin?iconImage(skin.icon,4):icon('skill')}
+export function droneFace(level){const skin=droneSkinAt(level),src=skin&&icons[skin.icon];return src?'<img class="drone-face" alt="" src="'+src+'">':''}
+// The drone of the Gorilla & drone section: the icon first, then the level, laid out like the
+// Gorilla block. The chips and the components follow it in one row each.
+export function drone(p,mark){
+ const level=p.drone||0
+ return '<div class="gor drone">'+droneFace(level)+'<div><b>无人机</b><br>Lv.'+fmt(level)+(mark?.('drone')||'')+'</div></div>'
 }
