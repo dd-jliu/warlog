@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { simulate4, lineUp4, loadoutOf, supportOf, isV4, builtinModel4 } from '../src/sim4.js'
+import { simulate4, lineUp4, loadoutOf, droppedOf, supportOf, isV4, builtinModel4 } from '../src/sim4.js'
 import { builtinModel } from '../src/sim.js'
 
 const eff = (effectId, value) => ({ effectId, value })
@@ -297,6 +297,56 @@ describe('the drone', () => {
   it('switches the drone damage off without changing the shape', () => {
     expect(simulate4(side(), team(1e9), { ...builtinModel4, drone: 0 }, 20, { support: true }).damageSupport).toEqual([0, 0])
     expect(Object.keys(simulate4(side(), team(1e9), { ...builtinModel4, drone: 0 }, 5)).sort()).toEqual(['damage', 'runs', 'seconds', 'wins'])
+  })
+
+  // The drone of report 1447880418912534550, side 0: level 278, so it carries the seven-star
+  // variant of its main skill and the ten-star variant of six chip skills. The pool has seen none
+  // of the seven, and every one of them belongs to a group it has seen another star of.
+  const variant = () => ({ id: 1000, level: 278, attack: 291007, skills: [714170, 700107, 744170, 714070, 724070, 744070, 734070].map(skillId => ({ skillId })) })
+
+  it('reads a skill the pool never saw from a measured skill of the same group', () => {
+    const loadout = loadoutOf(variant())
+    // The unit keeps the ids it actually carries, and nothing is left out.
+    expect(loadout.map(s => s.id)).toEqual([714170, 700107, 744170, 714070, 724070, 744070, 734070])
+    expect(droppedOf(variant())).toEqual([])
+  })
+
+  it('prefers the measured skill that declares the same damage ratio', () => {
+    // 700107 is the seven-star main skill and declares a ratio of 1.6, like the six-star 700106 and
+    // unlike the five-star 700105, so the measured hit it reads is the one 700106 was measured with.
+    const [, main] = loadoutOf(variant())
+    expect(main.id).toBe(700107)
+    expect(main.ratio).toBe(loadoutOf({ id: 1000, skills: [{ skillId: 700106 }] })[0].ratio)
+    expect(main.ratio).not.toBe(loadoutOf({ id: 1000, skills: [{ skillId: 700105 }] })[0].ratio)
+    // The cadence the log shows is the one the measured skill was measured with.
+    expect(main.at).toBe(9000)
+    expect(main.every).toBe(9000)
+  })
+
+  it('leaves out a variant whose whole group the pool has never seen', () => {
+    // 713020 opens the 713 chip series, which no report in the pool carries at any star.
+    const unit = { id: 1000, level: 278, attack: 291007, skills: [{ skillId: 713020 }, { skillId: 700105 }] }
+    expect(loadoutOf(unit).map(s => s.id)).toEqual([700105])
+    expect(droppedOf(unit)).toEqual([713020])
+  })
+
+  it('does not cast a measured skill twice when the unit also carries the variant', () => {
+    const unit = { id: 1000, level: 278, attack: 291007, skills: [{ skillId: 700107 }, { skillId: 700106 }] }
+    expect(loadoutOf(unit).map(s => s.id)).toEqual([700106])
+    expect(droppedOf(unit)).toEqual([700107])
+  })
+
+  it('lets a drone that carries only variants deal damage', () => {
+    const sim = simulate4({ heroes: team(1e9), droneUnit: variant() }, team(1e9), builtinModel4, 20, { support: true, trace: true })
+    expect(sim.damageSupport[0]).toBeGreaterThan(0)
+    expect(sim.trace.some(e => e.slot === 7 && e.hits.length > 0)).toBe(true)
+  })
+
+  it('leaves a hero that carries a skill of another unit alone', () => {
+    // The group table only holds the drone's skills, so a hero never reads anything from it.
+    const unit = hero(1e6, [{ skillId: 714170 }])
+    expect(loadoutOf(unit)).toEqual([])
+    expect(droppedOf(unit)).toEqual([714170])
   })
 })
 

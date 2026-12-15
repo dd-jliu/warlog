@@ -28,6 +28,7 @@
 // gives, and the damage the Gorilla deals. The Gorilla is on the field as a target with the hit
 // points and the soldiers the report gives it.
 import { skillOf } from './skillmodel.js'
+import { droneSkills } from './dict/droneskills.js'
 import { castIntervalOf } from './castinterval.js'
 import { targetRules, pickTarget } from './targetrules.js'
 import { dealtModifier, takenModifier } from './buffmodel.js'
@@ -115,27 +116,68 @@ function shieldOfSkill(s) {
   return { perCast: sh.perCast, perAttack: sh.perAttack > 0 ? sh.perAttack : null, every: sh.durationMs > 0 ? sh.durationMs : Infinity, slots, total }
 }
 
-// The skills a hero casts: the ones it carries that the pool has seen this hero cast. A skill the
-// table does not know, one only other heroes cast, and one that is cast once and does nothing the
-// engine reads are left out.
+// The measured entry a carried skill is read from. A skill the pool has seen is its own entry, as
+// long as the pool saw this unit cast it. A skill the pool has never seen is read from a measured
+// skill of the same group: the group is one skill at several stars, so the entry that declares the
+// same damage ratio is that skill, and the closest star is the next best thing. Null when the pool
+// has nothing for the unit at all.
+const sourceCache = new Map()
+function sourceIdOf(id, unitId) {
+  const own = skillOf(id)
+  if (own) return own.heroes.includes(unitId) ? id : null
+  const key = id + ':' + unitId
+  if (sourceCache.has(key)) return sourceCache.get(key)
+  const d = droneSkills[id]
+  let best = null, bestRank = null
+  if (d) {
+    for (const [other, o] of Object.entries(droneSkills)) {
+      const otherId = Number(other)
+      if (otherId === id || o.g !== d.g) continue
+      const s = skillOf(otherId)
+      if (!s || !s.heroes.includes(unitId)) continue
+      // The declared ratio first, the star gap second, the id last, so the choice never depends on
+      // the order the table happens to be in. A skill that declares no ratio matches none.
+      const rank = [d.r != null && o.r === d.r ? 0 : 1, Math.abs(o.s - d.s), otherId]
+      const closer = !bestRank || rank[0] < bestRank[0] || (rank[0] === bestRank[0] && (rank[1] < bestRank[1] || (rank[1] === bestRank[1] && rank[2] < bestRank[2])))
+      if (closer) { best = otherId; bestRank = rank }
+    }
+  }
+  sourceCache.set(key, best)
+  return best
+}
+
+// The skills a hero casts: the ones it carries that the pool has seen this hero cast, and the ones
+// it carries that the pool has only seen a skill of the same group cast. A skill the table does not
+// know and no group stands in for, one only other heroes cast, and one that is cast once and does
+// nothing the engine reads are left out.
 export function loadoutOf(u) {
-  return (u.skills || [])
-    .map(s => s.skillId)
-    .filter(id => {
-      const s = skillOf(id)
-      if (!s || !s.heroes.includes(u.id)) return false
+  const carried = (u.skills || []).map(s => s.skillId)
+  const from = carried.map(id => sourceIdOf(id, u.id))
+  // A variant read from a measured skill the unit also carries itself would cast that skill twice.
+  const own = new Set(carried.filter((id, k) => from[k] === id))
+  const used = new Set()
+  const kept = []
+  carried.forEach((id, k) => {
+    const source = from[k]
+    if (source == null || used.has(source) || (source !== id && own.has(source))) return
+    used.add(source)
+    kept.push([id, source])
+  })
+  return kept
+    .filter(([, source]) => {
+      const s = skillOf(source)
       if (s.intervalMs > 0) return true
       // Cast once, at the moment the log shows: kept when it damages, hands out a buff or shields.
       return s.firstCastMs != null && (s.damageOverAttack?.median > 0 || Object.keys(s.buffs || {}).length > 0 || s.shields?.perCast > 0)
     })
-    .map(id => {
-      const s = skillOf(id)
+    .map(([id, source]) => {
+      const s = skillOf(source)
       const state = s.buffState || {}
       const once = !(s.intervalMs > 0)
       // The gap between two casts is the one the skill table declares, unless the log shows the
       // same gap in every report (see scripts/castinterval.mjs). The log still says when the
       // first cast goes off.
-      const declared = castIntervalOf(id)
+      const declared = castIntervalOf(id) || castIntervalOf(source)
       return {
         id,
         // A skill with a cadence is cast on it; one that is cast once goes off at the moment the
@@ -155,6 +197,15 @@ export function loadoutOf(u) {
         shield: shieldOfSkill(s)
       }
     })
+}
+
+// The skills a unit carries that the engine leaves out of its cast list: the pool has never seen
+// the unit cast them and no measured skill of the same group stands in for them, or what it read
+// from that group is a cast the engine has nothing to do with. A unit that carries none of these
+// casts everything it carries.
+export function droppedOf(u) {
+  const kept = new Set(loadoutOf(u).map(s => s.id))
+  return [...new Set((u.skills || []).map(s => s.skillId))].filter(id => !kept.has(id))
 }
 
 // What the damage-taken scale reads off a unit: its resistance package, its gear and whether it
