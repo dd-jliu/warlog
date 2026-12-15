@@ -304,17 +304,28 @@ describe('the drone', () => {
   // of the seven, and every one of them belongs to a group it has seen another star of.
   const variant = () => ({ id: 1000, level: 278, attack: 291007, skills: [714170, 700107, 744170, 714070, 724070, 744070, 734070].map(skillId => ({ skillId })) })
 
-  it('reads a skill the pool never saw from a measured skill of the same group', () => {
-    const loadout = loadoutOf(variant())
-    // The unit keeps the ids it actually carries, and nothing is left out.
-    expect(loadout.map(s => s.id)).toEqual([714170, 700107, 744170, 714070, 724070, 744070, 734070])
-    expect(droppedOf(variant())).toEqual([])
+  it('reads a hit the pool never saw from a measured skill of the same group', () => {
+    // The seven-star main skill is the one variant whose group has a measured skill that only
+    // hits, and the unit keeps the id it actually carries.
+    expect(loadoutOf(variant()).map(s => s.id)).toEqual([700107])
+    // The six chip variants have measured skills of their group that only hand out a buff or a
+    // shield. Those are left out rather than guessed at: handing them out changed fights that
+    // were already right, and the values they hand out at this star are unknown.
+    expect(droppedOf(variant())).toEqual([714170, 744170, 714070, 724070, 744070, 734070])
+  })
+
+  it('leaves out a variant whose group only hands out a buff or a shield', () => {
+    // 734047 is a chip variant whose measured stars only hand out buffs, and 724048 one whose
+    // measured star also buffs the enemy.
+    const unit = { id: 1000, level: 198, attack: 121197, skills: [{ skillId: 734047 }, { skillId: 724048 }, { skillId: 700105 }] }
+    expect(loadoutOf(unit).map(s => s.id)).toEqual([700105])
+    expect(droppedOf(unit)).toEqual([734047, 724048])
   })
 
   it('prefers the measured skill that declares the same damage ratio', () => {
     // 700107 is the seven-star main skill and declares a ratio of 1.6, like the six-star 700106 and
     // unlike the five-star 700105, so the measured hit it reads is the one 700106 was measured with.
-    const [, main] = loadoutOf(variant())
+    const [main] = loadoutOf(variant())
     expect(main.id).toBe(700107)
     expect(main.ratio).toBe(loadoutOf({ id: 1000, skills: [{ skillId: 700106 }] })[0].ratio)
     expect(main.ratio).not.toBe(loadoutOf({ id: 1000, skills: [{ skillId: 700105 }] })[0].ratio)

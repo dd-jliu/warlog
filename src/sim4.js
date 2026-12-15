@@ -119,8 +119,10 @@ function shieldOfSkill(s) {
 // The measured entry a carried skill is read from. A skill the pool has seen is its own entry, as
 // long as the pool saw this unit cast it. A skill the pool has never seen is read from a measured
 // skill of the same group: the group is one skill at several stars, so the entry that declares the
-// same damage ratio is that skill, and the closest star is the next best thing. Null when the pool
-// has nothing for the unit at all.
+// same damage ratio is that skill, and the closest star is the next best thing. Only a hit is read
+// that way: a source that also hands out a buff or a shield would add an effect whose values for
+// this star are unknown, and that changed fights the fallback was never meant to touch. Null when
+// the pool has nothing for the unit at all.
 const sourceCache = new Map()
 function sourceIdOf(id, unitId) {
   const own = skillOf(id)
@@ -135,6 +137,9 @@ function sourceIdOf(id, unitId) {
       if (otherId === id || o.g !== d.g) continue
       const s = skillOf(otherId)
       if (!s || !s.heroes.includes(unitId)) continue
+      // A hit and nothing else: a source that only hands out a buff or a shield would add an
+      // effect this star's values are unknown for.
+      if (!(s.damageOverAttack?.median > 0) || Object.keys(s.buffs || {}).length || s.shields?.perCast > 0) continue
       // The declared ratio first, the star gap second, the id last, so the choice never depends on
       // the order the table happens to be in. A skill that declares no ratio matches none.
       const rank = [d.r != null && o.r === d.r ? 0 : 1, Math.abs(o.s - d.s), otherId]
