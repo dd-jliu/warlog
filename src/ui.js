@@ -12,6 +12,7 @@ import { demo520 } from './sample520.js'
 import { gearSlot, swapGear } from './gear.js'
 import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
+import { droneSkinFor } from './dict/drone.js'
 import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { simulate4, builtinModel4, isV4, loadoutOf } from './sim4.js'
@@ -21,6 +22,8 @@ import { battleDate, bindGrowthTips, growthMarkers, squadProgressHtml } from './
 // The player library lives on the host: the page reads /players on load and writes it back after
 // every change. No credential is involved, so a saved player is shared without any setup.
 const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
+// The skin the drone wears: the one the report names, or the one its level unlocks.
+const droneSkinName=p=>{const s=droneSkinFor(p.droneSkin,p.drone);return s?(language==='zh'?s.zh:s.name):''}
 // Five tabs: 0 simulator, 1 squad, 2 analysis, 3 report uploader, 4 progress.
 const pageOf=p=>p.startsWith('/squad')?1:p.startsWith('/analysis')?2:p.startsWith('/report')||window.__WARLOG_REPORT__===true?3:p.startsWith('/progress')?4:0
 let page=pageOf(location.pathname)
@@ -198,11 +201,11 @@ export function panel(s,i,view=false,solo=false,mark=()=>'',baseline=null){
  ${baseline?'<p class=growth-reference>基准战力 · '+fmt(baseline.power)+' <small> · 战报 '+esc(baseline.reportId)+'</small></p>':''}
  <div class=pitch><div class=row>${companion+tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
  <div class=pair><small>${view?'':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'+(view?'':' · 点击两个同类型武器可互换')}</small>${view?'':'<button style="padding:4px 9px" onclick="resetLineup('+i+')">还原阵容</button>'}</div>
- <div class=stats>${stat('兵力',fmt(p.soldiers)+mark('soldiers'))+stat('科技战力',fmt(p.tech)+mark('tech'))+stat(droneIcon(p.drone)+'无人机等级',fmt(p.drone)+mark('drone'))+stat('芯片总等级',fmt(p.chip)+mark('chip'))}</div>
+ <div class=stats>${stat('兵力',fmt(p.soldiers)+mark('soldiers'))+stat('科技战力',fmt(p.tech)+mark('tech'))+stat(droneIcon(p.drone,p.droneSkin)+'无人机等级',fmt(p.drone)+mark('drone'))+stat('芯片总等级',fmt(p.chip)+mark('chip'))}</div>
  ${solo?heroTable(p,mark):''}
  <div class=heroes>${h.map((u,k)=>`<div class=hero><div class=hline><b>${k+1} · ${esc(u.name)}</b><small>专武 Lv.${u.weapon||0} · HP ${fmt(u.hp)}</small></div>
  <div class=tiles>${gearTiles(u.gear,gearAttrs(k),gearGrowth(u))}${skillTiles(u.skills,u.weapon,skillGrowth(u))}</div></div>`).join('')}</div>
- <details ${view?'open':''}><summary>无人机与辅助单位</summary>${drone(p,solo?mark:null)}${chipRow}${componentRow}${gor(p,solo?mark:null)}</details>
+ <details ${view?'open':''}><summary>无人机与辅助单位</summary>${drone(p,solo?mark:null,droneSkinName(p))}${chipRow}${componentRow}${gor(p,solo?mark:null)}</details>
  ${view&&!solo?'':'<details><summary>科技进度与加成</summary>'+(p.science||[]).map(t=>'<div class=line><span>'+iconImage(scienceIcon(t.scienceTabId), 'tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%'+mark('research.'+t.scienceTabId)+'</b></div>').join('')+'</details>'}
  ${solo?buffBlock([p],mark):''}
  <div class=stats>${stat('装饰战力',fmt(p.decor)+mark('decor'))+stat('阵型装备',fmt(p.form)+mark('form'))}</div>

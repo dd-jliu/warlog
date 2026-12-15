@@ -5,7 +5,9 @@ import {
   droneSkins,
   droneSpecialSkins,
   dronePacks,
+  droneSkinsById,
   droneSkinAt,
+  droneSkinFor,
   droneAppearanceAt,
   droneSkillAt
 } from '../src/dict/drone.js'
@@ -17,8 +19,26 @@ describe('drone mapping', () => {
     expect(missing).toEqual([])
   })
 
-  it('leaves the two special skins without an icon, because the game assets are missing', () => {
-    expect(Object.values(droneSpecialSkins).map(s => s.icon)).toEqual(['', ''])
+  it('has an icon for the two special skins', () => {
+    const missing = Object.values(droneSpecialSkins).map(s => s.icon).filter(icon => !icons[icon])
+    expect(missing).toEqual([])
+  })
+
+  it('maps the skin ids a battle report carries', () => {
+    expect(Object.keys(droneSkinsById).sort()).toEqual(['60000', '60001', '60002', '60101', '60102', '60103', '60104', '60105'])
+    expect(droneSkinsById['60001'].zh).toBe('圣诞猎手')
+    expect(droneSkinsById['60002'].zh).toBe('新春年兽')
+    expect(droneSkinsById['60103'].zh).toBe('TD-4“幻影”')
+  })
+
+  it('wears the skin the report names, and the level skin without one', () => {
+    expect(droneSkinFor(60002, 167).icon).toBe('icon_item_610134')
+    expect(droneSkinFor(60001, 278).icon).toBe('icon_item_610125')
+    expect(droneSkinFor(60103, 198).icon).toBe('FX_wurenji_pifu04')
+    expect(droneSkinFor(undefined, 167).icon).toBe('FX_wurenji_pifu04')
+    expect(droneSkinFor(60106, 167).icon).toBe('FX_wurenji_pifu04')
+    expect(droneSkinFor(60002, 0).icon).toBe('icon_item_610134')
+    expect(droneSkinFor(0, 0)).toBe(null)
   })
 
   it('picks the level skin by level', () => {
@@ -59,6 +79,20 @@ describe('drone tiles', () => {
     expect(droneFace(278)).toContain(icons.FX_wurenji_pifu06)
     expect(droneFace(0)).toBe('')
     expect(droneIcon(278)).toContain(icons.FX_wurenji_pifu06)
+  })
+
+  it('draws the skin the report names', () => {
+    expect(droneFace(167, 60002)).toContain(icons.icon_item_610134)
+    expect(droneIcon(167, 60002)).toContain(icons.icon_item_610134)
+    expect(droneFace(167, 60103)).toContain(icons.FX_wurenji_pifu04)
+    expect(droneFace(167)).toContain(icons.FX_wurenji_pifu04)
+  })
+
+  it('names the skin next to the drone', () => {
+    const html = drone({ drone: 167, droneSkin: 60002 }, null, '新春年兽')
+    expect(html).toContain('新春年兽')
+    expect(html).toContain(icons.icon_item_610134)
+    expect(drone({ drone: 167, droneSkin: 60002 }, null)).not.toContain('新春年兽')
   })
 
   it('lays the drone out like the Gorilla: the icon first, the level next', () => {

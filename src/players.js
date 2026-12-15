@@ -23,7 +23,7 @@ const droneAttack = u => {
 }
 
 const SEEDED = 'warlog.players.seeded'
-const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffects', 'buffs', 'powers', 'decor', 'form', 'chip', 'drone', 'chips', 'components', 'ape', 'gorilla', 'soldiers', 'maxSoldierCount']
+const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffects', 'buffs', 'powers', 'decor', 'form', 'chip', 'drone', 'droneSkin', 'chips', 'components', 'ape', 'gorilla', 'soldiers', 'maxSoldierCount']
 const HERO_FIELDS = ['id', 'name', 'level', 'star', 'hp', 'weapon', 'wp', 'gear', 'skills', 'effects']
 
 // The three parts of a player key: the lower-cased name, the first letter of each
@@ -105,7 +105,7 @@ export function fillSquadFromReport(saved, original) {
   let droneUnit = saved.droneUnit
   if (!droneUnit) droneUnit = original.droneUnit ?? droneUnit
   else if (droneUnit.id === original.droneUnit?.id) droneUnit = fill(droneUnit, original.droneUnit, ['level', 'skills', 'attack'])
-  const withTime = fill(saved, original, ['battleTime'])
+  const withTime = fill(saved, original, ['battleTime', 'droneSkin'])
   if (heroes.every((hero, index) => hero === saved.heroes[index]) && gorilla === saved.gorilla && droneUnit === saved.droneUnit) {
     return withTime
   }

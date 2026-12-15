@@ -136,7 +136,7 @@ export function analyze(report) {
     })
     const support = (report.units || [])
       .filter(u => sideOfIndex(u.index) === j && u.unitType !== 1)
-      .map(u => ({ index: u.index, unitType: u.unitType, heroId: u.heroId, level: num(u.level), rankLv: num(u.rankLv), name: u.name || '#' + u.heroId, damage: num(u.stat?.damage), injured: num(u.stat?.injured) }))
+      .map(u => ({ index: u.index, unitType: u.unitType, skinId: u.skinId, heroId: u.heroId, level: num(u.level), rankLv: num(u.rankLv), name: u.name || '#' + u.heroId, damage: num(u.stat?.damage), injured: num(u.stat?.injured) }))
     const heroDamage = sum(heroes, h => h.damage)
     for (const h of heroes) h.share = share(h.damage, heroDamage)
     const supportDamage = sum(support, u => u.damage)
