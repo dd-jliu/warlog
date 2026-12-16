@@ -352,6 +352,36 @@ export function supportOf(side) {
 
 // Monte Carlo over the skill timeline: win counts, average duration and average damage per hero.
 export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
+  return simulateBatches(a, b, m, runs, opts, 0).next().value
+}
+
+// Keep one simulation and one random stream, letting the page paint between batches.
+export async function simulate4Async(a, b, m = builtinModel4, runs = 1000, opts = {}, {
+  onProgress = () => {}, isCurrent = () => true,
+  pause = () => new Promise(resolve => setTimeout(resolve, 0))
+} = {}) {
+  const batches = simulateBatches(a, b, m, runs, opts, 8)
+  try {
+    await pause()
+    let lastPaint = performance.now()
+    while (isCurrent()) {
+      const step = batches.next()
+      if (step.done) {
+        onProgress(runs)
+        return step.value
+      }
+      if (performance.now() - lastPaint < 12) continue
+      onProgress(step.value)
+      await pause()
+      lastPaint = performance.now()
+    }
+    return null
+  } finally {
+    batches.return()
+  }
+}
+
+function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const base = [lineUp4(a), lineUp4(b)]
   // Everything on the field, heroes first: the Gorilla can be hit, the drone only casts.
   const heroes = [base[0].length, base[1].length]
@@ -647,6 +677,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
     }
     seconds += t / 1000
     if (wantTroops) for (const j of [0, 1]) troopsSum[j] += troopsOf(j)
+    if (batchSize && (run + 1) % batchSize === 0 && run + 1 < runs) yield run + 1
   }
 
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }

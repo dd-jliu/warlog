@@ -8,6 +8,7 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 两边各选一名玩家：可从已保存的玩家里挑，也可输入战报 ID 导入。|Pick one player per side from the saved players, or import by report ID.|Pro Seite einen Spieler wählen: aus den gespeicherten oder per Berichts-ID importieren.
 本地解析 · 不上传截图|Screenshots stay on your device|Screenshots bleiben auf deinem Gerät
 模拟 1,000 场|Run 1,000 battles|1.000 Kämpfe starten
+模拟进度|Simulation progress|Simulationsfortschritt
 查看一方|Select side|Seite wählen
 模拟防守方|Defender|Verteidigung
 模拟进攻方|Attacker|Angriff

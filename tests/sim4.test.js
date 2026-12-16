@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { simulate4, lineUp4, loadoutOf, droppedOf, supportOf, isV4, builtinModel4 } from '../src/sim4.js'
+import { simulate4, simulate4Async, lineUp4, loadoutOf, droppedOf, supportOf, isV4, builtinModel4 } from '../src/sim4.js'
 import { DEALT_STATE_EXPONENT, TAKEN_STATE_EXPONENT } from '../src/buffmodel.js'
 import { builtinModel } from '../src/sim.js'
 import { heroArmy } from '../src/lookup.js'
@@ -15,6 +15,32 @@ const hero = (hp = 1e6, skills = [{ skillId: 502145 }, { skillId: 502125 }], id 
   effects: [eff(50015, 1e5), eff(50017, 2e4), eff(50011, 0.4), eff(50012, 2.1)]
 })
 const team = (hp = 1e6, n = 5) => Array.from({ length: n }, () => hero(hp))
+
+describe('asynchronous simulation', () => {
+  it('keeps the seeded results identical across batches', async () => {
+    const a = { heroes: team() }, b = { heroes: team() }
+    const opts = { trace: true, bucketMs: 2000, support: true, taken: true, troops: true }
+    const progress = []
+    const result = await simulate4Async(a, b, builtinModel4, 25, opts, {
+      onProgress: count => progress.push(count), pause: async () => {}
+    })
+    expect(result).toEqual(simulate4(a, b, builtinModel4, 25, opts))
+    expect(progress.at(-1)).toBe(25)
+    expect(progress.every((n, i) => !i || n > progress[i - 1])).toBe(true)
+  })
+
+  it('does not publish results after cancellation during the first yield', async () => {
+    let current = true
+    const a = { heroes: team() }, b = { heroes: team() }
+    const progress = []
+    const result = await simulate4Async(a, b, builtinModel4, 25, {}, {
+      onProgress: count => progress.push(count), isCurrent: () => current,
+      pause: async () => { current = false }
+    })
+    expect(result).toBeNull()
+    expect(progress).toEqual([])
+  })
+})
 
 describe('v4 simulator', () => {
   it('is a v4 model', () => {
