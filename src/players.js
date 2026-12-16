@@ -99,7 +99,7 @@ export function fillSquadFromReport(saved, original) {
   const heroes = saved.heroes.map(hero => fill(hero, originals.get(hero.id), ['soldiers']))
   let gorilla = saved.gorilla
   if (gorilla && original.gorilla?.id === gorilla.id) {
-    gorilla = fill(gorilla, original.gorilla, ['hp', 'maxHp', 'effects', 'soldiers', 'level', 'rankLv'])
+    gorilla = fill(gorilla, original.gorilla, ['hp', 'maxHp', 'effects', 'soldiers', 'level', 'rankLv', 'train'])
     if (typeof gorilla.hp === 'string' && /^\d+$/.test(gorilla.hp)) {
       const hp = Number(gorilla.hp)
       if (Number.isSafeInteger(hp)) gorilla = { ...gorilla, hp }
