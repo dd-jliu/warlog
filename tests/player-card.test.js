@@ -25,6 +25,16 @@ describe('the player card', () => {
     expect(sim).not.toContain('英雄数据')
   })
 
+  it('hides the CDN link on both simulator cards only', () => {
+    const link = 'CDN 下载直链'
+    for (const index of [0, 1]) {
+      expect(playerCard({state:init(player),index,mode:'sim'})).not.toContain(link)
+      for (const mode of ['analysis', 'squad']) {
+        expect(playerCard({state:init(player),index,mode})).toContain(link)
+      }
+    }
+  })
+
   it('carries the Overlord inside the Gorilla section', () => {
     const html = playerCard({state:init(player),index:0,mode:'sim'})
     expect(html).toContain('<summary>Gorilla · 无人机与辅助单位</summary>')

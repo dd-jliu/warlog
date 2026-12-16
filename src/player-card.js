@@ -63,7 +63,7 @@ export function playerCard({state:s,index:i,mode='sim',mark=()=>'',baseline=null
  return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${solo?'阵容':view?(i?'防守方':'进攻方'):i?'B / 模拟防守方':'A / 模拟进攻方'}</span><span class=id>${date?esc(date)+' · ':''}战报尾号 · ${p.reportId.slice(-6)}</span></div>
 
  ${view?'':'<div class=tools><input aria-label="搜索玩家" placeholder="名字 / 服务器 / 兵种" value="'+esc(s.query||'')+'" oninput="searchPlayer('+i+',this.value)"><select id="playerSelect'+i+'" aria-label="已保存的玩家" style="flex:1" onchange="pickPlayer('+i+',this.value)">'+options+'</select><button type=button onclick="removePlayer('+i+')">删除</button></div>'}
- <div class=links><a href="${cdnUrl(p.reportId)}" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>
+ ${view?`<div class=links><a href="${cdnUrl(p.reportId)}" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>`:''}
  <div class=pair controls><h2><span translate=no>${esc(p.name)}</span> <small>#${esc(p.server)}</small>${armyLabel(p)?' <small>'+esc(armyLabel(p))+'</small>':''}</h2><b>${fmt(p.power)}${mark('power')} <small>原战力</small></b></div>
  ${baseline?'<p class=growth-reference>基准战力 · '+fmt(baseline.power)+' <small> · 战报 '+esc(baseline.reportId)+'</small></p>':''}
  <div class=pitch><div class=row>${companion+tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
