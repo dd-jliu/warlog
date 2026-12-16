@@ -1,0 +1,1421 @@
+# warlog reverse-engineering findings
+
+Evidence log. Every claim here is backed by a reproducible check. Open questions are
+kept in the last section and must not be treated as established.
+
+Environment: `export PATH=$HOME/.local/node20/bin:$PATH`. Scripts live in `sim-explore/`
+and must be run with that directory as cwd (relative imports).
+
+---
+
+## 1. LOCKED — per-soldier attribute formula
+
+```
+UnitHP      = (report[50065] + lw_soldier[soldierId].50065) * (1 + report[50076])
+UnitAttack  = (report[50067] + lw_soldier[soldierId].50067) * (1 + report[50077])
+UnitDefense = (report[50069] + lw_soldier[soldierId].50069) * (1 + report[50078])
+```
+
+`report[50065/50067/50069]` is an **account-level flat base**. It is identical for every
+hero on a side and independent of soldier count. `lw_soldier.soldier_effect_number` is
+the **soldier-level** contribution. `50076/50077/50078` are the percentage boosts.
+
+### Derivation
+
+Two soldier levels of the same soldier type give two equations, so the boost multiplier
+and the base are both solvable independently of any assumption:
+
+```
+lv1  (soldier 3005): soldier_effect_number 50065 = 34.8
+lv10 (soldier 3014): soldier_effect_number 50065 = 2514
+screenshot lv1  Unit HP = 1815.69
+screenshot lv10 Unit HP = 5782.41
+
+M = (5782.41 - 1815.69) / (2514 - 34.8) = 3966.72 / 2479.2 = 1.6   (exact)
+
+B = 1815.69 / 1.6 - 34.8  = 1100.00625
+B = 5782.41 / 1.6 - 2514  = 1100.00625     <- identical, two independent levels
+```
+
+Report value for `50065` on that account is `1100`; `50076` is `0.60`, i.e. `1 + 0.60 = 1.6`.
+The residual `.00625` is below the report's 2-decimal rounding.
+
+### Cross-checks (all four hit the screenshot to 2 decimals)
+
+| quantity | soldier lv10 term | report base | boost | predicted | screenshot |
+|---|---|---|---|---|---|
+| Unit HP lv1 | 34.8 | 1100.00625 | x1.6 | 1815.68 | 1815.69 |
+| Unit HP lv10 | 2514 | 1100.00625 | x1.6 | 5782.40 | 5782.41 |
+| Unit Attack lv10 | 20 | 10.28125 | x1.6 | 48.45 | 48.45 |
+| Unit Defense lv10 | 4 | 2.2625 | x1.6 | 10.02 | 10.02 |
+
+Screenshot source: IMG_4790 — Unit HP 5782.41, Unit Attack 48.45, Unit Defense 10.02,
+Morale 830.25, Power 1647, Squad Load Capacity 2200.
+
+Screenshot Unit HP lv10 / lv1 = 5782.41 / 1815.69 = 3.1849, matching the user's stated
+"lv10 is about 3.18x lv1".
+
+---
+
+## 2. LOCKED — soldier identity of 3014
+
+`lw_soldier.json` row `id=3014`:
+
+```
+type 1, soldier_lv 10, power 1647, quality 5, level_factor 600,
+attackCd 0.1, skillCd 0.03,
+soldier_effect_number = "50065;2514|50067;20|50069;4"
+```
+
+`power 1647` equals the screenshot Power 1647. Report `soldierBeforeStart` is
+`[{soldierId: 3014, ...}]` for all ten heroes of report `1447880470762520751`.
+
+---
+
+## 3. LOCKED — 50065/50067/50069 are account-level, not hero- or soldier-level
+
+Report `1447880470762520751`, all heroes on each side:
+
+```
+side 0  J3ndou          50065 1100  50067 10.28  50069 2.26  50160 15
+side 1  Okan Komutan   50065 1154  50067 10.96  50069 2.60  50160 30
+```
+
+- Identical across all five heroes of a side, including the hero with 498 soldiers vs 545.
+- Differs between the two accounts. So the value tracks the account, not the hero or count.
+- `50076/50077/50078` are `0.60` on both sides.
+
+---
+
+## 4. CORRECTED — see section 15.1 (the report DOES carry T11, at side level)
+
+Unit keys of report `1447880470762520751`:
+
+```
+index, unitType, heroId, name, hp, hpAfter, maxHp, soldiers, soldierBeforeStart,
+level, rankLv, weapon, wp, awakenLv, skinId, heroSkinId, summonId, weaponStrengthen,
+skills, effects, stat
+```
+
+No eleven / T11 / soldier-stage field exists. Consequence: **T11 progress cannot be read
+from a battle report**, and whatever T11 contributes is already baked into
+`50065/50067/50069/50160`. The simulator does not need to model T11 separately.
+
+---
+
+## 5. LOCKED — lw_soldier.json is the soldier-level source
+
+46 rows. Ids: `3005-3015` (type 1), `4001-4015` (type 2), `5005-5015` (type 3),
+`12001-12011` (type 4). Columns:
+
+```
+id, type, resource_item, train_cost_consume, train_time, restore_hp, level_factor,
+soldier_lv, power, quality, model, model_jc, playback_hero_id, supply_lock_effect,
+plunder, cure_consume, cure_time, soldier_effect_number, soldier_multiplier,
+buff_plunder_effect, hero_bonus, attackCd, skillCd, train_need_barrack,
+train_need_science, train_need_buff, attr_denominator, attr_denominator_time,
+rescue_consume, rescue_time, season_mastery
+```
+
+Type 1 curve (`soldier_effect_number` / `level_factor` / `power`):
+
+| lv | id | 50065 | 50067 | 50069 | level_factor | power |
+|---|---|---|---|---|---|---|
+| 1 | 3005 | 34.8 | 0.3 | 0.1 | 205 | 24 |
+| 2 | 3006 | 52.2 | 0.5 | 0.1 | 224 | 35 |
+| 3 | 3007 | 125 | 1 | 0.2 | 245 | 82 |
+| 4 | 3008 | 323.1 | 2.6 | 0.6 | 268 | 215 |
+| 5 | 3009 | 624.6 | 5 | 1 | 295 | 409 |
+| 6 | 3010 | 881.7 | 7 | 1.4 | 325 | 577 |
+| 7 | 3011 | 1187.9 | 9.5 | 1.9 | 370 | 779 |
+| 8 | 3012 | 1622.6 | 12.9 | 2.6 | 425 | 1063 |
+| 9 | 3013 | 2064.3 | 16.4 | 3.3 | 500 | 1352 |
+| 10 | 3014 | 2514 | 20 | 4 | 600 | 1647 |
+| 11 | 3015 | 2769.7 | 24.1 | 4.4 | 640 | 1840 |
+
+Types 2 and 3 carry the same `soldier_effect_number` values as type 1.
+Type 4 is roughly 1.07x with `soldier_multiplier = 10` and `level_factor` x10.
+
+---
+
+## 6. PARTIAL — T11 (`soldier_eleven_upgrade.json`)
+
+- 1400 rows, every row has length 8.
+- Columns: `id, type, stage, progress, cost_resItem, attr_add, power, next_id`.
+- 20 types: `101-104` (stage 0), `111-114` (stage 1), `121-124` (stage 2),
+  `131-134` (stage 3), `141-144` (stage 4). Last digit is the soldier type (1..4).
+- `cost_resItem` and `attr_add` are declared `b'array'` / `b'table'` with the pool flag
+  `true`; their cell values are pointers into `vExt`, not literal values.
+- `vExt` has 1425 keys, numbered 1..7193.
+
+### Known data limitation
+
+**Only 294 of the 1400 `attr_add` pointers resolve.** `vExt` in this export is incomplete
+for `attr_add` beyond roughly the first 48 progress steps of type 101. This is a defect in
+the exported data, not a parsing bug: all rows are length 8, the column map is consistent,
+and the unresolved pointers are simply absent from `vExt`.
+
+### What the resolved entries do establish
+
+- `attr_add` only ever contains effect ids **50065, 50067, 50069, 50160**.
+- Type 101 stage 0 progress 1..48 give `{"50065": p, "50067": p/100}`.
+- `50160` (Unit Base Morale) appears as `15` at stage 1 and `30` at stage 3.
+  Report `50160` is `15` for J3ndou and `30` for Okan Komutan, so the two accounts sit at
+  different T11 stages. This is consistent but not yet a closed proof.
+
+---
+
+## 7. LOCKED — 50014 / 50015 are pre-battle snapshots
+
+- `unit.hp` equals `50014` exactly for all five heroes (zero difference).
+- `50015` Hero Attack and `50017` Hero Defense are pre-battle values too.
+- In-battle hero HP change lives in `hpAfter`, not in `50014`:
+
+```
+Adam      hp 11,918,290 -> hpAfter 11,644,383  delta   273,907
+Swift     hp 10,548,878 -> hpAfter 10,237,780  delta   311,098
+McGregor  hp 12,539,232 -> hpAfter 11,448,119  delta 1,091,113
+Lucius    hp 11,318,010 -> hpAfter 11,318,010  delta         0
+Tesla     hp 10,369,488 -> hpAfter 10,279,979  delta    89,509
+```
+
+- `stat.injured` is a different and much larger number (Adam 1,579,320 / Swift 1,371,284 /
+  McGregor 2,914,446 / Lucius 142,308 / Tesla 263,895), so soldiers absorb most damage.
+- `50014` and `50015` are **not** attacker/defender variants. The attacker/defender split
+  exists only for `75072/75073`, `75172/75173`, `75272/75273`.
+
+---
+
+## 8. LOCKED — soldier losses exist only at side level
+
+```
+side 0 J3ndou: soldiers 3088  maxSoldierCount 3088  deadRate 0.178  injuredRate 0.60
+  lostDetail [{soldierId:3014, lost:92, injured:55, wounded:21, dead:16, total:3088}]
+  soldierBeforeStart [{soldierId:3014, total:3088}]
+  deadRateBreakdown [{source_id:920003, value:0.20}, {source_id:91001401, value:-0.022}]
+  injuredRateBreakdown [{source_id:930003, value:0.60}]
+
+side 1 Okan Komutan: soldiers 2964  lost 2964  deadRate 0.00435  injuredRate 0.60
+  lostDetail [{soldierId:3014, lost:2964, injured:1780, wounded:1172, dead:12, total:2964}]
+  deadRateBreakdown [{91000900, 0.05}, {91001000, 0.005}, {91001100, -0.05}, {91001401, -0.00065}]
+  injuredRateBreakdown [{source_id:930004, value:0.60}]
+```
+
+- `lost = injured + wounded + dead` (55+21+16 = 92; 1780+1172+12 = 2964).
+- Per-hero data is `soldierBeforeStart` only; there is no post-battle per-hero count.
+- `deadRateBreakdown` / `injuredRateBreakdown` are signed source breakdowns and are the
+  only entry point for decomposing casualty rates.
+
+---
+
+## 9. PARTIALLY CORRECTED — see section 15.3 (a role marker does exist)
+
+- Only three effect pairs are role-dependent: `75072/75073` (HP), `75172/75173` (attack),
+  `75272/75273` (defense). Defender id = attacker id + 1.
+- `APS_science.json` encodes the same split three ways: `tab` (10 attacker / 11 defender),
+  `science_id` prefix (`10xxxxx` / `11xxxxx`), and the effect id.
+- A report carries **both** sets with identical values on every report in the pool, and has
+  no reliable role marker (`fightResult` is sometimes undefined; `contentId` is inconsistent).
+- Convention adopted: **left side = attacker, right side = defender**.
+- Cross-check: defender HP `0.21` = the user's 21%; attacker HP `0.345` = 19.5% + 15%
+  truck plunder = 34.5%.
+
+---
+
+## 10. LOCKED — crit values are already baked
+
+```
+50011 Crit Rate   = 0.8150   screenshot "Increased Critical Rate 44.50%"  -> 0.37 + 0.445
+50012 Crit Damage = 2.2100   screenshot "Boost Crit Damage 21.00%"        -> 2.00 + 0.21
+```
+
+---
+
+## 11. SUPERSEDED — see section 13
+
+Adam (`heroId 50022`), report `1447880470762520751`:
+
+```
+unit hp = 50014 = 11,918,290
+soldiers 545 x Unit HP 5782.41 = 3,151,413
+```
+
+Every effect on Adam named "Hero HP" other than `50014`:
+
+```
+50005    868,558.25
+50006    950,304.50
+50046     60,000.00
+50060    515,329.03
+50063    356,400.00
+50064    356,400.00
+50066  1,969,630.00
+50084  1,738,053.63
+51000    412,829.31
+51001    433,264.34
+52005    551,514.00
+sum    8,212,283.06
+```
+
+`8,212,283.06 + 3,151,413 = 11,363,696` against `50014 = 11,918,290` — gap `554,594` (4.65%).
+**Not closed.**
+
+Unexplained candidates on the same unit: `50091 HP Conversion Percentage = 2070`,
+`100000 = 8,137,604` (no dictionary name).
+
+Screenshot hero HP `5.7M` versus report `10,548,878` (Swift) is still unexplained.
+
+---
+
+## 12. OPEN — remaining gaps
+
+- Composition of the account-level base (`1100` / `1154` for `50065`) is not decomposed.
+  T11 is a candidate source but the report exposes no T11 field, so it cannot be separated
+  from report data alone.
+- Morale chain: report `50160 = 15` / `30` versus screenshot Morale `830.25` — not solved.
+- Hero HP decomposition (section 11).
+- Swift 0.27x and Adam 0.35x damage shortfall in the simulator — root cause not located.
+  Hero-skill same-group fallback was tested and disproved (80-report regression: 0 win
+  changes, 0 flips, only 4 skills recovered).
+- Battle duration compression (report 520: real 73.8s vs simulated 28.7s) unverified.
+- `soldier_eleven_upgrade` `attr_add` pool is 79% missing from the export (section 6).
+
+---
+
+## 13. LOCKED — Adam Total Hero HP decomposition (screenshot IMG_4791)
+
+Adam, UR Titan, level 175, March Size 545, power 8,137,604. Report `1447880470762520751`,
+unit `heroId 50022`.
+
+### 13.1 Total Hero HP = 6,566,274
+
+| screenshot line | value | report effect | report value |
+|---|---|---|---|
+| Level Boost + Tier Boost | 1,710,124 + 333,030 = 2,043,154 | `50019` | 2,043,154.75 |
+| Gear Boost | 868,558 | `50020` (= `50005`) | 868,558.25 |
+| Building Boost | 575,329 | `50047` (= `50046` + `50060`) | 575,329 |
+| Honor Bonus | 356,400 | `50063` | 356,400 |
+| Drone Boost | 1,738,053 | `50084` | 1,738,053.625 |
+| Excl. Weapon Boost | 433,264 | `51001` | 433,264.34375 |
+| Overlord Trng. Boost | 551,514 | `52005` | 551,514 |
+
+Sum of the report values = `6,566,273.969`, which is the screenshot total `6,566,274`.
+The screenshot's eight line items sum to 6,566,272 because each line is rounded separately.
+
+### 13.2 Aggregate effect ids in the 50015-50051 block
+
+- `50019` = Level Boost + Tier Boost (HP). The two are **not** separately present in the report.
+- `50020` / `50021` / `50022` = Gear HP / ATK / DEF, identical to `50005` / `50008` / `50010`.
+- `50047` = `50046` (60,000) + `50060` (515,329.03) = Building HP.
+- `50049` = `50048` (952.40) + `50061` (22,897.39) = Building ATK.
+- `50051` = `50050` (190.50) + `50062` (2,017.27) = Building DEF.
+
+So the report carries pre-aggregated display groups, not only raw sources.
+
+### 13.3 Power decomposition
+
+`100000` = 8,137,604, which is the power shown under the portrait.
+
+```
+100001  3,336,514
+100002    340,320
+100003  1,619,203.625
+100004    178,200
+100006  1,112,794.25
+100008    318,941.47
+100009    674,818.81
+100010    556,812
+sum     8,137,604.155   == 100000
+```
+
+`100006` = 1,112,794.25 equals the unit's `wp` field (weapon power).
+
+### 13.4 Other confirmed ids on Adam
+
+- `50079` = 545, the soldier count.
+- `50015` Hero Attack 149,198.625 = screenshot 149.1K.
+- `50017` Hero Defense 29,128.73 = screenshot 29.1K.
+- `50011` Crit Rate 0.485, `50012` Crit Damage 2.21.
+- `50091` / `50092` / `50093` conversion percentages 2070 / 2060 / 2060.
+
+### 13.5 OPEN — battle HP is still not closed
+
+```
+Total Hero HP                          6,566,273.969
+x (1 + 75072 PvP Attacking Hero HP 0.345) = 8,831,638.5
++ 545 soldiers x Unit HP 5782.41          = 3,151,413.45
+                                          = 11,983,051.9
+report 50014 / unit hp                   = 11,918,290
+residual                                     +64,762   (0.54% over)
+```
+
+The multiplier that would close it exactly is `1.335128`, not `1.345`. One term is missing.
+
+Also unexplained: `50006` (950,304.5), `50066` (1,969,630), `51000` (412,829.31) and one of
+`50063` / `50064` are Hero HP effects on the unit that are **not** part of the displayed
+Total Hero HP. Their role is unknown.
+
+---
+## 14. LOCKED (negative) — the 0.54% battle-HP residual is not a single effect
+
+Report `1447880470762520751` (`~/Downloads/1447880470762520751.bin`, 69,821 bytes,
+mtime 2026-12-15T21:38:43Z, duration 22.157s, fightResult 1, type 11).
+
+### 14.1 No effect matches the residual
+
+Adam residual = actual - predicted = `-64,756.5`. Search over all 166 effects on Adam:
+
+| target | value | match |
+|---|---|---|
+| raw residual | 64,756.53 | none |
+| residual / 1.345 | 48,146.12 | nearest `50016` = 48,446.125, 0.6% off — not a match |
+| residual / 1.21 | 53,517.80 | none |
+| residual / 1.6 | 40,472.83 | none |
+| residual / 0.345 | 187,700.10 | none |
+| residual / 0.21 | 308,364.45 | none |
+
+The only pair summing to the residual is `50046 + 51051 = 64,749.48`. `50046` is already
+inside `50047` (Building HP) and `51051` is a Hero **Attack** effect, so this is coincidence.
+
+### 14.2 The residual is not stable across heroes
+
+| heroId | side | army | residual |
+|---|---|---|---|
+| 50022 | 0 | missile | -64,756.5 |
+| 50015 | 0 | missile | -272,418.3 |
+| 50013 | 0 | missile | +30,268.8 |
+| 50021 | 0 | air | +314,232.0 |
+| 50016 | 0 | missile | -273,293.0 |
+| 50006 | 1 | tank | +1,261,833.0 |
+| 50007 | 1 | tank | +1,296,133.1 |
+| 50008 | 1 | tank | +1,129,505.3 |
+| 50009 | 1 | tank | +1,075,517.0 |
+| 50010 | 1 | tank | +1,097,308.1 |
+
+A single missing effect would produce a constant or a proportional residual. It does not,
+so the 0.54% is not a missing term.
+
+### 14.3 Root cause — the display-group id set is not universal
+
+`impliedTotal = (unit hp - soldiers x Unit HP) / (1 + PvP boost)`
+`A = 50019 + 50020 + 50047 + 50063 + 50084 + 51001 + 52005`
+
+| heroId | side | army | impliedTotal | A | A/implied | missing ids |
+|---|---|---|---|---|---|---|
+| 50022 | 0 | missile | 6,518,128 | 6,566,274 | 1.0074 | - |
+| 50015 | 0 | missile | 5,499,978 | 5,702,519 | 1.0368 | - |
+| 50013 | 0 | missile | 6,979,795 | 6,957,290 | 0.9968 | - |
+| 50021 | 0 | air | 6,273,885 | 6,040,255 | 0.9628 | 50047 |
+| 50016 | 0 | missile | 5,366,602 | 5,569,794 | 1.0379 | - |
+| 50006 | 1 | tank | 6,148,201 | 5,105,364 | 0.8304 | 50047 |
+| 50007 | 1 | tank | 6,073,260 | 5,002,075 | 0.8236 | 50047 |
+| 50008 | 1 | tank | 4,792,426 | 3,858,950 | 0.8052 | 50047 |
+| 50009 | 1 | tank | 4,664,444 | 3,775,587 | 0.8094 | 50047 |
+| 50010 | 1 | tank | 4,466,470 | 3,559,603 | 0.7970 | 50047, 51001 |
+
+`50047` (Building Boost) is absent on all five side-1 heroes and on hero 50021; `51001` is
+absent on hero 50010. The set of display-group ids present on a unit varies, so the 7-id sum
+is Adam-specific and cannot be generalised.
+
+### 14.4 `50014` is not the same kind of quantity as `50015` / `50017`
+
+- `50014` = 11,918,290 = `unit.hp` = `unit.maxHp`, while the game displays 6.5M for Adam.
+  It is an in-battle value.
+- `50015` = 149,198.625 and `50017` = 29,128.73 match the screenshot's 149.1K / 29.1K, i.e.
+  they are out-of-battle values.
+
+So `50014` must not be read as the same kind of quantity as `50015` / `50017`.
+
+### 14.5 Lead, unverified
+
+`50016` = 48,446.125 and `50018` = 9,414.63 are unnamed and sit in the 50015-50022
+display-group block. Adam's implied gap is 48,146.12, which is 0.6% away from `50016` — not a
+match, but the block is still not fully identified.
+
+---
+## 15. CORRECTIONS and new locks (2026-12-15)
+
+### 15.1 The report DOES carry T11 — at side level
+
+Section 4 was wrong: only `unit` keys were inspected. `side` carries `soldierEleven`.
+
+```
+side 0 J3ndou        soldierEleven {"progressId":12066,
+                      "effects":[{"id":50160,"val":15},{"id":50065,"val":100},
+                                 {"id":50067,"val":2.32},{"id":50069,"val":0.66}]}
+side 1 Okan Komutan  soldierEleven {"progressId":13018,
+                      "effects":[{"id":50160,"val":30},{"id":50065,"val":154},
+                                 {"id":50067,"val":3},{"id":50069,"val":1}]}
+```
+
+### 15.2 LOCKED — the account base is a constant plus T11
+
+| effect | J3ndou report | T11 | constant | Okan report | T11 | constant |
+|---|---|---|---|---|---|---|
+| 50065 | 1100 | 100 | **1000** | 1154 | 154 | **1000** |
+| 50067 | 10.28 | 2.32 | **7.96** | 10.96 | 3.00 | **7.96** |
+| 50069 | 2.26 | 0.66 | **1.60** | 2.60 | 1.00 | **1.60** |
+| 50160 | 15 | 15 | **0** | 30 | 30 | **0** |
+
+Two independent accounts yield the same constants. The full per-soldier formula is:
+
+```
+UnitHP      = (1000 + soldierEleven[50065] + lw_soldier[soldierId][50065]) * (1 + 50076)
+UnitAttack  = (7.96 + soldierEleven[50067] + lw_soldier[soldierId][50067]) * (1 + 50077)
+UnitDefense = (1.60 + soldierEleven[50069] + lw_soldier[soldierId][50069]) * (1 + 50078)
+```
+
+J3ndou lv10: `(1000 + 100 + 2514) * 1.6 = 5782.40`, screenshot `5782.41`.
+
+`progressId` 12066 / 13018 should map into `soldier_eleven_upgrade.json`, whose type-101 ids
+run `11001..11100` (i.e. `11000 + progress`). That mapping is not yet verified.
+
+### 15.3 LOCKED — `side.card.effects` is an attacker/defender marker
+
+```
+side 0 J3ndou        card.effects [{id:75072,val:0.15},{id:75172,val:0.15},{id:75272,val:0.15}]
+side 1 Okan Komutan  card.effects [{id:75073,val:0.10},{id:75173,val:0.10},{id:75273,val:0.10}]
+```
+
+Pool check, 80 reports / 160 sides:
+
+- attacker parity (75072/75172/75272) on side 0: **71**
+- defender parity (75073/75173/75273) on side 1: **34**
+- both parities in one side: **0**
+- neither parity: 5
+- no `card.effects` at all: 50
+
+So it is a clean marker whenever present, but it is missing on 50 of 160 sides. Section 9's
+"no reliable role marker" is therefore partly wrong: the marker exists, it is just not always
+present.
+
+### 15.4 REFUTED — defenders do get Building Boost (50047)
+
+Pool cross-tab, 80 reports / 800 hero units:
+
+- side 0: `50047` on **91 / 400** units
+- side 1: `50047` on **99 / 400** units
+
+Essentially equal, so `50047` is not role-dependent. `50046` and `50047` always co-occur
+(identical counts), and `50047 = 50046 + 50060`.
+
+Presence varies by report type, not by role:
+
+| type | units | 50046 | 50047 |
+|---|---|---|---|
+| 11 | 10 | 9 | 9 |
+| 13 | 10 | 3 | 3 |
+| 14 | 10 | 1 | 1 |
+| 20 | 20 | 6 | 6 |
+| 8 | 130 | 51 | 51 |
+| 9 | 120 | 14 | 14 |
+| undefined | 500 | 106 | 106 |
+
+J3ndou appears on both sides in the pool (30 on side 0, 40 on side 1) and has `50047` on 48
+of his 70 units, so it is not even account-constant.
+
+### 15.5 The display-group id set varies per unit
+
+The side-1 hero of report `1447880470762520751` has HP effects Adam does not have, and lacks
+ones Adam has:
+
+- present only on side 1: `50039 Hero HP = 45,000`
+- absent on side 1: `50019`, `50020`, `50047`
+- present on both but outside the 7-id set: `50005`, `50006`, `50060`, `50064`, `50066`, `51000`
+
+So section 13's 7-id decomposition is Adam-specific and cannot be generalised. The battle-HP
+formula remains open.
+
+---
+## 16. LOCKED — the tactics card's 15% is in the report data
+
+### 16.1 It appears twice, in two places
+
+Report `1447880470762520751`, side 0 J3ndou:
+
+```
+side.card.cards    [{cardId:501201,level:7,slot:1},{cardId:501202,level:8,star:1,slot:2}]
+side.card.power    4,867,500
+side.card.effects  [{id:75072,val:0.15},{id:75172,val:0.15},{id:75272,val:0.15}]
+
+side.buffs         75072 -> science 0.1950, card 0.1500
+                   75172 -> science 0.1950, card 0.1500
+                   75272 -> science 0.1950, card 0.1500
+unit effects       75072 = 0.3450, 75172 = 0.3450, 75272 = 0.3450
+```
+
+Side 1 Okan Komutan:
+
+```
+side.card.effects  [{id:75073,val:0.10},{id:75173,val:0.10},{id:75273,val:0.10}]
+side.buffs         75073 -> science 0.0400, card 0.1000   unit 0.1400
+                   75173 -> science 0.0400, card 0.1000   unit 0.1400
+                   75273 -> science 0.0350, card 0.1000   unit 0.1350
+```
+
+### 16.2 LOCKED — identity `unit[id] == sum(buffs[id])`
+
+Pool, 80 reports, 797 units carrying each role id:
+
+| id | n | buffs sum == unit | buffs empty |
+|---|---|---|---|
+| 75072 | 797 | 398 | 399 |
+| 75073 | 797 | 399 | 398 |
+| 75172 | 797 | 398 | 399 |
+| 75173 | 797 | 399 | 398 |
+| 75272 | 797 | 398 | 399 |
+| 75273 | 797 | 399 | 398 |
+
+Every case where `buffs` has entries for that id matches exactly. The remaining cases are the
+**opposite-role** id, which carries a unit value but no `buffs` breakdown (e.g. side 0's
+`75073 = 0.21`).
+
+### 16.3 `buffs.src` vocabulary
+
+`science` 9715, `deco` 2054, `other` 1125, `skin` 739, `extra` 661, `unit` 616, `card` 325.
+
+### 16.4 Observed card contributions for the role ids
+
+`src: "card"` values for 75072/75172/75272 run 0.01 .. 0.15 in 0.01 steps. 0.15 is the
+maximum observed and appears on 7 sides in the pool. Defender ids 75073/75173/75273 run
+0.01 .. 0.07.
+
+### 16.5 Correction to an earlier reading
+
+The 0.345 was previously explained as "19.5% + 15% truck plunder". The 15% is the
+**tactics card** (`src: "card"`); the 19.5% is `src: "science"`.
+
+### 16.6 Card definition tables
+
+- `battle_card_star.json` (85 rows): `id, card_id, star, cost, attr, skill_list, power`.
+  Holds `card_id` 501201 / 501202 / 501301 / 501302 with star 1..5.
+- `battle_card.json` (130 rows): keyed by **`type`**, not `id`; `501201` sits in the `type`
+  column. So `battle_card_star.card_id` joins to `battle_card.type`.
+- `battle_card_change.json` holds these ids in `id_new`.
+- `hero_skill_perform.json` also contains 501201/501202/501301/501302 in its `id` column,
+  but that is an unrelated collision (`heroid` 50012 / 50013).
+
+### 16.7 Blocked — the card's 0.15 cannot be derived from the tables
+
+`battle_card_star.attr` dereferences to `{}` and `skill_list` pointers 57..76 are absent
+from `vExt` (86 keys) — the same incomplete-pool defect as `soldier_eleven_upgrade`.
+`battle_card.json`'s `attr_base` / `attr_up` are also pool pointers. So the report is
+currently the only reliable source for the card's contribution.
+
+---
+## 17. LOCKED — defender gets no card buff; the cross-side pair contradicts the simple HP model
+
+### 17.1 LOCKED — defender gets no card buff
+
+Same account (J3ndou), same two cards (`501201` Lv.7 slot 1, `501202` Lv.8 star 1 slot 2,
+power 4,867,500):
+
+```
+report 1447880432917318340   J3ndou side 0 (attacker)
+  card.effects  [{75072,0.15},{75172,0.15},{75272,0.15}]
+  buffs 75072 -> science 0.1950, card 0.1500
+
+report 1447880434527928504   J3ndou side 1 (defender)
+  card.effects  null
+  buffs 75073 -> science 0.2100            (no card entry at all)
+```
+
+So `card.effects` being non-null is itself a role marker, stronger than id parity.
+
+### 17.2 The pair is clean
+
+Both reports are `type 8`, both have 61 `scienceEffects`, and the deco / skin buffs are
+identical. Only 12 `buffs` entries differ:
+
+- attacker ids 75072/75172/75272 present in A (science 0.195 + card 0.15), absent in D
+- defender ids 75073/75173/75273 present in D (science 0.21), absent in A
+- 75054/75154/75254 Missile Hero X Boost: 0.27 vs 0.2625
+
+Nothing else changed, so the pair isolates the PvP role boost.
+
+### 17.3 The pair contradicts the simple model
+
+Hero 50021, identical build signature, n = 498 in both:
+
+```
+A: hp 11,302,059   boost 0.345
+D: hp 11,117,848   boost 0.210
+```
+
+Under `hp = H(1+b) + n*U`:
+
+```
+H  = (11302059 - 11117848) / (0.345 - 0.210) = 184211 / 0.135 = 1,364,526
+nU = 11302059 - 1364526 * 1.345 = 9,466,772   ->   U = 19,009.58
+```
+
+Both results contradict known values: `H = 1.36M` against a Total Hero HP of roughly 6.3M,
+and `U = 19,009.58` against the screenshot Unit HP 5,782.40.
+
+Other models tried, all inconsistent:
+
+| model | A implies | D implies |
+|---|---|---|
+| `H(1+b) + nU` | H = 1,364,526 | (same by construction) |
+| `H + nU(1+b)` | H = 9,466,771 | - |
+| `(H + nU)(1+b)` | H + nU = 8,402,274 | H + nU = 9,188,304 |
+
+So at least one assumption is wrong: either the per-soldier HP in battle is not the displayed
+Unit HP, or the PvP boost does not multiply the whole hero HP.
+
+### 17.4 What is still needed
+
+One more independent constraint. Options that need no opponent data:
+
+1. Total Hero HP breakdown screenshots for the other four heroes (50015 / 50013 / 50021 /
+   50016). Adam's 7-id decomposition does not transfer: 50021 lacks `50047`.
+2. A same-build pair with **different soldier counts**. The pool has 498 / 513 / 545 but never
+   two counts inside one build+side+boost group, so `hp = A + B*n` cannot be fitted.
+3. A same-build pair at a different soldier level (lv9 `50065 = 2064.3` vs lv10 `2514`).
+
+---
+## 18. LOCKED — Total Hero HP decomposition generalises to all five heroes
+
+Screenshots IMG_4791 (Adam), IMG_4792 (Swift), IMG_4793 (Tesla), IMG_4794 (McGregor),
+IMG_4795 (Lucius). Report `1447880470762520751`, side 0.
+
+### 18.1 The id set
+
+| screenshot line | effect id |
+|---|---|
+| Level Boost + Tier Boost | `50019` |
+| Gear Boost | `50020` (= `50005`) |
+| Building Boost | `50047`, or `50053` on Lucius |
+| Honor Bonus | `50063` (= `50064`) |
+| Drone Boost | `50084` |
+| Excl. Weapon Boost | `51001` |
+| Overlord Trng. Boost | `52005` |
+
+### 18.2 Verification
+
+| hero | heroId | `50019` | level+tier | building id | 7-id sum | screenshot | diff |
+|---|---|---|---|---|---|---|---|
+| Adam | 50022 | 2,043,154.75 | 2,043,154 | 50047 | 6,566,273.97 | 6,566,274 | -0.03 |
+| Swift | 50015 | 1,177,612.38 | 1,177,612 | 50047 | 5,702,519.13 | 5,702,519 | +0.13 |
+| McGregor | 50013 | 2,461,233.25 | 2,461,233 | 50047 | 6,957,290.06 | 6,957,290 | +0.06 |
+| Lucius | 50021 | 2,367,157.25 | 2,367,157 | 50053 | 6,593,083.86 | 6,593,083 | +0.86 |
+| Tesla | 50016 | 1,104,952.38 | 1,104,952 | 50047 | 5,569,794.03 | 5,569,794 | +0.03 |
+
+Section 13's claim that the decomposition is Adam-specific is **wrong**: it holds for all five
+heroes, with one id substitution on the Building slot.
+
+### 18.3 The Building slot differs on Lucius
+
+```
+Adam / Swift / McGregor / Tesla   50046 = 60,000    50047 = 575,329    50060 = 515,329.03
+Lucius                           50046 absent      50053 = 552,829    50060 = 515,329.03
+```
+
+`50047 = 50046 + 50060`. Lucius has no `50046` and its `50053 = 50060 + 37,500`.
+
+### 18.4 `50015` / `50017` are out-of-battle for all five
+
+| hero | report `50015` | screenshot | report `50017` | screenshot |
+|---|---|---|---|---|
+| Adam | 149,198.6 | 149.1K | 29,128.7 | 29.1K |
+| Swift | 182,234.3 | 182.2K | 29,651.3 | 29.6K |
+| McGregor | 127,559.8 | 127.5K | 28,574.5 | 28.5K |
+| Lucius | 123,769.0 | 123.7K | 26,456.3 | 26.4K |
+| Tesla | 185,730.6 | 185.7K | 29,440.0 | 29.4K |
+
+### 18.5 Battle HP still does not fit
+
+`hp = Total * (1 + 0.345) + n * 5782.40`
+
+| hero | Total | n | unit hp | predicted | residual | implied U | effective boost |
+|---|---|---|---|---|---|---|---|
+| Adam | 6,566,274 | 545 | 11,918,290 | 11,983,047 | -64,757 | 5,663.6 | 0.33514 |
+| Swift | 5,702,519 | 545 | 10,548,878 | 10,821,296 | -272,418 | 5,282.6 | 0.29723 |
+| McGregor | 6,957,290 | 545 | 12,539,232 | 12,508,963 | +30,269 | 5,837.9 | 0.34935 |
+| Lucius | 6,593,083 | 498 | 11,318,010 | 11,747,332 | -429,322 | 4,920.3 | 0.27988 |
+| Tesla | 5,569,794 | 545 | 10,369,488 | 10,642,781 | -273,293 | 5,280.9 | 0.29593 |
+
+Least squares `hp = a*Total + b*n` over the five points gives `a = 1.382920` (expected 1.345)
+and `b = 4,969.82` (expected 5,782.40), max residual 274,664. Neither the fixed model nor a
+free two-parameter linear model fits.
+
+---
+## Reproduce
+
+```bash
+export PATH=$HOME/.local/node20/bin:$PATH
+cd sim-explore
+node q-lw-soldier-full.mjs     # lw_soldier.json, all 46 rows
+node q-eleven-upgrade.mjs      # T11 table expanded by type, dereferenced attr_add
+node q-eleven-shape.mjs        # row shapes and vExt pointer coverage
+node q-swift-hp.mjs            # both sides' unit stats + hero HP effects
+```
+
+Reading a report from Downloads (read-only):
+
+```js
+const raw = new Uint8Array(readFileSync(process.env.HOME + '/Downloads/1447880470762520751.bin'))
+const r = read(raw)   // ../warlog/src/read.js
+```
+
+Reading a Lua-exported table: strip the `b'...'` wrapper from keys, take column positions
+from `index` (1-based), and dereference pool-flagged columns through `vExt`.
+
+
+---
+
+## 19. Reduced-troop pair (1447880470762520751 / 1447880471324557328)
+
+### 19.1 What actually changed between the two reports
+
+| quantity | report A | report B | delta |
+|---|---|---|---|
+| troops `50079` (Adam/Swift/McGregor/Tesla) | 545 | 539 | -6 |
+| troops `50079` (Lucius) | 498 | 492 | -6 |
+| `50066` (Adam/Swift/McGregor/Tesla) | 1,969,630 | 1,947,946 | -21,684 |
+| `50066` (Lucius) | 1,799,772 | 1,778,088 | -21,684 |
+| `50060` | 515,329.03 | 495,329.03 | -20,000 |
+| `50047` / `50053` | 575,329 / 552,829 | 555,329 / 532,829 | -20,000 |
+| Total Hero HP, 7-id sum (Adam) | 6,566,273.97 | 6,546,273.97 | -20,000 |
+| battle HP `50014`, all five heroes | - | - | **-62,898 / -62,899** |
+
+`Δhp` is identical for all five heroes to within integer rounding, even though their
+Total and troop counts differ.
+
+### 19.2 `50066` is the pre-multiplier soldier HP pool
+
+`50066 / 50079` = 3614.0000 exactly in both reports, for all five heroes.
+3614 = 1000 (account base) + 100 (T11) + 2514 (`lw_soldier` 3014, soldier_lv 10).
+Elsewhere in the pool the same ratio is 3006.16 for a different soldier type, so
+
+```
+50066 = n * (1000 + soldierEleven[50065] + lw_soldier[soldierId][50065])
+```
+
+### 19.3 The soldier-pool coefficient is LOCKED
+
+Over the pool, pairs of rows with the same hero and an identical 7-id Total that differ
+only in `50066` / `50068` / `50070` give
+
+```
+Δhp / Δ50066 = (1 + 50076) * (1 + 75060)
+```
+
+17 of 20 such pairs match to 2e-5. The three that do not all come from a single report
+pair whose side-level data also differ (see 19.7).
+
+### 19.4 `75060` is the battle HP boost, not `75072`
+
+`75060` is 0.15 in every k = 1.84 sample and 0.20 in every k = 1.92 sample, matching
+`k / (1 + 50076) - 1` exactly. `75160` / `75260` are its attack / defense siblings.
+`75072` (0.345 for J3ndou) belongs to a different triple and is **not** the HP
+multiplier. Section 18.5's use of 1.345 is wrong.
+
+### 19.5 The alpha / beta ambiguity is resolved
+
+```
+Δhp = (1 + 75060) * ΔT + (1 + 50076) * (1 + 75060) * Δ50066
+     = 1.15 * (-20,000) + 1.84 * (-21,684)
+     = -23,000 - 39,898.56 = -62,898.56
+```
+
+Observed `-62,898.5`. Because the `50066` coefficient is locked independently by 19.3,
+the coefficient on T follows uniquely: `(62,898.5 - 39,898.56) / 20,000 = 1.15`,
+which is exactly `1 + 75060`.
+
+```
+alpha (on Total Hero HP)   = 1 + 75060                       = 1.15
+beta  (per troop, lv10)    = 3614 * (1 + 50076) * (1 + 75060) = 6,649.76
+```
+
+Neither 5,782.40 (interface Unit HP) nor 5,999.75 survives. No T-only pair exists in
+the pool, so this single equation plus 19.3 is the whole evidence for alpha.
+
+### 19.6 The `50060` drop is a deco change, not a troop-count effect
+
+`sides[0].buffs` entries for `50060`:
+
+```
+report A   deco 484,328.96875 + skin 11,000 = 495,328.96875   unit 515,329.03125   diff +20,000.0625
+report B   deco 464,328.96875 + skin 11,000 = 475,328.96875   unit 495,329.03125   diff +20,000.0625
+```
+
+The `-20,000` comes from the `deco` source. `50060` does **not** depend on troop count.
+The `+20,000.0625` is a constant offset from a source that is not in `sides[].buffs`.
+
+### 19.7 Unit effects are not the complete input to battle HP
+
+* For 31 ids the unit value differs from the sum of `sides[j].buffs` for that id:
+  `50060` +20,000.0625, `50061` +1,302.40, `50062` +190.50, `50012` +2.048, `75050` +0.905,
+  `75150` +0.945, `75250` +0.905, `76050` +0.312, `71000` +0.385, ...
+* 16 buff ids never reach the unit effects at all: `50071`, `50101`, `50129`, `50212`,
+  `50213`, `75054`, `75055`, `75067`, `75154`, `75155`, `75167`, `75254`, `75255`,
+  `75267`, `75966`.
+* 17 pairs in the pool have **identical unit effect lists** (160 effects, every value
+  equal, and `sides[j].heroes[].effects` identical as well) yet different `maxHp`.
+  Example: hero 50009, T 4,704,272.44, n 540, `50066` identical, hp 9,806,896 /
+  9,879,821 / 9,788,665 across three reports. The side-level fields that differ are
+  `buffs` (role-specific `75072`/`75073` family), `tech`, `powers.science`,
+  `card.effects` and `extraPowers`.
+
+This is why a hero constant could never be identified from unit effects alone.
+
+### 19.8 The hero part of battle HP is still open
+
+```
+X = hp / (1 + 75060) - 50066 * (1 + 50076) - T
+```
+
+`X` is not a hero constant. Within one `heroId|level|rankLv` group it spans up to
+2,172,998. It grows with level but not cleanly. Given 19.7 the missing input is most
+likely one of the side-level channels that never reaches the unit effects.
+
+### 19.9 Reproduce
+
+```bash
+node q-sec19b.mjs         # corrected totals, full effect diff of the two reports
+node q-sec19c.mjs         # 1.15-model residual, full Adam effect dump
+node q-pairs-split.mjs    # 50066-only / T-only pair search over the pool
+node q-k-identify.mjs     # k grouping and the b = 75060 identification
+node q-verify-75060.mjs   # 17/20 verification of k = (1+50076)(1+75060)
+node q-buffs-gap.mjs      # unit value vs side buffs sum
+node q-ownside-diff.mjs   # side-block diff of a degenerate pair
+node q-deepdiff.mjs       # full field diff of a degenerate pair
+
+
+---
+
+## 20. Hero-type-specific research tech (army_type -> 7505x)
+
+### 20.1 The hero type axis is `lw_hero.army_type`, not `lw_hero.type`
+
+`lw_hero.type` is 1 for every hero. `lw_hero.army_type` takes three values over the 286
+heroes: 1 (151), 2 (61), 3 (74). `army_job` is a separate axis (1: 97, 2: 173, 3: 16).
+
+| army_type | heroes seen in the pool |
+|---|---|
+| 1 | 50006, 50007, 50008, 50009, 50010, 50026 |
+| 2 | 50013 McGregor, 50015 Swift, 50016 Tesla, 50022 Adam |
+| 3 | 50017, 50018, 50019, 50020, 50021 Lucius, 50027 |
+
+### 20.2 Each army_type gets exactly one science effect triple
+
+| army_type | HP | ATK | DEF |
+|---|---|---|---|
+| 1 | `75053` | `75153` | `75253` |
+| 2 | `75054` | `75154` | `75254` |
+| 3 | `75055` | `75155` | `75255` |
+
+Verified over all 800 hero-unit rows in the pool:
+
+```
+army_type 1 -> 75053 : 277     army_type 2 -> 75054 : 190     army_type 3 -> 75055 : 330
+army_type 1 -> NONE  : 1                                       army_type 3 -> NONE  : 2
+```
+
+797 of 800 rows match. No row ever carries two of the three and no row carries the wrong one.
+
+In `sides[].buffs` all three appear with `src: "science"`, 160 sides each, so they are
+research tech and not decoration, skin, card or unit.
+
+### 20.3 The granting science lines
+
+`APS_science.json`, `effect` column, format `effectId;value`:
+
+| effect | science_ids | tabs | name / desc keys | lv1 -> max |
+|---|---|---|---|---|
+| `75053` | 30003200, 30012200, 140004100, 140010100 | 3, 14 | 211063 / 210173 | 0.01 -> 0.05, 0.02 -> 0.10, 0.0075 -> 0.075, 0.0075 -> 0.075 |
+| `75054` | 30009200, 30018200, 150004100, 150010100 | 3, 15 | 211071 / 210174 | same |
+| `75055` | 30006200, 30015200, 160004100, 160010100 | 3, 16 | 211067 / 210175 | same |
+
+The ATK and DEF siblings follow the same pattern with the science_id suffix 100 / 200 / 300
+(`75153` = 30002100, 30011100, 140004200, 140010200; `75253` = 30002300, 30011300,
+140004300, 140010300). The nine `description` keys form one contiguous block 210167..210175,
+ordered DEF, ATK, HP and inside each by army_type 1, 2, 3.
+
+### 20.4 The type tech is not the battle HP multiplier
+
+Section 19 locked the multiplier on `T + 50066 * (1 + 50076)` as `1 + 75060`, and that
+still holds across types. In the pair where the two differ, hero 50021 (army_type 3) has
+`75055` = 0.23 while the observed multiplier is 0.15 = `75060`.
+
+The reduced-troop pair shows the same thing directly: `Δhp` is identical for all five
+heroes even though four are army_type 2 (`75054` = 0.305) and one is army_type 3
+(`75055` = 0.15). So the type tech cannot multiply `T` or `50066`; it must multiply a
+component that did not change between the two reports, which puts it inside the open hero
+residual of 19.8.
+
+### 20.5 What the tables do not give
+
+SUPERSEDED by 20.7. The reverse-engineered tables carry no localized text: `language.json`
+is a language list (32 rows), `lw_army.json` has an empty `data`, `lw_soldier.name` is empty,
+and the science `name` / `description` columns hold numeric localization keys only. The
+labels do exist, but in the game locale, which `warlog/src/dict/effects.js` already carries.
+The science tab names are still unresolvable (`tech_name_14` / `tech_name_15` /
+`tech_name_16`).
+
+`lw_hero.army_type` (1/2/3) and `lw_soldier.type` (1/2/3, soldier ids 3xxx / 4xxx / 5xxx)
+look like the same axis, but the pool does not confirm it: J3ndou's five heroes are
+army_type 2 and 3 while every one of them carries soldier 3014 (`lw_soldier.type` 1).
+
+`soldierEleven.progressId` does resolve. 12066 is `soldier_eleven_upgrade` row
+`[12066, type 102, stage 0, progress 66]` and 13018 is `[13018, type 103, stage 0, progress 18]`.
+The table's id space is 5 major groups x 4 sub groups (`11..14`, `21..24`, `31..34`,
+`41..44`, `51..54`), so the sub digit 02 / 03 is a plausible troop-type code, but nothing
+in the data ties it to `army_type`.
+
+### 20.6 Reproduce
+
+```bash
+node q-armytype.mjs       # army_type table, science rows for the 7505x triples
+node q-type-tech.mjs      # science ids per effect + 800-row contingency table
+node q-hero-type.mjs      # per-hero 750xx values inside one report
+node q-eleven-type.mjs    # progressId -> soldier_eleven_upgrade row
+node q-type-label.mjs     # effects.js locale names for the 7505x triples + army_type cross tab
+node q-type-label2.mjs    # second labelled effect families vs army_type
+node q-tab-names.mjs      # aps_science_tab rows 3 / 14 / 15 / 16
+```
+
+### 20.7 LOCKED — army_type 1 / 2 / 3 = Tank / Missile / Aircraft
+
+`warlog/src/dict/effects.js` (generated from `lw_effect_number` plus the game locale) carries
+the localized names, and the three HP effects are already labelled:
+
+| effect | name | zh |
+|---|---|---|
+| `75053` | Tank Hero HP Boost | 坦克英雄生命提升 |
+| `75054` | Missile Hero HP Boost | 导弹英雄生命提升 |
+| `75055` | Aircraft Hero HP Boost | 飞机英雄生命提升 |
+
+The ATK and DEF siblings follow the same order (`75153`/`75154`/`75155` and
+`75253`/`75254`/`75255`), and the dict `seq` runs 1..9 in exactly that order: HP 1-3,
+ATK 4-6, DEF 7-9. Combined with 20.2 the mapping is:
+
+| army_type | type | HP | ATK | DEF |
+|---|---|---|---|---|
+| 1 | Tank / 坦克 | `75053` | `75153` | `75253` |
+| 2 | Missile / 导弹 | `75054` | `75154` | `75254` |
+| 3 | Aircraft / 飞机 | `75055` | `75155` | `75255` |
+
+Two independent confirmations on the pool (80 reports, 800 hero-unit rows):
+
+1. `75053/75054/75055` against `army_type` is a perfect diagonal with no off-diagonal cell
+   at all: 277 / 190 / 330 on the diagonal, 0 everywhere else.
+2. Four further labelled families — `75066-68` (base HP), `75166-68` (ATK), `75266-68`
+   (DEF) and `75965-67` (damage) — are diagonal-dominant in the same orientation. For
+   `75066-68`: at1/idx0 260, at2/idx1 162, at3/idx2 292, against off-diagonal cells of
+   25 to 68.
+
+`75957-59` (damage caused by Tank / Missile / Aircraft heroes) is present on every hero
+row regardless of type (277/277/277 for army_type 1), so it is squad-wide, not per-hero.
+
+`50072` / `50073` / `50074` (坦克 / 火炮 / 飞机英雄带兵量) never appear in unit effects in
+this pool, so they could not be used as a third check.
+
+## 21. Type-specific HP components, the locale, and the accuracy of the locked model
+
+### 21.1 CORRECTED — the HP component id block is per army_type
+
+Section 18 defined Total Hero HP as the sum of `[50019, 50020, 50047|50053, 50063, 50084,
+51001, 52005]`. That is wrong for tank heroes: the building component lives in a different
+id block per army_type, and the blocks are mutually exclusive with zero leakage across
+800 hero-unit rows.
+
+| army_type | type | block | building id | building mean |
+|---|---|---|---|---|
+| 1 | Tank | `50039..50044` | `50040` | 510,998 |
+| 2 | Missile | `50046..50051` | `50047` | 575,458 |
+| 3 | Aircraft | `50052..50057` | `50053` | 502,226 |
+
+Presence is 277/278, 190/190 and 330/332, and no row of one type ever carries an id from
+another type's block.
+
+### 21.2 The apparent type HP gap was mostly an artifact
+
+Recomputing the section 19.8 residual `X = hp/(1+75060) - 50066*(1+50076) - T` with the
+type-correct building id:
+
+| army_type | X median, old T | X median, corrected T |
+|---|---|---|
+| 1 Tank | 836,299 | **329,255** |
+| 2 Missile | 325,801 | 325,801 |
+| 3 Aircraft | 393,869 | 393,869 |
+
+The tank residual loses 507,044, which is almost exactly the missing `50040` component.
+After the correction the three types sit within 329k / 326k / 394k of each other, so the
+large tank-vs-missile HP gap reported in 20.4 was an artifact of the wrong T definition,
+not a real type effect.
+
+### 21.3 The game locale resolves the tech and tab names
+
+`sim-explore/re/{en,zh_CN,de}.json` is the locale that `tools/dict/build_effects.py` reads.
+It resolves the keys section 20 left open:
+
+| key | en | zh |
+|---|---|---|
+| 211063 | Track Fortification I | 履带强化 I |
+| 211071 | Missile Expansion I | 导弹扩充 I |
+| 211067 | Wingman Tactics I | 僚机战术 I |
+| 210173 | Tank Hero HP Boost | 坦克英雄生命提升 |
+| 210174 | Missile Hero HP Boost | 导弹英雄生命提升 |
+| 210175 | Aircraft Hero HP Boost | 飞机英雄生命提升 |
+| `tech_name_14` | Tank Mastery | 坦克专精 |
+| `tech_name_15` | Missile Mastery | 导弹专精 |
+| `tech_name_16` | Aircraft Mastery | 飞机专精 |
+
+So the tabs in 20.3 are named as well, and the three science lines are Track Fortification
+(tank), Missile Expansion (missile) and Wingman Tactics (aircraft).
+
+### 21.4 Profession (career) is an invisible channel
+
+`player_career.json` has 50 rows: 5 careers x 10 levels, with `effect` and `effect_add`
+pointing into `career_effect.json` (60 rows). The careers are distinguished by icon asset:
+`B_FB_IC_nongfu` (type 1), `B_FB_IC_lueduozhe` (type 2), `B_FB_IC_shangren` (type 3), and
+`B_FB_IC_jianshezhe` (types 4 and 5). The career names (keys 395100..395104) are **not** in
+the locale dump, so the careers cannot be named from the data.
+
+The effect descriptions that do resolve show the split the user described: career type 1
+carries repeated `部队攻击和防御 {0}` (Troop's attack and defense) effects across its levels,
+while types 3 and 4 carry `金币增益`, `建造速度`, `研究速度`, `仓库上限`, `农田数目` — economic
+and construction only. Type 5 has one combat-looking entry (`10413`, 5%).
+
+**Career buffs do not appear in the report.** Across all 80 reports `sides[].buffs` has
+only `src` values `card`, `deco`, `extra`, `other`, `science`, `skin`, `unit`, and
+`sides[].powers` has only `science`, `deco`, `honor`, `skin`, `card`, `formation`,
+`dominator`, `soldier`. There is no career channel, so profession is a candidate for the
+unexplained part of the hero residual, and it cannot be identified from report data alone.
+
+### 21.5 How close the locked model is
+
+On the 657 rows that carry the complete type-correct component set:
+
+| model | tank | missile | aircraft |
+|---|---|---|---|
+| locked, coefficient 1 on every component, X = 0 | 3.55% | 3.51% | 4.39% |
+| locked + per-type median X | 1.75% | 1.88% | 1.42% |
+
+Values are median relative error on battle HP; p90 is 4.3-5.2% and the worst case 8.4%.
+
+A free per-component least-squares fit reaches 0.70% / 0.76% / 1.20% median error, but it
+is **not** a usable formula: the coefficients are unstable across types (`BLD` comes out
+0.32, 1.69 and 0.97) and they contradict the alpha = 1.15 lock on the building component
+from 19.5. The components are collinear across players, so that fit is overfitting and
+must not be written into the model.
+
+### 21.6 Version note
+
+The reverse-engineered tables come from APK 1.0.328. Report `version` is available on
+every report in the pool; the locked constants should be re-checked whenever the report
+version moves.
+
+### 21.7 Reproduce
+
+```bash
+node q-type-comp.mjs    # per-army_type effect id census, 500xx/510xx/520xx
+node q-type-bld.mjs     # type-specific building block, X before and after the fix
+node q-type-fit.mjs     # per-type component fits and the accuracy table
+node q-locale.mjs       # locale resolution of science names, tabs and career effects
+node q-career2.mjs      # career tables and the buffs src census
+```
+
+## 22. Hero skills: how they are released and when a buff applies
+
+### 22.1 The tables
+
+`lw_hero_skill.json` has 2843 rows and carries everything about release. `lw_buff.json` has
+881 rows and resolves a buff id to its effects. `lw_hero_skill_effect_pvp.json` (1967 rows)
+holds the PvP overrides (`pvp_actionType`, `pvp_buff_ID`, `pvp_cast_interval`, ...), and
+`lw_hero_skill_effect.json` (150 rows) is presentation only.
+
+### 22.2 Release mechanics
+
+| column | meaning | distribution |
+|---|---|---|
+| `triggerType` | 0 = CD-driven active, 2/3/6/4/7 = triggered passive | 0: 1776, 2: 470, 3: 355, 6: 218, 4: 14, 7: 10 |
+| `actionType` | what the cast does | 1: 1301, 3: 825, 2: 696, 4: 20, 5: 1 |
+| `apType` | 0 = on cooldown, 1 = on action points | 0: 1773, 1: 1070 |
+| `is_normal_attack` | the hero's basic attack | 1: 783 |
+| `skill_cat` | 2 is the Overlord set (800xxx ids) | 0: 2346, 1: 382, 2: 115 |
+| `attack_interval` | cooldown in ms | median 10,000, max 10,000,000 |
+| `pre_cd` | delay before the first cast, ms | median 1,000 |
+| `priority` | cast order | 1: 1333, 2: 917, 3: 253, 4: 81, 5: 34 |
+| `cast_interval` | always empty | 0 rows |
+
+Worked examples: 700105 反装甲火箭弹 is `triggerType` 0, `attack_interval` 9000, `pre_cd` 7000,
+and its description says "CD: 9 s". 502130 超级感应 is `triggerType` 2, 502125 白银装甲 is 3,
+502180 裂盾急攻 is 6 (triggered when a shield breaks).
+
+`attack_interval` is not the whole cadence. For basic attacks the measured gap between two
+casts equals it exactly (502145 1000, 800004 1500, 500645 1600, 500845 1250, 500945 1550,
+501545 1350, 501005 1450), but for other skills the log disagrees: 700105 measures 7000 against
+a declared 9000, 502605 measures 1730 against 4000, 501755 measures 675 against 1350. The
+log stays authoritative, which is what `src/dict/skillmodel.js` and `src/dict/castinterval.js`
+already do.
+
+### 22.3 Action log semantics
+
+An action is `{id, order, casterIndex, phase, skillId, targets, effectId, time, actionParamType}`.
+
+* `phase` 11 is the cast event: it never carries targets or an `effectId`.
+* `phase` 1, 2, 3, 5, 7 are the effect events: they always carry an `effectId` and usually targets.
+* `effectId` is `skillId * 10` (734063 -> 7340630, 800023 -> 8000230). It is not a buff id.
+* `time` is milliseconds since battle start (max equals `duration * 1000`), but it is missing on
+  part of the log: in one 1088-action report 36 actions have no `time`, and the first 14 actions
+  are all among them. First-cast timing read from `time` alone is therefore unreliable.
+
+### 22.4 The three buff channels — this answers "battle start or on cast"
+
+| column | distinct ids | in unit effects | in side buffs | in action effectId | when it applies |
+|---|---|---|---|---|---|
+| `property` | 13 | 12 | 0 | 0 | **already there when the battle starts** |
+| `property_out_of_battle` | 17 | 0 | 0 | 0 | **baked into the pre-battle snapshot, invisible in the report** |
+| `buff` | 673 | 0 | 0 | 0 | **only after the skill is cast** |
+
+`property` ids: 75953, 76052, 75250, 75150, 76053, 75952, 76050, 50011, 75951, 75050, 50012,
+76106, 75251.
+
+`property_out_of_battle` ids: 252, 313, 499, 807, 810, 812, 814, 816, 818, 1105, 1108, 1110,
+1112, 1114, 1116, 2378, 2451. 超级感应 ("自身生命值、攻击力、防御力 +20%；技能冷却速度 +10%")
+is one of these: its +20% never appears in the report at all.
+
+### 22.5 LOCKED — the passive value formula
+
+`property` and `lw_buff.para` share one format: `effectId;value;perLevel`.
+
+```
+effect value = value + perLevel * skillLv
+```
+
+Verified exactly where a single skill feeds the effect: 75952 gives 0.242 at lv1, 0.260 at lv10,
+0.280 at lv20, 0.306 at lv33, 0.312 at lv36, 0.314 at lv37; 75951 gives 0.260 / 0.272 / 0.300 at
+lv10 / lv16 / lv30; 75251 gives 0.750 at lv30; 76052 gives 0.392 at lv28 and 0.404 at lv31.
+The increment is per level, not per level above one. Where several skills or other sources feed
+the same effect id the unit value is their sum, so a single-skill check fails there (75050
+aggregates to 1.07536).
+
+### 22.6 The buff chain
+
+`skill.buff` -> `lw_buff.id` -> `para` (`effectId;value;perLevel`), `buff_time` (duration),
+`additive_type`, `is_debuff`, `max_level`.
+
+| skill | buff | para | time | note |
+|---|---|---|---|---|
+| 500655 钢铁壁垒Ⅱ型 | 500615 | `76051;0.2;0.003` | 14 | |
+| 502155 骑士精神Ⅱ型 | 502115 | `76052;0.1;0.0033` | 14 | |
+| 502155 骑士精神Ⅱ型 | 502119 | `76052;0.15;0` | 14 | |
+| 502155 骑士精神Ⅱ型 | 502120 | `0.025;0;0` | 14 | `additive_type` 3, first field is not an effect id |
+| 800014 主宰装甲 | 800014 | `75974;0.35;0.004` | 13 | |
+| 800014 主宰装甲 | 800050 | `76050;0.04;0.001` | 1 | |
+| 502180 裂盾急攻 | 502121 | `0.025;0;0` | 8 | `additive_type` 3 |
+| 700105 反装甲火箭弹 | 700105 | `76100;0.25;0` | 11 | `is_debuff` 1 |
+
+### 22.7 Coverage
+
+The pool equips 315 distinct skills and casts 254 of them. `src/dict/skillmodel.js` was built
+from 65 reports and held 234 entries, leaving 20 skills the pool actually casts without one.
+
+**FIXED.** All 20 are cast only inside `reports_given.csv` (16 reports), which the generator had
+never seen. A second generator run over that file produced measured entries for 18 of them, and
+those were merged into the dictionary: 234 -> 252 entries, the original 234 untouched. The 18 are
+`500815` (hero 50008), `501963` (hero 50019) and 16 drone chip skills; `src/dict/castinterval.js`
+gained the four of them that repeat (`500815`, `501963`, `724048`, `744027`), 125 -> 129 entries.
+Every one of the 18 now survives `loadoutOf`.
+
+**The other two cannot be measured.** `501964` and `501965` are cast by `casterIndex` 23, which
+has `sideOfIndex` -1 and no unit in the report: a summon the report does not describe. No unit in
+the pool carries a `summonId`, so the cast cannot be attributed to a hero or a drone, and no unit
+equips either skill, so `loadoutOf` never looks them up. The generator skips them and that stays
+correct.
+
+`loadoutOf` keeps a carried skill only when its entry has `intervalMs > 0`, or `firstCastMs != null`
+and it damages, buffs or shields; a pure passive never enters the cast list, which is correct,
+because its `property` is already in the unit snapshot.
+
+Four tests in `tests/sim4.test.js` used the now-measured skills as their "the pool never saw this
+star" fixture; they were moved onto `700104`, `700103`, `714020` and `714040`, which still have no
+entry, so they keep exercising the same group fallback.
+
+### 22.8 50046 / 50047 — resolved
+
+They never appear in `sides[].buffs`. Their presence is a function of the hero type alone:
+
+| type | rows | first id | present | second id | present |
+|---|---|---|---|---|---|
+| tank | 273 | 50039 | 272 | 50040 | 272 |
+| missile | 177 | 50046 | 177 | 50047 | 177 |
+| aircraft | 331 | 50052 | 329 | 50053 | 329 |
+
+Within missile heroes both ids are present in 100% of rows across every report type in the pool
+(8, 9, 11, 13, 14, 20). The earlier reading that they come and go with the report type was an
+artifact of counting across all heroes, because tank and aircraft heroes never carry them.
+Lucius has no 50046 because he is an aircraft hero and carries 50052 instead.
+
+50046 is not one of the seven Total Hero HP components and is not shown in the interface
+breakdown. Its observed values are multiples of 5,000 between 25,000 and 60,000, so it looks
+like a discrete table value (rank or star). What it contributes to battle HP is still open; it
+is a candidate for part of the residual X of 21.2.
+
+### 22.9 Reproduce
+
+```bash
+node q-skill-census.mjs   # skill table census, locale names, pool coverage
+node q-skill-cast.mjs     # measured cast gaps against the table, buff channel classification
+node q-action-sem.mjs     # phase / effectId / time semantics of the action log
+node q-buff-prop.mjs      # lw_buff chain and the passive value formula check
+node q-50046.mjs          # 50046 / 50047 presence by hero type and report type
+```
+
+## 23. The battle HP formula, recorded for later use
+
+Not wired into the simulator: the engine reads `u.hp` from the report and this formula is only
+meant for a what-if path that has no report HP. It must never override a report's own HP.
+
+```
+hp = (1 + 75060) * [ T + 50066 * (1 + 50076) + X ]
+
+T  = 50019 + 50020 + BLD(army_type) + 50063 + 50084 + 51001 + 52005
+BLD = 50040 (tank) | 50047 (missile) | 50053 (aircraft)
+X  = 329,255 (tank) | 325,801 (missile) | 393,869 (aircraft)
+```
+
+`X` is a per-type median measured on the pool, not a derived term. Component identity, checked
+on report 1447880470762520751 hero 50022 against the interface breakdown:
+
+| id | component | value |
+|---|---|---|
+| 50019 | Level + Tier | 2,043,154.75 |
+| 50020 | Gear | 868,558.25 |
+| 50047 | Building | 575,329 |
+| 50063 | Honor | 356,400 |
+| 50084 | Drone | 1,738,053 |
+| 51001 | Exclusive weapon | 433,264 |
+| 52005 | Overlord | 551,514 |
+| | sum | 6,566,273 (interface Total 6,566,274) |
+
+Accuracy on the 657 rows with a complete component set: median relative error 1.42-1.88%,
+p90 4.3-5.2%, worst case 8.4%. See 21.5 for why the free per-component fit is not usable.
+
+## 24. Wiring 50151 / 50153 / 50154 / 75150 / 75154 into the engine: what the pool says
+
+Measured on the 80 reports of the pool, 26,561 hero-on-hero hits (21,869 non-critical).
+
+### 24.1 Which channel each id lives in
+
+`src/buffmodel.js` only ever sees effects a **cast** hands out (`carried` in `src/sim4.js`); a
+unit's own static effects are read nowhere except attack, defence, crit rate, crit damage and the
+resistance package `src/scalemodel.js` reads. So adding these ids to `DEALT_EFFECTS` /
+`TAKEN_EFFECTS` would change nothing at all.
+
+| id | name | as a cast buff in the skill table | as a static unit effect |
+|---|---|---|---|
+| 50151 | Damage Boost When Countering Enemies | none | 305 of 800 units |
+| 50153 | Reduce Chances of Taking Critical Hits | none | 797 of 800 |
+| 50154 | Reduced Damage from Critical Hits | 4 entries, all dominator skills (800023/800024/800025, values -0.06 to -0.074, landing on enemies) | 681 of 800 |
+| 75150 | Boost Hero Attack | none | 797 of 800 |
+| 75154 | Missile Hero Attack Boost | none | 190 of 800 (missile heroes) |
+
+### 24.2 The attack boosts: 7515x is a real multiplier the engine misses, 75150 is not
+
+Fixed-effects regression of `log(damage / attack / (dealt x taken))` on the caster's static
+boosts, inside each (skill, skill level) cell:
+
+| predictors | 75150 | troop boost (75153/75154/75155) |
+|---|---|---|
+| both | 0.031 (se 0.130, t 0.2) | 1.113 (se 0.252, t 4.4) |
+| 75150 alone | 0.277 (se 0.115, t 2.4) | - |
+| troop alone | - | 1.141 (se 0.224, t 5.1) |
+
+A coefficient of 1 means damage per point of attack rises one-for-one with the boost, i.e. the
+boost is **not** inside effect 50015. That is the case for the troop-type attack boost. 75150
+carries nothing once the troop boost is controlled for, which is what "already inside the
+attack the report gives" looks like - so multiplying a hit by it would count it twice.
+
+Wiring the troop boost needs the state the ratio was measured in, the way `buffState` and
+`src/dict/counterstate.js` carry it: a generated per-skill mean over the hits the ratio was
+measured on, or a hit is scaled by a boost the measured ratio already carries.
+
+### 24.3 50151: a real signal on countering hits, entangled with the counter itself
+
+Within one caster, the log effect of the relation to the target (non-critical hits):
+
+| relation | caster carries 50151 | caster does not |
+|---|---|---|
+| caster counters the target | +0.2252 (112 casters) | +0.1169 (166 casters) |
+| target counters the caster | -0.3118 (88 casters) | +0.0743 (107 casters) |
+
+The difference on countering hits is +0.108 log, and the median value of 50151 is 0.100
+(`log(1.10)` = 0.095). But the baseline is already +0.117 without the effect, and units that
+carry it also deal 31% less when they are the countered side - which is the direction the
+engine's fitted `counter` parameter works in. `src/counterstate.js` measures the counter state
+a ratio was measured in, and `src/sim4.js` does not use it: line 499 applies `counterOf`
+absolutely. Until that is wired, 50151 has no state to be divided by.
+
+### 24.4 50153 and 50154: real, but not at their nominal (1 - v)
+
+Paired design - the same caster on the same target, so target toughness cancels:
+
+| target 50154 | pairs | median crit multiplier | caster critMult | ratio |
+|---|---|---|---|---|
+| 0 | 15 | 2.173 | 2.093 | 1.038 |
+| 0.1 | 21 | 2.467 | 2.120 | 1.164 |
+| 0.3 | 143 | 1.950 | 2.150 | 0.907 |
+| 0.4 | 310 | 1.938 | 2.163 | 0.896 |
+
+The nominal readings predict 1.290 (whole hit x 0.6) or 1.690 (crit bonus x 0.6) at 50154 = 0.4;
+the log shows 1.938, about a 10% cut, a quarter of the nominal one.
+
+Crit chance against the caster's own 50011, by the target's 50153 (470 pairs whose target
+carries no 50152, so the control is clean):
+
+| target 50153 | observed / caster rate | 1 - 50153 |
+|---|---|---|
+| 0.020-0.022 | 0.87-1.03 | 0.98 |
+| 0.071-0.080 | 0.55-0.94 | 0.93 |
+| 0.171-0.176 | 0.46-0.62 | 0.83 |
+| 0.221-0.231 | 0.43-0.49 | 0.77 |
+
+The reduction is real and monotone but two to three times stronger than `(1 - v)`. Both effects
+also correlate with general target toughness outside crits (a target without 50154 takes 2.5x
+the normal-hit damage too), so the nominal share cannot be read off the log.
+
+The engine's own crit roll is the largest gap this exposes: it predicts a crit share of 0.478
+from the caster's 50011 while the pool shows 0.272. A fitted `rate` absorbs the level, but not
+the difference between units.
+
+## 25. What went into the engine on 2026-12-16, and what did not
+
+### 25.1 Wired
+
+| what | where | how |
+|---|---|---|
+| the troop counter | `src/sim4.js` through `counterOver` | over the state `src/dict/counterstate.js` measures, as the docs already described; the code had applied `counterOf` absolutely |
+| the troop-type hero attack boost 75153/75154/75155 and the counter boost 50151 | `src/sim4.js`, `src/dict/staticstate.js`, `scripts/staticstate.mjs` | `(1 + boost)`, and `x (1 + 50151)` on a hit whose caster counters its target, divided by the mean the skill's ratio was measured under |
+| what a target does to a critical hit: 50153 and 50154 | `src/critmodel.js` | measured coefficients 2.7617 (chance) and 0.2749 (damage), not the nominal share |
+
+The static table agrees with the ratio table on the hit count of all 59 skills the 65-report
+pool measures; a second run over `reports_given.csv` adds the one skill that pool never cast,
+and the three drone skills that carry no counter state need none, because the engine gives a
+drone no troop type.
+
+### 25.2 Not wired
+
+- **75150 Boost Hero Attack**: no independent effect once the troop boost is controlled for, so
+  it is already inside effect 50015. Multiplying a hit by it would count it twice. The entry it
+  has in `DEALT_EFFECTS` is dead: no cast buff in the measured skill table carries it.
+- **50011 crit rate and 75650 attack speed as cast buffs**: for the reason `src/buffmodel.js`
+  gives, unchanged.
+- **50151 as a live buff**: no cast buff in the table carries it; only the static effect is read.
+
+### 25.3 Measured
+
+Two worktrees on the same commit, one with the three files and one without, built-in v4, the 80
+reports of the pool, 150 runs, no fit:
+
+| | Win accuracy | Brier | Damage-share MAPE | Duration MAE |
+|---|---|---|---|---|
+| before | 83.75% | 0.1462 | 100.2% | 10.6 s |
+| after | 85.0% | 0.1256 | 100.3% | 11.1 s |
+
+The built-in parameters were never fitted for this. The `rate` of a stored model was fitted
+against the old engine, so the model has to be re-fitted before the numbers on the site mean
+anything.

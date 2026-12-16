@@ -24,14 +24,23 @@
 // more damage for a drone than its hits add up to (see docs/simulator.md); only what the log shows
 // it land is replayed.
 //
-// Not in the engine: the crit, crit-taken and attack speed buffs, for the reason src/buffmodel.js
-// gives, and the damage the Gorilla deals. The Gorilla is on the field as a target with the hit
-// points and the soldiers the report gives it.
+// In the engine, read off the units themselves rather than off a cast: what a target does to a
+// critical hit on it (src/critmodel.js), the troop-type attack boost and the counter boost a
+// caster carries, and the troop counter applied over the state its ratio was measured in
+// (src/counterstate.js). Each of the last three is already inside the measured ratio, so a hit is
+// scaled by what this fight has against what the ratio was measured under.
+//
+// Not in the engine: the crit rate and attack speed buffs, for the reason src/buffmodel.js gives,
+// and the damage the Gorilla deals. The Gorilla is on the field as a target with the hit points
+// and the soldiers the report gives it.
 import { skillOf } from './skillmodel.js'
 import { droneSkills } from './dict/droneskills.js'
 import { castIntervalOf } from './castinterval.js'
 import { targetRules, pickTarget } from './targetrules.js'
 import { dealtModifier, takenModifier } from './buffmodel.js'
+import { CRIT_CHANCE_TAKEN, CRIT_DAMAGE_TAKEN, critChanceShare, critDamageShare } from './critmodel.js'
+import { counterStateOf, counterOver } from './counterstate.js'
+import { staticState } from './dict/staticstate.js'
 import { baseLogScale, damageTypeOf, gearOf, resistOf, scaleOf } from './scalemodel.js'
 import { attackOf, counterOf, critMultOf, critRateOf, defenseOf, heroFactor, heroesOf } from './sim.js'
 import { heroArmy } from './lookup.js'
@@ -197,7 +206,15 @@ export function loadoutOf(u) {
         gorilla: num(s.enemySlots?.gorilla),
         rule: s.targetRule && s.targetRule.accuracy >= 0.9 ? targetRules[s.targetRule.name] || null : null,
         // The buff state the ratio was measured in, and the buffs a cast applies.
-        state: { dealt: state.dealt > 0 ? state.dealt : 1, taken: state.taken > 0 ? state.taken : 1 },
+        state: {
+          dealt: state.dealt > 0 ? state.dealt : 1,
+          taken: state.taken > 0 ? state.taken : 1,
+          // The static state the ratio was measured in: what the casters' own boosts did to its
+          // hits, and the share of them that were countered. A skill neither table covers keeps
+          // the plain ratio.
+          staticDealt: staticState[source]?.[1] > 0 ? staticState[source][1] : 1,
+          countered: counterStateOf(source)?.countered ?? 0
+        },
         buffs: buffsOf(s),
         shield: shieldOfSkill(s)
       }
@@ -220,21 +237,51 @@ const scaleFields = (u, gorilla) => {
   return { res: resistOf(u), gearLevel: gear.level, gearPromote: gear.promote, gearTier: gear.tier, gorilla }
 }
 
+// The troop-type hero attack boost, by the troop type the engine gives a hero.
+const TROOP_BOOST = { tank: 75153, missile: 75154, air: 75155 }
+const COUNTER_BOOST = 50151
+
+// What a unit carries that changes a hit without a cast: the troop-type attack boost and the
+// counter boost it deals with, and what it does to a critical hit on it. The Gorilla and the drone
+// have no troop type, so no boost is read for them.
+const staticFields = (u, army) => {
+  const out = { boost: 0, counterBoost: 0, critTaken: new Map() }
+  const boostId = army ? TROOP_BOOST[army] : null
+  for (const e of u?.effects || []) {
+    if (e.effectId === boostId) out.boost = num(e.value)
+    else if (e.effectId === COUNTER_BOOST) out.counterBoost = num(e.value)
+    else if (e.effectId === CRIT_CHANCE_TAKEN || e.effectId === CRIT_DAMAGE_TAKEN) out.critTaken.set(e.effectId, num(e.value))
+  }
+  return out
+}
+
+// What a caster's own static effects do to a hit: the troop-type attack boost always, and the
+// counter boost on a hit whose caster counters the troop type of its target.
+const staticDealtOf = (me, foe) => {
+  const boost = 1 + num(me.boost)
+  const counters = !!(me.army && foe.army && counterOf(foe.army, me.army, { counter: 1 }) < 1)
+  return counters ? boost * (1 + num(me.counterBoost)) : boost
+}
+
 // What one side brings to the fight, with the skill list each hero acts through.
 export function lineUp4(side) {
-  return heroesOf(side).map((u, k) => ({
-    id: u.id,
-    hp: num(u.hp),
-    attack: attackOf(u),
-    def: defenseOf(u),
-    critRate: critRateOf(u),
-    critMult: critMultOf(u),
-    army: heroArmy(u.id),
-    slot: k + 1,
-    soldiers: num(u.soldiers),
-    ...scaleFields(u, false),
-    skills: loadoutOf(u)
-  }))
+  return heroesOf(side).map((u, k) => {
+    const army = heroArmy(u.id)
+    return {
+      id: u.id,
+      hp: num(u.hp),
+      attack: attackOf(u),
+      def: defenseOf(u),
+      critRate: critRateOf(u),
+      critMult: critMultOf(u),
+      army,
+      slot: k + 1,
+      soldiers: num(u.soldiers),
+      ...scaleFields(u, false),
+      ...staticFields(u, army),
+      skills: loadoutOf(u)
+    }
+  })
 }
 
 // The units a side brings besides its five heroes. The Gorilla stands in slot 6 with the hit
@@ -267,12 +314,13 @@ export function supportOf(side) {
       target: true,
       soldiers: num(gorilla.soldiers),
       ...scaleFields(gorilla, true),
+      ...staticFields(gorilla, null),
       skills: []
     })
   }
   const drone = side?.droneUnit
   if (drone && Array.isArray(drone.skills)) {
-    out.push({ id: drone.id, hp: Infinity, attack: num(drone.attack), def: 0, critRate: 0, critMult: 1, army: null, slot: 7, target: false, soldiers: 0, ...scaleFields(drone, false), skills: loadoutOf(drone) })
+    out.push({ id: drone.id, hp: Infinity, attack: num(drone.attack), def: 0, critRate: 0, critMult: 1, army: null, slot: 7, target: false, soldiers: 0, ...scaleFields(drone, false), ...staticFields(drone, null), skills: loadoutOf(drone) })
   }
   return out
 }
@@ -490,13 +538,20 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
         const dealtScale = useBuffs ? dealtModifier(liveEffects(aj, ak, at)) / sk.state.dealt : 1
         for (const k of targets) {
           const foe = units[foeSide][k]
-          const crit = rand() < me.critRate ? me.critMult : 1
-          const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
           const live = useBuffs ? liveEffects(foeSide, k, at) : null
+          // A crit is the engine's own - the ratio was measured on hits that were not critical -
+          // so what the target does to one is never already inside it.
+          const critChance = me.critRate * critChanceShare(foe.critTaken) * critChanceShare(live)
+          const critDamage = me.critMult * critDamageShare(foe.critTaken) * critDamageShare(live)
+          const crit = rand() < critChance ? critDamage : 1
+          const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
           const takenScale = useBuffs ? takenModifier(live) / sk.state.taken : 1
+          // The counter and the caster's own boosts, against the state the ratio was measured in.
+          const counter = counterOver(me.army, foe.army, m, sk.state.countered)
+          const statics = staticDealtOf(me, foe) / sk.state.staticDealt
           // What the target brings to the fight.
           const scale = useScale ? scaleOf(baseScale(aj, ak, foeSide, k)) : 1
-          const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counterOf(me.army, foe.army, m) * dealtScale * takenScale * scale
+          const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counter * statics * dealtScale * takenScale * scale
           // A shield takes what it can of the hit; only the rest reaches the hit points. The hit
           // itself still counts as damage dealt and taken, as the report counts it.
           const absorbed = useShields ? absorb(foeSide, k, Math.min(shieldOf(foeSide, k, at), dmg)) : 0

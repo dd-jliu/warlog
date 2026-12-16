@@ -326,7 +326,9 @@ the 80 reports of the pool and the held-out ones (train 49, test 31, split by bu
 fit, 200 to score): a fit from the built-in model lands on `counter` 0.175 with the counter applied
 absolutely and 0.200 with it applied over the measured state, both at 90.3% on the held-out reports,
 with losses 1.0767 and 1.1012 - a difference of the size the simulator's seed alone moves when the
-same model is scored three times (0.03).
+same model is scored three times (0.03). The engine reads that state through `counterOver` in
+`src/counterstate.js`; until 2026-12-16 it applied `counterOf` absolutely, which the text above
+described but the code did not do.
 
 Measured on 2026-12-13 with the 65 reports of the refetched pool (200 runs, no fit):
 
@@ -527,8 +529,50 @@ rate takes up the difference. The numbers in Fitting v4 below are the ones with 
 
 Open: the log cannot say how several buffs on one unit combine, so they multiply; the two
 type-specific reductions are applied to every hit because the log does not tell a skill's damage
-type; and the crit rate, crit-taken and attack speed buffs are not applied, for the reason
-`src/buffmodel.js` gives.
+type; and the crit rate and attack speed buffs are not applied, for the reason
+`src/buffmodel.js` gives. The crit-taken effects are read, but through the measured coefficients
+of `src/critmodel.js` rather than at their nominal share (see The static state and the crit
+below).
+
+### The static state and the crit
+
+Three things a unit carries change a hit without a cast, and none of them was in the engine
+before 2026-12-16.
+
+**The troop-type hero attack boost** (75153/75154/75155) and **the counter boost** (50151, on a
+hit whose caster counters the troop type of its target) multiply the damage a caster deals. They
+are not inside effect 50015, the attack the ratio is measured against: inside each (skill, skill
+level) cell the log of the damage per point of attack rises 1.11 with the log of one plus the
+troop boost (t 4.4), while 75150, the general hero attack boost, carries nothing once the troop
+boost is controlled for (0.03, t 0.2) and is left out - it is already in the attack the report
+gives. Both are inside the measured ratio the way the buffs are, so `scripts/staticstate.mjs`
+writes `src/dict/staticstate.js`, the mean of what they did to the hits each ratio was measured
+on, and a hit is scaled by what this caster has over that mean. Over the 65 reports of the
+refetched pool the table agrees with the ratio table on all 59 skills it measures, and a second
+run over `reports_given.csv` adds the one skill the first pool never cast.
+
+**The troop counter** is applied over the state `src/dict/counterstate.js` measures, as the
+section above describes; until 2026-12-16 the engine applied it absolutely.
+
+**What a target does to a critical hit** (`src/critmodel.js`): 50153 lowers the chance that a hit
+on it crits and 50154 lowers the damage a critical hit on it does. The ratio table is measured on
+hits that were not critical, so a crit is the engine's own and neither effect is already inside
+it - nothing is divided out. Neither acts at its nominal share. Measured on pairs of one caster
+and one target, so that everything else about the target cancels, a target at 50153 = 0.224 keeps
+0.41 of the crit chance its attacker's own rate gives it and a target at 50154 = 0.400 keeps 0.90
+of the crit damage, which is what the coefficients 2.7617 and 0.2749 come to. With the chance
+coefficient the pool's crit share comes out at 0.2696 against the 0.2717 the log shows; the
+caster's rate alone predicted 0.4781.
+
+Measured on 2026-12-16 with the 80 reports of the pool (built-in v4, 150 runs, no fit):
+
+| Model | Win accuracy | Brier | Damage-share MAPE | Duration MAE |
+|---|---|---|---|---|
+| before | 83.75% | 0.1462 | 100.2% | 10.6 s |
+| after | 85.0% | 0.1256 | 100.3% | 11.1 s |
+
+The built-in parameters were never fitted for this, so these levels are not what a fit would
+reach: the `rate` of a stored model was fitted against the old engine and has to be re-derived.
 
 ### The damage-taken scale
 

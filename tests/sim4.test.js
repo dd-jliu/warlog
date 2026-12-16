@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { simulate4, lineUp4, loadoutOf, droppedOf, supportOf, isV4, builtinModel4 } from '../src/sim4.js'
 import { builtinModel } from '../src/sim.js'
+import { heroArmy } from '../src/lookup.js'
 
 const eff = (effectId, value) => ({ effectId, value })
 // 50021 carries 502145, which the pool has seen it cast, and 502125, which it never casts.
@@ -417,6 +418,70 @@ describe('the damage-taken scale', () => {
     const strong = { power: POWER * 2, heroes: team(1e9) }
     expect(took(strong, side())).toBeGreaterThan(took(side(), side()))
     expect(took(strong, side(), { ...builtinModel4, scale: 0 })).toBe(took(side(), side(), { ...builtinModel4, scale: 0 }))
+  })
+})
+
+describe('the static state, the counter state and the crit', () => {
+  // 50021 is an aircraft hero; a missile hero takes less from it and a tank hero does not.
+  const BOOST = { tank: 75153, missile: 75154, air: 75155 }
+  const attacker = (extra = []) => [{ ...hero(1e9, [{ skillId: 502145 }], 50021), effects: [...hero(1e9).effects, ...extra] }]
+  const defender = (id, extra = []) => [{ ...hero(1e9, [], id), effects: [...hero(1e9).effects, ...extra] }]
+  const firstHit = (a, b) => simulate4(a, b, builtinModel4, 1, { trace: true }).trace[0].hits[0]
+
+  it('carries the state its ratio was measured in', () => {
+    const [skill] = loadoutOf(hero())
+    expect(skill.state.staticDealt).toBeGreaterThan(1)
+    expect(skill.state.countered).toBeGreaterThanOrEqual(0)
+    expect(skill.state.countered).toBeLessThanOrEqual(1)
+  })
+
+  it('lets the troop counter cut a hit, over the state the ratio was measured in', () => {
+    // Both fights are the same fight up to the counter: one target, the same random numbers.
+    const countered = firstHit(attacker(), defender(50015))
+    const free = firstHit(attacker(), defender(50007))
+    expect(countered.damage / free.damage).toBeCloseTo(1 - builtinModel4.counter, 6)
+  })
+
+  it('scales a hit by the troop-type attack boost against the state it was measured in', () => {
+    const plain = firstHit(attacker(), defender(50015))
+    const boosted = firstHit(attacker([eff(BOOST.air, 0.3)]), defender(50015))
+    // The measured state divides out, so the boost is what is left.
+    expect(boosted.damage / plain.damage).toBeCloseTo(1.3, 6)
+  })
+
+  it('gives the counter boost to a caster that counters its target', () => {
+    const free = firstHit(attacker(), defender(50015))
+    const countering = firstHit(attacker([eff(50151, 0.1)]), defender(50007))
+    const counteringWithout = firstHit(attacker(), defender(50007))
+    expect(countering.damage / counteringWithout.damage).toBeCloseTo(1.1, 6)
+    // The same caster against a target it does not counter keeps nothing of the boost.
+    expect(firstHit(attacker([eff(50151, 0.1)]), defender(50015)).damage).toBeCloseTo(free.damage, 6)
+  })
+
+  it('lowers the chance a hit crits when the target carries 50153', () => {
+    const plain = simulate4(attacker(), defender(50015), builtinModel4, 1, { trace: true }).trace[0].hits
+    const guarded = simulate4(attacker(), defender(50015, [eff(50153, 0.224)]), builtinModel4, 1, { trace: true }).trace[0].hits
+    expect(guarded.map(h => h.slot)).toEqual(plain.map(h => h.slot))
+    expect(guarded.filter(h => h.crit).length).toBeLessThanOrEqual(plain.filter(h => h.crit).length)
+    expect(guarded[0].damage).toBeLessThanOrEqual(plain[0].damage)
+  })
+
+  it('lowers the damage a crit does when the target carries 50154', () => {
+    // A caster that always crits, so the hit under the lens is a critical one.
+    const always = [{ ...hero(1e9, [{ skillId: 502145 }], 50021), effects: [eff(50015, 1e5), eff(50017, 2e4), eff(50011, 1), eff(50012, 2.1)] }]
+    const plain = firstHit(always, defender(50015))
+    const guarded = firstHit(always, defender(50015, [eff(50154, 0.4)]))
+    expect(plain.crit).toBe(true)
+    expect(guarded.crit).toBe(true)
+    expect(guarded.damage / plain.damage).toBeCloseTo(1 - 0.2749 * 0.4, 6)
+  })
+
+  it('reads nothing for a unit that carries none of these effects', () => {
+    const [unit] = lineUp4([hero()])
+    expect(unit.boost).toBe(0)
+    expect(unit.counterBoost).toBe(0)
+    expect(unit.critTaken.size).toBe(0)
+    expect(supportOf({ gorilla: { id: 1000000, hp: 5e6, effects: [] } })[0].critTaken.size).toBe(0)
   })
 })
 

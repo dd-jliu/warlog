@@ -11,10 +11,11 @@
 // damage it takes. The other unnamed effects are left out, because the log does not say what
 // they change.
 //
-// Not applied here: crit rate (50011), crit damage taken (50154), crit chance taken (50153)
-// and attack speed (75650). A crit rate buff does not raise the critical share inside the
-// same caster in this pool (23.1% with it against 34.1% without, two casters), so the report's
-// crit numbers are used as they are, and a buff that changed them would double count.
+// Not applied here: crit rate (50011) and attack speed (75650). A crit rate buff does not raise
+// the critical share inside the same caster in this pool (23.1% with it against 34.1% without,
+// two casters), so the report's crit numbers are used as they are, and a buff that changed them
+// would double count. The crit-taken effects 50153 and 50154 are read by src/critmodel.js
+// instead: they change what a critical hit on the bearer does, which is not a share of a hit.
 
 // The effects that raise the damage the bearer deals: the value is a share of its own damage.
 export const DEALT_EFFECTS = new Set([75950, 75952, 75150, 75151])
@@ -37,5 +38,6 @@ export const dealtModifier = effects => each(effects, DEALT_EFFECTS, 1)
 // The share of its usual damage a target takes under these effects.
 export const takenModifier = effects => each(effects, TAKEN_EFFECTS, -1)
 
-// Whether an effect is one the engine acts on at all.
+// Whether an effect is one this module scales a hit by. The crit-taken effects belong to
+// src/critmodel.js and are not listed here.
 export const isBuffEffect = id => DEALT_EFFECTS.has(id) || TAKEN_EFFECTS.has(id)
