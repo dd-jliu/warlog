@@ -41,3 +41,31 @@ export const takenModifier = effects => each(effects, TAKEN_EFFECTS, -1)
 // Whether an effect is one this module scales a hit by. The crit-taken effects belong to
 // src/critmodel.js and are not listed here.
 export const isBuffEffect = id => DEALT_EFFECTS.has(id) || TAKEN_EFFECTS.has(id)
+
+// How much of the difference between the state a hit lands in and the state its ratio was
+// measured in the log actually shows. The ratio is measured on hits that were almost all buffed -
+// 99.5% of them land on a buffed target - so most of the buff is already inside it, and a hit that
+// lands in another state moves only part of the way the plain division implies.
+//
+// Measured over the 65 reports of the pool, within one report, one caster, one skill and one
+// target - where the attack, the level, the counter and what the target brings are all fixed and
+// only the buff state and the roll move a hit - log(damage) on log(dealt modifier) and
+// log(taken modifier) gives 0.653 (se 0.086) and 0.098 (se 0.040) over 17916 hits, where the
+// division applies 1 and 1. Over the hits of those same reports the engine deals 1.149 times the
+// log at 1 and 1, and 0.987 times at these two exponents.
+//
+// The generator of the skill table measures the state itself and does not use these: the state a
+// ratio was measured in stays the mean of the modifiers, and only the simulator scales a hit by
+// what this fight has against it.
+export const DEALT_STATE_EXPONENT = 0.653
+export const TAKEN_STATE_EXPONENT = 0.098
+
+// The scale a hit takes from the state it lands in against the state its ratio was measured in,
+// at the exponent the log supports. A state that was never measured leaves the hit alone, and a
+// state that would take the damage below nothing stops at nothing.
+export const stateScale = (live, measured, exponent) => {
+  if (!(measured > 0)) return 1
+  const ratio = live / measured
+  if (!(ratio > 0)) return 0
+  return Math.pow(ratio, exponent)
+}

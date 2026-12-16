@@ -4,7 +4,7 @@
 // real share to the predicted share, and the remaining globals are searched by coordinate descent.
 // A candidate is kept only when the training loss drops, so the fit never ends up worse than the
 // model it started from.
-import { evaluate, prepare } from './evaluate.js'
+import { cleanReports, evaluate, prepare } from './evaluate.js'
 import { builtinModel, attackOf, counterOf, critFactorOf, defenseOf, heroFactor, isV3, simulate } from './sim.js'
 import { builtinModel4, isV4, simulate4 } from './sim4.js'
 import { heroArmy } from './lookup.js'
@@ -52,6 +52,8 @@ const fingerprint = side => JSON.stringify((side.heroes || []).map(h => [
 // held out first, and the split falls back to every third report when one group holds more than
 // two thirds of the pool: holding that group out would leave nothing to fit on.
 export function split(reports) {
+  // A report with an NPC or a monster on either side is dirty and never reaches the model.
+  reports = cleanReports(reports)
   const parent = reports.map((_, i) => i)
   const find = i => {
     while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i] }
@@ -152,7 +154,9 @@ export function deriveRate4(reports, model, { runs = 150, rounds = 4, simulateWi
   return rate
 }
 
-// The cap is the time limit after which a fight counts as a draw. It is not searched against the
+// The cap is the time limit after which a fight counts as a draw, for a simulator that draws
+// there; v4 decides such a fight by the troops each side still has and never calls this. It is
+// not searched against the
 // loss: a cut-off fight scores as a half win, so the loss is indifferent to it and even prefers
 // it, and a search shrinks the cap until every fight is a draw. It is derived instead, as the
 // smallest limit on a ladder at which the model cuts off at most `tolerance` of the training
@@ -289,6 +293,8 @@ const specOf = model => (isV4(model)
   : { version: 3, base: builtinModel, simulate, keys: KEYS, step: STEP, limit: LIMIT, relative: RELATIVE, derive: (reports, m) => deriveRate(reports, m) })
 
 export function fit(train, { base = builtinModel, rounds = 3, runs = 150, rateRuns = Math.min(30, runs), shrink = 2, simulateWith, evaluateWith, contextFactors = true } = {}) {
+  // A report with an NPC or a monster on either side is dirty and never reaches the model.
+  train = cleanReports(train)
   const spec = specOf(base)
   const run = simulateWith || spec.simulate
   // The rate solve only needs the ratio of the simulated length to the reported one, and that
@@ -300,9 +306,12 @@ export function fit(train, { base = builtinModel, rounds = 3, runs = 150, rateRu
   // already carries, and the search would move parameters that version does not have.
   const known = spec.version === 4 ? isV4(base) : isV3(base)
   let best = known ? { ...base, hero: { ...(base.hero || {}) } } : { ...spec.base, hero: {} }
-  // The search runs at a cap that does not cut fights off, so a candidate is never rewarded for
-  // turning a fight into a draw.
-  best = { ...best, cap: deriveCap(train, best, { runs, simulateWith: run, evaluateWith }) }
+  // v3 scores a fight that runs out of time as a draw, so the search runs at a cap that does not
+  // cut fights off and a candidate is never rewarded for turning a fight into a draw. v4 decides
+  // such a fight by the troops each side still has, so its cap is the time limit of the game and
+  // the fit leaves it alone - a stored model that carries an older, shorter cap moves to it.
+  if (spec.version === 3) best = { ...best, cap: deriveCap(train, best, { runs, simulateWith: run, evaluateWith }) }
+  else best = { ...best, cap: spec.base.cap }
   let bestLoss = score(train, best, runs, run, evaluateWith)
   const accept = candidate => {
     const loss = score(train, candidate, runs, run, evaluateWith)
@@ -334,7 +343,9 @@ export function fit(train, { base = builtinModel, rounds = 3, runs = 150, rateRu
     }
   }
   // The parameters moved, so the fights may need a different limit.
-  const cap = deriveCap(train, best, { runs, simulateWith: run, evaluateWith })
-  if (cap !== best.cap) { best = { ...best, cap }; bestLoss = score(train, best, runs, run, evaluateWith) }
+  if (spec.version === 3) {
+    const cap = deriveCap(train, best, { runs, simulateWith: run, evaluateWith })
+    if (cap !== best.cap) { best = { ...best, cap }; bestLoss = score(train, best, runs, run, evaluateWith) }
+  }
   return { model: best, trainLoss: bestLoss }
 }

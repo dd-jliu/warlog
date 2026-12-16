@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { simulate4, lineUp4, loadoutOf, droppedOf, supportOf, isV4, builtinModel4 } from '../src/sim4.js'
+import { DEALT_STATE_EXPONENT, TAKEN_STATE_EXPONENT } from '../src/buffmodel.js'
 import { builtinModel } from '../src/sim.js'
 import { heroArmy } from '../src/lookup.js'
+import { skillOf } from '../src/skillmodel.js'
+import { skillLevels } from '../src/dict/skilllevels.js'
 
 const eff = (effectId, value) => ({ effectId, value })
 // 50021 carries 502145, which the pool has seen it cast, and 502125, which it never casts.
@@ -50,6 +53,23 @@ describe('v4 simulator', () => {
     const sim = simulate4(idle, idle, builtinModel4, 20)
     expect(sim.wins).toEqual([0, 0, 20])
     expect(sim.seconds).toBe(builtinModel4.cap)
+  })
+
+  it('decides a fight that runs out of time by the troops each side still has', () => {
+    const idle = soldiers => team(1e6, 5).map(h => ({ ...h, skills: [], soldiers }))
+    const sim = simulate4(idle(100), idle(50), builtinModel4, 20)
+    expect(sim.wins).toEqual([20, 0, 0])
+    expect(sim.seconds).toBe(builtinModel4.cap)
+  })
+
+  it('leaves a fight that runs out of time level a draw', () => {
+    const idle = soldiers => team(1e6, 5).map(h => ({ ...h, skills: [], soldiers }))
+    const sim = simulate4(idle(100), idle(100), builtinModel4, 20)
+    expect(sim.wins).toEqual([0, 0, 20])
+  })
+
+  it('runs to the time limit of the game', () => {
+    expect(builtinModel4.cap).toBe(180)
   })
 
   it('reads a side as a player record as well as a list of heroes', () => {
@@ -159,11 +179,15 @@ describe('v4 simulator', () => {
     const on = simulate4(team(1e9), team(1e9), { ...builtinModel4, buffs: 1 }, 1, { trace: true }).trace[0]
     const { dealt, taken } = loadoutOf(hero())[0].state
     // No skill in this fight hands out a buff, so nobody carries one and a hit is the measured
-    // ratio with the buffs it was measured under taken off. Nothing draws a random number on the
-    // way, so both runs are the same fight up to that scale.
+    // ratio with the buffs it was measured under taken off - at the share of that difference the
+    // log shows, not at full strength. Nothing draws a random number on the way, so both runs are
+    // the same fight up to that scale.
     expect(on.t).toBe(off.t)
     expect(on.hits[0].slot).toBe(off.hits[0].slot)
-    expect(on.hits[0].damage).toBeCloseTo(off.hits[0].damage / (dealt * taken), 6)
+    expect(on.hits[0].damage).toBeCloseTo(off.hits[0].damage / (Math.pow(dealt, DEALT_STATE_EXPONENT) * Math.pow(taken, TAKEN_STATE_EXPONENT)), 6)
+    // The full division would move the hit further from the measured ratio than the log shows:
+    // the measured taken state is under 1, so dividing by it in full raises the hit.
+    expect(on.hits[0].damage).toBeLessThan(off.hits[0].damage / (dealt * taken))
   })
 
   it('lets a hero that only hands out buffs change the fight', () => {
@@ -482,6 +506,85 @@ describe('the static state, the counter state and the crit', () => {
     expect(unit.counterBoost).toBe(0)
     expect(unit.critTaken.size).toBe(0)
     expect(supportOf({ gorilla: { id: 1000000, hp: 5e6, effects: [] } })[0].critTaken.size).toBe(0)
+  })
+})
+
+describe('skill levels', () => {
+  // 50021 carries 502145, whose level the log shows moving the damage it deals.
+  const at = (level, id = 50021, skillId = 502145) => loadoutOf({ ...hero(1e6, [{ skillId, skillLv: level }], id) })[0]
+  const measured = skillOf(502145).damageOverAttack.median
+  const [reference, exponent, low, high] = skillLevels[502145]
+
+  it('leaves a record that carries no level alone', () => {
+    expect(at(undefined).ratio).toBe(measured)
+    expect(at(0).ratio).toBe(measured)
+  })
+
+  it('keeps the measured ratio at the reference level', () => {
+    // (reference / reference) ^ exponent is exactly 1, so the ratio is untouched.
+    expect(at(reference).ratio).toBe(measured)
+  })
+
+  it('moves the damage with the level, inside the range the log shows', () => {
+    const below = at(reference - 1).ratio
+    const above = at(reference + 1).ratio
+    expect(below).toBeLessThan(measured)
+    expect(above).toBeGreaterThan(measured)
+    expect(above / measured).toBeCloseTo(Math.pow((reference + 1) / reference, exponent), 9)
+  })
+
+  it('holds a level outside that range at its edge', () => {
+    expect(at(high + 10).ratio).toBe(at(high).ratio)
+    expect(at(Math.max(1, low - 5)).ratio).toBe(at(low).ratio)
+  })
+
+  it('leaves a skill the log shows no level effect for alone', () => {
+    // 50006 casts 500645, which the pool measured and the level table does not move.
+    expect(skillLevels[500645]).toBeUndefined()
+    const unit = { id: 50006, hp: 1e6, skills: [{ skillId: 500645, skillLv: 20 }], effects: hero().effects }
+    expect(loadoutOf(unit)[0].ratio).toBe(skillOf(500645).damageOverAttack.median)
+  })
+
+  it('leaves a variant read from another skill of the same group alone', () => {
+    // 700104 has no measured entry of its own and reads from 700105, at that skill's level.
+    const variant = loadoutOf({ id: 1000, skills: [{ skillId: 700104, skillLv: 1 }] })[0]
+    expect(variant.ratio).toBe(loadoutOf({ id: 1000, skills: [{ skillId: 700105 }] })[0].ratio)
+  })
+})
+
+describe('the crit chance', () => {
+  // Two sides that cannot die, so every run reaches the cap and every cast lands.
+  const caster = rate => [{ ...hero(1e12, [{ skillId: 502145 }], 50021), effects: [eff(50015, 1e5), eff(50017, 2e4), eff(50011, rate), eff(50012, 2.1)] }]
+  const target = v => [{ ...hero(1e12, [], 50015), effects: [...hero(1e12).effects, ...(v ? [eff(50153, v)] : [])] }]
+  const shareOf = (rate, v, runs = 60) => {
+    let hits = 0, crits = 0
+    for (let seed = 1; seed <= runs; seed++) {
+      const sim = simulate4(caster(rate), target(v), { ...builtinModel4, seed, cap: 20 }, 1, { trace: true })
+      for (const ev of sim.trace) for (const h of ev.hits) { hits++; if (h.crit) crits++ }
+    }
+    return crits / hits
+  }
+
+  it('leaves the chance at the rate of the caster when the target carries no 50153', () => {
+    const share = shareOf(0.815, 0)
+    expect(share).toBeGreaterThan(0.74)
+    expect(share).toBeLessThan(0.89)
+  })
+
+  it('takes the same points off whatever the rate of the caster', () => {
+    // The second fight: a caster at 0.815 and one at 0.478 against a target at 0.224. The log crits
+    // 0.75 and 0.26 of those hits; a share of the rate would leave 0.31 and 0.18.
+    const high = shareOf(0.815, 0.224)
+    const low = shareOf(0.478, 0.224)
+    expect(high).toBeGreaterThan(0.48)
+    expect(high).toBeLessThan(0.64)
+    expect(low).toBeGreaterThan(0.17)
+    expect(low).toBeLessThan(0.29)
+    expect(Math.abs((0.815 - high) - (0.478 - low))).toBeLessThan(0.06)
+  })
+
+  it('never lets a target take the chance below nothing', () => {
+    expect(shareOf(0.2, 1)).toBe(0)
   })
 })
 

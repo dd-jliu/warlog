@@ -7,8 +7,14 @@
 import { analyze } from './analyze.js'
 import { toPlayer } from './players.js'
 import { simulate, builtinModel } from './sim.js'
+import { isPvP } from './pool.js'
 
 const mean = list => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0)
+
+// A report with an NPC or a monster on either side is dirty: such a side carries no final
+// attributes and no skills the pool has measured, so a model can neither be calibrated nor scored
+// on it. The pool never stores one (src/pool.js); every path that feeds the model drops them here.
+export const cleanReports = reports => (Array.isArray(reports) ? reports : []).filter(isPvP)
 
 // The analysis and the two player records of a report, derived once per report object and reused
 // by every candidate model: a fit runs hundreds of candidates and must not re-read the action log
@@ -51,7 +57,8 @@ export function rowOf(report, sim) {
     damageMape: mean(errs),
     duration: a.duration,
     seconds: sim.seconds,
-    // The fights that reached the cap and count as a draw; the fitter derives the cap from it.
+    // The runs that ended with both sides level, which count as a draw; a v3 fit derives its cap
+    // from them.
     draws: sim.wins[2]
   }
 }
@@ -73,7 +80,7 @@ export function summarize(rows) {
 // The simulator is a parameter so a version that is not the one src/sim.js ships can be scored
 // with the same metrics.
 export function evaluate(reports, model = builtinModel, runs = 200, simulateWith = simulate) {
-  const rows = reports.map(r => {
+  const rows = cleanReports(reports).map(r => {
     const { sides } = prepare(r)
     return rowOf(r, simulateWith(sides[0], sides[1], model, runs))
   })

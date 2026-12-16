@@ -22,6 +22,25 @@ describe('evaluation', () => {
     expect(m.durationMae).toBeGreaterThanOrEqual(0)
   })
 
+  it('drops a report with an NPC or a monster on either side', () => {
+    const npc = { ...reports[0], sides: [reports[0].sides[0], { ...reports[0].sides[1], npc: true }] }
+    const monster = { ...reports[0], sides: [{ ...reports[0].sides[0], monster: 1031026 }, reports[0].sides[1]] }
+    const m = evaluate([reports[0], npc, monster], builtinModel, 20)
+    expect(m.reports).toBe(1)
+    expect(m.rows.map(r => r.id)).toEqual([reports[0].id])
+  })
+
+  it('keeps the dirty reports out of the split and out of the fit', () => {
+    const dirty = { ...reports[0], sides: [reports[0].sides[0], { ...reports[0].sides[1], npc: true }] }
+    const { train, test } = split([...reports, dirty])
+    expect([...train, ...test].some(r => r.sides.some(s => s.npc || s.monster))).toBe(false)
+    // The hero factors are fitted on the training list itself, so a dirty report left in it would
+    // move the model and with it the loss.
+    const clean = fit(reports, { base: builtinModel4, rounds: 1, runs: 10 })
+    const mixed = fit([...reports, dirty], { base: builtinModel4, rounds: 1, runs: 10 })
+    expect(mixed.trainLoss).toBe(clean.trainLoss)
+  })
+
   it('hands the simulator player records that carry no battle outcome', () => {
     const p = prepare(reports[0])
     expect(p.sides[0].heroes).toHaveLength(5)
@@ -181,14 +200,13 @@ describe('fitting v4', () => {
     expect(trainLoss).toBeLessThanOrEqual(before)
   })
 
-  it('derives a v4 cap that cuts off at most one training fight in a hundred', () => {
+  it('keeps the time limit of the game for v4 and derives no cap', () => {
+    expect(builtinModel4.cap).toBe(180)
     const { train } = split(reports)
-    const cap = deriveCap(train, builtinModel4, { runs: 20, simulateWith: simulate4 })
-    expect(CAP_LADDER).toContain(cap)
-    const share = c => train.reduce((s, r) => {
-      const p = prepare(r)
-      return s + simulate4(p.sides[0], p.sides[1], { ...builtinModel4, cap: c }, 20).wins[2]
-    }, 0) / (train.length * 20)
-    expect(share(cap)).toBeLessThanOrEqual(0.01)
+    const { model } = fit(train, { base: builtinModel4, rounds: 0, runs: 20 })
+    expect(model.cap).toBe(180)
+    // A stored model that carries an older, shorter cap moves to the limit of the game.
+    const stored = fit(train, { base: { ...builtinModel4, cap: 120 }, rounds: 0, runs: 20 })
+    expect(stored.model.cap).toBe(180)
   })
 })

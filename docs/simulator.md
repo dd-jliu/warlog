@@ -30,7 +30,8 @@ The simulation loop is the same in every version so far:
   while v3 takes them from the hero's own effects and also cuts the hit by
   `defScale / (defScale + defence of the target)` and by the troop counter;
 - a hero that is dead deals nothing and is no longer targeted;
-- the fight ends when one side has no hero left, or after `cap` seconds, which counts as a draw;
+- the fight ends when one side has no hero left, or after `cap` seconds; v1 to v3 count that as
+  a draw, while v4 decides it by the troops each side still has;
 - the random numbers come from a 32-bit linear congruential generator seeded with `model.seed`,
   so one seed always replays the same fights.
 
@@ -308,6 +309,16 @@ the hero rows, because a report counts a hero's share of its side's damage over 
 soldiers its remaining hit points allow, so a side whose heroes and Gorilla are all down has lost
 (see The Gorilla and the troops below).
 
+A fight that runs out of time is decided the way the game decides it: `cap` is 180 seconds, the
+limit the reports show, and the side with more troops left wins. Only a fight that ends with both
+sides level stays a draw, and a record that carries no soldier counts has nothing to decide by.
+
+A report with an NPC or a monster on either side is dirty and never reaches the model: such a side
+carries no final attributes (effects 50015 and 50017) and no skills the pool has measured, so the
+engine would give it no attack, no defence and no casts. The pool never stores one
+(`src/pool.js`); `cleanReports` in `src/evaluate.js` drops them from every path that feeds the
+model.
+
 `defScale` stays 0 in v4. The measured damage per point of attack already contains the defence cut,
 so applying it again counts the mitigation twice: with `defScale` 37500 the fights take twice as
 long and the loss does not improve. Over all reports the built-in v4 deals 0.83 times the real hero
@@ -494,6 +505,17 @@ its ratio was measured (`buffState`, 1.19 and 0.43 over the pool), and a hit is 
 state over that measured state. An effect the engine does not read is missing from both sides of
 that division and cancels out.
 
+That division is applied at the exponent the log supports, not at full strength. Within one
+report, one caster, one skill and one target - where the attack, the level, the counter and what
+the target brings are all fixed and only the buff state and the roll move a hit - log(damage) on
+log(dealt modifier) and log(taken modifier) gives 0.653 (se 0.086) and 0.098 (se 0.040) over
+17916 hits of the 65 reports of the pool, where the division applies 1 and 1. Over the paired hits
+of those same reports the engine deals 1.149 times the log at 1 and 1, and 0.987 times at these
+two exponents. On the 13 reports the pool never saw the median report moves from 1.474 to 1.049;
+the two reports the engine already under-deals by about eight times get worse, so the pooled
+figure there falls from 0.792 to 0.577. The table's own `buffState` stays the mean of the
+modifiers: `scripts/skillmodel.mjs` measures the state and applies no exponent.
+
 The generator also records, per buff, who carries it (`on`: the caster itself, another unit of
 its side, an enemy, or a unit that is not one of the five heroes of a side), the slots it lands on
 and how many units one cast reaches. A cast hands its buffs to those units, a second application
@@ -557,12 +579,21 @@ section above describes; until 2026-12-16 the engine applied it absolutely.
 **What a target does to a critical hit** (`src/critmodel.js`): 50153 lowers the chance that a hit
 on it crits and 50154 lowers the damage a critical hit on it does. The ratio table is measured on
 hits that were not critical, so a crit is the engine's own and neither effect is already inside
-it - nothing is divided out. Neither acts at its nominal share. Measured on pairs of one caster
-and one target, so that everything else about the target cancels, a target at 50153 = 0.224 keeps
-0.41 of the crit chance its attacker's own rate gives it and a target at 50154 = 0.400 keeps 0.90
-of the crit damage, which is what the coefficients 2.7617 and 0.2749 come to. With the chance
-coefficient the pool's crit share comes out at 0.2696 against the 0.2717 the log shows; the
-caster's rate alone predicted 0.4781.
+it - nothing is divided out. Neither acts at its nominal share. The damage keeps a share: a target
+at 50154 = 0.400 keeps 0.90 of the crit damage, which is what the coefficient 0.2749 comes to.
+
+The chance is cut by points and not by a share of the caster's rate. Until 2026-12-16 the engine
+multiplied the caster's rate by a share with the coefficient 2.7617, which cuts a caster at 0.815
+three times as hard as one at 0.27; the log does not show that. Over the (caster, target) pairs of
+the 65 reports of the pool, weighted by hits, a caster at 0.6 and over crits 0.623 and 0.688 of
+its hits where the share left it 0.460 and 0.541. `critChanceCut` now takes 1.1330 points off the
+rate per point of 50153, the coefficient the least squares fit over those pairs gives, and the
+chance never falls below nothing. Fitted on the pool and scored on the 13 reports of the set the
+pool never saw, the cut misses by -3.7% with a weighted error of 0.1085, where the share missed by
+-18.7% with 0.1266; the caster's rate alone would miss by +74.7% there (+63.4% over the pool).
+The second share of the old
+line, the one the live buffs of the target give, never did anything: no buff in the dictionary
+carries 50153.
 
 Measured on 2026-12-16 with the 80 reports of the pool (built-in v4, 150 runs, no fit):
 
@@ -715,12 +746,44 @@ Scored again at 2000 runs over two seeds, with each report's numbers averaged, t
 near a half. What the step buys is the damage-share MAPE, 87.4% against 95.4%, and it wins every
 resample of the held-out reports.
 
+### Skill levels
+
+A record carries a level for every skill a unit holds, and the engine used to drop it. `loadoutOf`
+now reads `skillLv` and scales the measured ratio by `(level / reference) ^ exponent`, where the
+reference is the hit-weighted median level the ratio in `src/dict/skillmodel.js` was measured at,
+so a skill keeps that ratio at its reference level.
+
+`src/dict/skilllevels.js` is written by `scripts/skilllevels.mjs` and holds one entry per skill,
+`[referenceLevel, exponent, lowLevel, highLevel]`. The exponent is fitted in log space over the
+per-level medians of the damage per point of attack, shrunk toward 0 by the weight of the
+evidence, and never negative: a level that lowered the damage a skill deals is not a thing the
+game does, and a fit that says so is fitting something else. A skill is kept only when its fit
+beats the flat answer on the levels it was not fitted on, and a level outside
+`lowLevel..highLevel` is held at the edge of that range, so nothing is extrapolated. A skill read
+from a measured skill of the same group keeps the ratio of that skill, at that skill's level, and
+a record that carries no level is left alone. Regenerate the table whenever
+`src/dict/skillmodel.js` is regenerated: the reference level is the level its ratios were
+measured at.
+
+The curve the skill table declares, `desc_para` as `base + growth * (level - 1)`, is not used.
+Only 295 of the 859 hero skills declare one, and none of the main damage skills of the fight
+under study do - 501905, 502245, 502705, 502605 and 700105 carry no `desc_para`, and neither do the
+rows their `name` and `desc` point at. Fitted on the 65 reports and scored on the levels it was not
+fitted on, that curve is far worse than predicting nothing: held-out error x23.6 against x4.1
+over the 13 skills that have both a curve and enough levels. The level alone is the shape that
+carries.
+
+Measured on the 65 reports: 18 skills have three levels or more with five hits each, 9 of them are
+kept, and over the kept skills the held-out error is x1.260 against x1.364 for no level at all.
+
 ### Fitting v4
 
 `src/fit.js` fits either version. v3 searches `defScale`, `spread`, `frontBias` and `rate`; v4 has
 no front-row bias and no defence scale, so it searches `counter`, `spread` and `rate` and
-`defScale` stays 0. Both versions fit one output factor per hero, derive the cap from the ladder
-and keep a candidate only when the training loss drops. v4 takes one further step per round, on
+`defScale` stays 0. Both versions fit one output factor per hero and keep a candidate only when
+the training loss drops. v3 derives its cap from the ladder; v4 decides a fight that runs out of
+time by the troops each side still has, so its cap stays at the 180 seconds of the game and the
+fit derives none - a stored model that carries an older, shorter cap moves to it. v4 takes one further step per round, on
 the hero factor per opposing troop type (`fitHeroesByArmy`), under the same rule; `contextFactors:
 false` switches it off.
 

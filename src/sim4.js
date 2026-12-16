@@ -7,8 +7,10 @@
 // land on, and a hit is scaled by the buff state of its caster and its target against the state
 // the skill's ratio was measured in. The ratio is measured on real hits, and 99.5% of them land
 // on a buffed target, so the measured ratio already carries the average buff; dividing by the
-// measured state is what keeps the buff from being counted twice. An effect the engine does not
-// read is missing from both sides of that division and cancels out (see src/buffmodel.js).
+// measured state is what keeps the buff from being counted twice. That division is applied at the
+// exponent the log supports rather than at full strength: within one caster, one skill and one
+// target the damage moves 0.653 and 0.098 of the way the state does. An effect the engine does
+// not read is missing from both sides of that division and cancels out (see src/buffmodel.js).
 //
 // Shields are in: a cast hands the shield the log shows it hand to the units of its own side the
 // log shows it land on, and a hit eats the shield before it reaches the hit points. The measured
@@ -17,6 +19,11 @@
 // The damage-taken scale is in: a hit is scaled by what the target brings to the fight - the
 // resistance package it stands with, the power of the two sides and its gear - so a hit is not the
 // flat value the skill table predicts for it (see src/scalemodel.js).
+//
+// Skill levels are in: a hit is scaled by what the level the record carries for that skill does
+// to the damage it deals, against the level its ratio was measured at (see src/dict/skilllevels.js).
+// Only a skill the log shows moving with its level is scaled, and only within the levels the log
+// shows.
 //
 // The drone deals damage: it casts the skills the log shows it cast and a hit is measured per
 // point of its own attack, the way a hero's is. What it deals stays out of the hero rows, because
@@ -34,11 +41,12 @@
 // and the damage the Gorilla deals. The Gorilla is on the field as a target with the hit points
 // and the soldiers the report gives it.
 import { skillOf } from './skillmodel.js'
+import { skillLevels } from './dict/skilllevels.js'
 import { droneSkills } from './dict/droneskills.js'
 import { castIntervalOf } from './castinterval.js'
 import { targetRules, pickTarget } from './targetrules.js'
-import { dealtModifier, takenModifier } from './buffmodel.js'
-import { CRIT_CHANCE_TAKEN, CRIT_DAMAGE_TAKEN, critChanceShare, critDamageShare } from './critmodel.js'
+import { DEALT_STATE_EXPONENT, TAKEN_STATE_EXPONENT, dealtModifier, stateScale, takenModifier } from './buffmodel.js'
+import { CRIT_CHANCE_TAKEN, CRIT_DAMAGE_TAKEN, critChanceCut, critDamageShare } from './critmodel.js'
 import { counterStateOf, counterOver } from './counterstate.js'
 import { staticState } from './dict/staticstate.js'
 import { baseLogScale, damageTypeOf, gearOf, resistOf, scaleOf } from './scalemodel.js'
@@ -53,7 +61,7 @@ export const builtinModel4 = {
   defScale: 0,    // 0 leaves the defence cut out: the measured ratio already contains it
   counter: 0.2,   // damage a hero does not deal to the troop type it is countered by
   spread: 0.2,    // every hit varies by +/- this share
-  cap: 120,       // seconds after which a fight is a draw
+  cap: 180,       // seconds after which a fight is decided by the troops each side still has
   buffs: 1,       // 1 lets a cast apply its buffs and scales a hit by them, 0 switches that off
   shields: 1,     // 1 lets a cast hand out its shield and a hit eat it before the hit points, 0 switches that off
   scale: 1,       // 1 scales a hit by what the target brings to the fight, 0 leaves the skill table alone
@@ -160,12 +168,28 @@ function sourceIdOf(id, unitId) {
   return best
 }
 
+// What a skill's level does to the damage it deals. The ratio the engine reads was measured at the
+// level the pool cast that skill at, so a skill keeps that ratio at its reference level and moves
+// away from it only as far as the log shows the level to matter (see src/dict/skilllevels.js). A
+// skill read from a measured skill of the same group is left alone: its ratio was measured on
+// another skill, at that skill's level. So is a record that carries no level, and a skill the log
+// shows no level effect for.
+function levelFactor(id, source, level) {
+  if (id !== source || !(level > 0)) return 1
+  const entry = skillLevels[id]
+  if (!entry) return 1
+  const [reference, exponent, low, high] = entry
+  if (!(reference > 0) || !(exponent > 0)) return 1
+  return Math.pow(Math.min(high, Math.max(low, level)) / reference, exponent)
+}
+
 // The skills a hero casts: the ones it carries that the pool has seen this hero cast, and the ones
 // it carries that the pool has only seen a skill of the same group cast. A skill the table does not
 // know and no group stands in for, one only other heroes cast, and one that is cast once and does
 // nothing the engine reads are left out.
 export function loadoutOf(u) {
   const carried = (u.skills || []).map(s => s.skillId)
+  const levels = (u.skills || []).map(s => num(s.skillLv))
   const from = carried.map(id => sourceIdOf(id, u.id))
   // A variant read from a measured skill the unit also carries itself would cast that skill twice.
   const own = new Set(carried.filter((id, k) => from[k] === id))
@@ -175,7 +199,7 @@ export function loadoutOf(u) {
     const source = from[k]
     if (source == null || used.has(source) || (source !== id && own.has(source))) return
     used.add(source)
-    kept.push([id, source])
+    kept.push([id, source, levels[k]])
   })
   return kept
     .filter(([, source]) => {
@@ -184,7 +208,7 @@ export function loadoutOf(u) {
       // Cast once, at the moment the log shows: kept when it damages, hands out a buff or shields.
       return s.firstCastMs != null && (s.damageOverAttack?.median > 0 || Object.keys(s.buffs || {}).length > 0 || s.shields?.perCast > 0)
     })
-    .map(([id, source]) => {
+    .map(([id, source, level]) => {
       const s = skillOf(source)
       const state = s.buffState || {}
       const once = !(s.intervalMs > 0)
@@ -198,7 +222,8 @@ export function loadoutOf(u) {
         // log shows and never again.
         every: once ? Infinity : (declared ? declared.ms : s.intervalMs),
         at: once ? s.firstCastMs : s.intervalMs,
-        ratio: s.damageOverAttack.median ?? 0,
+        // What the level the record carries for this skill does to it.
+        ratio: (s.damageOverAttack.median ?? 0) * levelFactor(id, source, level),
         enemyCount: modeReaching(s.enemyTargets),
         // The five hero slots, and how often the log shows the skill land on the Gorilla. The
         // drone is never hit, so its share of the declared targets is left out.
@@ -335,7 +360,7 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   const slots = Array.from({ length: n }, (_, k) => k)
   const rate = m.rate > 0 ? m.rate : 1
   const spread = num(m.spread)
-  const cap = (m.cap > 0 ? m.cap : 120) * 1000
+  const cap = (m.cap > 0 ? m.cap : 180) * 1000
   const useBuffs = num(m.buffs) !== 0
   const useShields = m.shields !== 0
   const useDrone = m.drone !== 0
@@ -535,17 +560,19 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
 
         // What the caster carries and what the target carries, against the state the ratio was
         // measured in.
-        const dealtScale = useBuffs ? dealtModifier(liveEffects(aj, ak, at)) / sk.state.dealt : 1
+        const dealtScale = useBuffs ? stateScale(dealtModifier(liveEffects(aj, ak, at)), sk.state.dealt, DEALT_STATE_EXPONENT) : 1
         for (const k of targets) {
           const foe = units[foeSide][k]
           const live = useBuffs ? liveEffects(foeSide, k, at) : null
           // A crit is the engine's own - the ratio was measured on hits that were not critical -
           // so what the target does to one is never already inside it.
-          const critChance = me.critRate * critChanceShare(foe.critTaken) * critChanceShare(live)
+          // The caster's own rate, less the points the target takes off it; a target can never
+          // take the chance below nothing.
+          const critChance = Math.max(0, me.critRate - critChanceCut(foe.critTaken) - critChanceCut(live))
           const critDamage = me.critMult * critDamageShare(foe.critTaken) * critDamageShare(live)
           const crit = rand() < critChance ? critDamage : 1
           const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
-          const takenScale = useBuffs ? takenModifier(live) / sk.state.taken : 1
+          const takenScale = useBuffs ? stateScale(takenModifier(live), sk.state.taken, TAKEN_STATE_EXPONENT) : 1
           // The counter and the caster's own boosts, against the state the ratio was measured in.
           const counter = counterOver(me.army, foe.army, m, sk.state.countered)
           const statics = staticDealtOf(me, foe) / sk.state.staticDealt
@@ -608,8 +635,16 @@ export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
     }
     if (events) trace = events
 
+    // A fight that runs out of time is decided the way the game decides it: by the troops each
+    // side still has. Only a fight that ends with both sides level stays a draw, and a record
+    // that carries no soldier counts has nothing to decide by.
     const [x, y] = [0, 1].map(j => !outOf(j))
-    wins[x === y ? 2 : x ? 0 : 1]++
+    if (x !== y) wins[x ? 0 : 1]++
+    else if (!x) wins[2]++
+    else {
+      const [ta, tb] = [troopsOf(0), troopsOf(1)]
+      wins[ta === tb ? 2 : ta > tb ? 0 : 1]++
+    }
     seconds += t / 1000
     if (wantTroops) for (const j of [0, 1]) troopsSum[j] += troopsOf(j)
   }
