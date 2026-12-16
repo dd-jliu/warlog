@@ -158,6 +158,14 @@ The fitter defaults to V4 and can activate a candidate if it beats the active
 model on its holdout set. The site reads the active V4 model through
 `GET /model`; activating a model does not require a Worker redeploy.
 
+A manual dispatch takes two inputs. `start` chooses where the fit begins:
+`stored` continues from the active model, `builtin` from the built-in one.
+`activate` is `gate` by default and stores the fit only when the held-out
+reports prefer it. `always` stores the fit even when they do not; the run still
+prints both sets of metrics and writes `forced: true` into the stored metrics,
+so a forced switch stays visible. The scheduled run has no inputs and keeps the
+gate. Locally the same switch is `WARLOG_FIT_ACTIVATE=always`.
+
 `node scripts/refetch.mjs` refreshes stored records from the original reports.
 It needs the service key to write updates. Use `--dry` to fetch and parse
 without writing. Use `node scripts/skillmodel.mjs <reports.csv>` to regenerate

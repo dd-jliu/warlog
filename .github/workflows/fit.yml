@@ -12,6 +12,11 @@ on:
         type: choice
         options: [stored, builtin]
         default: builtin
+      activate:
+        description: 'Activate the fit even when the held-out reports prefer the active model'
+        type: choice
+        options: [gate, always]
+        default: gate
 
 jobs:
   fit:
@@ -31,3 +36,5 @@ jobs:
           # where almost nothing does, so a fit started from it barely moves. The backtest still
           # compares against the stored model, so a worse fit is never activated.
           WARLOG_FIT_FROM: ${{ github.event.inputs.start || 'builtin' }}
+          # Empty on the schedule, so a scheduled run keeps the gate and never activates a losing fit.
+          WARLOG_FIT_ACTIVATE: ${{ github.event.inputs.activate || 'gate' }}

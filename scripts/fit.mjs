@@ -5,6 +5,8 @@
 // writes models, and the RLS policies in the README let only a service key do either.
 // WARLOG_FIT_VERSION=3 fits the v3 flat-output model instead. The page simulates with v4, so the
 // fitter fits v4 by default: a v3 model the pool activates is one the page ignores.
+// WARLOG_FIT_ACTIVATE=always stores the fit even when the held-out reports prefer the active model;
+// the comparison is printed and stored either way, so what the switch cost stays on record.
 import { readReports, activeModel, saveModel, configured } from '../src/pool.js'
 import { createPool } from './fit-pool.mjs'
 import { fit, split, canStartFrom } from '../src/fit.js'
@@ -34,6 +36,8 @@ const keyRole = key => {
 // would fit the noise instead of the game. Below this the fitter does nothing at all.
 const MIN_REPORTS = 12
 const VERSION = process.env.WARLOG_FIT_VERSION === '3' ? 3 : 4
+// The scheduled run keeps the gate; only a dispatch that asks for it activates a losing fit.
+const FORCE = process.env.WARLOG_FIT_ACTIVATE === 'always'
 const isCurrent = VERSION === 4 ? isV4 : isV3
 const fallback = VERSION === 4 ? builtinModel4 : builtinModel
 const simulateWith = VERSION === 4 ? simulate4 : simulate
@@ -89,12 +93,14 @@ try {
 }
 
 console.log('reports', reports.length, 'train', train.length, 'test', test.length, 'split by', by)
-console.log('active ', active.id, JSON.stringify(brief(before)), 'loss', loss(before).toFixed(4))
-console.log('fitted ', JSON.stringify(brief(after)), 'loss', loss(after).toFixed(4))
+console.log('active ', active.id, JSON.stringify(brief(before)), 'loss', loss(before).toFixed(4), 'cap', active.cap)
+console.log('fitted ', JSON.stringify(brief(after)), 'loss', loss(after).toFixed(4), 'cap', fitted.model.cap)
 
 // The switch is automatic, so the held-out reports have to say the new model is better.
-if (!(loss(after) < loss(before))) { console.log('the fitted model is not better on the held-out reports; keeping ' + active.id); process.exit(0) }
+const better = loss(after) < loss(before)
+if (!better && !FORCE) { console.log('the fitted model is not better on the held-out reports; keeping ' + active.id); process.exit(0) }
+if (!better) console.log('WARLOG_FIT_ACTIVATE=always: the fitted model is not better on the held-out reports and is activated anyway')
 
 const model = { ...fitted.model, id: 'fit-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') }
-await saveModel(env, model, { train: train.length, test: test.length, split: by, before: brief(before), after: brief(after) })
+await saveModel(env, model, { train: train.length, test: test.length, split: by, before: brief(before), after: brief(after), forced: !better })
 console.log('activated', model.id)
