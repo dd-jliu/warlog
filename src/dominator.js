@@ -5,7 +5,7 @@ import { bondGrades } from './dict/dominator.js'
 
 const BOND = 100000
 // The three trainings dominator_train_group names, by the id a report sends them under.
-const TRAININGS = { 110000: 'jointAttack', 120000: 'defenseSupport', 130000: 'survivalTraining' }
+export const TRAININGS = { 110000: 'jointAttack', 120000: 'defenseSupport', 130000: 'survivalTraining' }
 
 const levelOf = (list, id) => {
   const level = Number((list || []).find(t => Number(t?.trainId) === id)?.level)

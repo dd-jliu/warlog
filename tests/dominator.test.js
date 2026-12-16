@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { gunzipSync } from 'node:zlib'
 import { bondRating, dominatorTrain } from '../src/dominator.js'
+import { bondBadge, overlord, roman } from '../src/art.js'
 import { bondGrades } from '../src/dict/dominator.js'
 import { read } from '../src/read.js'
 import { toPlayer, restoreSimulationInputs } from '../src/players.js'
@@ -75,3 +76,43 @@ describe('a parsed report', () => {
     expect(restoreSimulationInputs(stored, report).gorilla.train).toEqual(train)
   })
 })
+describe('the Overlord block', () => {
+  const gorilla = { id: 1000000, name: 'Mooncake', power: 2700000, train: { bond: { level: 40, grade: 10, tier: 4 }, jointAttack: 250, defenseSupport: 250, survivalTraining: 219 } }
+
+  it('writes the grade as the numeral the game draws', () => {
+    expect(roman(1)).toBe('I')
+    expect(roman(4)).toBe('IV')
+    expect(roman(10)).toBe('X')
+    expect(roman(0)).toBe('')
+    expect(bondBadge(4)).toContain('>IV<')
+    expect(bondBadge(0)).not.toContain('<text')
+  })
+
+  it('shows the badge, the title of its tier and the three trainings', () => {
+    const html = overlord({ gorilla }, 'en')
+    expect(html).toContain('>X<')
+    expect(html).toContain('Reliable Partner')
+    expect(html).toContain('Joint Attack')
+    expect(html).toContain('Defense Support')
+    expect(html).toContain('Survival Training')
+    expect(html).toContain('Lv.250')
+    expect(html).toContain('Lv.219')
+    expect(html).toContain('Mooncake')
+  })
+
+  it('writes the titles in the language of the page', () => {
+    const p = { gorilla: { ...gorilla, train: { bond: { level: 44, grade: 4, tier: 5 }, jointAttack: 1 } } }
+    expect(overlord(p, 'zh')).toContain('固定队友')
+    expect(overlord(p, 'zh')).toContain('协同进攻')
+    expect(overlord(p, 'de')).toContain('Treuer Freund')
+    expect(overlord(p, 'de')).toContain('Koordinierter Angriff')
+    // A training the report does not carry is left out rather than shown as zero.
+    expect(overlord(p, 'en')).not.toContain('Defense Support')
+  })
+
+  it('has nothing to show without an Overlord or without its trainings', () => {
+    expect(overlord({}, 'en')).toBe('')
+    expect(overlord({ gorilla: { id: 1000000 } }, 'en')).toBe('')
+  })
+})
+

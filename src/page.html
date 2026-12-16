@@ -128,6 +128,21 @@ details{border-top-color:#2c3a63}summary{color:#c7d2ee}
 .growth-tile>small{font-size:10px}
 .growth-reference{margin-top:5px;color:#b9c9e8}
 #growth-tip{position:fixed;z-index:8;pointer-events:none;max-width:min(320px,calc(100vw - 16px));padding:6px 9px;border:1px solid #447b68;border-radius:7px;background:#102c27;color:#dcffed;box-shadow:0 6px 20px #0008;font-size:12px;overflow-wrap:anywhere}
+.overlord{margin:14px 0 6px;padding:10px 12px 12px;border-radius:10px;background:linear-gradient(#d7e4fb,#eef3fd);color:#24344d}
+.b .overlord{background:linear-gradient(#fbdbd2,#fdf0ec)}
+.ohead{display:flex;align-items:center;gap:8px;font-weight:800}
+.ohead .face{width:30px;height:26px;margin:0;border-radius:6px}
+.ohead small{color:#5d6b85;font-weight:600}
+.opower{margin-left:auto;font-weight:800}
+.obond{display:grid;justify-items:center;gap:2px;margin:4px 0 10px}
+.bond-badge{display:block;width:168px;height:98px}
+.bond-leaves{fill:#4fd8e8;stroke:#2fc0d6;stroke-width:.6}
+.bond-num{font-family:Georgia,'Times New Roman',serif;font-weight:700}
+.otitle{font:800 17px system-ui,sans-serif;color:#4fe3f2;text-shadow:-2px 0 #17254a,2px 0 #17254a,0 -2px #17254a,0 2px #17254a,-1.5px -1.5px #17254a,1.5px -1.5px #17254a,-1.5px 1.5px #17254a,1.5px 1.5px #17254a}
+.otrains{display:grid;gap:6px}
+.otrain{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.otrain span{font-weight:700;color:#77798a}
+.otrain b{font:800 17px system-ui,sans-serif;color:#fff;text-shadow:-2px 0 #101828,2px 0 #101828,0 -2px #101828,0 2px #101828,-1.5px -1.5px #101828,1.5px -1.5px #101828,-1.5px 1.5px #101828,1.5px 1.5px #101828}
 </style>
 <header><nav><strong><i>///</i> WARLOG</strong><a href="/">对战模拟</a><a href="/squad">阵容</a><a href="/analysis">战报分析</a><a href="/report">战报上传</a><a href="/progress">进展</a><span class=spacer></span><small style="color:#adbdcf">LAST WAR　/　PvP</small><select id=language aria-label="Language"><option value=zh>中文</option><option value=en>EN</option><option value=de>DE</option></select></nav></header><div id=versus></div><script>
 // The page ships in Chinese; paint the header and title in the saved language before app.js downloads.

@@ -2,7 +2,7 @@ import { esc, fmt, gameColorText } from './format.js'
 import { prefix } from './prefix.js'
 import { read, slot } from './read.js'
 import { scan } from './ocr.js'
-import { face, iconImage, gor, drone, droneIcon, skills, gearTiles, skillTiles, componentTiles, pipStyle } from './art.js'
+import { face, iconImage, gor, overlord, drone, droneIcon, skills, gearTiles, skillTiles, componentTiles, pipStyle } from './art.js'
 import { icons } from './dict/icons.js'
 import { buffPanel } from './buffs.js'
 import { analysisPage, comparePanel, detailCompare } from './analysis.js'
@@ -208,6 +208,7 @@ export function panel(s,i,view=false,solo=false,mark=()=>'',baseline=null){
  <div class=pitch><div class=row>${companion+tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
  <div class=pair><small>${view?'':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'+(view?'':' · 点击两个同类型武器可互换')}</small>${view?'':'<button style="padding:4px 9px" onclick="resetLineup('+i+')">还原阵容</button>'}</div>
  <div class=stats>${stat('兵力',fmt(p.soldiers)+mark('soldiers'))+stat('科技战力',fmt(p.tech)+mark('tech'))+stat(droneIcon(p.drone,p.droneSkin)+'无人机等级',fmt(p.drone)+mark('drone'))+stat('芯片总等级',fmt(p.chip)+mark('chip'))}</div>
+ ${overlord(p,language)}
  ${solo?heroTable(p,mark):''}
  <div class=heroes>${h.map((u,k)=>`<div class=hero><div class=hline><b>${k+1} · ${esc(u.name)}</b><small>专武 Lv.${u.weapon||0} · HP ${fmt(u.hp)}</small></div>
  <div class=tiles>${gearTiles(u.gear,gearAttrs(k),gearGrowth(u))}${skillTiles(u.skills,u.weapon,skillGrowth(u))}</div></div>`).join('')}</div>

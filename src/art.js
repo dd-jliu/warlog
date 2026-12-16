@@ -10,6 +10,8 @@ import { equipment } from './dict/equipment.js'
 import { components } from './dict/components.js'
 import { droneSkinFor } from './dict/drone.js'
 import { gearRank } from './gear.js'
+import { bondGrades, dominatorTrains } from './dict/dominator.js'
+import { TRAININGS } from './dominator.js'
 export const paths={1:'M3 18l5-7 2 2L20 3l2 2-10 10 2 2-7 4z',2:'M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM12 6v12',3:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M2 9h3m-3 6h3m4 4v3m6-3v3m4-13h3m-3 6h3',4:'M12 12l8-6A10 10 0 1 1 15 3M12 7a5 5 0 1 0 5 5',skill:'M14 2L4 14h7l-1 8 10-12h-7z',tech:'M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',star:'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'}
 export function iconImage(name, kind){return icons[name]?'<img class="iconimg" alt="" src="'+icons[name]+'">':icon(kind)}
 export function icon(k){return '<svg aria-hidden="true" class="symbol s'+k+'" viewBox="0 0 24 24"><path d="'+(paths[k]||paths.star)+'"/></svg>'}
@@ -87,6 +89,48 @@ export function skillTiles(list=[],weaponLevel,annotate){
  return '<div class=stiles>'+slots.map((v,i)=>{const last=i===slots.length-1;return annotatedTile(skillTile(v,last,last?0:skillCap(weaponLevel,v.skillId)),annotate?.(v))}).join('')+'</div>'
 }
 const gorillaSkill=slot=>portrait('ljq_zhuzai_jineng_xingxing_'+String(slot||0).padStart(2,'0'))
+// The bond badge of a battle report: a laurel wreath around the grade numeral. No asset dump
+// carries the sprite the game uses, so the wreath is drawn here to match the report panel.
+const ROMAN=['','I','II','III','IV','V','VI','VII','VIII','IX','X']
+const NUMERAL_SIZE=[52,52,46,40,34]
+// The wreath of the game: six almond leaves per branch along an ellipse, each turned outward in
+// the fan of its branch, with the grade numeral standing in front of the leaves.
+const LEAF='M-7.5 0Q0-4.2 7.5 0Q0 4.2-7.5 0Z'
+const WREATH={cx:60,cy:34,rx:44,ry:22,from:110,to:220}
+let badgeSeq=0
+// The grade as the game writes it, 1 to 10; no rating has no numeral.
+export const roman=n=>ROMAN[n]||''
+function laurel(mirror){
+ const out=[]
+ for(let i=0;i<6;i++){
+  const t=i/5,a=(WREATH.from+t*(WREATH.to-WREATH.from))*Math.PI/180
+  const x=WREATH.cx+WREATH.rx*Math.cos(a),y=WREATH.cy+WREATH.ry*Math.sin(a)
+  const rot=a*180/Math.PI+55
+  out.push('<path d="'+LEAF+'" transform="translate('+(mirror?WREATH.cx*2-x:x).toFixed(1)+' '+y.toFixed(1)+') rotate('+(mirror?180-rot:rot).toFixed(1)+') scale('+(1.05-t*0.25).toFixed(2)+')"/>')
+ }
+ return out.join('')
+}
+export function bondBadge(grade){
+ const text=roman(grade),id='bond'+(++badgeSeq)
+ const fit=text.length<=2?' textLength="44" lengthAdjust="spacingAndGlyphs"':''
+ return '<svg class="bond-badge" viewBox="0 0 120 70" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c8c8cc"/></linearGradient></defs>'
+  +'<g class="bond-leaves">'+laurel(false)+laurel(true)+'</g>'
+  +(text?'<text class="bond-num" x="60" y="51" text-anchor="middle" font-size="'+(NUMERAL_SIZE[text.length]||34)+'"'+fit+' fill="url(#'+id+')" stroke="#6b6a6e" stroke-width="1.8" stroke-linejoin="round" paint-order="stroke">'+text+'</text>':'')
+  +'</svg>'
+}
+const localised=(entry,lang)=>!entry?'':lang==='zh'?entry.zh:lang==='de'?entry.de:entry.name
+// The Overlord block of a battle report: the bond badge with the title of its tier, then the
+// three trainings, laid out the way the report panel shows them.
+export function overlord(p,lang='en'){
+ const a=p?.gorilla,t=a?.train
+ if(!a||!t)return ''
+ const grade=t.bond?bondGrades[t.bond.level]:null
+ const rows=Object.entries(TRAININGS).filter(([,k])=>t[k]!=null)
+  .map(([id,k])=>'<div class=otrain><span>'+esc(localised(dominatorTrains[id],lang))+'</span><b>Lv.'+esc(t[k])+'</b></div>').join('')
+ return '<div class=overlord><div class=ohead>'+face(a.id)+'<b>Overlord</b><small translate=no>'+esc(a.name||'')+'</small><span class=opower>'+fmt(a.power)+'</span></div>'
+  +'<div class=obond>'+bondBadge(t.bond?.grade)+'<div class=otitle>'+esc(localised(grade,lang))+'</div></div>'
+  +'<div class=otrains>'+rows+'</div></div>'
+}
 export function skills(list=[],iconFor,label,tipFor){return '<div class=skills>'+list.map(v=>{const src=iconFor?iconFor(v):'',tip=tipFor?tipFor(v):'';return '<span'+(tip?' title="'+esc(tip)+'"':'')+'>'+(src?'<img class="iconimg" alt="" src="'+src+'">':icon('skill'))+(label?label(v):v.skillId+' · Lv.'+(v.skillLv||0))+'</span>'}).join('')+'</div>'}
 export function gor(x,mark){
  const a=x.gorilla
