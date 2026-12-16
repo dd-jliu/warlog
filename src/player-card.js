@@ -39,7 +39,7 @@ export const savedPlayerKey=p=>p.key
 
 export function simPlayerPicker(i){
  const side='AB'[i]
- return `<div class=sim-picker><input id="playerSearch${i}" type=search aria-label="搜索玩家 ${side}" placeholder="搜索玩家 ${side}" autocomplete=off oninput="searchPlayer(${i},this.value)">
+ return `<div class=sim-picker><input id="playerSearch${i}" type=search aria-label="搜索玩家 ${side}" placeholder="名字 / 服务器 / 兵种" autocomplete=off oninput="searchPlayer(${i},this.value)">
  <select id="playerSelect${i}" aria-label="已保存的玩家 ${side}" onchange="pickPlayer(${i},this.value)"></select></div>`
 }
 
