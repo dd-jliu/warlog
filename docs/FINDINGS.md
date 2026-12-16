@@ -77,8 +77,8 @@ soldier_effect_number = "50065;2514|50067;20|50069;4"
 Report `1447880470762520751`, all heroes on each side:
 
 ```
-side 0  J3ndou          50065 1100  50067 10.28  50069 2.26  50160 15
-side 1  Okan Komutan   50065 1154  50067 10.96  50069 2.60  50160 30
+side 0  Account A       50065 1100  50067 10.28  50069 2.26  50160 15
+side 1  Account B      50065 1154  50067 10.96  50069 2.60  50160 30
 ```
 
 - Identical across all five heroes of a side, including the hero with 498 soldiers vs 545.
@@ -160,7 +160,7 @@ and the unresolved pointers are simply absent from `vExt`.
 - `attr_add` only ever contains effect ids **50065, 50067, 50069, 50160**.
 - Type 101 stage 0 progress 1..48 give `{"50065": p, "50067": p/100}`.
 - `50160` (Unit Base Morale) appears as `15` at stage 1 and `30` at stage 3.
-  Report `50160` is `15` for J3ndou and `30` for Okan Komutan, so the two accounts sit at
+  Report `50160` is `15` for Account A and `30` for Account B, so the two accounts sit at
   different T11 stages. This is consistent but not yet a closed proof.
 
 ---
@@ -189,13 +189,13 @@ Tesla     hp 10,369,488 -> hpAfter 10,279,979  delta    89,509
 ## 8. LOCKED — soldier losses exist only at side level
 
 ```
-side 0 J3ndou: soldiers 3088  maxSoldierCount 3088  deadRate 0.178  injuredRate 0.60
+side 0 Account A: soldiers 3088  maxSoldierCount 3088  deadRate 0.178  injuredRate 0.60
   lostDetail [{soldierId:3014, lost:92, injured:55, wounded:21, dead:16, total:3088}]
   soldierBeforeStart [{soldierId:3014, total:3088}]
   deadRateBreakdown [{source_id:920003, value:0.20}, {source_id:91001401, value:-0.022}]
   injuredRateBreakdown [{source_id:930003, value:0.60}]
 
-side 1 Okan Komutan: soldiers 2964  lost 2964  deadRate 0.00435  injuredRate 0.60
+side 1 Account B: soldiers 2964  lost 2964  deadRate 0.00435  injuredRate 0.60
   lostDetail [{soldierId:3014, lost:2964, injured:1780, wounded:1172, dead:12, total:2964}]
   deadRateBreakdown [{91000900, 0.05}, {91001000, 0.005}, {91001100, -0.05}, {91001401, -0.00065}]
   injuredRateBreakdown [{source_id:930004, value:0.60}]
@@ -440,17 +440,17 @@ match, but the block is still not fully identified.
 Section 4 was wrong: only `unit` keys were inspected. `side` carries `soldierEleven`.
 
 ```
-side 0 J3ndou        soldierEleven {"progressId":12066,
+side 0 Account A     soldierEleven {"progressId":12066,
                       "effects":[{"id":50160,"val":15},{"id":50065,"val":100},
                                  {"id":50067,"val":2.32},{"id":50069,"val":0.66}]}
-side 1 Okan Komutan  soldierEleven {"progressId":13018,
+side 1 Account B     soldierEleven {"progressId":13018,
                       "effects":[{"id":50160,"val":30},{"id":50065,"val":154},
                                  {"id":50067,"val":3},{"id":50069,"val":1}]}
 ```
 
 ### 15.2 LOCKED — the account base is a constant plus T11
 
-| effect | J3ndou report | T11 | constant | Okan report | T11 | constant |
+| effect | Account A report | T11 | constant | Account B report | T11 | constant |
 |---|---|---|---|---|---|---|
 | 50065 | 1100 | 100 | **1000** | 1154 | 154 | **1000** |
 | 50067 | 10.28 | 2.32 | **7.96** | 10.96 | 3.00 | **7.96** |
@@ -465,7 +465,7 @@ UnitAttack  = (7.96 + soldierEleven[50067] + lw_soldier[soldierId][50067]) * (1 
 UnitDefense = (1.60 + soldierEleven[50069] + lw_soldier[soldierId][50069]) * (1 + 50078)
 ```
 
-J3ndou lv10: `(1000 + 100 + 2514) * 1.6 = 5782.40`, screenshot `5782.41`.
+Account A lv10: `(1000 + 100 + 2514) * 1.6 = 5782.40`, screenshot `5782.41`.
 
 `progressId` 12066 / 13018 should map into `soldier_eleven_upgrade.json`, whose type-101 ids
 run `11001..11100` (i.e. `11000 + progress`). That mapping is not yet verified.
@@ -473,8 +473,8 @@ run `11001..11100` (i.e. `11000 + progress`). That mapping is not yet verified.
 ### 15.3 LOCKED — `side.card.effects` is an attacker/defender marker
 
 ```
-side 0 J3ndou        card.effects [{id:75072,val:0.15},{id:75172,val:0.15},{id:75272,val:0.15}]
-side 1 Okan Komutan  card.effects [{id:75073,val:0.10},{id:75173,val:0.10},{id:75273,val:0.10}]
+side 0 Account A     card.effects [{id:75072,val:0.15},{id:75172,val:0.15},{id:75272,val:0.15}]
+side 1 Account B     card.effects [{id:75073,val:0.10},{id:75173,val:0.10},{id:75273,val:0.10}]
 ```
 
 Pool check, 80 reports / 160 sides:
@@ -511,7 +511,7 @@ Presence varies by report type, not by role:
 | 9 | 120 | 14 | 14 |
 | undefined | 500 | 106 | 106 |
 
-J3ndou appears on both sides in the pool (30 on side 0, 40 on side 1) and has `50047` on 48
+Account A appears on both sides in the pool (30 on side 0, 40 on side 1) and has `50047` on 48
 of his 70 units, so it is not even account-constant.
 
 ### 15.5 The display-group id set varies per unit
@@ -531,7 +531,7 @@ formula remains open.
 
 ### 16.1 It appears twice, in two places
 
-Report `1447880470762520751`, side 0 J3ndou:
+Report `1447880470762520751`, side 0 Account A:
 
 ```
 side.card.cards    [{cardId:501201,level:7,slot:1},{cardId:501202,level:8,star:1,slot:2}]
@@ -544,7 +544,7 @@ side.buffs         75072 -> science 0.1950, card 0.1500
 unit effects       75072 = 0.3450, 75172 = 0.3450, 75272 = 0.3450
 ```
 
-Side 1 Okan Komutan:
+Side 1 Account B:
 
 ```
 side.card.effects  [{id:75073,val:0.10},{id:75173,val:0.10},{id:75273,val:0.10}]
@@ -607,15 +607,15 @@ currently the only reliable source for the card's contribution.
 
 ### 17.1 LOCKED — defender gets no card buff
 
-Same account (J3ndou), same two cards (`501201` Lv.7 slot 1, `501202` Lv.8 star 1 slot 2,
+Same account (Account A), same two cards (`501201` Lv.7 slot 1, `501202` Lv.8 star 1 slot 2,
 power 4,867,500):
 
 ```
-report 1447880432917318340   J3ndou side 0 (attacker)
+report 1447880432917318340   Account A side 0 (attacker)
   card.effects  [{75072,0.15},{75172,0.15},{75272,0.15}]
   buffs 75072 -> science 0.1950, card 0.1500
 
-report 1447880434527928504   J3ndou side 1 (defender)
+report 1447880434527928504   Account A side 1 (defender)
   card.effects  null
   buffs 75073 -> science 0.2100            (no card entry at all)
 ```
@@ -808,7 +808,7 @@ pair whose side-level data also differ (see 19.7).
 
 `75060` is 0.15 in every k = 1.84 sample and 0.20 in every k = 1.92 sample, matching
 `k / (1 + 50076) - 1` exactly. `75160` / `75260` are its attack / defense siblings.
-`75072` (0.345 for J3ndou) belongs to a different triple and is **not** the HP
+`75072` (0.345 for Account A) belongs to a different triple and is **not** the HP
 multiplier. Section 18.5's use of 1.345 is wrong.
 
 ### 19.5 The alpha / beta ambiguity is resolved
@@ -955,7 +955,7 @@ The science tab names are still unresolvable (`tech_name_14` / `tech_name_15` /
 `tech_name_16`).
 
 `lw_hero.army_type` (1/2/3) and `lw_soldier.type` (1/2/3, soldier ids 3xxx / 4xxx / 5xxx)
-look like the same axis, but the pool does not confirm it: J3ndou's five heroes are
+look like the same axis, but the pool does not confirm it: Account A's five heroes are
 army_type 2 and 3 while every one of them carries soldier 3014 (`lw_soldier.type` 1).
 
 `soldierEleven.progressId` does resolve. 12066 is `soldier_eleven_upgrade` row
@@ -1419,3 +1419,206 @@ reports of the pool, 150 runs, no fit:
 The built-in parameters were never fitted for this. The `rate` of a stored model was fitted
 against the old engine, so the model has to be re-fitted before the numbers on the site mean
 anything.
+
+## 26. What the two 0% screenshots turned out to be, and what the engine still gets wrong
+
+### 26.1 The report the screenshots came from
+
+Both screenshots show Account A on the left. Report 1447880387786606626 (type 8, 64.548 s) is the
+second of them: side 0 Account A 57.71M against side 1 Account C 64.93M, five aircraft heroes.
+`fightResult` is 1, Account C is down 3182 of 3182 and Account A is down 2945 of 3088, so Account A
+won; `src/analyze.js:197` reads `fightResult === 1` as the attacker winning. The expectation on
+record for that screenshot is about 15%, which is the opposite direction. Not resolved.
+
+### 26.2 The cooldown was never shortened
+
+501545 定点打击Ⅱ型 casts on 47 cooldown ticks (phase 11) at a spacing of exactly 1350 ms: the
+first at 1350, the last at 63450, (63450 - 1350) / 46 = 1350.0, and the table declares
+`pre_cd = attack_interval = 1350`. 超级感应 carries 75750 = 0.1 on all ten heroes but only
+shortens a 战技: 501555 declares 10000 ms and is cast every 9090 ms, while every normal attack
+follows the table. The only other cooldown effects in the table are 75650, a battlefield buff
+Account C's five heroes and the gorilla carry (buffId 502124 at 0.06 from 502165 / 502190, and
+501742 at 0.2 from 501765 / 501775) which puts their normal attack cadence at 943 ms = 1000 /
+1.06, and 快速启动 and 指挥：极限重启, neither of which is on the field.
+
+### 26.3 The engine's one hit per cooldown tick is right on the pool average
+
+Over the 65 reports of the pool 501545 has 323 cooldown ticks, 1.29 target declarations and 1.02
+damage events per tick, so `enemyCount = modeReaching(s.enemyTargets)` at one hit per cast is
+correct on average. In this one fight it is 1.57 per tick, because the five enemy aircraft sit
+inside the splash radius; the engine has no positional model and should not be tuned to it. The
+extra hits are real hits rather than damage-over-time ticks: the first hit of a tick averages
+0.405M with 52% criticals, the extra hits average 0.511M with 71%, and the splash also lands on
+the primary target itself (5.6% of pool ticks carry a repeated target).
+
+### 26.4 Ruled out as the cause of 0%
+
+| hypothesis | measurement |
+|---|---|
+| the engine schedules too few hits per cast | pool average 1.02 damage events per tick against the engine's 1.00 |
+| crit is crushed by the target's live buffs | crit explains 1.15-1.25x per hit, and no live 50153 exists in this fight |
+| dividing the buff state out of each hit before taking the median ratio | error 0.29-1.70 against 0.50-1.36 for the ratio as it is |
+| folding the unit's static dealt and taken effects into the state | rescales both sides alike, B/A 2.49 to 2.61 |
+| the defence cut | both sides sit at 28-34k defence and no defScale from 0 to 1e9 moves B/A off 2.5 |
+
+### 26.5 Where the 0% does come from
+
+| | reported | engine | ratio |
+|---|---|---|---|
+| Account A damage per second | 1.557 M/s | 1.541 M/s | 0.99x |
+| Account C damage per second | 1.095 M/s | 2.823 M/s | 2.58x |
+| Account C damage in total | 70.7M | 83.0M | 1.17x |
+| fight length | 64.5 s | 29.4 s | 0.46x |
+| Account A damage taken per second | 1.055 M/s | 2.41 M/s | 2.28x |
+
+Account A's output rate is right and Account C's total is only 17% high; the fight ends 2.2 times
+too early because Account A's heroes die too fast. The per-hit side of that gap is the buff-state
+normalisation: the targets on Account A's side sit at a live taken modifier of 0.27-0.34 and those
+on Account C's side at 0.58-0.64, while `buffState.taken` in the dictionary is the pool mean of
+0.36-0.50, so the engine multiplies Account A's hits by 0.61-0.93 and Account C's by 1.31-1.97.
+About 2.4x of the gap is still unaccounted for and sits in the fitted multipliers.
+
+### 26.6 Triggered skills need no on-demand scheduling
+
+`triggerType` in the skill table decides when a skill fires: 0 on its own cooldown, 2 an
+out-of-battle passive, 3 an in-battle passive, 4 on leaving the field, 6 when `triggerParam`
+fires. 218 of the 2843 skills are type 6 and 14 are type 4. In this fight the triggered skills
+share their trigger's ticks exactly - 501561 and 501562 with 501555's seven ticks at
+9090-63630, 501961 with 501955's - so scheduling them on their own clock is equivalent in
+cadence. The engine also does not lose casts that fall on the same moment: it draws one cast
+per pass and loops at that moment until every due cast has fired, which the trace confirms.
+501963 贝宝出击 is type 4 but fires at 18180, 36360 and 54540, a fixed cadence, and 502180 and
+502190 fire every 2000 ms where the table says 1000; `scripts/castinterval.mjs` takes the table
+value unless every report agrees within 2%, so both are deliberate rather than defects.
+
+### 26.7 In-battle passives are dropped, and their values are static
+
+The 战斗中常驻被动 (triggerType 3) and the 军种强化 (triggerType 2) have no entry in
+`src/dict/skillmodel.js`, because `scripts/skillmodel.mjs` only records a skill that has a
+phase-1 cast, and `droppedOf` lists them all. Their values are already baked into the unit's
+static effects: effect 76050 is 0.569 / 0.569 / 0.621 / 0.365 / 0.300 on Account A's five heroes
+and 0.440 / 0.440 / 0.363 / 0.363 / 0.363 on Account C's. `staticFields` in `src/sim4.js` reads
+only the troop boost, the counter boost and the crit-taken effects, so none of it reaches the
+simulation.
+
+### 26.8 Skill level is not read at all
+
+A report carries a level per skill: this fight has 33 entries at level 1, 12 at level 3 and 18
+at level 40, among others. `loadoutOf` maps `skillId` and drops `skillLv`. The table's level
+curve is value = base + growth * (level - 1), which holds where it can be checked: unit 5's
+501625 (effect 75952) at level 40 comes to 0.318 against a static 0.320.
+
+### 26.9 The per-hero skill table
+
+`tools/dict/build_heroskills.py` builds `src/dict/heroskills.js` from the hero and hero-skill
+tables: 23 battle heroes (50006-50028, every one quality 5) and the 859 six-digit 5xxxxx skills
+they own, a skill belonging to the hero whose id is its own prefix. Trigger types run 0:533,
+2:157, 3:133, 4:1, 6:34, 7:1. Thirty-two of the thirty-four type-6 skills resolve to a skill the
+same hero carries; 500999 points at 500109 and 501999 at 501110, neither of which that hero
+owns. All 170 skills the three reports carry are found under their own hero. The table holds
+hero skills only: the 115 gorilla skills (skill_cat 2) and the 382 drone and chip skills
+(skill_cat 1) are not in it, and the engine still gives the gorilla `skills: []` although it
+dealt 7.15M in this fight.
+
+### 26.10 A generator that writes an all-zero dictionary
+
+`tools/dict/build_skills.py` reads a cell with `row[i - 1]`, which only works when a row is a
+list. The only dump reachable from the repository has rows that are objects keyed by the column
+position as a string, so every `field()` returns None and the generator writes `[0, 0, '']` for
+every skill - no MAX badge, no star pips, no icon - without failing. `build_skillnames.py` and
+`build_heroskills.py` already read both shapes.
+
+### 26.11 A measurement error of my own
+
+An earlier note said crit damage was crushed by the target's live buffs. That came from a script
+that read a buff duration with `num(b.buffDuration)`, which turns a string duration into 0, so
+every buff read as expired and every live modifier came out at exactly 1.0000. Read with
+`Number()`, the live 50154 in this fight is small and crit explains 1.15-1.25x per hit.
+
+### 26.12 What a skill's level does to the damage it deals
+
+The skill table declares a level curve for 295 of the 859 hero skills, `base + growth * (level - 1)`,
+and the main damage skills of this fight are not among them: 501905, 502245, 502705, 502605 and
+700105 carry no `desc_para` in `lw_hero_skill.json`, and neither do the rows their `name` and
+`desc` point at. Fitted on the 65 reports and scored on the levels it was not fitted on, that curve
+is far worse than predicting nothing: over the 13 skills that have both a curve and enough levels,
+held-out error x23.6 against x4.1 for a flat answer. The level itself carries what signal there is,
+so the engine uses the level alone, damage ~ (level / reference) ^ exponent.
+
+`scripts/skilllevels.mjs` fits that exponent per skill. It never fits a negative one, because a
+level that lowered the damage a skill deals is not a thing the game does; it keeps a skill only
+when the fit beats the flat answer on the levels it was not fitted on; and a level outside the
+range the log shows is held at the edge of that range, so nothing is extrapolated. 18 skills have
+enough levels to fit and 9 are kept - 500745, 501345, 501405, 501415, 501545, 501755, 501905,
+501955 and 502145 - while 5 of the 9 dropped fitted a negative exponent. Over the kept skills the
+held-out error is x1.260 against x1.364 for no level at all.
+
+`src/sim4.js` now reads `skillLv` off the record: `loadoutOf` scales the measured ratio by that
+factor. A skill keeps its ratio at its reference level, a record that carries no level and a skill
+read from a measured skill of the same group are left alone, and a skill that is not listed does
+not move. The reference level is the level the ratios in `src/dict/skillmodel.js` were measured
+at, so `src/dict/skilllevels.js` has to be regenerated whenever that file is. The three fights
+barely move - the second goes from 28.5s to 28.0s and Account A still loses 400 of 400 - so the level
+is a fidelity fix and not the cause of the 0%.
+
+### 26.14 The crit chance is a cut, not a share
+
+The engine multiplied the caster's crit rate by a share the target's 50153 gives, with the
+coefficient 2.7617. That share cuts a caster at 0.815 three times as hard as one at 0.27, and the
+log does not show that: over the (caster, target) pairs of the 65 reports of the pool, weighted by
+hits, a caster at 0.6 and over crits 0.623 and 0.688 of its hits where the share left it 0.460 and
+0.541. Fitted on the pool and scored on the 13 readable reports of the set the pool never saw, the
+share missed by -18.7% with a weighted error of 0.1266.
+
+`src/critmodel.js` now cuts the chance by points, `Math.max(0, rate - 1.1330 * 50153)`, the
+coefficient the least squares fit over those pairs gives. On the reports it never saw the cut
+misses by -3.7% with a weighted error of 0.1085, and the high rates land at 0.604 and 0.607 against
+the 0.579 and 0.636 the log shows. The crit damage keeps its share, 0.2749. The second share of
+the old line, the one the live buffs of the target give, never did anything: no buff in the
+dictionary carries 50153.
+
+In the second fight the engine's crit share per skill now tracks the log over 60 runs - 501545 54%
+against 59%, 501855 32% against 29%, 501555 59% against 89% in the fight and 76% in the pool - and
+the fight itself does not move: Account A still loses 60 of 60. Over the casts both sides made the
+engine still deals 1.22x the log for Account A and 1.63x for Account C at the default seed, and 1.22-1.69
+and 1.63-1.93 over five seeds, because what is left is the buff state on the Account C side and the hits
+per cast of 501655 and 502715.
+
+The scan over the 13 reports says which heroes the cut still misses: the Gorilla (1000000) crits
+31% of its hits with a rate of 0.133 where the cut gives 2%; 150013 crits 50% against 29%; 150007
+41% against 30%; 50007 32% against 21%; 50006 28% against 18%; 50008 31% against 22%; and 50009
+goes the other way, 13% against 22%, its 500955 at 11% against 22% over 2346 hits.
+
+### 26.13 The second fight, cast by cast and hit by hit
+
+A cast in the log is an action id that declares (phase 1); the other phases of that id carry its
+hits and its buffs. Counting action ids counts casts three to four times too often - 501645 has
+120 ids and 33 casts - so the k-th cast has to be counted that way before the engine's k-th cast
+can be put next to it.
+
+Paired that way over the casts both sides made, the hits per cast agree (Account A 0.82 against 0.85,
+Account C 1.01 against 1.01) and the engine deals 1.19x what the log shows for Account A and 1.64x for
+Account C. The 2.5x does not survive that alignment as one number: it is two defects pointing opposite
+ways.
+
+**Account A's own biggest skills are under-dealt, and the cause is the crit chance.** 501555 (27.1%
+of the side's logged damage) deals 0.497x and 501545 (33.2%) 0.739x. The log crits 89% and 59% of
+their hits and the pool of 65 reports 76% and 67%, while the engine crits 17% (1 of 6) and 44%
+(7 of 16). Both are cast by a unit whose crit rate is 0.815: the engine multiplies that rate by
+the target's crit-taken share and the live buff share, and the product lands at 0.17 and 0.44.
+501561 goes the same way - 67% in the fight, 79% in the pool, 0 of 2 in the engine. The crit damage
+itself is not the problem: the log's crit over non-crit ratio is 1.39-2.26 and the engine's
+1.57-2.54.
+
+**Account C's skills are over-dealt, and the cause is the buff state.** Over the shared casts: 502715
+3.02x, 501775 2.65x, 502145 2.13x, 501905 1.97x, 501845 1.70x, 502705 1.63x, 501855 1.41x, 501765
+1.39x. On the paired non-critical hits the same skills read 1.51-1.99x by default and 0.91-1.30x
+with `buffs: 0` (501775 stays low at 0.45), and the side totals move from 1.470 and 1.430 to
+1.068 and 1.049.
+
+Three skills also differ in hits per cast: 502715 2.00 against 4.33, 501655 2.00 against 3.00 and
+501955 5.33 against 4.00.
+
+The report's own per-unit damage is `unit.stat.damage`, not the sum of the log: 117.07M against
+98.99M for Account A and 91.65M against 81.67M for Account C, and the two drones carry 15.57M and 14.69M
+of stat damage against 1.86M and 2.70M of logged hits.
