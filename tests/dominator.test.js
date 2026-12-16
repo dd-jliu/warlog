@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { gunzipSync } from 'node:zlib'
-import { bondRating, dominatorTrain } from '../src/dominator.js'
-import { bondBadge, overlord, roman } from '../src/art.js'
+import { bondRating, dominatorTrain, dominatorAppearance } from '../src/dominator.js'
+import { bondBadge, gor, overlordBadge, overlordTrainings, dominatorFace, roman } from '../src/art.js'
 import { bondGrades } from '../src/dict/dominator.js'
+import { portraits } from '../src/dict/portraits.js'
 import { read } from '../src/read.js'
 import { toPlayer, restoreSimulationInputs } from '../src/players.js'
 import { backup } from '../src/backup.js'
@@ -76,8 +77,32 @@ describe('a parsed report', () => {
     expect(restoreSimulationInputs(stored, report).gorilla.train).toEqual(train)
   })
 })
+describe('the look of the Overlord', () => {
+  it('wears another portrait for every band of ten rank levels', () => {
+    expect(dominatorAppearance(1000000, 1)).toBe(1000001)
+    expect(dominatorAppearance(1000000, 9)).toBe(1000001)
+    expect(dominatorAppearance(1000000, 10)).toBe(1000002)
+    expect(dominatorAppearance(1000000, 43)).toBe(1000005)
+    expect(dominatorAppearance(1000000, 60)).toBe(1000007)
+    expect(dominatorAppearance(1100000, 43)).toBe(1100005)
+  })
+
+  it('has no appearance without a rank', () => {
+    expect(dominatorAppearance(1000000, null)).toBeNull()
+    expect(dominatorAppearance(424242, 43)).toBeNull()
+  })
+
+  it('draws the portrait of the band the rank falls into', () => {
+    expect(dominatorFace(1000000, 5)).toContain(portraits.zxl_zhuzai_touxiang_00)
+    expect(dominatorFace(1000000, 43)).toContain(portraits.zxl_zhuzai_touxiang_03)
+    expect(dominatorFace(1000000, 60)).toContain(portraits.zxl_zhuzai_touxiang_05)
+    // Without a rank the Overlord keeps the portrait it was born with.
+    expect(dominatorFace(1000000, null)).toContain(portraits.zxl_zhuzai_touxiang_00)
+  })
+})
+
 describe('the Overlord block', () => {
-  const gorilla = { id: 1000000, name: 'Mooncake', power: 2700000, train: { bond: { level: 40, grade: 10, tier: 4 }, jointAttack: 250, defenseSupport: 250, survivalTraining: 219 } }
+  const gorilla = { id: 1000000, name: 'Mooncake', power: 2700000, rankLv: 43, hp: 12449978, skills: [{ skillId: 800014, skillLv: 25, slot: 3 }], train: { bond: { level: 40, grade: 10, tier: 4 }, jointAttack: 250, defenseSupport: 250, survivalTraining: 219 } }
 
   it('writes the grade as the numeral the game draws', () => {
     expect(roman(1)).toBe('I')
@@ -89,7 +114,7 @@ describe('the Overlord block', () => {
   })
 
   it('shows the badge, the title of its tier and the three trainings', () => {
-    const html = overlord({ gorilla }, 'en')
+    const html = gor({ gorilla }, null, 'en')
     expect(html).toContain('>X<')
     expect(html).toContain('Reliable Partner')
     expect(html).toContain('Joint Attack')
@@ -100,19 +125,26 @@ describe('the Overlord block', () => {
     expect(html).toContain('Mooncake')
   })
 
-  it('writes the titles in the language of the page', () => {
-    const p = { gorilla: { ...gorilla, train: { bond: { level: 44, grade: 4, tier: 5 }, jointAttack: 1 } } }
-    expect(overlord(p, 'zh')).toContain('固定队友')
-    expect(overlord(p, 'zh')).toContain('协同进攻')
-    expect(overlord(p, 'de')).toContain('Treuer Freund')
-    expect(overlord(p, 'de')).toContain('Koordinierter Angriff')
-    // A training the report does not carry is left out rather than shown as zero.
-    expect(overlord(p, 'en')).not.toContain('Defense Support')
+  it('shows the hit points and the skills of the Gorilla', () => {
+    const html = gor({ gorilla }, null, 'en')
+    expect(html).toContain('HP 12.45M')
+    expect(html).toContain(portraits.ljq_zhuzai_jineng_xingxing_03)
+    expect(html).toContain('Lv.25')
   })
 
-  it('has nothing to show without an Overlord or without its trainings', () => {
-    expect(overlord({}, 'en')).toBe('')
-    expect(overlord({ gorilla: { id: 1000000 } }, 'en')).toBe('')
+  it('writes the titles in the language of the page', () => {
+    const p = { gorilla: { ...gorilla, train: { bond: { level: 44, grade: 4, tier: 5 }, jointAttack: 1 } } }
+    expect(overlordBadge(p, 'zh')).toContain('固定队友')
+    expect(overlordTrainings(p, 'zh')).toContain('协同进攻')
+    expect(overlordBadge(p, 'de')).toContain('Treuer Freund')
+    expect(overlordTrainings(p, 'de')).toContain('Koordinierter Angriff')
+    // A training the report does not carry is left out rather than shown as zero.
+    expect(overlordTrainings(p, 'en')).not.toContain('Defense Support')
+  })
+
+  it('has nothing to show without trainings', () => {
+    expect(overlordBadge({ gorilla: { id: 1000000 } }, 'en')).toBe('')
+    expect(overlordTrainings({ gorilla: { id: 1000000 } }, 'en')).toBe('')
   })
 })
 

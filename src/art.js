@@ -11,7 +11,7 @@ import { components } from './dict/components.js'
 import { droneSkinFor } from './dict/drone.js'
 import { gearRank } from './gear.js'
 import { bondGrades, dominatorTrains } from './dict/dominator.js'
-import { TRAININGS } from './dominator.js'
+import { TRAININGS, dominatorAppearance } from './dominator.js'
 export const paths={1:'M3 18l5-7 2 2L20 3l2 2-10 10 2 2-7 4z',2:'M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM12 6v12',3:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M2 9h3m-3 6h3m4 4v3m6-3v3m4-13h3m-3 6h3',4:'M12 12l8-6A10 10 0 1 1 15 3M12 7a5 5 0 1 0 5 5',skill:'M14 2L4 14h7l-1 8 10-12h-7z',tech:'M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',star:'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'}
 export function iconImage(name, kind){return icons[name]?'<img class="iconimg" alt="" src="'+icons[name]+'">':icon(kind)}
 export function icon(k){return '<svg aria-hidden="true" class="symbol s'+k+'" viewBox="0 0 24 24"><path d="'+(paths[k]||paths.star)+'"/></svg>'}
@@ -112,36 +112,54 @@ function laurel(mirror){
 }
 export function bondBadge(grade){
  const text=roman(grade),id='bond'+(++badgeSeq)
- const fit=text.length<=2?' textLength="44" lengthAdjust="spacingAndGlyphs"':''
+ // The game draws the numeral at the width of its own glyphs; only a pair of letters is
+ // squeezed to the width the badge uses, so a single I stays narrow.
+ const fit=text.length>1?' textLength="44" lengthAdjust="spacingAndGlyphs"':''
  return '<svg class="bond-badge" viewBox="0 0 120 70" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c8c8cc"/></linearGradient></defs>'
   +'<g class="bond-leaves">'+laurel(false)+laurel(true)+'</g>'
   +(text?'<text class="bond-num" x="60" y="51" text-anchor="middle" font-size="'+(NUMERAL_SIZE[text.length]||34)+'"'+fit+' fill="url(#'+id+')" stroke="#6b6a6e" stroke-width="1.8" stroke-linejoin="round" paint-order="stroke">'+text+'</text>':'')
   +'</svg>'
 }
 const localised=(entry,lang)=>!entry?'':lang==='zh'?entry.zh:lang==='de'?entry.de:entry.name
-// The Overlord block of a battle report: the bond badge with the title of its tier, then the
-// three trainings, laid out the way the report panel shows them.
-export function overlord(p,lang='en'){
- const a=p?.gorilla,t=a?.train
- if(!a||!t)return ''
+// The Overlord wears another portrait for every band of ten rank levels; the band the rank
+// falls into decides which portrait the game draws.
+export function dominatorFace(id,rankLv){
+ const appearance=dominatorAppearance(id,rankLv)
+ const src=appearance?portrait(heroes[appearance]?.icon):''
+ return src?'<img class=face alt="" src="'+src+'">':face(id)
+}
+// The bond badge with the title of its tier: the game draws it above the three trainings.
+export function overlordBadge(p,lang='en'){
+ const t=p?.gorilla?.train
+ if(!t)return ''
  const grade=t.bond?bondGrades[t.bond.level]:null
+ return '<div class=obond>'+bondBadge(t.bond?.grade)+'<div class=otitle>'+esc(localised(grade,lang))+'</div></div>'
+}
+// The three trainings of the Overlord, each with the level the report carries.
+export function overlordTrainings(p,lang='en'){
+ const t=p?.gorilla?.train
+ if(!t)return ''
  const rows=Object.entries(TRAININGS).filter(([,k])=>t[k]!=null)
   .map(([id,k])=>'<div class=otrain><span>'+esc(localised(dominatorTrains[id],lang))+'</span><b>Lv.'+esc(t[k])+'</b></div>').join('')
- return '<div class=overlord><div class=ohead>'+face(a.id)+'<b>Overlord</b><small translate=no>'+esc(a.name||'')+'</small><span class=opower>'+fmt(a.power)+'</span></div>'
-  +'<div class=obond>'+bondBadge(t.bond?.grade)+'<div class=otitle>'+esc(localised(grade,lang))+'</div></div>'
-  +'<div class=otrains>'+rows+'</div></div>'
+ return rows?'<div class=otrains>'+rows+'</div>':''
 }
 export function skills(list=[],iconFor,label,tipFor){return '<div class=skills>'+list.map(v=>{const src=iconFor?iconFor(v):'',tip=tipFor?tipFor(v):'';return '<span'+(tip?' title="'+esc(tip)+'"':'')+'>'+(src?'<img class="iconimg" alt="" src="'+src+'">':icon('skill'))+(label?label(v):v.skillId+' · Lv.'+(v.skillLv||0))+'</span>'}).join('')+'</div>'}
-export function gor(x,mark){
+// The Gorilla block: the Overlord with its own portrait, its hit points, its skills and the
+// bond rating the game shows next to the trainings.
+export function gor(x,mark,lang='en'){
  const a=x.gorilla
  if(!a)return '<p>Gorilla · 未出战</p>'
  const key='gorilla.'+a.id
  const level=mark&&a.level!=null?'<br>Lv.'+esc(a.level)+mark(key+'.level'):''
  const rank=mark&&a.rankLv!=null?' · '+esc(a.rankLv)+' ★'+mark(key+'.rank'):''
  const units=[...(a.skills||[])].sort((p,q)=>(p.slot||0)-(q.slot||0))
- return '<div class=gor>'+face(a.id)+'<div><b>Gorilla · <span translate=no>'+esc(a.name||'Overlord')+
+ const badge=overlordBadge(x,lang)
+ return '<div class=gor><div class=gorhead>'+dominatorFace(a.id,a.rankLv)+'<div class=gortext><b>Gorilla · <span translate=no>'+esc(a.name||'Overlord')+
   '</span></b><br>HP '+fmt(a.hp)+(mark?.(key+'.hp')||'')+'<br>原战力 '+fmt(a.power)+(mark?.(key+'.power')||'')+
-  level+rank+'</div>'+skills(units,v=>gorillaSkill(v.slot),v=>'Lv.'+(v.skillLv||0)+(mark?.(key+'.skill.'+v.skillId)||''))+'</div>'
+  level+rank+'</div>'+(badge?'<div class=gorbadge>'+badge+'</div>':'')+'</div>'
+  +skills(units,v=>gorillaSkill(v.slot),v=>'Lv.'+(v.skillLv||0)+(mark?.(key+'.skill.'+v.skillId)||''))
+  +overlordTrainings(x,lang)
+  +(a.train?'':'<p class=gornote>这份存档没有主宰训练数据，重新导入战报可以补齐。</p>')+'</div>'
 }
 // The drone wears the skin the report names, or the one its level unlocks; src/dict/drone.js names
 // the icon of every skin.

@@ -1,19 +1,14 @@
 import { esc, fmt, gameColorText } from './format.js'
-import { prefix } from './prefix.js'
-import { read, slot } from './read.js'
+import { read } from './read.js'
 import { scan } from './ocr.js'
-import { face, iconImage, gor, overlord, drone, droneIcon, skills, gearTiles, skillTiles, componentTiles, pipStyle } from './art.js'
-import { icons } from './dict/icons.js'
-import { buffPanel } from './buffs.js'
+import { pipStyle } from './art.js'
+import { init, playerCard, playerOptions, savedPlayerKey, buffBlock, cdnUrl } from './player-card.js'
 import { analysisPage, comparePanel, detailCompare } from './analysis.js'
 import { language } from './lang.js'
 import { backup } from './backup.js'
 import { demo520 } from './sample520.js'
-import { gearSlot, swapGear } from './gear.js'
-import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
-import { components } from './dict/components.js'
-import { droneSkinFor } from './dict/drone.js'
-import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, parsePlayers, playerLabel, playerParts, armyLabel, armyMajority, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
+import { swapGear } from './gear.js'
+import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { simulate4, builtinModel4, isV4, loadoutOf, droppedOf } from './sim4.js'
 import { skillName } from './dict/skillnames.js'
@@ -22,9 +17,6 @@ import { battleTimeMs, compareSquadPower, mergeSquadSnapshots, orderSquadTimelin
 import { battleDate, bindGrowthTips, growthMarkers, squadProgressHtml } from './squad-progress.js'
 // The player library lives on the host: the page reads /players on load and writes it back after
 // every change. No credential is involved, so a saved player is shared without any setup.
-const compName=c=>{const i=components[c.id]||{};return language==='zh'?i.zh:language==='de'?i.de:i.name||'#'+c.id}
-// The skin the drone wears: the one the report names, or the one its level unlocks.
-const droneSkinName=p=>{const s=droneSkinFor(p.droneSkin,p.drone);return s?(language==='zh'?s.zh:s.name):''}
 // A skill name from the game carries colour tags; the page keeps the text and the colour. An id
 // the name table does not know is shown as the id. The names are written when a trial is
 // rendered, so a language change rewrites them in place.
@@ -54,8 +46,6 @@ const libraryReady=loadPlayers().then(rows=>{
 let model=builtinModel4
 let modelMetrics=null, modelPending=true
 let timer;export function notice(s){msg.textContent=s;clearTimeout(timer);timer=setTimeout(()=>msg.textContent='',5000)}
-// One panel shows one player; h is the working copy that positions and gear swaps edit.
-export function init(p){return {player:p,h:structuredClone(p.heroes),pick:null,gearPick:null,query:''}}
 let states=[init(toPlayer(demo520,1)),init(toPlayer(demo520,0))],out=''
 // Preserve the result card while editing the lineup. Only current results belong in the header.
 let last=null,resultStale=false
@@ -147,28 +137,9 @@ async function store(change){
  return (saved?'本地玩家库已保存':'本地玩家库保存失败')+' · '+await cloud
 }
 function show(i,p){states[i]=init(p);out='';draw()}
-const stat=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>'
-const cdnUrl=id=>'https://lastwar-fight-report-s3.akamaized.net/report/'+prefix(id)+'/'+id+'.bin'
 // A report holds two players; a side that is a monster has no player to import, and a side that
 // entered the fight below its full squad is not a line-up worth importing.
 const importable=(r,k)=>!r.sides[k].monster&&!r.sides[k].npc&&isFullSquad(r.sides[k])
-// A search matches the name, the server, the line-up initials, the power and the troop type:
-// typing missile finds a 4M+1A line-up as well, because missile is what it is mostly made of.
-const playerMatches=(p,q)=>{
- const k=playerParts(p)
- return [p.name,p.server,k.heroes,k.power,armyLabel(p),...armyMajority(p)].join(' ').toLowerCase().includes(q)
-}
-// Keep the selected player visible while filtering a dropdown in place.
-const savedPlayerKey=p=>p.key
-function playerOptions(rows,keyOf,selected,query){
- const q=query.trim().toLowerCase()
- return '<option value="">选择已保存的玩家</option>'+rows
-  .filter(p=>!q||keyOf(p)===selected||playerMatches(p,q))
-  .map(p=>{
-   const key=keyOf(p),troops=armyLabel(p)
-   return '<option value="'+esc(key)+'"'+(key===selected?' selected':'')+'>'+esc(playerLabel(p)+(troops?' · '+troops:''))+'</option>'
-  }).join('')
-}
 // Filtering in place: a full redraw would drop the caret out of the search box.
 export function searchPlayer(i,v){
  const s=states[i]
@@ -177,60 +148,8 @@ export function searchPlayer(i,v){
  const sel=document.getElementById('playerSelect'+i)
  if(sel)sel.innerHTML=playerOptions(library,savedPlayerKey,s.player.key,s.query||'')
 }
-// view renders a read-only panel for the analysis tab; otherwise the panel is a simulator side.
-// solo adds what the squad tab shows for one player: hero data, research progress and buffs.
-export function panel(s,i,view=false,solo=false,mark=()=>'',baseline=null){
- const p=s.player,h=s.h,pick=s.pick
- const companion=p.gorilla?'<div class="tile companion">'+face(p.gorilla.id,0)+'<b>Gorilla</b><small translate="no">'+esc(p.gorilla.name||'Overlord')+'</small></div>':''
- const tile=k=>'<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')">'+(face(h[k].id,h[k].weapon)||'<span class=badge>?</span>')+'<b>'+esc(h[k].name)+'</b><small>'+(k<2?'前':'后')+(k+1)+' · Lv.'+h[k].level+'</small></button>'
- const gearAttrs=k=>view?null:(g,m)=>({onclick:'pickGear('+i+','+k+','+m+')',chosen:!!s.gearPick&&s.gearPick.k===k&&s.gearPick.m===m})
- const options=playerOptions(library,savedPlayerKey,s.player.key,s.query||'')
- const date=solo?battleDate(battleTimeMs(p.battleTime)):''
- const gearGrowth=u=>solo?g=>{
-  const key='gear.'+u.id+'.'+gearSlot(g)
-  const level=g.equipLv!=null?'<small>Lv.'+esc(g.equipLv)+'</small>':''
-  return level+mark(key+'.item',key+'.level',key+'.stars',key+'.tier')
- }:null
- const skillGrowth=u=>solo?v=>mark('skill.'+u.id+'.'+v.skillId):null
- const componentGrowth=solo?c=>{
-  const key='component.'+(c.slot??Math.floor(c.id/100)%10)
-  return mark(key+'.level',key+'.progress')
- }:null
- // One row of chips, icon and stars only, and one row of components, under the drone block.
- const chipRow=(p.chips||[]).length?skills(p.chips,t=>icons[chipIcon(t.cfgId)]||'',t=>(t.star||0)+' ★'+mark('chip.'+t.cfgId+'.star')+mark('chip.'+t.cfgId+'.level'),t=>chipName(t.cfgId)+' · Lv.'+t.lv):'<p>无芯片记录</p>'
- const componentRow=(p.components||[]).length?componentTiles(p.components,compName,componentGrowth):''
- return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${solo?'阵容':view?(i?'防守方':'进攻方'):i?'B / 模拟防守方':'A / 模拟进攻方'}</span><span class=id>${date?esc(date)+' · ':''}战报尾号 · ${p.reportId.slice(-6)}</span></div>
- 
- ${view?'':'<div class=tools><input aria-label="搜索玩家" placeholder="名字 / 服务器 / 兵种" value="'+esc(s.query||'')+'" oninput="searchPlayer('+i+',this.value)"><select id="playerSelect'+i+'" aria-label="已保存的玩家" style="flex:1" onchange="pickPlayer('+i+',this.value)">'+options+'</select><button type=button onclick="removePlayer('+i+')">删除</button></div>'}
- <div class=links><a href="${cdnUrl(p.reportId)}" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>
- <div class="pair controls"><h2><span translate=no>${esc(p.name)}</span> <small>#${esc(p.server)}</small>${armyLabel(p)?' <small>'+esc(armyLabel(p))+'</small>':''}</h2><b>${fmt(p.power)}${mark('power')} <small>原战力</small></b></div>
- ${baseline?'<p class=growth-reference>基准战力 · '+fmt(baseline.power)+' <small> · 战报 '+esc(baseline.reportId)+'</small></p>':''}
- <div class=pitch><div class=row>${companion+tile(0)+tile(1)}</div><div class=row>${tile(2)+tile(3)+tile(4)}</div></div>
- <div class=pair><small>${view?'':pick==null?'选中英雄，再点另一人交换站位':'已选 '+esc(h[pick].name)+' · 再点取消'+(view?'':' · 点击两个同类型武器可互换')}</small>${view?'':'<button style="padding:4px 9px" onclick="resetLineup('+i+')">还原阵容</button>'}</div>
- <div class=stats>${stat('兵力',fmt(p.soldiers)+mark('soldiers'))+stat('科技战力',fmt(p.tech)+mark('tech'))+stat(droneIcon(p.drone,p.droneSkin)+'无人机等级',fmt(p.drone)+mark('drone'))+stat('芯片总等级',fmt(p.chip)+mark('chip'))}</div>
- ${overlord(p,language)}
- ${solo?heroTable(p,mark):''}
- <div class=heroes>${h.map((u,k)=>`<div class=hero><div class=hline><b>${k+1} · ${esc(u.name)}</b><small>专武 Lv.${u.weapon||0} · HP ${fmt(u.hp)}</small></div>
- <div class=tiles>${gearTiles(u.gear,gearAttrs(k),gearGrowth(u))}${skillTiles(u.skills,u.weapon,skillGrowth(u))}</div></div>`).join('')}</div>
- <details ${view?'open':''}><summary>无人机与辅助单位</summary>${drone(p,solo?mark:null,droneSkinName(p))}${chipRow}${componentRow}${gor(p,solo?mark:null)}</details>
- ${view&&!solo?'':'<details><summary>科技进度与加成</summary>'+(p.science||[]).map(t=>'<div class=line><span>'+iconImage(scienceIcon(t.scienceTabId), 'tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%'+mark('research.'+t.scienceTabId)+'</b></div>').join('')+'</details>'}
- ${solo?buffBlock([p],mark):''}
- <div class=stats>${stat('装饰战力',fmt(p.decor)+mark('decor'))+stat('阵型装备',fmt(p.form)+mark('form'))}</div>
- <small>已载入 ${p.reportId}</small> ${view?'':'<button onclick="saveSide('+i+')" style="padding:4px 8px">导出 JSON</button>'}</section>`
-}
-// The numbers behind the tiles of one player; nothing here is a battle outcome.
-function heroTable(p,mark){
- const head='<div class=h>英雄</div><div class=h>等级</div><div class=h>星级</div><div class=h>HP</div><div class=h>专武等级</div><div class=h>专武战力</div>'
- const rows=p.heroes.map((u,k)=>{
-  const key='hero.'+u.id+'.'
-  return '<div translate=no>'+(k+1)+' · '+esc(u.name)+'</div><div>Lv.'+(u.level||0)+mark(key+'level')+
-   '</div><div>'+(u.star||0)+' ★'+mark(key+'star')+'</div><div>'+fmt(u.hp)+mark(key+'hp')+
-   '</div><div>Lv.'+(u.weapon||0)+mark(key+'weapon')+'</div><div>'+fmt(u.wp)+mark(key+'wp')+'</div>'
- }).join('')
- return '<h4 class=ah>英雄数据</h4><div class="atable c6">'+head+rows+'</div>'
-}
 // Squad tab: one saved player, read-only, with the data behind the line-up.
-let squadKey='',squadQuery='',squadProgressOpen=false,squadDetailKey=null
+let squadKey='',squadQuery='',squadProgressOpen=false,squadDetailKey=null,squadCurrent=null
 let squadChartEntries=[],squadBaseline=null
 const squadDetailId=({player})=>player.reportId+':'+player.side
 export function pickSquad(key){squadKey=key;squadDetailKey=null;draw()}
@@ -252,14 +171,23 @@ main.addEventListener('click',event=>{
  main.querySelector('#squad-profile').innerHTML=squadProfile(entry)
 })
 bindGrowthTips(main)
+// One row per player: the strongest snapshot of that player. A snapshot saved before the
+// Overlord data was read carries no bond rating, so that part is taken from another snapshot
+// of the same player when one of them has it.
 function squadRows(){
  const groups=new Map()
  for(const snapshot of squadSnapshots){
   const key=squadIdentity(snapshot)
-  const prior=groups.get(key)
-  if(!prior||compareSquadPower(snapshot,prior)>0)groups.set(key,snapshot)
+  const group=groups.get(key)
+  if(group)group.push(snapshot)
+  else groups.set(key,[snapshot])
  }
- return [...groups.values()]
+ return [...groups.values()].map(group=>{
+  const strongest=group.reduce((a,b)=>compareSquadPower(b,a)>0?b:a)
+  if(!strongest.gorilla||strongest.gorilla.train)return strongest
+  const withTrain=[...group].filter(p=>p.gorilla?.train).sort((a,b)=>compareSquadPower(b,a))[0]
+  return withTrain?{...strongest,gorilla:{...strongest.gorilla,train:withTrain.gorilla.train}}:strongest
+ })
 }
 export function searchSquad(query){
  squadQuery=query
@@ -267,7 +195,7 @@ export function searchSquad(query){
  if(select)select.innerHTML=playerOptions(squadRows(),squadIdentity,select.value,query)
 }
 function squadProfile(entry){
- return panel(init(entry.player),0,true,true,growthMarkers(entry.changes),squadBaseline)
+ return playerCard({state:init(withOverlordData(entry.player)),index:0,mode:'squad',mark:growthMarkers(entry.changes),baseline:squadBaseline,library,lang:language,date:battleDate(battleTimeMs(entry.player.battleTime))})
 }
 function squadHtml(){
  const title='<div class="pair title"><div><h1>阵容</h1><p>选一名已保存的玩家，查看阵容和详细数据。</p></div></div>'
@@ -285,15 +213,51 @@ function squadHtml(){
  const current=squadProgressOpen
   ?squadChartEntries.find(entry=>squadDetailId(entry)===squadDetailKey)||squadChartEntries.at(-1)
   :entries.at(-1)
+ squadCurrent=current?current.player:null
  return title+picker+squadProgressHtml(squadChartEntries,current,squadProgressOpen)
   +'<div id="squad-profile">'+squadProfile(current)+'</div><div id="growth-tip" role="tooltip" hidden></div>'
 }
 function effects(){return ''}
-// The report lists the buffs of the player being viewed; the simulator compares the two selected players.
-function buffBlock(sides,mark){
- const html=buffPanel({sides},language,mark)
- if(!html)return ''
- return '<details open><summary>'+(sides.length>1?'双方加成对比':'加成明细')+'</summary>'+html+'</details>'
+// A snapshot saved before the Overlord data was read carries no bond rating and no training
+// levels. The same player in another snapshot has them, so the card shows those instead of
+// nothing; every other number of the card stays the one of the snapshot on display.
+function withOverlordData(player){
+ if(!player?.gorilla||player.gorilla.train)return player
+ const key=squadIdentity(player)
+ const same=squadSnapshots.filter(p=>squadIdentity(p)===key&&p.gorilla?.train)
+ if(!same.length)return player
+ const source=[...same].sort((a,b)=>compareSquadPower(b,a))[0]
+ return {...player,gorilla:{...player.gorilla,train:source.gorilla.train}}
+}
+// A player saved before the Overlord data was read carries no bond rating; the report it came
+// from has it, so the record is filled from that report when the report is still on this device.
+async function fillFromReport(player){
+ if(!player?.gorilla||player.gorilla.train)return player
+ try{
+  const bytes=await ensureReport(player.reportId)
+  const report=read(bytes)
+  const filled=fillSquadFromReport(player,toPlayer(report,player.side))
+  return filled.gorilla?.train?filled:player
+ }catch{return player}
+}
+// Keep the refreshed record in the library, so the next visit shows it right away.
+function saveFilled(filled){
+ const next=squadSnapshots.map(q=>q.key===filled.key?{...q,...filled}:q)
+ saveLibrary(next)
+}
+// The squad tab shows one saved player: fill it from its report when it still lacks the data.
+let squadRefreshing=false
+async function refreshSquadPlayer(){
+ if(squadRefreshing)return
+ const player=squadCurrent
+ if(!player?.gorilla||player.gorilla.train)return
+ squadRefreshing=true
+ try{
+  const filled=await fillFromReport(player)
+  if(filled===player)return
+  saveFilled(filled)
+  draw()
+ }finally{squadRefreshing=false}
 }
 // A report read from IndexedDB or from the embedded snapshots; nothing is fetched from the game CDN.
 export async function getBin(id){
@@ -535,7 +499,7 @@ function analysisHtml(){
  const players=[0,1].map(k=>init(toPlayer(r,k)))
  return title+picker
   +'<section class="card">'+analysisPage(r,analysisSide,language)+(second?comparePanel(r,second):'')+'</section>'
-  +'<div class=grid>'+players.map((s,i)=>panel(s,i,true)).join('')+'</div>'
+  +'<div class=grid>'+players.map((s,i)=>playerCard({state:s,index:i,mode:'analysis',library,lang:language})).join('')+'</div>'
   +'<section class="card">'+detailCompare(r,language)+'</section>'
 }
 // Progress tab: a plain-language note on what the simulator does, how accurate it is and what is next.
@@ -631,23 +595,26 @@ export function draw(){
   const chart=main.querySelector('[data-growth-scroll]')
   const point=chart?.querySelector('[aria-current=true]')
   if(point)chart.scrollLeft=point.offsetLeft-chart.clientWidth/2
+  refreshSquadPlayer()
   return
  }
  if(page===2){main.innerHTML=analysisHtml();return}
  if(page===3){main.innerHTML=uploadHtml();return}
  if(page===4){main.innerHTML=progressHtml();return}
  main.innerHTML=`<div class="pair title"><div><h1>对战模拟</h1><p>两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。</p></div><button class=go onclick="run()">▶ 模拟 1,000 场</button></div>
- <div id=result>${out?`<p class="result-status" role="status"${resultStale?'':' style="visibility:hidden"'}>阵容已修改。下方显示上次模拟结果，请重新模拟。</p>`+out:''}</div><div class=grid>${states.map((s,i)=>panel(s,i)).join('')}</div>
- <section class="card">${buffBlock(states.map(s=>s.player))}</section>
+ <div id=result>${out?`<p class="result-status" role="status"${resultStale?'':' style="visibility:hidden"'}>阵容已修改。下方显示上次模拟结果，请重新模拟。</p>`+out:''}</div><div class=grid>${states.map((s,i)=>playerCard({state:s,index:i,mode:'sim',library,lang:language})).join('')}</div>
+ <section class="card">${buffBlock(states.map(s=>s.player),()=>'',language)}</section>
  <details open><summary>试算假设与限制</summary><p>每个英雄按样本池里实测的间隔，释放它携带且被样本池见过该英雄释放的技能；一次命中造成 战报里的英雄攻击 × 该技能实测的伤害/攻击 比值，再按模型的浮动比例随机变化，并按该英雄战报里的暴击率与暴击伤害暴击。目标按技能选：能解释九成以上施法的规则直接重演，其余按实测的站位权重抽取，猩猩按实测比例分摊命中。战前生命直接取战报里的值；战报没有下发生命值的英雄按 0 处理。兵种克制：坦克受到导弹的伤害减少 20%，导弹受到飞机的伤害减少 20%，飞机受到坦克的伤害减少 20%，其余组合不减伤。增益效果按实测重演：一次施法把它带的增益发给实测落点的单位，命中按施法者与目标当时的增益状态相对该技能实测时的状态缩放；暴击类增益与控制未重演；护盾按实测重演：一次施法把护盾发给实测落点的己方单位，命中先扣护盾再扣生命；命中再乘上承伤刻度：按目标抗性包、双方战力比与目标装备拟合的倍率，把技能表预测值校到战报实际值（实测只解释刻度方差的 16%，新战报里约四成单位落在 0.8–1.25 倍之间）；猩猩带战报里的生命与士兵入场，只承伤、不施放技能；无人机只重演它发出的增益，不重演它的伤害；样本池里没有的技能不释放；只施放一次的技能按实测时刻施放一次。胜负按剩余兵力判：单位剩余士兵按剩余生命比例折算，一方士兵全灭即判负。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。</p></details>
  <p>默认展示两份样本。仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
 }
-export function pickPlayer(i,key){
+export async function pickPlayer(i,key){
  const p=library.find(q=>q.key===key)
  if(!p)return
  // The search text survives the pick, so a second player can be chosen from the same list.
  const query=states[i].query
- states[i]=init(p);states[i].query=query;out='';draw()
+ const filled=await fillFromReport(p)
+ if(filled!==p)saveFilled(filled)
+ states[i]=init(filled);states[i].query=query;out='';draw()
  // Clearing the result above the panels can leave the replaced picker off screen.
  const picker=document.getElementById('playerSelect'+i)
  if(!picker)return

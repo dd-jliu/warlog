@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const ui = readFileSync(resolve('src/ui.js'), 'utf8')
+const card = readFileSync(resolve('src/player-card.js'), 'utf8')
 const client = readFileSync(resolve('src/client.js'), 'utf8')
 
 const published = new Set(
@@ -15,7 +16,7 @@ const published = new Set(
 // Names an inline handler may use without being published by src/client.js.
 const builtins = new Set(['document', 'window', 'event', 'this', 'if', 'else', 'return', 'true', 'false', 'null'])
 
-const handlers = [...ui.matchAll(/(?:onclick|onchange|onsubmit)="([^"]*)"/g)].map(m => m[1])
+const handlers = [...(ui + card).matchAll(/(?:onclick|onchange|onsubmit)="([^"]*)"/g)].map(m => m[1])
 
 describe('inline handlers', () => {
   it('exist in the UI', () => {
