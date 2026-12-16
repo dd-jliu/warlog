@@ -2,11 +2,10 @@ import { esc, fmt, gameColorText } from './format.js'
 import { read } from './read.js'
 import { scan } from './ocr.js'
 import { pipStyle } from './art.js'
-import { init, playerCard, playerOptions, savedPlayerKey, buffBlock, cdnUrl } from './player-card.js'
+import { init, playerCard, playerOptions, savedPlayerKey, simPlayerPicker, buffBlock, cdnUrl } from './player-card.js'
 import { analysisPage, comparePanel, detailCompare } from './analysis.js'
 import { language } from './lang.js'
 import { backup } from './backup.js'
-import { demo520 } from './sample520.js'
 import { swapGear } from './gear.js'
 import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
@@ -46,7 +45,10 @@ const libraryReady=loadPlayers().then(rows=>{
 let model=builtinModel4
 let modelMetrics=null, modelPending=true
 let timer;export function notice(s){msg.textContent=s;clearTimeout(timer);timer=setTimeout(()=>msg.textContent='',5000)}
-let states=[init(toPlayer(demo520,1)),init(toPlayer(demo520,0))],out=''
+const states=[init(),init()]
+const pendingPicks=[null,null]
+const canRun=()=>states.every(s=>s.player)&&!pendingPicks.some(Boolean)
+let out=''
 // Preserve the result card while editing the lineup. Only current results belong in the header.
 let last=null,resultStale=false
 function versusHtml(){
@@ -56,7 +58,8 @@ function versusHtml(){
   :(out&&resultStale
    ?'<div class=vmid><div class=vshare style="visibility:hidden"></div><div class=vnum>上次结果</div></div>'
    :'<div class=vmid><span class=vs>VS</span></div>')
- return `<div class=vwrap><div class="vside a"><small>A</small><span translate=no>${esc(a.name)}</span></div>${mid}<div class="vside b"><span translate=no>${esc(b.name)}</span><small>B</small></div></div>`
+ const name=p=>p?`<span translate=no>${esc(p.name)}</span>`:'<span class=sim-unselected>未选玩家</span>'
+ return `<div class=vwrap><div class="vside a"><small>A</small>${name(a)}</div>${mid}<div class="vside b">${name(b)}<small>B</small></div></div>`
 }
 let uploadChain=Promise.resolve()
 let libraryOff=false
@@ -136,17 +139,33 @@ async function store(change){
  const saved=await local
  return (saved?'本地玩家库已保存':'本地玩家库保存失败')+' · '+await cloud
 }
-function show(i,p){states[i]=init(p);out='';draw()}
+function show(i,p){
+ pendingPicks[i]=null
+ activeSimulation=null
+ states[i]={...init(p),query:states[i].query}
+ out='';last=null;resultStale=false
+ draw()
+}
 // A report holds two players; a side that is a monster has no player to import, and a side that
 // entered the fight below its full squad is not a line-up worth importing.
 const importable=(r,k)=>!r.sides[k].monster&&!r.sides[k].npc&&isFullSquad(r.sides[k])
-// Filtering in place: a full redraw would drop the caret out of the search box.
+const pickerOptions=new WeakMap()
+function drawPlayerOptions(i){
+ const sel=document.getElementById('playerSelect'+i)
+ if(!sel)return
+ const s=states[i],player=pendingPicks[i]?.player??s.player,key=player?.key??''
+ // A deep link or a cleared library can leave a selected player outside the saved list.
+ const rows=player&&!library.some(p=>p.key===key)?[player,...library]:library
+ const options=playerOptions(rows,savedPlayerKey,key,s.query,'选择玩家')
+ if(pickerOptions.get(sel)!==options){sel.innerHTML=options;pickerOptions.set(sel,options)}
+ if(sel.value!==key)sel.value=key
+}
+// Filter only the matching select so typing does not move the caret or the page.
 export function searchPlayer(i,v){
  const s=states[i]
  if(!s)return
  s.query=v
- const sel=document.getElementById('playerSelect'+i)
- if(sel)sel.innerHTML=playerOptions(library,savedPlayerKey,s.player.key,s.query||'')
+ drawPlayerOptions(i)
 }
 // Squad tab: one saved player, read-only, with the data behind the line-up.
 let squadKey='',squadQuery='',squadProgressOpen=false,squadDetailKey=null,squadCurrent=null
@@ -195,7 +214,7 @@ export function searchSquad(query){
  if(select)select.innerHTML=playerOptions(squadRows(),squadIdentity,select.value,query)
 }
 function squadProfile(entry){
- return playerCard({state:init(withOverlordData(entry.player)),index:0,mode:'squad',mark:growthMarkers(entry.changes),baseline:squadBaseline,library,lang:language,date:battleDate(battleTimeMs(entry.player.battleTime))})
+ return playerCard({state:init(withOverlordData(entry.player)),index:0,mode:'squad',mark:growthMarkers(entry.changes),baseline:squadBaseline,lang:language,date:battleDate(battleTimeMs(entry.player.battleTime))})
 }
 function squadHtml(){
  const title='<div class="pair title"><div><h1>阵容</h1><p>选一名已保存的玩家，查看阵容和详细数据。</p></div></div>'
@@ -499,7 +518,7 @@ function analysisHtml(){
  const players=[0,1].map(k=>init(toPlayer(r,k)))
  return title+picker
   +'<section class="card">'+analysisPage(r,analysisSide,language)+(second?comparePanel(r,second):'')+'</section>'
-  +'<div class=grid>'+players.map((s,i)=>playerCard({state:s,index:i,mode:'analysis',library,lang:language})).join('')+'</div>'
+  +'<div class=grid>'+players.map((s,i)=>playerCard({state:s,index:i,mode:'analysis',lang:language})).join('')+'</div>'
   +'<section class="card">'+detailCompare(r,language)+'</section>'
 }
 // Progress tab: a plain-language note on what the simulator does, how accurate it is and what is next.
@@ -555,7 +574,7 @@ function uploadHtml(){
   +'<section class="card"><form class=tools onsubmit="event.preventDefault();openUpload(-1)"><input aria-label="战报 ID" placeholder="输入 19 位战报 ID" inputmode=numeric id=uploadId onfocus="this.select()"><button class=go>上传</button></form>'
   +'<div class=tools><button type=button onclick="reloadHeroes()">重新载入已保存的英雄</button><small>重新读取玩家库，每小时也会自动刷新一次。</small></div></section>'
 }
-export function saveSide(i){const p=states[i].player,a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,players:[p]},null,2)],{type:'application/json'}));a.download=p.reportId+'-'+p.side+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+export function saveSide(i){const p=states[i]?.player;if(!p)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,players:[p]},null,2)],{type:'application/json'}));a.download=p.reportId+'-'+p.side+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
 function redrawLineup(){
  const handler=main.contains(document.activeElement)?document.activeElement.getAttribute('onclick'):null
  const {scrollX,scrollY}=window
@@ -568,18 +587,25 @@ function redrawLineup(){
 }
 // Only the simulator swaps heroes; the analysis tab shows the line-up as it was.
 export function choose(i,k){
- if(page!==0)return
- let s=states[i],p=s.pick
+ const s=states[i]
+ if(page!==0||!s?.player)return
+ const p=s.pick
  s.gearPick=null
  if(p==null)s.pick=k
  else if(p===k)s.pick=null
- else{[s.h[k],s.h[p]]=[s.h[p],s.h[k]];s.pick=null;resultStale=!!out}
+ else{[s.h[k],s.h[p]]=[s.h[p],s.h[k]];s.pick=null;activeSimulation=null;resultStale=!!out}
  redrawLineup()
 }
-export function resetLineup(i){states[i]=init(states[i].player);resultStale=!!out;redrawLineup()}
+export function resetLineup(i){
+ const s=states[i]
+ if(!s?.player)return
+ states[i]={...init(s.player),query:s.query};activeSimulation=null;resultStale=!!out;redrawLineup()
+}
 // Simulator: pick one weapon, then another of the same slot to swap them.
 export function pickGear(i,k,m){
- const s=states[i],p=s.gearPick
+ const s=states[i]
+ if(!s?.player)return
+ const p=s.gearPick
  if(!p||(p.k===k&&p.m===m)){s.gearPick=p?null:{k,m};return redrawLineup()}
  const result=swapGear(s.h,p,{k,m})
  if(result!=='swapped')notice('只能交换同类型的武器')
@@ -593,9 +619,21 @@ export function draw(){
  const dock=document.getElementById('simDock')
  const actions=document.getElementById('simActions')
  if(dock)dock.toggleAttribute('data-simulator',page===0)
- if(actions)actions.innerHTML=page===0?`<div class=pair><h1>对战模拟</h1><button class=go id=simRun onclick="run()"${activeSimulation?.isCurrent()?' disabled':''}>▶ 模拟 1,000 场</button></div>
- <div id=simProgress class=sim-progress${activeSimulation?.isCurrent()?'':' hidden'}><label for=simProgressBar>模拟进度</label><span id=simProgressCount translate=no>${activeSimulation?.count??0} / 1,000</span><progress id=simProgressBar max=1000 value="${activeSimulation?.count??0}"></progress></div>`:''
- if(page===0)paintSimulationProgress()
+ if(actions){
+  if(page!==0)actions.replaceChildren()
+  else{
+   // Keep the dock controls mounted while its results, library and stats redraw.
+   if(!actions.firstElementChild)actions.innerHTML=`<div class=pair><h1>对战模拟</h1><button type=button class=go id=simRun onclick="run()" disabled>▶ 模拟 1,000 场</button></div>
+   <div class=sim-pickers>${states.map((_,i)=>simPlayerPicker(i)).join('')}</div>
+   <div id=simProgress class=sim-progress hidden><label for=simProgressBar>模拟进度</label><span id=simProgressCount translate=no>0 / 1,000</span><progress id=simProgressBar max=1000 value=0></progress></div>`
+   states.forEach((s,i)=>{
+    const input=document.getElementById('playerSearch'+i)
+    if(input.value!==s.query)input.value=s.query
+    drawPlayerOptions(i)
+   })
+   paintSimulationProgress()
+  }
+ }
  if(page===1){
   main.innerHTML=squadHtml()
   const chart=main.querySelector('[data-growth-scroll]')
@@ -607,32 +645,32 @@ export function draw(){
  if(page===2){main.innerHTML=analysisHtml();return}
  if(page===3){main.innerHTML=uploadHtml();return}
  if(page===4){main.innerHTML=progressHtml();return}
+ const buffs=buffBlock(states.flatMap(s=>s.player?[s.player]:[]),()=>'',language)
  main.innerHTML=`<p class=sim-intro>两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。</p>
- <div id=result>${out?`<p class="result-status" role="status"${resultStale?'':' style="visibility:hidden"'}>阵容已修改。下方显示上次模拟结果，请重新模拟。</p>`+out:''}</div><div class=grid>${states.map((s,i)=>playerCard({state:s,index:i,mode:'sim',library,lang:language})).join('')}</div>
- <section class="card">${buffBlock(states.map(s=>s.player),()=>'',language)}</section>
+ <div id=result>${out?`<p class="result-status" role="status"${resultStale?'':' style="visibility:hidden"'}>阵容已修改。下方显示上次模拟结果，请重新模拟。</p>`+out:''}</div>
+ <div class="grid sim-lineups">${states.map((s,i)=>s.player?playerCard({state:s,index:i,mode:'sim',lang:language}):'').join('')}</div>
+ ${buffs?`<section class=card>${buffs}</section>`:''}
  <details open><summary>试算假设与限制</summary><p>每个英雄按样本池里实测的间隔，释放它携带且被样本池见过该英雄释放的技能；一次命中造成 战报里的英雄攻击 × 该技能实测的伤害/攻击 比值，再按模型的浮动比例随机变化，并按该英雄战报里的暴击率与暴击伤害暴击。目标按技能选：能解释九成以上施法的规则直接重演，其余按实测的站位权重抽取，猩猩按实测比例分摊命中。战前生命直接取战报里的值；战报没有下发生命值的英雄按 0 处理。兵种克制：坦克受到导弹的伤害减少 20%，导弹受到飞机的伤害减少 20%，飞机受到坦克的伤害减少 20%，其余组合不减伤。增益效果按实测重演：一次施法把它带的增益发给实测落点的单位，命中按施法者与目标当时的增益状态相对该技能实测时的状态缩放；暴击类增益与控制未重演；护盾按实测重演：一次施法把护盾发给实测落点的己方单位，命中先扣护盾再扣生命；命中再乘上承伤刻度：按目标抗性包、双方战力比与目标装备拟合的倍率，把技能表预测值校到战报实际值（实测只解释刻度方差的 16%，新战报里约四成单位落在 0.8–1.25 倍之间）；猩猩带战报里的生命与士兵入场，只承伤、不施放技能；无人机只重演它发出的增益，不重演它的伤害；样本池里没有的技能不释放；只施放一次的技能按实测时刻施放一次。胜负按剩余兵力判：单位剩余士兵按剩余生命比例折算，一方士兵全灭即判负。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。</p></details>
- <p>默认展示两份样本。仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
+ <p>仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
 }
 export async function pickPlayer(i,key){
- const p=library.find(q=>q.key===key)
- if(!p)return
- // The search text survives the pick, so a second player can be chosen from the same list.
- const query=states[i].query
- const filled=await fillFromReport(p)
- if(filled!==p)saveFilled(filled)
- states[i]=init(filled);states[i].query=query;out='';draw()
- // Clearing the result above the panels can leave the replaced picker off screen.
- const picker=document.getElementById('playerSelect'+i)
- if(!picker)return
- picker.focus({preventScroll:true})
- const rect=picker.getBoundingClientRect()
- const stickyBottom=document.getElementById('simDock')?.getBoundingClientRect().bottom??0
- if(rect.top<Math.max(0,stickyBottom)||rect.bottom>window.innerHeight){
-  picker.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
- }
+ if(page!==0||!states[i])return
+ if(!key)return show(i,null)
+ const player=library.find(q=>q.key===key)??(states[i].player?.key===key?states[i].player:null)
+ if(!player)return drawPlayerOptions(i)
+ const pick={player}
+ pendingPicks[i]=pick
+ activeSimulation=null
+ paintSimulationProgress()
+ const filled=await fillFromReport(player)
+ // A slower selection must not replace a newer one or survive a page change.
+ if(pendingPicks[i]!==pick)return
+ if(filled!==player)saveFilled(filled)
+ show(i,filled)
 }
 export async function removePlayer(i){
- const p=states[i].player
+ const p=states[i]?.player
+ if(!p)return
  await firstLibraryPull
  if(!library.some(q=>q.key===p.key))return notice('该玩家不在玩家库里')
  const status=store({remove:p});draw()
@@ -649,7 +687,8 @@ export async function importPlayers(el){
 }
 // Saves the .bin of the player shown on one side, when this browser still has it.
 export async function downloadBin(i){
- const id=states[i].player.reportId
+ const id=states[i]?.player?.reportId
+ if(!id)return
  try{
   if(!binaries.has(id))await ensureReport(id)
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([binaries.get(id)],{type:'application/octet-stream'}));a.download=id+'.bin';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
@@ -663,7 +702,7 @@ function paintSimulationProgress(){
  const job=activeSimulation?.isCurrent()?activeSimulation:null
  const button=document.getElementById('simRun')
  const progress=document.getElementById('simProgress')
- if(button)button.disabled=!!job
+ if(button)button.disabled=!!job||!canRun()
  if(!progress)return
  progress.hidden=!job
  if(job){
@@ -672,7 +711,7 @@ function paintSimulationProgress(){
  }
 }
 export async function run(){
- if(activeSimulation?.isCurrent())return
+ if(page!==0||!canRun()||activeSimulation?.isCurrent())return
  const selected=states.slice()
  const lineups=selected.map(s=>s.h.slice())
  const runModel={...model,seed:(Math.random()*4294967296)>>>0}
@@ -779,16 +818,20 @@ navLinks.forEach((a,k)=>a.addEventListener('click',e=>{
  if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
  e.preventDefault()
  history.pushState({page:k},'',a.href)
- activeSimulation=null;page=k;markNav();out='';if(k===2)openAnalysis();else draw()
+ activeSimulation=null;pendingPicks.fill(null);page=k;markNav();out='';if(k===2)openAnalysis();else draw()
 }))
 // The first history entry carries no state, so fall back to the URL it landed on.
-addEventListener('popstate',e=>{activeSimulation=null;page=e.state?e.state.page:pageOf(location.pathname);markNav();out='';if(page===2)openAnalysis();else draw()})
+addEventListener('popstate',e=>{activeSimulation=null;pendingPicks.fill(null);page=e.state?e.state.page:pageOf(location.pathname);markNav();out='';if(page===2)openAnalysis();else draw()})
 const params=new URLSearchParams(location.search)
-const ready=page===2
- ?loadDefaultAnalysis()
- :page===1||page===3||page===4
-  ?Promise.resolve()
-  :Promise.all(['left','right'].map(async(key,i)=>{const id=params.get(key)||['1447880376000610520','1447880387786606626'][i];if(!backup[id])return;await getBin(id);states[i]=init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1))})).catch(()=>notice('无法加载预设，请手动上传战报'))
+const ready=page===2?loadDefaultAnalysis():page===0
+ ?Promise.all(['left','right'].map(async(key,i)=>{
+  // Only an explicit report link can preselect a player on a fresh page.
+  const id=params.get(key),initial=states[i]
+  if(!id||!backup[id])return
+  await getBin(id)
+  if(page===0&&states[i]===initial&&!pendingPicks[i])states[i]={...init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1)),query:initial.query}
+ })).catch(()=>notice('无法加载预设，请手动上传战报'))
+ :Promise.resolve()
 const firstLibraryPull=libraryReady.then(pullServer)
 Promise.all([ready,reportsReady,libraryReady]).finally(()=>{draw();firstLibraryPull.then(seed)})
 // A fitted model is data, not code: the page asks for it, so a new model needs no redeploy. Only

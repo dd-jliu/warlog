@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { init, playerCard, playerOptions } from '../src/player-card.js'
+import { init, playerCard, playerOptions, simPlayerPicker } from '../src/player-card.js'
 import { portraits } from '../src/dict/portraits.js'
 
 const hero=(id,name)=>({id,name,level:50,star:5,hp:1000,weapon:20,wp:100,skills:[],gear:[]})
@@ -16,7 +16,9 @@ describe('the player card', () => {
     const analysis = playerCard({state:init(player),index:0,mode:'analysis'})
     const squad = playerCard({state:init(player),index:0,mode:'squad'})
     // The simulator lets the line-up be changed; the other pages only show it.
-    expect(sim).toContain('searchPlayer(0,this.value)')
+    expect(sim).toContain('choose(0,0)')
+    expect(sim).toContain('removePlayer(0)')
+    expect(sim).not.toContain('playerSelect')
     expect(analysis).not.toContain('searchPlayer(0,this.value)')
     expect(analysis).toContain('进攻方')
     expect(squad).toContain('阵容')
@@ -57,11 +59,25 @@ describe('the player card', () => {
     expect(html).not.toContain('Reliable Partner')
   })
 
+  it('starts both simulator sides empty and gives their dock controls unique IDs', () => {
+    expect(init()).toMatchObject({ player: null, h: [], query: '' })
+    const a=simPlayerPicker(0),b=simPlayerPicker(1)
+    expect(a).toContain('id="playerSearch0"')
+    expect(a).toContain('id="playerSelect0"')
+    expect(b).toContain('id="playerSearch1"')
+    expect(b).toContain('id="playerSelect1"')
+    expect(a).not.toContain('id="playerSelect1"')
+  })
+
   it('lists the saved players and filters them by the search', () => {
     const rows = [player, { ...player, name: 'Other' }]
     const options = playerOptions(rows, p => p.key || p.name, player.name, '')
     expect(options).toContain('Test')
     expect(options).toContain('Other')
-    expect(playerOptions(rows, p => p.key || p.name, '', 'Other')).not.toContain('>Test<')
+    const filtered=playerOptions(rows, p => p.key || p.name, '', 'Other', '选择玩家')
+    expect(filtered).toMatch(/^<option value="">选择玩家<\/option>/)
+    expect(filtered).toContain('value="Other"')
+    expect(filtered).not.toContain('value="Test"')
+    expect(filtered).not.toContain(' selected')
   })
 })

@@ -12,8 +12,8 @@ import { prefix } from './prefix.js'
 import { buffPanel } from './buffs.js'
 import { playerLabel, playerParts, armyLabel, armyMajority } from './players.js'
 
-// The working copy of a player: the line-up, the gear pick and the search text.
-export function init(p){return {player:p,h:structuredClone(p.heroes),pick:null,gearPick:null,query:''}}
+// The working copy of a player, or an empty simulator side before one is selected.
+export function init(p=null){return {player:p,h:structuredClone(p?.heroes??[]),pick:null,gearPick:null,query:''}}
 
 const compName=(c,lang)=>{const i=components[c.id]||{};return lang==='zh'?i.zh:lang==='de'?i.de:i.name||'#'+c.id}
 // The skin the drone wears: the one the report names, or the one its level unlocks.
@@ -25,9 +25,9 @@ export const playerMatches=(p,q)=>{
  return [p.name,p.server,k.heroes,k.power,armyLabel(p),...armyMajority(p)].join(' ').toLowerCase().includes(q)
 }
 // The dropdown of the saved players.
-export function playerOptions(rows,keyOf,selected,query){
+export function playerOptions(rows,keyOf,selected,query,placeholder='选择已保存的玩家'){
  const q=query.trim().toLowerCase()
- return '<option value="">选择已保存的玩家</option>'+rows
+ return '<option value="">'+esc(placeholder)+'</option>'+rows
   .filter(p=>!q||keyOf(p)===selected||playerMatches(p,q))
   .map(p=>{
    const key=keyOf(p),troops=armyLabel(p)
@@ -37,16 +37,21 @@ export function playerOptions(rows,keyOf,selected,query){
 // The saved player the dropdown points at.
 export const savedPlayerKey=p=>p.key
 
+export function simPlayerPicker(i){
+ const side='AB'[i]
+ return `<div class=sim-picker><input id="playerSearch${i}" type=search aria-label="搜索玩家 ${side}" placeholder="搜索玩家 ${side}" autocomplete=off oninput="searchPlayer(${i},this.value)">
+ <select id="playerSelect${i}" aria-label="已保存的玩家 ${side}" onchange="pickPlayer(${i},this.value)"></select></div>`
+}
+
 // One player card. The mode says which page shows it: the simulator lets the line-up be
 // changed, the analysis tab shows the line-up as it was, and the squad tab adds the data
 // behind the tiles and the growth against the earlier saves of the same player.
-export function playerCard({state:s,index:i,mode='sim',mark=()=>'',baseline=null,library=[],lang='en',date=''}){
+export function playerCard({state:s,index:i,mode='sim',mark=()=>'',baseline=null,lang='en',date=''}){
  const p=s.player,h=s.h,pick=s.pick
  const view=mode!=='sim',solo=mode==='squad'
  const companion=p.gorilla?'<div class="tile companion">'+dominatorFace(p.gorilla.id,p.gorilla.rankLv)+'<b>Gorilla</b><small translate="no">'+esc(p.gorilla.name||'Overlord')+'</small></div>':''
  const tile=k=>'<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')">'+(face(h[k].id,h[k].weapon)||'<span class=badge>?</span>')+'<b>'+esc(h[k].name)+'</b><small>'+(k<2?'前':'后')+(k+1)+' · Lv.'+h[k].level+'</small></button>'
  const gearAttrs=k=>view?null:(g,m)=>({onclick:'pickGear('+i+','+k+','+m+')',chosen:!!s.gearPick&&s.gearPick.k===k&&s.gearPick.m===m})
- const options=playerOptions(library,savedPlayerKey,s.player.key,s.query||'')
  const gearGrowth=u=>solo?g=>{
   const key='gear.'+u.id+'.'+gearSlot(g)
   const level=g.equipLv!=null?'<small>Lv.'+esc(g.equipLv)+'</small>':''
@@ -62,7 +67,6 @@ export function playerCard({state:s,index:i,mode='sim',mark=()=>'',baseline=null
  const componentRow=(p.components||[]).length?componentTiles(p.components,c=>compName(c,lang),componentGrowth):''
  return `<section class="card ${i?'b':''}"><div class=pair><span class=eyebrow>${solo?'阵容':view?(i?'防守方':'进攻方'):i?'B / 模拟防守方':'A / 模拟进攻方'}</span><span class=id>${date?esc(date)+' · ':''}战报尾号 · ${p.reportId.slice(-6)}</span></div>
 
- ${view?'':'<div class=tools><input aria-label="搜索玩家" placeholder="名字 / 服务器 / 兵种" value="'+esc(s.query||'')+'" oninput="searchPlayer('+i+',this.value)"><select id="playerSelect'+i+'" aria-label="已保存的玩家" style="flex:1" onchange="pickPlayer('+i+',this.value)">'+options+'</select><button type=button onclick="removePlayer('+i+')">删除</button></div>'}
  ${view?`<div class=links><a href="${cdnUrl(p.reportId)}" target="_blank" rel="noreferrer">↗ CDN 下载直链 · ${p.reportId}</a></div>`:''}
  <div class=pair controls><h2><span translate=no>${esc(p.name)}</span> <small>#${esc(p.server)}</small>${armyLabel(p)?' <small>'+esc(armyLabel(p))+'</small>':''}</h2><b>${fmt(p.power)}${mark('power')} <small>原战力</small></b></div>
  ${baseline?'<p class=growth-reference>基准战力 · '+fmt(baseline.power)+' <small> · 战报 '+esc(baseline.reportId)+'</small></p>':''}
@@ -76,7 +80,7 @@ export function playerCard({state:s,index:i,mode='sim',mark=()=>'',baseline=null
  ${view&&!solo?'':'<details><summary>科技进度与加成</summary>'+(p.science||[]).map(t=>'<div class=line><span>'+iconImage(scienceIcon(t.scienceTabId), 'tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%'+mark('research.'+t.scienceTabId)+'</b></div>').join('')+'</details>'}
  ${solo?buffBlock([p],mark,lang):''}
  <div class=stats>${stat('装饰战力',fmt(p.decor)+mark('decor'))+stat('阵型装备',fmt(p.form)+mark('form'))}</div>
- <small>已载入 ${p.reportId}</small> ${view?'':'<button onclick="saveSide('+i+')" style="padding:4px 8px">导出 JSON</button>'}</section>`
+ <small>已载入 ${p.reportId}</small> ${view?'':'<button type=button onclick="saveSide('+i+')" style="padding:4px 8px">导出 JSON</button> <button type=button onclick="removePlayer('+i+')" style="padding:4px 8px">删除</button>'}</section>`
 }
 // The numbers behind the tiles of one player; nothing here is a battle outcome.
 function heroTable(p,mark){

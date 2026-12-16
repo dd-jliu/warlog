@@ -100,6 +100,8 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 导入|Import|Importieren
 选择要导入的玩家|Choose a player to import|Zu importierenden Spieler wählen
 选择已保存的玩家|Select a saved player|Gespeicherten Spieler wählen
+选择玩家|Select player|Spieler wählen
+未选玩家|Not selected|Nicht ausgewählt
 搜索玩家|Search players|Spieler suchen
 名字 / 服务器 / 兵种|Name / server / troop type|Name / Server / Truppentyp
 已保存的玩家|Saved players|Gespeicherte Spieler
@@ -261,7 +263,7 @@ ID 完整后会自动获取；也可以手动下载。|The report is fetched onc
 伤害最高的 40 次释放，按时间排序。|The 40 highest-damage casts, in time order.|Die 40 schadenstärksten Einsätze, zeitlich sortiert.
 次命中|hits|Treffer
 两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。|Pick one player per side from the saved players, or upload a report to import one.|Pro Seite einen Spieler wählen: aus den gespeicherten oder einen Bericht hochladen.
-默认展示两份样本。仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。|Two samples are shown by default. Only use reports you may view. Supports a single 5v5 PvP fight; an unknown hero shows its id.|Standardmäßig werden zwei Beispiele gezeigt. Nur Berichte verwenden, die du ansehen darfst. Unterstützt einen einzelnen 5-gegen-5-PvP-Kampf; unbekannte Helden zeigen ihre Nummer.
+仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。|Only use reports you may view. Supports a single 5v5 PvP fight; an unknown hero shows its ID.|Nur Berichte verwenden, die du ansehen darfst. Unterstützt einen einzelnen 5-gegen-5-PvP-Kampf; unbekannte Helden zeigen ihre Nummer.
 无法加载预设，请手动上传战报|Could not load the presets; upload a report instead|Die Vorlagen konnten nicht geladen werden; bitte einen Bericht hochladen`.split('\n').map(x=>x.split('|')))
 phrases.push(...`重新载入已保存的英雄|Reload saved heroes|Gespeicherte Helden neu laden
 重新读取玩家库，每小时也会自动刷新一次。|The player library is re-read here and once an hour automatically.|Die Spielerbibliothek wird hier und automatisch einmal pro Stunde neu gelesen.
