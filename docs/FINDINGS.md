@@ -1622,3 +1622,329 @@ Three skills also differ in hits per cast: 502715 2.00 against 4.33, 501655 2.00
 The report's own per-unit damage is `unit.stat.damage`, not the sum of the log: 117.07M against
 98.99M for Account A and 91.65M against 81.67M for Account C, and the two drones carry 15.57M and 14.69M
 of stat damage against 1.86M and 2.70M of logged hits.
+
+## 27. Local PvP replay audit: declaration counts, damage channels and regression baseline
+
+Read-only engine audit at `4cd163301492cbb91d5a94e893099acbf2658fe2` (Node 20).
+The uploaded `1447880376000610520.bin` matches the Downloads copy (SHA-256
+`3e61c5517bab317fa5f796277888d4103e0434032dd15dd9491664c70ac3babf`).
+Of 14 local numbered .bin files, `read` accepted 13; `isPvP` excluded two
+NPC/monster reports, leaving 11 version-8 PvP reports. All 11 have
+`droppedActions === 0`; that means this parser's 20,000-event cap did not
+truncate them, not that every statistic is explained by decoded events.
+Both 180-second local samples were excluded as NPC/monster fights; these
+PvP samples cannot establish the real time-limit decision rule.
+
+### 27.1 Phase-aware audit
+
+Across these 11 reports, phase 1 had 5,444 declarations with no positive
+`TargetHit.damage`; phase 2 had 4,720 positive damage targets. Phase 4
+had 5,785 positive damage targets and all its target entries carried
+`dotDamageDetail`. Phase 3 carried buff changes, sometimes `dotDamageOnce`,
+not positive `damage` values. Phase 7 also carried buff changes.
+`TargetHit` defines `miss`, `shieldChange`, `shieldTotal`, `dotDamageOnce`
+and `dotDamageDetail`, but no `hpAfter` field. A zero-damage declaration
+does not by itself identify a miss, death, ineligibility or a non-damage
+branch. Do not equate reported damage, shield loss and HP loss.
+
+The action ID is usable for counting the phase-1 declarations, but not
+sufficient to attribute all attached records to that declaration's skill.
+In `1447880387786606626`, 546 IDs carried more than one
+`(casterIndex, skillId)` pair. Example: ID 827, phase 1 at 18,180 ms and
+phase 2 at 19,577 ms both identify caster 10 and skill 502715; the same ID
+and 19,577 ms also carry a phase-4 hit from caster 5 with no skill ID.
+Conservatively grouping by `(id, casterIndex, skillId)` matched every
+positive phase-2 group to a phase-1 declaration in the three focal
+reports below. Positive phase-4 groups without that exact declaration
+numbered 535 / 576 / 128 in table order; keep these as separate evidence,
+not discarded events or proof of a particular generating cast.
+
+For the three target-count suspects, filter to opposing targets in phase 1
+and positive phase-2 damage with the exact source key (in time order):
+
+| Report | Skill ID (local dictionary) | Enemy slots declared | Direct damage entries |
+| --- | --- | --- | --- |
+| 1447880376000610520 | 501655 (Electric Grid Lockdown II) | 3, 0, 3, 3 | 3, 0, 3, 0 |
+| 1447880376000610520 | 502715 (Airspace Supremacy) | 0, 6, 0, 6, 0, 4, 0, 4 | 0, 6, 0, 5, 0, 4, 0, 2 |
+| 1447880376000610520 | 501765 (Steel Barrage II) | 6, 6, 4, 4, 2 | 6, 6, 4, 4, 2 |
+| 1447880387786606626 | 501655 | 0, 3, 3, 3 | 0, 3, 3, 0 |
+| 1447880387786606626 | 502715 | 0, 6, 0, 5, 0, 5, 0, 4 | 0, 6, 0, 5, 0, 5, 0, 4 |
+| 1447880387786606626 | 501765 | 6, 5, 5 | 6, 5, 0 |
+
+No positive direct-hit entry in those rows repeated its target within a
+declaration. This does not rule out repeats elsewhere. The local v4
+loadouts use enemy counts 3 / 6 / 6, respectively, and draw distinct live
+slots per execution. The modal counts are not uniformly wrong: for
+example, all four executing 502715 casts in the second report hit exactly
+their 6 / 5 / 5 / 4 declared opponents. Compare eligibility, shrinkage of
+the declared set, and non-damage branches before changing a skill constant.
+The denominator in older mixed-phase ratios is not interchangeable with
+this direct-only evidence.
+
+### 27.2 Outcome, duration and damage are separate checks
+
+Baseline reproduces the page's fresh-record inputs and output options
+without network or browser state. Decode each report with `read`, filter
+with `isPvP`, take `analyze(report).winner`, then build both sides via
+`restoreSimulationInputs(toPlayer(report, side), report)` in report-side
+order. Call `simulate4(a, b, {...builtinModel4, seed}, 100,
+{taken:true, support:true})` for seeds 1397, 2718 and 314159. The page uses
+the async wrapper over the same engine, 1,000 trials, a new seed, current
+edited lineups, and may use a fitted v4 from `/model`. No live model or
+saved/edited browser matchup is represented here. S0/S1 are report sides.
+The three seed batches diagnose specific replay mismatches, not held-out
+validation or an estimate of the game's true win probability.
+
+| Report | Actual winner; seconds | Simulated S0/S1 wins; mean seconds |
+| --- | --- | --- |
+| 1447880376000610520 (upload) | S1; 73.818 | 292/8; 51.85 |
+| 1447880387786606626 | S0; 64.548 | 0/300; 38.78 |
+| 1447880470762520751 | S0; 22.157 | 300/0; 22.89 |
+| 1447880423291388141 | S1; 37.278 | 10/290; 44.65 |
+| 1447880402600894835 | S0; 55.896 | 115/185; 47.77 |
+
+The second report's single seed-1397 trace ends at 39.0 s with modeled
+S0 troop depletion, not the 180 s cap; its real last recorded action is
+at 64.548 s and report-side remaining troops are 143 / 0. For the uploaded
+report the equivalent trace ends at 47.0 s with modeled S1 depletion,
+while the report ends at 73.818 s with S0/S1 = 0 / 11 remaining.
+These are failures to reproduce attrition and side outcome; early
+elimination is a symptom and is not proof the stop rule is the cause.
+
+Compare `sum(unit.stat.damage)` over normalized units, then separately
+sum positive `targets[].damage` in phases 2 and 4 by known caster side.
+Columns below are stat / direct / phase 4, in millions:
+
+| Report | S0 | S1 |
+| --- | --- | --- |
+| 1447880376000610520 | 86.060 / 80.646 / 0 | 106.537 / 93.203 / 4.118 |
+| 1447880387786606626 | 117.068 / 98.994 / 5.557 | 91.651 / 81.672 / 0 |
+| 1447880470762520751 | 73.488 / 72.263 / 0.968 | 8.539 / 7.694 / 0 |
+
+In the second report, raw `LwBattleReport.summonUnits` and
+`FightAction.summonUnit` both identify caster index 23 (unit type 3,
+hero ID 450019). A phase-2 event by index 23 adds 526,419 damage outside
+the side totals above; the normalizer omits top-level summon units and
+`sideOfIndex` does not assign that index. The summon is one observed gap,
+not a reconciliation for the full discrepancy. The two drones carry
+15.568M / 14.693M stat damage versus 1.855M / 2.699M logged damage credited
+to their indices. Do not inflate the drone model to match aggregate stats.
+
+**Next evidence to collect, in order:** First, build a version-pinned,
+phase-aware comparison fixture and compare live/declared/direct-target
+sets at the first divergence; distinguish zero-hit casts from low damage
+and keep DoT/summons in an explicit unmatched bucket. Second, reconcile
+raw damage, shields, HP and troop depletion before changing the endpoint
+or adding skill/hero coefficients. Third, run grouped held-out PvP
+validation before promoting any change; confirm phase coverage, side
+outcomes and duration alongside current fit metrics. Keep the v4
+timeline and global multiplier unchanged. These observations neither
+establish hidden targeting rules nor require replacing the hit model.
+
+## 28. PvP recheck: compare effects and impact order before changing hit counts
+
+**Scope.** The same 11 v8 PvP files as §27, read again with Node 20
+(`src/read.js` → `src/pool.js:isPvP`). Report suffixes refer to §27.
+The parser, dictionaries, simulator, UI JS and two generators examined
+here are unchanged between local revisions `4cd1633` and `429170e`.
+These are offline diagnostics, not held-out validation: built-in tables
+may already reflect these reports. No deployed model was tested.
+
+### 28.1 Join at the level being measured
+
+Within each report, let K = (action id, casterIndex, skillId), with
+an absent skill kept distinct. Of 11,854 report-local IDs, 2,637 span
+multiple K values. After filtering out missing skillId as the generators
+do, all remaining 11,853 IDs have one K. The raw collision is not evidence
+that the present generators misattribute direct hits.
+
+All 5,444 phase-1 declarations have distinct K. All 3,979 phase-2 rows
+join to one declaration each, with matching effectId (4,720 positive
+target entries). No positive phase-4 row (3,648 rows) has such a join.
+Use `sideOfIndex` for known opposing slots, count each target entry
+with damage > 0, and retain multiplicity. For the skills below, "no
+impact" means enemy slots declared but no matching phase 2.
+
+| Skill | Reports | Phase 1 | Empty / friendly only / enemy | Declared enemy entries → positive phase 2 | No impact |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 501655 | 10 | 31 | 2 / 0 / 29 | 82 → 64 | 5 |
+| 502715 | 3 | 22 | 0 / 11 / 11 | 57 → 54 | 0 |
+| 501765 | 4 | 11 | 0 / 0 / 11 | 56 → 51 | 1 |
+| 501961 | 2 | 9 | 0 / 0 / 9 | 9 → 7 | 2 |
+| 501855 | 3 | 15 | 0 / 0 / 15 | 43 → 41 | 0 |
+
+For 501655 both empty declarations carry `casterState=1`; its meaning
+is unproven. For 501765 the entire deficit is …6626 ID 1221 (five declared
+at 27,270 ms). Neither observation identifies a miss or proves a death.
+None of the first three skills repeats a positive target within K. By
+contrast 7 of 42 declarations of 501555 (10 reports) have a repeated
+slot **within one phase-2 row**. In …0520 ID 2045, caster 7 declares
+[1,1,1] at 63,630 ms and hits [1,1,1] at 64,548 ms. The v4 weighted
+draw removes the chosen slot. That cannot express this case.
+
+The 151 action skill IDs are in the local skill dictionary (150 named);
+140 have a direct skillModel entry. Of 49 phase-2 skill IDs, 46 have
+one; the exceptions are 501965, 502305 and 501805. The local Ogxcoders
+RE snapshot (1.0.328), `tables_json/lw_hero_skill_effect_pvp.json`
+(blob `96c7ad24`),
+covers all 153 distinct effectIds in 13,707 rows. In 776 rows,
+`floor(effectId / 10) != skillId`. Use the recorded IDs, not this shortcut.
+For 502715, matching within (report, caster, skill, time) gives 11 pairs
+of distinct declaration IDs. Join each branch separately by K + effectId:
+
+- 5027150 (target_type 6, pvp_actionType 2, pvp_buff_ID 502715, pvp_bullet 0):
+  11 friendly declarations → 11 phase-3 rows, same 48 target entries in
+  the same order, all carrying buff 502715. No phase 2.
+- 5027151 (target_type 1, pvp_actionType 1, pvp_bullet 502705):
+  11 enemy declarations → 11 phase-2 rows. Actual/declared entries:
+  …0520 17/20, …6626 20/20, …8141 17/17. No phase 3 under those keys.
+
+In …6626 the direct count is 20/4 = 5.00 per attack branch, or 20/8 =
+2.50 per raw declaration. Neither reproduces the older 2.75. With §27.2
+inputs, builtin seed 1397, one run and `trace:true`, v4 has one 502715
+loadout entry (buff 502715, enemyCount 6) and one event per 9,090 ms:
+[6,5,5,5] vs observed [6,5,5,4]. Do not halve the target count.
+
+### 28.2 First impact is not the declaration time
+
+Of 3,563 K with a direct hit, all first hits are later than phase 1
+(treat absent opening times as 0 for this calculation). The delay is
+200–2,287 ms; sorted floor-index p50 1,144, p90 1,397 ms. A subset of 105
+of these groups have subsequent hits at later times. In 3,510 groups a
+different phase-2 hit falls strictly between declaration and first hit;
+in 2,737 it hits a slot also hit by this K at some point.
+
+For pairs in one report let C be declaration time and H first impact.
+4,979 satisfy Ci < Cj < Hj < Hi; 789 share a target at their first
+impacts (552 distinct earlier groups). In …0520, target 2:
+
+| ID | Caster / skill | C → H (ms) | shieldTotal | shieldChange |
+| --- | --- | --- | ---: | ---: |
+| 94 | 10 / 501645 | 1,350 → 1,550 | 1,240,000 | 235,195 |
+| 82 | 6 / 502245 | 1,000 → 1,918 | 1,004,805 | 78,147 |
+
+No intervening positive damage to slot 2; 1,240,000 − 235,195 = 1,004,805.
+`src/sim4.js` resolves damage at the scheduled cast. A constant offset
+cannot reverse the order. The first damaging (skill, time) differs in
+11/11 single traces above: …0520 and …6626 begin with 501775 at 945
+and 918 ms respectively, versus 501755 at 675 ms in both simulations.
+
+Two clock issues are distinct. `scripts/skillmodel.mjs` and
+`scripts/castinterval.mjs` omit null times before taking the minimum
+per skill-bearing ID. Of 214 phase-1 rows without time, 123 thus acquire
+a positive time (…0520 ID 53 → 945; …6626 ID 54 → 918). Zero is an
+opening-time hypothesis based on order and generator comments. Separately,
+recurring v4 skills start at `intervalMs`, not `firstCastMs`. For 501755
+the table gives first 1,650 and interval 675; v4 steps by 1,350 starting
+at 675. First declarations are 1,650/2,400/3,150/3,900 in …0520 and
+1,650/2,325/3,000/3,675 in …6626.
+
+### 28.3 Separate periodic damage, summons and accounting
+
+- All 7,145 phase-4 targets carry DoT details (9,855 entries): 5,785
+  targets have positive damage, 1,360 show shield change only. The
+  detail sum equals damage + shieldChange (absent = 0) in 7,133 targets;
+  the remaining 12 differ by at most 0.75. Do not add detail a second time.
+- The 721 phase-3 rows with `dotDamageOnce` have no phase-1 join by K.
+  For each phase-4 detail, search phase-3 target rows in the same report
+  with the same caster, target and buffId, `dotDamageOnce == detail.damage`,
+  `detail.startTime - phase3.time` a positive multiple of 1,000 ms and
+  `detail.startTime <= Number(buffDuration)`. Count a target row once
+  even if buffChanges repeats the buff. All 9,855 have candidates: 9,769
+  with one candidate row, 86 ambiguous, all agreeing on skillId within each detail.
+  This is a candidate link, not proof of the originating cast. On those
+  794 phase-3 target rows, `buffDuration - time` is exactly 10,000 ms for
+  buff 501520 (340 changes) or 30,000 for 501640 (499 changes).
+  The generator uses time + buffDuration as expiry. Test absolute expiry
+  on these two buffs before generalizing or attributing a model error.
+- In …6626, phase 8 at 18,180 ms, caster 6 / skill 501963 creates index
+  23 (hero 450019, summonId 1). Its skill 501965 crit at 19,124 ms
+  equals caster 6's `stat.summonDamage` (526,419). Phase 9 at 28,180 ms
+  matches the recorded expiry. `read` retains those actions but omits
+  top-level summonUnits; `sideOfIndex(23) === -1`. Keep ownership
+  time-bounded and avoid adding the matching stat as a second hit. In RE
+  `lw_summons.json`, IDs 1 and 2 use the same hero but different lifetimes
+  (10,000 and 1,000 ms); hero ID alone cannot distinguish them.
+- Only the 22 drones among 151 regular units carry `stat.skillDamageMap`;
+  map sums match each drone's stat.damage within 1. Of 85 entries, 22
+  have positive phase 2 by the same drone and skill (21 × 700105,
+  1 × 700107); 63 have phase 3 but no phase 2 and total 89,417,996.60.
+  No drone has phase 4. In …6626 drone 11 logs 1,855,258 on 700105 but
+  its map credits 9,669,767 there, plus 4,221,241.5 / 564,184.375 /
+  1,113,154.875 on 744026 / 724025 / 744126, against stat 15,568,347.
+  Neither realDamage nor shieldDamage is populated on these 151 unit
+  stats. The map is accounting, not evidence for extra independent hits.
+
+### 28.4 Replay controls, not a live-site benchmark
+
+At `429170e`, the no-parameter comparison preset in `src/ui.js` selected
+…0520 S1 vs …6626 S1, not two sides of one report. The Simulator now
+opens without preselected players; the mixed preset below is historical.
+The bundled bytes match local copies. Run `simulate4Async` offline with
+§27.2's restored records,
+builtin seed 1397, 1,000 trials, `{taken:true, support:true}`:
+
+| Inputs (S0 vs S1 unless specified) | Left / right / draw | Mean seconds |
+| --- | --- | ---: |
+| …0520 | 968 / 32 / 0 | 51.919520 |
+| …6626 | 0 / 1,000 / 0 | 38.797415 |
+| …0751 | 1,000 / 0 / 0 | 22.819440 |
+| Mixed preset, S1 vs S1 | 0 / 1,000 / 0 | 38.554410 |
+
+The UI randomizes seeds and may fetch a fitted `/model`. Current code
+allows drone hits and compares remaining troops at the cap when both
+sides survive (equal → draw); this does not establish the game's cap rule.
+First compare effect branches, impact order and shield balances against
+these fixtures. Keep outcome, duration and ledger checks separate. None
+of the individual discrepancies above proves why the winner differs.
+
+## 29. Reproducible offline first-impact diagnostic
+
+Run `scripts/trace-pvp.mjs` with existing local replay paths. The script
+uses only the checked-out parser and built-in v4, and writes nothing. It
+rejects NPC/monster replays, truncated action streams and empty action
+streams. `--json` adds the projected opening branches/impacts and unmatched
+rows; no names, complete replay payloads or remote calls are needed.
+
+```sh
+node scripts/trace-pvp.mjs --seed 1397 \
+  "$HOME/Downloads/1447880376000610520.bin" \
+  "$HOME/Downloads/1447880387786606626.bin" \
+  "$HOME/Downloads/1447880470762520751.bin"
+```
+
+The diagnostic reports the BIN and script SHA-256, Git HEAD/dirty source
+flag, Node version, model/seed and the original slot order and input
+coverage. Each comparison uses `restoreSimulationInputs(toPlayer(report,
+side), report)` for both sides, with one `simulate4` trace and no lineup
+edits. Actual effects are linked by exact `(id, casterIndex, skillId,
+effectId)` only. Phase-6 `bulletIndex` is retained; it is not the static
+effect table's projectile ID. Missing links, duplicate declarations,
+effect mismatches and periodic/context events stay separate. Opening
+counts cover `[0, 5000)` ms. Untimed rows sort as 0 but stay null, and
+links from opening declarations can extend beyond 5 s. The first
+ordinal mismatch is not a matched cast or a reconstructed live state.
+
+Verified with Node 20.20.2 at `429170e`, `builtin-v4`, seed 1397:
+
+| Replay | First positive direct: skill @ ms, recorded → model | Opening direct rows, recorded / model | Positive targets, recorded / model |
+| --- | --- | ---: | ---: |
+| …0520 | 501775 @ 945 → 501755 @ 675 | 34 / 37 | 36 / 39 |
+| …6626 | 501775 @ 918 → 501755 @ 675 | 36 / 38 | 38 / 40 |
+| …0751 (control) | 501645 @ 1,550 → 501345 @ 1,000 | 28 / 32 | 28 / 32 |
+
+All three differ at ordinal 1. The control still picks the recorded winner
+in this run. For 502715, the diagnostic recovers four friendly/enemy
+pairs in each of …0520 and …6626, with 17/20 and 20/20 recorded direct
+positive/declared opposing targets. In …0520, three single phase-2 rows
+for 501555 repeat target indices (including ID 2045). The shield check
+finds three strict declaration/impact inversions with consecutive shield
+observations in …0520's opening, including target 2: ID 94 lands before
+ID 82 and 1,240,000 − 235,195 = 1,004,805, the next reported shieldTotal.
+The control has two such witnesses; an inversion alone does not predict
+the duration or winner discrepancy.
+
+Five synthetic tests in `tests/pvp-trace.test.js` cover branch separation,
+missing/ambiguous links, repeated targets and untimed declarations, shield
+inversions, and replay rejection. Two complete `--json` runs over the same
+three BINs returned identical report results.

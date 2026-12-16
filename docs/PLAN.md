@@ -9,7 +9,7 @@ This is the design plan. See [Operations](operations.md) for the current deploym
 | Status | Work |
 |---|---|
 | Implemented | Report decoding and analysis, saved lineups, V4 skill simulation, PvP sample pool and fitter |
-| In progress | Model calibration and validation across more matchups |
+| In progress | [V4 calibration milestones](V4-CALIBRATION-PLAN.md) and validation across more matchups |
 | Open | Full fidelity for the Gorilla and troop mechanics, and the damage a report totals for a drone that its log does not carry |
 
 ## 0. Confirmed facts
