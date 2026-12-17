@@ -3,7 +3,7 @@ import { gunzipSync } from 'node:zlib'
 import { read } from '../src/read.js'
 import { backup } from '../src/backup.js'
 import { effects } from '../src/dict/effects.js'
-import { buffName, buffPanel, buffRows, buffValue } from '../src/buffs.js'
+import { buffChart, buffName, buffPanel, buffRows, buffValue } from '../src/buffs.js'
 
 const reports = () => Object.keys(backup).map(id =>
   read(new Uint8Array(gunzipSync(Buffer.from(backup[id], 'base64')))))
@@ -33,8 +33,31 @@ describe('buff values', () => {
     expect(buffValue(75250, undefined)).toBe('—')
   })
 
-  it('falls back to the id when the game has no label', () => {
-    expect(buffName(76151)).toBe('#76151')
+  it('falls back to the id when no label can be verified', () => {
+    expect(buffName(999999)).toBe('#999999')
+  })
+
+  it.each([
+    [75350, 'Truck Attack Boost', '货车攻击强化', 'LKW-Sturmverstärkung'],
+    [75351, 'Truck Defense Boost', '货车防御强化', 'LKW-Sicherungsverstärkung'],
+    [76151, 'Tank Hero Damage Reduction', '坦克英雄伤害减免', 'Schadensreduzierung für Panzerhelden'],
+    [76152, 'Missile Hero Damage Reduction', '导弹英雄伤害减免', 'Schadensreduzierung für Raketenfahrzeughelden'],
+    [76153, 'Aircraft Hero Damage Reduction', '飞机英雄伤害减免', 'Schadensreduzierung für Flugzeughelden'],
+  ])('renders the verified research effect %i in both buff views', (id, en, zh, de) => {
+    const sides = [
+      { name: 'A', buffs: [{ id, val: 0.075, src: 'science' }] },
+      { name: 'B', buffs: [{ id, val: 0.05, src: 'science' }] },
+    ]
+    expect(buffName(id)).toBe(en)
+    for (const [lang, label] of [['en', en], ['zh', zh], ['de', de]]) {
+      for (const html of [buffPanel({ sides: sides.slice(0, 1) }, lang),
+        buffPanel({ sides }, lang), buffChart(sides, lang)]) {
+        expect(html).toContain(label)
+        expect(html).toContain('title="#' + id + '"')
+        expect(html).toContain('+7.50%')
+        expect(html).not.toContain('>#' + id + '<')
+      }
+    }
   })
 })
 

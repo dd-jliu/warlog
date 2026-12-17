@@ -12,9 +12,21 @@ export const sources = [
   ['unit', '单位加成']
 ]
 
+// These effect-number rows have no mail label. APS_science and the game locale
+// identify the truck nodes (13_2/13_3) and mastery nodes (14–16, Ultimate Defense I/II).
+// Each pair of mastery nodes grants the same effect ID, so use the combined stat name.
+const researchEffectLabels = {
+  75350: { name: 'Truck Attack Boost', zh: '货车攻击强化', de: 'LKW-Sturmverstärkung' },
+  75351: { name: 'Truck Defense Boost', zh: '货车防御强化', de: 'LKW-Sicherungsverstärkung' },
+  76151: { name: 'Tank Hero Damage Reduction', zh: '坦克英雄伤害减免', de: 'Schadensreduzierung für Panzerhelden' },
+  76152: { name: 'Missile Hero Damage Reduction', zh: '导弹英雄伤害减免', de: 'Schadensreduzierung für Raketenfahrzeughelden' },
+  76153: { name: 'Aircraft Hero Damage Reduction', zh: '飞机英雄伤害减免', de: 'Schadensreduzierung für Flugzeughelden' },
+}
+
 export function buffName(id, lang = 'name') {
   const e = effects[id]
-  return e ? (e[lang] || e.name || '#' + id) : '#' + id
+  const research = researchEffectLabels[id]
+  return e?.[lang] || e?.name || research?.[lang] || research?.name || '#' + id
 }
 
 // Type 1 and 2 are ratios the game prints as percentages; 0 and 5 are plain numbers.
