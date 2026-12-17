@@ -24,12 +24,18 @@ export function bondRating(level) {
 // The look the Overlord wears at a rank: the game draws another portrait for every band of
 // ten rank levels, and the band the rank falls into names the appearance. Null when the report
 // carries no rank or the group has no bands.
-export function dominatorAppearance(id, rankLv) {
+export function dominatorRankBand(id, rankLv) {
   const ranks = dominatorRanks?.[id]
-  if (!ranks || rankLv == null) return null
+  if (!Array.isArray(ranks) || rankLv == null || rankLv === '') return null
+  const level = Number(rankLv)
+  if (!Number.isSafeInteger(level) || level < 0) return null
   let best = null
-  for (const band of ranks) if (rankLv >= band.previewLevel) best = band
-  return best ? best.appearance : null
+  for (const band of ranks) if (level >= band.previewLevel) best = band
+  return best
+}
+
+export function dominatorAppearance(id, rankLv) {
+  return dominatorRankBand(id, rankLv)?.appearance ?? null
 }
 
 // The trainings of one Overlord, or null when the report carries none of them.

@@ -104,6 +104,27 @@ describe('the look of the Overlord', () => {
 describe('the Overlord block', () => {
   const gorilla = { id: 1000000, name: 'Mooncake', power: 2700000, rankLv: 43, hp: 12449978, skills: [{ skillId: 800014, skillLv: 25, slot: 3 }], train: { bond: { level: 40, grade: 10, tier: 4 }, jointAttack: 250, defenseSupport: 250, survivalTraining: 219 } }
 
+  it('draws the original rank badges only for attested rank bands', () => {
+    expect(dominatorFace(1000000, 50)).toContain('data-rank="5"')
+    expect(dominatorFace(1000000, 59)).toContain('data-rank="5"')
+    expect(dominatorFace(1000000, 60)).toContain('data-rank="6"')
+    expect(dominatorFace(1000000, null)).not.toContain('overlord-rank')
+    expect(dominatorFace(1000000, 5)).not.toContain('overlord-rank')
+    expect(dominatorFace(999, 60)).not.toContain('overlord-rank')
+  })
+
+  it('tints the mask and title by tier, not Roman grade, and falls back when unverified', () => {
+    const view = level => overlordBadge({gorilla:{train:{bond:bondRating(level)}}}, 'en')
+    const cyan = view(32), violet = view(52), unknown = view(102)
+    expect(cyan).toContain('--bond-tint:#73e5f2')
+    expect(violet).toContain('--bond-tint:#ea88fc')
+    expect(unknown).toContain('--bond-tint:#8995a8')
+    expect(cyan).toContain('>II<')
+    expect(violet).toContain('>II<')
+    expect(violet).toContain('<mask id="')
+    expect(violet).toContain('href="data:image/png;base64,')
+  })
+
   it('writes the grade as the numeral the game draws', () => {
     expect(roman(1)).toBe('I')
     expect(roman(4)).toBe('IV')
