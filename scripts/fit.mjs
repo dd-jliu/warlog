@@ -2,7 +2,8 @@
 // Set WARLOG_FIT_ACTIVATE=gate to activate an improving fit, or always to force
 // an explicitly approved publication. The scheduled job sets gate explicitly.
 // Optional WARLOG_FIT_VERSION=3 fits the legacy model instead of V4.
-import { readReports, activeModel, saveModel, configured } from '../src/pool.js'
+import { activeModel, saveModel, configured } from '../src/pool.js'
+import { readFitReports } from './fit-report-reader.mjs'
 import { createPool } from './fit-pool.mjs'
 import { createFitDbRequest } from './fit-db-request.mjs'
 import { fit, split, canStartFrom } from '../src/fit.js'
@@ -51,7 +52,8 @@ const simulateWith = VERSION === 4 ? simulate4 : simulate
 const brief = m => ({ reports: m.reports, decided: m.decided, accuracy: m.accuracy, brier: m.brier, damageMape: m.damageMape, durationMae: m.durationMae })
 const loss = m => m.brier + m.damageMape
 
-const reports = await readReports(env, request)
+const {reports,...cohortSummary} = await readFitReports(env, request)
+console.log('fit report cohort', JSON.stringify({ ...cohortSummary, eligiblePvp:reports.length }))
 // An empty pool from a key without SELECT on reports is not an empty pool, it is a key that was
 // never allowed to look: the policies in the README give anon an INSERT on reports and nothing
 // else, so PostgREST answers such a read with no rows at all and the fitter would idle forever.

@@ -181,6 +181,31 @@ with bounded deadlines and safe diagnostics. Writes are not retried. A
 transport failure during an activation write can have an unknown commit
 outcome; do not rerun publication based only on the public model response.
 
+The fitter verifies the whole visible report cohort before training. It first
+requests only IDs, versions and creation timestamps, with exact count and
+`created_at,id` ordering. It downloads payloads by primary-key batches of
+at most eight rows, then verifies each raw payload's digest on another
+bounded pass and rechecks the manifest. Missing, duplicate, malformed or
+moving rows fail the run rather than fit a partial pool; the count of valid
+legacy non-PvP exclusions is logged separately. It caps the cohort at 1,000
+rows, each metadata response at 1 MiB, each payload response at 16 MiB,
+successful-response bytes at 256 MiB in total (including partial attempts),
+at most 250 payload pages across both passes, and the entire read at three
+minutes. Manifest counts are exact for the
+credential's existing visibility, not proof of rows hidden by policy.
+
+The second pass roughly doubles aggregate payload bytes versus a healthy
+one-shot read, but keeps each individual database result small. The base
+schema has no per-update revision, and refetch may change payload without
+changing the version. Matching passes are a stability check, not a
+transactional snapshot: a rewrite/restoration between observations, or a
+rewrite after that row was last verified, can escape them.
+A server-side revision or snapshot contract would avoid the double read.
+The supplied schema uses a primary key on `reports.id` and does not declare
+a separate `(created_at,id)` index. Review the deployed query plan before
+any index change; this patch does not change the schema, timeouts, role
+permissions, or model publication.
+
 `node scripts/refetch.mjs` refreshes stored records from the original reports.
 It needs the service key to write updates. Use `--dry` to fetch and parse
 without writing. Use `node scripts/skillmodel.mjs <reports.csv>` to regenerate
