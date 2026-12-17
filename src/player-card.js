@@ -39,8 +39,10 @@ export const savedPlayerKey=p=>p.key
 
 export function simPlayerPicker(i){
  const side='AB'[i]
- return `<div class=sim-picker><input id="playerSearch${i}" type=search aria-label="搜索玩家 ${side}" placeholder="名字 / 服务器 / 兵种" autocomplete=off oninput="searchPlayer(${i},this.value)">
- <select id="playerSelect${i}" aria-label="已保存的玩家 ${side}" onchange="pickPlayer(${i},this.value)"></select></div>`
+ const team=i===0?'模拟进攻方':'模拟防守方'
+ return `<fieldset class="sim-picker sim-picker-${side.toLowerCase()}"><legend><span class=sim-team-marker aria-hidden=true translate=no>${side}</span><span>${team}</span></legend>
+ <div class=sim-picker-fields><input id="playerSearch${i}" type=search aria-label="搜索玩家 ${side}" placeholder="名字 / 服务器 / 兵种" autocomplete=off oninput="searchPlayer(${i},this.value)">
+ <select id="playerSelect${i}" aria-label="已保存的玩家 ${side}" onchange="pickPlayer(${i},this.value)"></select></div></fieldset>`
 }
 
 // One player card. The mode says which page shows it: the simulator lets the line-up be

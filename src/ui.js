@@ -623,7 +623,7 @@ export function draw(){
   if(page!==0)actions.replaceChildren()
   else{
    // Keep the dock controls mounted while its results, library and stats redraw.
-   if(!actions.firstElementChild)actions.innerHTML=`<div class=pair><h1>对战模拟</h1><button type=button class=go id=simRun onclick="run()" disabled>▶ 模拟 1,000 场</button></div>
+   if(!actions.firstElementChild)actions.innerHTML=`<div class="pair sim-command"><h1>对战模拟</h1><button type=button class=go id=simRun onclick="run()" disabled>模拟 1,000 场</button></div>
    <div class=sim-pickers>${states.map((_,i)=>simPlayerPicker(i)).join('')}</div>
    <div id=simProgress class=sim-progress hidden><label for=simProgressBar>模拟进度</label><span id=simProgressCount translate=no>0 / 1,000</span><progress id=simProgressBar max=1000 value=0></progress></div>`
    states.forEach((s,i)=>{
@@ -646,11 +646,15 @@ export function draw(){
  if(page===3){main.innerHTML=uploadHtml();return}
  if(page===4){main.innerHTML=progressHtml();return}
  const buffs=buffBlock(states.flatMap(s=>s.player?[s.player]:[]),()=>'',language)
- main.innerHTML=`<p class=sim-intro>两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。</p>
+ const assumptionsOpen=main.querySelector('details.sim-assumptions')?.open??false
+ const emptyLineup=i=>`<section class="sim-empty sim-empty-${i===0?'a':'b'}" aria-labelledby="simEmpty${i}">
+ <div class=sim-empty-shape aria-hidden=true>${'<i></i>'.repeat(5)}</div>
+ <div><h2 id="simEmpty${i}">${i===0?'进攻阵容待选':'防守阵容待选'}</h2><p>从上方选择玩家以查看阵容。</p></div></section>`
+ main.innerHTML=`<div class=sim-intake><p>两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。</p><a class=sim-intake-action href="/report">导入战报</a></div>
  <div id=result>${out?`<p class="result-status" role="status"${resultStale?'':' style="visibility:hidden"'}>阵容已修改。下方显示上次模拟结果，请重新模拟。</p>`+out:''}</div>
- <div class="grid sim-lineups">${states.map((s,i)=>s.player?playerCard({state:s,index:i,mode:'sim',lang:language}):'').join('')}</div>
+ <div class="grid sim-lineups">${states.map((s,i)=>s.player?playerCard({state:s,index:i,mode:'sim',lang:language}):emptyLineup(i)).join('')}</div>
  ${buffs?`<section class=card>${buffs}</section>`:''}
- <details open><summary>试算假设与限制</summary><p>每个英雄按样本池里实测的间隔，释放它携带且被样本池见过该英雄释放的技能；一次命中造成 战报里的英雄攻击 × 该技能实测的伤害/攻击 比值，再按模型的浮动比例随机变化，并按该英雄战报里的暴击率与暴击伤害暴击。目标按技能选：能解释九成以上施法的规则直接重演，其余按实测的站位权重抽取，猩猩按实测比例分摊命中。战前生命直接取战报里的值；战报没有下发生命值的英雄按 0 处理。兵种克制：坦克受到导弹的伤害减少 20%，导弹受到飞机的伤害减少 20%，飞机受到坦克的伤害减少 20%，其余组合不减伤。增益效果按实测重演：一次施法把它带的增益发给实测落点的单位，命中按施法者与目标当时的增益状态相对该技能实测时的状态缩放；暴击类增益与控制未重演；护盾按实测重演：一次施法把护盾发给实测落点的己方单位，命中先扣护盾再扣生命；命中再乘上承伤刻度：按目标抗性包、双方战力比与目标装备拟合的倍率，把技能表预测值校到战报实际值（实测只解释刻度方差的 16%，新战报里约四成单位落在 0.8–1.25 倍之间）；猩猩带战报里的生命与士兵入场，只承伤、不施放技能；无人机只重演它发出的增益，不重演它的伤害；样本池里没有的技能不释放；只施放一次的技能按实测时刻施放一次。胜负按剩余兵力判：单位剩余士兵按剩余生命比例折算，一方士兵全灭即判负。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。</p></details>
+ <details class=sim-assumptions${assumptionsOpen?' open':''}><summary>试算假设与限制</summary><p>每个英雄按样本池里实测的间隔，释放它携带且被样本池见过该英雄释放的技能；一次命中造成 战报里的英雄攻击 × 该技能实测的伤害/攻击 比值，再按模型的浮动比例随机变化，并按该英雄战报里的暴击率与暴击伤害暴击。目标按技能选：能解释九成以上施法的规则直接重演，其余按实测的站位权重抽取，猩猩按实测比例分摊命中。战前生命直接取战报里的值；战报没有下发生命值的英雄按 0 处理。兵种克制：坦克受到导弹的伤害减少 20%，导弹受到飞机的伤害减少 20%，飞机受到坦克的伤害减少 20%，其余组合不减伤。增益效果按实测重演：一次施法把它带的增益发给实测落点的单位，命中按施法者与目标当时的增益状态相对该技能实测时的状态缩放；暴击类增益与控制未重演；护盾按实测重演：一次施法把护盾发给实测落点的己方单位，命中先扣护盾再扣生命；命中再乘上承伤刻度：按目标抗性包、双方战力比与目标装备拟合的倍率，把技能表预测值校到战报实际值（实测只解释刻度方差的 16%，新战报里约四成单位落在 0.8–1.25 倍之间）；猩猩带战报里的生命与士兵入场，只承伤、不施放技能；无人机只重演它发出的增益，不重演它的伤害；样本池里没有的技能不释放；只施放一次的技能按实测时刻施放一次。胜负按剩余兵力判：单位剩余士兵按剩余生命比例折算，一方士兵全灭即判负。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。</p></details>
  <p>仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
 }
 export async function pickPlayer(i,key){

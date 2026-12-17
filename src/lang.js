@@ -9,6 +9,10 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 本地解析 · 不上传截图|Screenshots stay on your device|Screenshots bleiben auf deinem Gerät
 模拟 1,000 场|Run 1,000 battles|1.000 Kämpfe starten
 模拟进度|Simulation progress|Simulationsfortschritt
+导入战报|Import a report|Bericht importieren
+进攻阵容待选|Attacking lineup not selected|Angriffsaufstellung nicht gewählt
+防守阵容待选|Defending lineup not selected|Verteidigungsaufstellung nicht gewählt
+从上方选择玩家以查看阵容。|Choose a player above to see their lineup.|Wähle oben einen Spieler, um die Aufstellung zu sehen.
 查看一方|Select side|Seite wählen
 模拟防守方|Defender|Verteidigung
 模拟进攻方|Attacker|Angriff
