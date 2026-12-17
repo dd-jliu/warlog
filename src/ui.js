@@ -7,7 +7,7 @@ import { analysisPage, comparePanel, detailCompare } from './analysis.js'
 import { language } from './lang.js'
 import { backup } from './backup.js'
 import { swapGear } from './gear.js'
-import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
+import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { simulate4Async, builtinModel4, isV4, loadoutOf, droppedOf } from './sim4.js'
 import { skillName } from './dict/skillnames.js'
@@ -114,10 +114,10 @@ function upload(snapshot, change){
 }
 
 function saveLibrary(list){
- squadSnapshots=list
- library=mergePlayers([],list)
+ squadSnapshots=list.map(withPlayerKey)
+ library=mergePlayers([],squadSnapshots)
  libraryRevision++
- return savePlayers(list)
+ return savePlayers(squadSnapshots)
 }
 
 async function store(change){
@@ -775,7 +775,7 @@ async function refreshLibrary(){
   if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||('HTTP '+res.status))
   const data=await res.json()
   if(!Array.isArray(data.players))throw Error('Invalid player library response')
-  const list=data.players.filter(isPlayer)
+  const list=data.players.filter(isPlayer).map(withPlayerKey)
   cloudReadSucceeded=true
   playerSyncMode=data.mode==='rows'?'rows':'snapshot'
   if(revision!==libraryRevision)return false

@@ -71,11 +71,31 @@ describe('player records', () => {
     expect(restoreSimulationInputs(stored, report).droneSkin).toBe(drone.skinId)
   })
 
-  it('keys a player by name, line-up initials and power', () => {
+  it('prefixes Gorilla line-ups with G and preserves the existing position order', () => {
     const p = toPlayer(demo520, 1)
-    expect(playerKey(p)).toBe('j3ndou_ASMLT_57.71')
-    expect(p.key).toBe('j3ndou_ASMLT_57.71')
-    expect(playerLabel(p)).toBe('J3ndou #' + demo520.sides[1].server + ' · ASMLT · 57.71')
+    expect(p.gorilla).toBeUndefined()
+    expect(p.ape).toBeGreaterThan(0)
+    expect(playerKey(p)).toBe('j3ndou_GASMLT_57.71')
+    expect(p.key).toBe('j3ndou_GASMLT_57.71')
+    expect(playerLabel(p)).toBe('J3ndou #' + demo520.sides[1].server + ' · GASMLT · 57.71')
+
+    const report = read(gunzipSync(Buffer.from(backup[demo520.id], 'base64')))
+    const modern = toPlayer(report, 1)
+    expect(modern.gorilla).toBeTruthy()
+    expect(playerKey({ ...modern, ape: undefined })).toBe(playerKey(p))
+    expect(playerKey({ ...p, gorilla: null })).toBe('j3ndou_ASMLT_57.71')
+    expect(playerKey({ ...p, ape: undefined })).toBe('j3ndou_ASMLT_57.71')
+    expect(playerKey({ ...p, heroes: p.heroes.toReversed() })).toBe('j3ndou_GTLMSA_57.71')
+  })
+
+  it('recomputes stale keys without conflating line-ups with and without Gorilla', () => {
+    const withGorilla = { ...toPlayer(demo520, 1), key: 'j3ndou_ASMLT_57.71' }
+    const without = { ...withGorilla, side: 0, gorilla: null }
+    const merged = mergePlayers([], [withGorilla, without])
+    expect(merged.map(p => p.key)).toEqual(['j3ndou_GASMLT_57.71', 'j3ndou_ASMLT_57.71'])
+    expect(dropPlayer(merged, 'j3ndou_GASMLT_57.71')).toEqual([without])
+    expect(parsePlayers(JSON.stringify([withGorilla, without]), { snapshots: true }).map(p => p.key))
+      .toEqual(merged.map(p => p.key))
   })
 
   it('collapses the same army seen in another report', () => {

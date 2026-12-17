@@ -27,11 +27,17 @@ const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffec
 const HERO_FIELDS = ['id', 'name', 'level', 'star', 'hp', 'weapon', 'wp', 'gear', 'skills', 'effects']
 
 // The three parts of a player key: the lower-cased name, the first letter of each
-// hero in position order, and the power in millions with two decimals.
+// hero in position order (prefixed with G when a Gorilla is on the field), and
+// the power in millions with two decimals.
+function hasGorilla(p) {
+  // Older exports only carried the fielded Gorilla's rank as "ape".
+  // A modern explicit null is authoritative; don't infer from account progress.
+  return p.gorilla === undefined ? Number.isInteger(p.ape) && p.ape > 0 : Boolean(p.gorilla)
+}
 export function playerParts(p) {
   return {
     name: String(p.name || '').toLowerCase(),
-    heroes: (p.heroes || []).map(h => (String(h.name || '').trim()[0] || '?').toUpperCase()).join(''),
+    heroes: (hasGorilla(p) ? 'G' : '') + (p.heroes || []).map(h => (String(h.name || '').trim()[0] || '?').toUpperCase()).join(''),
     power: ((Number(p.power) || 0) / 1e6).toFixed(2)
   }
 }
@@ -160,13 +166,19 @@ export function parsePlayers(text, { snapshots = false } = {}) {
   return mergePlayers([], players)
 }
 
-export const loadPlayers = () => readPlayerCache(parsePlayers)
-export const savePlayers = list => writePlayerCache(list, parsePlayers)
+// The key is derived data, not the database or IndexedDB record identity.
+export function withPlayerKey(p) {
+  const key = playerKey(p)
+  return p.key === key ? p : { ...p, key }
+}
+
+export const loadPlayers = async () => (await readPlayerCache(parsePlayers)).map(withPlayerKey)
+export const savePlayers = list => writePlayerCache(list.map(withPlayerKey), parsePlayers)
 
 // The key is always recomputed, so records saved under an older key still collapse.
 export function mergePlayers(list, incoming) {
-  const by = new Map(list.map(p => [playerKey(p), p]))
-  for (const p of incoming) by.set(playerKey(p), p)
+  const by = new Map(list.map(withPlayerKey).map(p => [p.key, p]))
+  for (const p of incoming.map(withPlayerKey)) by.set(p.key, p)
   return [...by.values()]
 }
 

@@ -32,6 +32,18 @@ describe('per-squad Postgres API', () => {
     ])
   })
 
+  it('reads legacy payload keys using Gorilla presence without changing Postgres row identity', async () => {
+    const saved = { ...player(), gorilla: { id: 100 }, key: 'test_HHHHH_0.00' }
+    const calls = stub([[{ payload: saved }, { payload: { ...saved, side: 1, gorilla: null } }], {}])
+    const rows = await listSquads(env)
+    expect(rows.map(p => p.key)).toEqual(['test_GHHHHH_0.00', 'test_HHHHH_0.00'])
+    expect(rows.map(p => [p.reportId, p.side])).toEqual([[saved.reportId, 0], [saved.reportId, 1]])
+    expect(calls[0].init.method).toBeUndefined()
+    await addSquads(env, [saved])
+    expect(calls[1].params.get('on_conflict')).toBe('library_id,report_id,side')
+    expect(JSON.parse(calls[1].init.body)[0].payload.key).toBe('test_GHHHHH_0.00')
+  })
+
   it('repairs only the selected legacy side and preserves known fields', async () => {
     const original = {
       ...player(), battleTime: '1796983200',

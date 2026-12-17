@@ -48,6 +48,16 @@ describe('squad growth history', () => {
     expect(timeline[2].changes.some(c => c.key === 'hero.2.weapon')).toBe(false)
   })
 
+  it('keeps Gorilla and non-Gorilla line-ups in separate histories', () => {
+    const first = fixture(1)
+    const gorilla = fixture(2, { gorilla: { id: 100 } })
+    const newer = fixture(3, { ape: 42, power: 59000000 })
+    expect(squadIdentity(first)).not.toBe(squadIdentity(gorilla))
+    expect(squadIdentity(newer)).toBe(squadIdentity(gorilla))
+    expect(squadTimeline(gorilla, [first, gorilla, newer]).map(row => row.player.reportId))
+      .toEqual([gorilla.reportId, newer.reportId])
+  })
+
   it('orders dated reports by battle time and puts undated reports in power order', () => {
     const later = fixture(1, { battleTime: '1796983200', power: 55_000_000 })
     const earlier = fixture(2, { battleTime: '1796896800', power: 60_000_000 })
