@@ -1,7 +1,7 @@
 name: Fit the battle model
 
-# The fitter reads the sample pool, backtests a new model and activates it when it wins.
-# It needs no deploy: the page asks for the active model on every load.
+# The scheduled run still publishes only if the backtest wins. Manual runs
+# default to evaluate-only and receive no service credential.
 on:
   schedule:
     - cron: '17 * * * *'
@@ -13,10 +13,10 @@ on:
         options: [stored, builtin]
         default: builtin
       activate:
-        description: 'Activate the fit even when the held-out reports prefer the active model'
+        description: 'never = metrics only; gate = activate if better; always = force activation'
         type: choice
-        options: [gate, always]
-        default: gate
+        options: [never, gate, always]
+        default: never
 
 jobs:
   fit:
@@ -27,14 +27,19 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
-      - run: node scripts/fit.mjs
+      - name: Evaluate without writes
+        if: github.event_name == 'workflow_dispatch' && (!inputs.activate || inputs.activate == 'never')
+        run: node scripts/fit.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_FIT_READ_KEY: ${{ secrets.SUPABASE_FIT_READ_KEY }}
+          WARLOG_FIT_FROM: ${{ inputs.start || 'builtin' }}
+          WARLOG_FIT_ACTIVATE: never
+      - name: Fit with explicit activation policy
+        if: github.event_name == 'schedule' || inputs.activate == 'gate' || inputs.activate == 'always'
+        run: node scripts/fit.mjs
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          # Empty on the schedule, so the fit starts from the built-in model there as well: a
-          # search keeps a candidate only when the training loss drops, and a stored model sits
-          # where almost nothing does, so a fit started from it barely moves. The backtest still
-          # compares against the stored model, so a worse fit is never activated.
-          WARLOG_FIT_FROM: ${{ github.event.inputs.start || 'builtin' }}
-          # Empty on the schedule, so a scheduled run keeps the gate and never activates a losing fit.
-          WARLOG_FIT_ACTIVATE: ${{ github.event.inputs.activate || 'gate' }}
+          WARLOG_FIT_FROM: ${{ inputs.start || 'builtin' }}
+          WARLOG_FIT_ACTIVATE: ${{ github.event_name == 'schedule' && 'gate' || inputs.activate }}

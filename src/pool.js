@@ -60,36 +60,38 @@ export async function refreshReport(env, report) {
   return report.id
 }
 
-export async function readReports(env) {
-  const res = await fetch(endpoint(env, 'reports', 'select=payload&order=created_at.asc'), { headers: headers(env.SUPABASE_KEY) })
-  if (!res.ok) throw Error('database read failed with ' + res.status)
-  const rows = await res.json()
+// Optional fitter transport owns retry, redaction and timeout for this job.
+// Default callers retain the ordinary worker behavior and generic errors.
+async function poolRequest(_operation, url, options, json) {
+  const res = await fetch(url, options)
+  if (!res.ok) throw Error('database ' + (json ? 'read' : 'write') + ' failed with ' + res.status)
+  if (json) return res.json()
+}
+
+export async function readReports(env, request = poolRequest) {
+  const rows = await request('read-reports', endpoint(env, 'reports', 'select=payload&order=created_at.asc'), { headers: headers(env.SUPABASE_KEY) }, true)
   // Rows stored before this rule existed stay out of the fitter as well.
   return rows.map(r => { try { return JSON.parse(r.payload) } catch { return null } }).filter(Boolean).filter(isPvP)
 }
 
-export async function activeModel(env) {
-  const res = await fetch(endpoint(env, 'models', 'active=eq.true&select=id,payload,metrics&limit=1'), { headers: headers(env.SUPABASE_KEY) })
-  if (!res.ok) throw Error('database read failed with ' + res.status)
-  const rows = await res.json()
+export async function activeModel(env, request = poolRequest) {
+  const rows = await request('read-active-model', endpoint(env, 'models', 'active=eq.true&select=id,payload,metrics&limit=1'), { headers: headers(env.SUPABASE_KEY) }, true)
   if (!rows.length) return null
   try { return { id: rows[0].id, model: JSON.parse(rows[0].payload), metrics: JSON.parse(rows[0].metrics || 'null') } } catch { return null }
 }
 
 // Stores a fitted model and makes it the active one; older models stay for reference.
-export async function saveModel(env, model, metrics) {
+export async function saveModel(env, model, metrics, request = poolRequest) {
   const row = { id: model.id, payload: JSON.stringify(model), metrics: JSON.stringify(metrics), active: true, created_at: new Date().toISOString() }
-  const res = await fetch(endpoint(env, 'models', 'on_conflict=id'), {
+  await request('write-active-candidate', endpoint(env, 'models', 'on_conflict=id'), {
     method: 'POST',
     headers: headers(env.SUPABASE_KEY, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
     body: JSON.stringify([row])
-  })
-  if (!res.ok) throw Error('database write failed with ' + res.status)
-  const off = await fetch(endpoint(env, 'models', 'active=eq.true&id=neq.' + encodeURIComponent(model.id)), {
+  }, false)
+  await request('retire-other-models', endpoint(env, 'models', 'active=eq.true&id=neq.' + encodeURIComponent(model.id)), {
     method: 'PATCH',
     headers: headers(env.SUPABASE_KEY, { Prefer: 'return=minimal' }),
     body: JSON.stringify({ active: false })
-  })
-  if (!off.ok) throw Error('database write failed with ' + off.status)
+  }, false)
   return row.id
 }

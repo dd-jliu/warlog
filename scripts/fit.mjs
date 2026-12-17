@@ -1,28 +1,36 @@
-// Fits the trial model on the sample pool and activates it when the backtest beats the model
-// that is active now. Run it from CI on a schedule, or by hand:
-//   SUPABASE_URL=... SUPABASE_SERVICE_KEY=... node scripts/fit.mjs
-// SUPABASE_KEY is accepted as well and means the same thing here: the fitter reads reports and
-// writes models, and the RLS policies in the README let only a service key do either.
-// WARLOG_FIT_VERSION=3 fits the v3 flat-output model instead. The page simulates with v4, so the
-// fitter fits v4 by default: a v3 model the pool activates is one the page ignores.
-// WARLOG_FIT_ACTIVATE=always stores the fit even when the held-out reports prefer the active model;
-// the comparison is printed and stored either way, so what the switch cost stays on record.
+// Fit and evaluate on the sample pool. The local default (never) cannot publish.
+// Set WARLOG_FIT_ACTIVATE=gate to activate an improving fit, or always to force
+// an explicitly approved publication. The scheduled job sets gate explicitly.
+// Optional WARLOG_FIT_VERSION=3 fits the legacy model instead of V4.
 import { readReports, activeModel, saveModel, configured } from '../src/pool.js'
 import { createPool } from './fit-pool.mjs'
+import { createFitDbRequest } from './fit-db-request.mjs'
 import { fit, split, canStartFrom } from '../src/fit.js'
 import { evaluate } from '../src/evaluate.js'
 import { builtinModel, isV3, simulate } from '../src/sim.js'
 import { builtinModel4, isV4, simulate4 } from '../src/sim4.js'
 
-const serviceKey = process.env.SUPABASE_SERVICE_KEY
+// Do not let a misspelling silently select publication. Fit takes no CLI
+// arguments; in particular an unsupported --dry flag is not a publish request.
+const MODE = process.env.WARLOG_FIT_ACTIVATE ?? 'never'
+if (!['never', 'gate', 'always'].includes(MODE)) throw Error('Invalid WARLOG_FIT_ACTIVATE; expected never, gate or always')
+if (/[\/]fit\.mjs$/.test(process.argv[1] ?? '') && process.argv.length > 2) {
+  throw Error('Unexpected Fit arguments; use WARLOG_FIT_ACTIVATE=never for evaluate-only')
+}
+const evaluationOnly = MODE === 'never'
+const serviceKey = evaluationOnly ? undefined : process.env.SUPABASE_SERVICE_KEY
 const env = {
   SUPABASE_URL: process.env.SUPABASE_URL,
-  // src/pool.js reads reports and writes models with SUPABASE_KEY, so that is where the key the
-  // fitter is allowed to use goes: the service key when there is one, the plain key otherwise.
-  SUPABASE_KEY: serviceKey || process.env.SUPABASE_KEY,
+  SUPABASE_KEY: (evaluationOnly ? process.env.SUPABASE_FIT_READ_KEY : serviceKey) || process.env.SUPABASE_KEY,
   SUPABASE_SERVICE_KEY: serviceKey,
 }
-if (!configured(env)) { console.error('SUPABASE_URL and SUPABASE_SERVICE_KEY (or SUPABASE_KEY) are required'); process.exit(1) }
+if (!configured(env)) throw Error(evaluationOnly
+  ? 'Evaluate-only requires SUPABASE_URL and SUPABASE_FIT_READ_KEY (or a local SUPABASE_KEY)'
+  : 'Fit publication requires SUPABASE_URL and SUPABASE_SERVICE_KEY (or SUPABASE_KEY)')
+const request = createFitDbRequest({
+  allowWrites: !evaluationOnly,
+  record: info => console.error(JSON.stringify({ event: 'fit-db-error', ...info }))
+})
 
 // The role a Supabase key carries, or null when the key is not a JWT and says nothing about it.
 const keyRole = key => {
@@ -36,8 +44,6 @@ const keyRole = key => {
 // would fit the noise instead of the game. Below this the fitter does nothing at all.
 const MIN_REPORTS = 12
 const VERSION = process.env.WARLOG_FIT_VERSION === '3' ? 3 : 4
-// The scheduled run keeps the gate; only a dispatch that asks for it activates a losing fit.
-const FORCE = process.env.WARLOG_FIT_ACTIVATE === 'always'
 const isCurrent = VERSION === 4 ? isV4 : isV3
 const fallback = VERSION === 4 ? builtinModel4 : builtinModel
 const simulateWith = VERSION === 4 ? simulate4 : simulate
@@ -45,14 +51,14 @@ const simulateWith = VERSION === 4 ? simulate4 : simulate
 const brief = m => ({ reports: m.reports, decided: m.decided, accuracy: m.accuracy, brier: m.brier, damageMape: m.damageMape, durationMae: m.durationMae })
 const loss = m => m.brier + m.damageMape
 
-const reports = await readReports(env)
+const reports = await readReports(env, request)
 // An empty pool from a key without SELECT on reports is not an empty pool, it is a key that was
 // never allowed to look: the policies in the README give anon an INSERT on reports and nothing
 // else, so PostgREST answers such a read with no rows at all and the fitter would idle forever.
 if (reports.length === 0) {
   const role = keyRole(env.SUPABASE_KEY)
-  if (role && role !== 'service_role') {
-    console.error('this key has no SELECT permission on the reports table (role ' + role + '); the RLS policies in the README only give anon INSERT')
+  if (role === 'anon' || (!evaluationOnly && role && role !== 'service_role')) {
+    console.error('This credential cannot read the reports table; check its SELECT permissions')
     process.exit(1)
   }
 }
@@ -67,7 +73,7 @@ const { train, test, by } = split(reports)
 // legal starting point: a search only keeps a candidate that lowers the training loss, so a
 // parameter the stored model sits on may never move. The backtest still compares against the
 // stored model, and the new model is activated only when it wins.
-const stored = await activeModel(env)
+const stored = await activeModel(env, request)
 const active = isCurrent(stored?.model) ? stored.model : fallback
 const fromBuiltin = process.env.WARLOG_FIT_FROM === 'builtin'
 const fromStored = !fromBuiltin && isCurrent(stored?.model) && canStartFrom(stored.model, fallback)
@@ -96,11 +102,16 @@ console.log('reports', reports.length, 'train', train.length, 'test', test.lengt
 console.log('active ', active.id, JSON.stringify(brief(before)), 'loss', loss(before).toFixed(4), 'cap', active.cap)
 console.log('fitted ', JSON.stringify(brief(after)), 'loss', loss(after).toFixed(4), 'cap', fitted.model.cap)
 
-// The switch is automatic, so the held-out reports have to say the new model is better.
+// Always evaluate both models. Evaluate-only does not enter the publication
+// branch, even when this run beats the current held-out score.
 const better = loss(after) < loss(before)
-if (!better && !FORCE) { console.log('the fitted model is not better on the held-out reports; keeping ' + active.id); process.exit(0) }
-if (!better) console.log('WARLOG_FIT_ACTIVATE=always: the fitted model is not better on the held-out reports and is activated anyway')
-
-const model = { ...fitted.model, id: 'fit-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') }
-await saveModel(env, model, { train: train.length, test: test.length, split: by, before: brief(before), after: brief(after), forced: !better })
-console.log('activated', model.id)
+if (evaluationOnly) {
+  console.log('evaluate-only', JSON.stringify({ active: active.id, version: VERSION, wouldActivate: better, wrote: false }))
+} else if (!better && MODE !== 'always') {
+  console.log('the fitted model is not better on the held-out reports; keeping ' + active.id)
+} else {
+  if (!better) console.log('WARLOG_FIT_ACTIVATE=always: the fitted model is not better on the held-out reports and is activated anyway')
+  const model = { ...fitted.model, id: 'fit-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') }
+  await saveModel(env, model, { train: train.length, test: test.length, split: by, before: brief(before), after: brief(after), forced: !better }, request)
+  console.log('activated', model.id)
+}

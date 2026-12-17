@@ -152,19 +152,34 @@ with event `schedule` to confirm that the timer fired. A successful manual run
 only verifies the execution path. If nothing runs on schedule, check that the
 workflow is enabled and present on the default branch.
 
-To run locally, use Node 20 or newer and `npm ci` in the repository root,
-then set the two environment variables securely and run `node scripts/fit.mjs`.
-The fitter defaults to V4 and can activate a candidate if it beats the active
-model on its holdout set. The site reads the active V4 model through
-`GET /model`; activating a model does not require a Worker redeploy.
+Use Node 20 or newer. An evaluate-only run fits and backtests both models,
+prints the metrics and whether the candidate would pass the gate, and does
+not insert, activate or deactivate any model. Locally this is the default:
+set `SUPABASE_URL` and `SUPABASE_FIT_READ_KEY` (or use a local
+`SUPABASE_KEY`), then run `node scripts/fit.mjs`. The fitter also blocks
+mutation at the request boundary. The code does not certify a key's database
+role; supply a credential with only the required SELECT access for evaluation.
 
-A manual dispatch takes two inputs. `start` chooses where the fit begins:
-`stored` continues from the active model, `builtin` from the built-in one.
-`activate` is `gate` by default and stores the fit only when the held-out
-reports prefer it. `always` stores the fit even when they do not; the run still
-prints both sets of metrics and writes `forced: true` into the stored metrics,
-so a forced switch stays visible. The scheduled run has no inputs and keeps the
-gate. Locally the same switch is `WARLOG_FIT_ACTIVATE=always`.
+A manual dispatch defaults to `activate: never`. It requires the separately
+configured `SUPABASE_FIT_READ_KEY` Actions secret and does not fall back to the
+service secret. The existing anon policy cannot SELECT reports; no reader
+credential or database role is provisioned by this workflow. A dispatched job
+with no reader secret fails before contacting the database.
+
+Choose `start: stored` to start from a compatible active model, or
+`start: builtin` (default) to start from the built-in version. The starting
+point is separate from the active-model comparison. The fitter defaults to
+V4. Choose `activate: gate` to permit publication only when the fit improves
+the held-out score, or `always` to permit force activation of a worse fit.
+These modes use the service credential. The scheduled job still runs with
+`start: builtin` and `activate: gate`. Locally set
+`WARLOG_FIT_ACTIVATE=gate` or `always` only when publication is intended.
+The site reads the active model at `GET /model`; there is no separate deploy.
+
+The fitter retries temporary reads at most twice after the initial attempt,
+with bounded deadlines and safe diagnostics. Writes are not retried. A
+transport failure during an activation write can have an unknown commit
+outcome; do not rerun publication based only on the public model response.
 
 `node scripts/refetch.mjs` refreshes stored records from the original reports.
 It needs the service key to write updates. Use `--dry` to fetch and parse
