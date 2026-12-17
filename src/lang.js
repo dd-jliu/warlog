@@ -304,7 +304,17 @@ phrases.push(...`阵亡|Killed|Gefallen
 详细数据|Detailed data|Detaildaten`.split('\n').map(x=>x.split('|')))
 phrases.push(...`进展|Progress|Fortschritt
 V4 根据真实战报估算阵容、技能和装备变化对战斗的影响。|V4 uses battle reports to estimate how lineups, skills and gear affect a fight.|V4 schätzt anhand von Kampfberichten, wie Aufstellungen, Fähigkeiten und Ausrüstung einen Kampf beeinflussen.
-当前模型与留出集评估|Current model and holdout results|Aktuelles Modell und Testergebnisse
+已上线|Available now|Bereits verfügbar
+A/B 玩家选择和模拟进度固定在顶部，运行 1,000 场时可查看实时进度。|A/B player selection and live progress stay pinned at the top while you run 1,000 battles.|A/B-Spielerauswahl und Live-Fortschritt bleiben während der 1.000 Simulationen oben sichtbar.
+带猩猩的阵容在玩家名称后的阵容缩写前显示 G；英雄仍按站位排序。|Lineups with a Gorilla show G before the lineup initials next to the player name. Hero initials still follow position order.|Bei Aufstellungen mit Gorilla steht ein G vor dem Aufstellungskürzel neben dem Spielernamen. Die Heldenkürzel folgen weiterhin der Position.
+当前模型与历史评估|Current model and past evaluation|Aktuelles Modell und bisherige Auswertung
+以下是发布模型当时的留出集评估，不是新一轮独立盲测。|These holdout results were recorded for the published model at the time. They are not from a new independent blind test.|Diese Ergebnisse stammen aus der damaligen Auswertung des veröffentlichten Modells mit zurückgehaltenen Berichten, nicht aus einem neuen unabhängigen Blindtest.
+离线验证中|In offline validation|In der Offline-Prüfung
+正在用旧战报分别核对技能施放、命中和护盾记录。离线结论尚未并入线上模型。|We are checking skill casts, hits and shield events separately against past battle reports. These findings are not in the live model yet.|Wir prüfen Fähigkeitseinsätze, Treffer und Schildereignisse getrennt anhand älterer Kampfberichte. Die Erkenntnisse sind noch nicht im Live-Modell.
+已经查看过的战报只用于复查，不再算作独立验证样本。|Previously reviewed reports are used only for regression checks, not independent validation.|Bereits gesichtete Berichte dienen nur zur Überprüfung bisheriger Ergebnisse, nicht zur unabhängigen Validierung.
+收集未查看、未参与拟合的 PvP 战报，按阵容和对手分组后做独立验证。|Collect unseen PvP reports that were not used for fitting, then group them by lineup and opponent for independent validation.|Für die unabhängige Validierung werden neue, noch nicht ausgewertete PvP-Berichte gesammelt, die nicht zur Modellanpassung dienten. Sie werden nach Aufstellung und Gegner gruppiert.
+先核对命中次数、目标和伤害，再比较战斗时长和胜负。|Check hit counts, targets and damage first, then compare fight duration and outcomes.|Zuerst Trefferzahlen, Ziele und Schaden prüfen, danach Kampfdauer und Ausgang vergleichen.
+部分支持与已知限制|Partial support and known limits|Teilweise unterstützt und bekannte Grenzen
 伤害校正 · |Damage correction · |Schadenskorrektur · 
 已开启|On|An
 已关闭|Off|Aus
