@@ -9,6 +9,8 @@ import { buffChart } from './buffs.js'
 import { iconImage } from './art.js'
 import { scienceName, scienceIcon } from './lookup.js'
 import { statsPanel } from './stats.js'
+import { reportOverview } from './report-analysis.js'
+import { skillUsageForReport } from './report-skill-usage.js'
 
 const pct = v => (v == null ? '—' : (v * 100).toFixed(1) + '%')
 const share = (part, whole) => (whole > 0 ? part / whole : null)
@@ -34,17 +36,6 @@ const skillIcon = id => {
   const src = name && skillIcons[name]
   return src ? '<img class="iconimg" alt="" src="' + src + '">' : ''
 }
-// Skills have no readable name in the data, so a skill without an icon shows its id.
-const skillCell = id => (id ? skillIcon(id) || '<span class=muted>#' + id + '</span>' : '<span>其他</span>')
-
-const sideHead = (a, j) => {
-  const s = a.sides[j]
-  // A monster side has no player name, so it shows its monster id instead.
-  const who = s.monster ? '怪物 <span translate=no>#' + s.monster + '</span>' : '<span translate=no>' + esc(s.name) + '</span>'
-  return '<h4 class=ah>' + (j ? '防守方' : '进攻方') + ' · ' + who + '</h4>'
-}
-
-// What the statistics panel leaves out: the totals of a side, support units included.
 const sideSum = (a, j) => {
   const s = a.sides[j]
   return '<div class="gs-sum ' + (j ? 'b' : 'a') + '">总输出 ' + fmt(s.damage)
@@ -73,21 +64,6 @@ const evidenceName = (e, index) => {
 
 const windowTime = w => w.start + '–' + w.end + ' s'
 
-const protectionBlock = (e, side, language) => {
-  const rows = e.protection.filter(row => row.side === side).slice(0, 3)
-  const list = rows.map(row => {
-    const hpAfter = e.units.get(row.target)?.hpAfter
-    const survived = Number.isFinite(hpAfter) && hpAfter > 0 ? ' · 战末仍有生命' : ''
-    return '<li><b>' + windowTime(row) + '</b> · ' + evidenceName(e, row.caster) + ' · '
-      + skillIcon(row.skillId) + ' <span translate=no>' + esc(skillName(row.skillId, language)) + '</span>'
-      + ' → ' + evidenceName(e, row.target) + survived
-      + '<div>保护覆盖命中 ' + row.hits + ' · 覆盖期间记录承伤 ' + fmt(row.loggedDamage) + '</div></li>'
-  }).join('')
-  return '<h4 class=ah>关键保护</h4>' + (list
-    ? '<ul class=notes>' + list + '</ul><small>仅显示已识别的减伤增益。多个技能可能覆盖同一命中，记录承伤不等于减免量。</small>'
-    : '<p>关键窗口内没有可确认的减伤覆盖记录。</p>')
-}
-
 const evidenceBlock = (a, side, language) => {
   const e = a.evidence
   const windows = e.windows.map(w => {
@@ -103,19 +79,11 @@ const evidenceBlock = (a, side, language) => {
       + ' · 不利兵种对位命中 ' + r.disadvantaged + '/' + r.known
       + ' · 主要目标 ' + evidenceName(e, r.target) + '</li>'
     : '').join('')
-  const suggestion = e.suggestions[side]
-  const recommendation = suggestion
-    ? '<p><b>试换前排 1 和前排 2</b> · ' + windowTime(suggestion) + ' · '
-      + evidenceName(e, suggestion.index) + ' 承受该段对方记录伤害的 ' + pct(suggestion.fraction)
-      + '</p><small>另一名前排起始生命更高。用相同对手重新模拟，比较前排承伤和战后剩余兵力。</small>'
-    : '<p>这份战报没有足够证据推荐具体换位。</p>'
   return '<h4 class=ah>关键伤害窗口</h4>'
     + (windows ? '<ul class=notes>' + windows + '</ul>' : '<p>没有可用的伤害事件。</p>')
-    + protectionBlock(e, side, language)
     + '<h4 class=ah>实际兵种对位</h4>'
     + (counters ? '<ul class=notes>' + counters + '</ul>' : '<p>没有记录到可确认的不利兵种命中。</p>')
     + '<small>命中比例仅统计双方兵种已知的有效伤害事件。</small>'
-    + '<h4 class=ah>下一场可以试什么</h4>' + recommendation
     + (a.droppedActions ? '<p>动作日志不完整，关键窗口仅供参考。</p>' : '')
 }
 
@@ -128,13 +96,13 @@ const mirrorBlock = (a, j) => {
 }
 
 // Why the fight went the way it did: the verdict, the observations and the advice for one side.
-const analysisTop = (a, side, language) => {
+const analysisTop = (a, side, language, showLegacyHeader = true) => {
   const head = a.winner == null
     ? '时长 ' + a.duration.toFixed(1) + ' 秒 · 胜负未判定'
     : '时长 ' + a.duration.toFixed(1) + ' 秒 · ' + (a.winner ? '防守方' : '进攻方') + ' <span translate=no>' + esc(a.sides[a.winner].name) + '</span> 获胜'
   const notes = a.notes.length ? '<ul class=notes>' + a.notes.map(n => '<li>' + noteText(n, a) + '</li>').join('') + '</ul>' : ''
   const stray = a.stray.damage > 0 ? '<div class=asum>未归属伤害 (召唤物) ' + fmt(a.stray.damage) + '</div>' : ''
-  return '<div class=pair><b>战报分析</b><small>' + head + '</small></div>'
+  return (showLegacyHeader ? '<div class=pair><b>战报分析</b><small>' + head + '</small></div>' : '')
     + evidenceBlock(a, side, language)
     + (notes || stray ? '<details><summary>其他观察</summary>' + notes + stray + '</details>' : '')
 }
@@ -210,28 +178,334 @@ export function detailCompare(report, lang = 'name') {
   return scienceCompare(report) + '<h4 class=ah>双方加成对比</h4>' + buffChart(report.sides || [], lang)
 }
 
-// How often each skill was cast, how often it hit and how much it dealt.
-export function castPanel(a) {
-  const block = j => {
-    const rows = []
-    for (const h of a.sides[j].heroes) {
-      h.skills.filter(k => k.casts > 0).forEach((k, i) => {
-        rows.push('<div>' + (i ? '' : '<span translate=no>' + esc(h.name) + '</span>') + '</div>'
-          + '<div class=sk>' + skillCell(k.skillId) + '</div>'
-          + '<div>' + k.casts + '</div><div>' + k.hits + '</div><div>' + fmt(k.damage) + '</div><div>' + pct(share(k.damage, h.damage)) + '</div>')
-      })
-    }
-    return sideHead(a, j) + '<div class="atable c6"><div class=h>英雄</div><div class=h>技能</div><div class=h>释放次数</div><div class=h>命中</div><div class=h>伤害</div><div class=h>占该英雄</div>' + rows.join('') + '</div>'
+// Make readable names and actual observed levels primary. The exact skill
+// ID remains discoverable on the label, and no effect number guesses a name.
+const skillUsageCopy={
+  en:{
+    title:'Skill releases', rule:'Release counts come from release records only. Hits and damage count verified direct damage entries, not periodic damage, buffs, or the battle’s totals.',
+    partialLog:'This report is incomplete. Only the available records are shown.', noRows:'No skill releases could be confirmed.',
+    unlabelled:n=>n+' release records did not identify a skill and are not listed.',
+    attack:'Attacker', defense:'Defender', hero:'Hero', skill:'Skill', releases:'Releases', hits:'Damaging hits',
+    damage:'Direct damage', notes:'What was recorded', unknown:'Unknown skill', id:'Skill ID', missing:'Not recorded',
+    level:n=>'Lv. '+n, part:n=>'Lv. '+n+' (some releases)', noLevel:'Level not recorded', conflict:'Level uncertain',
+    action:'Level recorded in the release', carry:'Level recorded in the lineup',
+    actionAndCarry:'The recorded release level agrees with the lineup', partialAction:'Level recorded for some releases only',
+    shield:'Shield recorded', effect:'Buff or other effect recorded', summon:n=>n===1?'1 summon recorded':n+' summons recorded',
+    miss:'Miss recorded', periodic:'Periodic damage recorded separately', noDamage:'No direct damage recorded',
+    zeroDamage:'Direct damage recorded as 0', uncertain:'Some damage entries could not be verified',
+    unknownDamage:'Direct damage could not be verified', incompleteReleases:'Some releases could not be counted.'
+  },
+  zh:{
+    title:'技能触发次数', rule:'释放次数只统计战报明确记录的释放。命中和伤害只统计可核对的直接伤害，不含持续伤害、增益或战后汇总。',
+    partialLog:'战报记录不完整，只显示可核实的部分。', noRows:'没有可确认的技能释放记录。',
+    unlabelled:n=>n+' 条释放记录没有技能编号，未列入表内。',
+    attack:'进攻方', defense:'防守方', hero:'英雄', skill:'技能', releases:'释放次数', hits:'伤害命中',
+    damage:'直接伤害', notes:'战报记录', unknown:'未知技能', id:'技能编号', missing:'未记录',
+    level:n=>n+' 级', part:n=>n+' 级（仅部分记录）', noLevel:'等级未记录', conflict:'等级存疑',
+    action:'等级来自释放记录', carry:'等级来自战报里的阵容',
+    actionAndCarry:'释放记录的等级与阵容一致', partialAction:'只有部分释放记录包含这个等级',
+    shield:'有护盾记录', effect:'有增益或其他效果记录', summon:n=>'记录到 '+n+' 次召唤',
+    miss:'有未命中记录', periodic:'另有持续伤害记录', noDamage:'未记录直接伤害',
+    zeroDamage:'直接伤害记录为 0', uncertain:'部分伤害记录无法核对',
+    unknownDamage:'无法核实直接伤害', incompleteReleases:'部分释放次数无法核对。'
+  },
+  de:{
+    title:'Fähigkeitseinsätze', rule:'Es zählen nur erfasste Einsätze. Treffer und Schaden umfassen bestätigten direkten Schaden, nicht Dauerschaden, Buffs oder die Kampfendwerte.',
+    partialLog:'Der Bericht ist unvollständig. Nur vorhandene Aufzeichnungen werden angezeigt.', noRows:'Keine Fähigkeitseinsätze bestätigt.',
+    unlabelled:n=>n+' Einsätze ohne Fähigkeitskennung sind nicht aufgeführt.',
+    attack:'Angreifer', defense:'Verteidiger', hero:'Held', skill:'Fähigkeit', releases:'Einsätze', hits:'Schadenstreffer',
+    damage:'Direktschaden', notes:'Aufgezeichnete Effekte', unknown:'Unbekannte Fähigkeit', id:'Fähigkeits-ID', missing:'Nicht erfasst',
+    level:n=>'St. '+n, part:n=>'St. '+n+' (teils erfasst)', noLevel:'Stufe nicht erfasst', conflict:'Stufe unklar',
+    action:'Stufe im Einsatz erfasst', carry:'Stufe in der Aufstellung erfasst',
+    actionAndCarry:'Die erfasste Stufe entspricht der Aufstellung', partialAction:'Stufe nur für einige Einsätze erfasst',
+    shield:'Schild erfasst', effect:'Buff oder anderer Effekt erfasst', summon:n=>n===1?'1 Beschwörung erfasst':n+' Beschwörungen erfasst',
+    miss:'Fehlschlag erfasst', periodic:'Dauerschaden separat erfasst', noDamage:'Kein Direktschaden erfasst',
+    zeroDamage:'Direktschaden als 0 erfasst', uncertain:'Einige Schadenseinträge sind nicht nachprüfbar',
+    unknownDamage:'Direktschaden nicht nachprüfbar', incompleteReleases:'Einige Einsätze sind nicht sicher zählbar.'
   }
-  return '<h4 class=ah>技能触发次数</h4>' + block(0) + block(1)
 }
 
-// Everything the analysis tab shows: the verdict, the statistics panel of the game, and the
-// tables that carry what that panel leaves out, folded away.
+export function castPanel(report, language='en') {
+  const c=skillUsageCopy[language]??skillUsageCopy.en
+  const num=numberIn(language,{maximumFractionDigits:0})
+  const dash='<span class="analysis-missing" title="'+esc(c.missing)+'" aria-label="'+esc(c.missing)+'">—</span>'
+  const labels=[c.hero,c.skill,c.releases,c.hits,c.damage,c.notes]
+  const metric=(label,content)=>'<td role="cell"><span class="analysis-skill-mobile-label" aria-hidden="true">'
+    +esc(label)+'</span>'+content+'</td>'
+  const sections=skillUsageForReport(report).map(s=>{
+    const title=(s.side?c.defense:c.attack)+(s.name?' · '+s.name:'')
+    const rows=s.heroes.flatMap(h=>h.skills.map(k=>{
+      const rawName=plainSkill(k.skillId,language), known=rawName!=='#'+k.skillId
+      const n=language==='zh'?rawName:rawName.replace(/^\[([^\]]+)\]\s*(?=\S)/,'[$1] ')
+      const level=k.level.value===null?(k.level.source==='conflict'?c.conflict:c.noLevel):
+        k.level.source==='partialAction'?c.part(num.format(k.level.value)):c.level(num.format(k.level.value))
+      const levelHelp=c[k.level.source]??level
+      const partial=Boolean(k.unverifiedReleases)||Boolean(report.droppedActions)
+      const release=k.releases?(partial?'≥':'')+num.format(k.releases):dash
+      const hit=k.damage===null||k.damageUncertain&&k.hits===0?dash:(k.damageUncertain&&k.hits>0?'≥':'')+num.format(k.hits)
+      const damage=k.damage===null||k.damageUncertain&&k.damage===0?dash:(k.damageUncertain&&k.damage>0?'≥':'')+num.format(k.damage)
+      const notes=[
+        k.shield&&c.shield, k.effect&&!k.shield&&c.effect, k.summons&&c.summon(k.summons),
+        k.miss&&c.miss, k.periodic&&c.periodic,
+        k.damage===null?(k.damageUncertain?c.unknownDamage:c.noDamage):k.damage===0&&k.damageUncertain?c.unknownDamage:k.damageUncertain?c.uncertain:k.damage===0&&c.zeroDamage,
+        k.unverifiedReleases&&c.incompleteReleases
+      ].filter(Boolean).map(esc).join(' · ')
+      return '<tr data-skill-usage-row="'+k.skillId+'" role="row"><th scope="row" role="rowheader">'+esc(h.name)+'</th>'
+        +'<td role="cell" class="analysis-skill-identity">'+skillIcon(k.skillId)
+        +'<span class="analysis-skill-name" title="'+esc(c.id+': '+k.skillId)+'">'+esc(known?n:c.unknown+' #'+k.skillId)+'</span>'
+        +'<small class="analysis-skill-level" title="'+esc(levelHelp)+'" aria-label="'+esc(level+(levelHelp===level?'':'. '+levelHelp))+'">'+esc(level)+'</small></td>'
+        +metric(c.releases,release)+metric(c.hits,hit)+metric(c.damage,damage)
+        +'<td role="cell" class="analysis-skill-annotations">'+(notes||dash)+'</td></tr>'
+    })).join('')
+    const main=rows?'<table role="table" aria-label="'+esc(title)+'"><thead role="rowgroup"><tr role="row">'
+      +labels.map(v=>'<th scope="col" role="columnheader">'+esc(v)+'</th>').join('')+'</tr></thead><tbody role="rowgroup">'+rows+
+      '</tbody></table>':'<p>'+esc(c.noRows)+'</p>'
+    return '<section aria-labelledby="analysisSkillSide'+s.side+'"><h5 id="analysisSkillSide'+s.side+'">'+esc(title)+'</h5>'+main
+      +(s.unlabelled?'<p>'+esc(c.unlabelled(num.format(s.unlabelled)))+'</p>':'')+'</section>'
+  }).join('')
+  return '<section class="analysis-skill-usage" data-analysis-skill-usage translate="no" aria-labelledby="analysisSkillUsage">'
+    +'<h4 class="ah" id="analysisSkillUsage">'+esc(c.title)+'</h4><p>'+esc(c.rule)+'</p>'
+    +(report.droppedActions?'<p>'+esc(c.partialLog)+'</p>':'')+sections+'</section>'
+}
+
+// User-facing language is sentence-level so timing and actor order stay natural.
+export const analysisCopy = language => ({
+  en:{
+    title:'Battle analysis', intro:'See the key moments and what each hero contributed.',
+    choose:'Select a battle report', sideLabel:'View from', compare:'Compare with another report',
+    attack:'Attacker', defense:'Defender', uploaded:'Uploaded reports', samples:'Built-in samples',
+    remove:'Remove this report', loading:'Loading this report…', failed:'This report could not be opened.',
+    retry:'Try again', empty:'Choose an uploaded report or import a battle report first.', upload:'Import a report',
+    result:'Battle result', win:n=>n+' won', undecided:'Winner not recorded', duration:'Last verified action',
+    moments:'Turning points', momentsNote:'These are changes supported by the report, not a verdict on why the battle was won.',
+    otherEvents:'Other recorded key events', activityPivot:'Key change', possiblePivot:'Possible turning point', sustainedPivot:'Sustained change in recorded damage share',
+    activityTitle:(hero,own)=>'No further action was recorded for '+hero+', '+(own?'your selected side’s':'the opposing side’s')+' top damage dealer',
+    activitySummary:(share,release,hit,retaliation)=>'Damage share among the five heroes: '+share+'. Last verified action: '+release+'; last verified incoming hit: '+hit+(retaliation?' (a recorded retaliation)':'')+'.',
+    activityCoverage:(seconds,n)=>'There were '+n+' verified actions in the preceding '+seconds+' seconds and none by this hero in the following '+seconds+' seconds. Other heroes on both sides kept acting.',
+    activityLimit:'The verified damage on both sides does not establish a sustained shift. The hit does not establish that the hero was defeated.',
+    activityLimitWithShift:'The hit does not establish that the hero was defeated or explain the change in damage.',
+    activityGorilla:(release,hit)=>'Earlier, your selected side’s Gorilla last had a verified action at '+release+(hit?' and a verified incoming hit at '+hit:'')+'. The report does not establish when it went down.',
+    shiftTitle:side=>'Recorded damage share shifted toward the '+side.toLowerCase(),
+    shiftWindow:(seconds,before,after)=>seconds+' s before and after: '+before+' → '+after+'.',
+    shiftScope:'Only verified direct hits between regular heroes are compared. This does not establish what caused the change.',
+    shiftLimit:'Not every longer window supports a sustained shift.',
+    noPoints:'There isn’t enough clear evidence to highlight a turning point in this report.',
+    truncated:'The battle record is incomplete. Only the available hero totals are shown.',
+    noActions:'This report does not include enough timed hits to explain how the fight unfolded.',
+    unsupported:'Turning points are available for supported player-versus-player reports only.',
+    area:n=>n===1?'One hero was hit':n+' opposing heroes were hit',
+    areaAction:(caster,skill,targets)=>caster+' hit '+targets+' with '+skill+'.',
+    areaContinued:(hero,time)=>hero+' was recorded acting again at '+time+'.',
+    areaMainContinued:(hero,time)=>'The other side’s top damage dealer, '+hero+', was recorded acting again at '+time+'.',
+    areaMainSilent:(hero)=>'No further release by the other side’s top damage dealer, '+hero+', was recorded. This does not establish a death.',
+    areaProof:(n,release)=>'One release at '+release+'; '+n+' distinct heroes hit. Repeated hits are not counted as extra heroes.',
+    pressure:hero=>'Pressure on '+hero,
+    pressureAction:(hero,n,caster,skill)=>hero+' was hit by '+n+' separate attacks, including '+caster+'’s '+skill+'. No later release by '+hero+' was recorded.',
+    pressureProof:(share,last,end)=>'This hero dealt '+share+' of the five heroes’ damage. Last recorded release: '+last+'. Other actions were recorded through '+end+'. This does not establish a death.',
+    test:'One thing to check next', tryAgain:(hero,skill)=>'If you can repeat this matchup with the same lineups and positions, check whether '+hero+' gets another action after '+skill+'.',
+    noTest:'No specific lineup change is supported by this report.',
+    team:'Hero contributions', share:'Damage share', incoming:'Damage taken', hero:'Hero',
+    scope:'Shares are out of each side’s five heroes. Gorilla and drone damage are listed separately.',
+    knownSupport:'Confirmed ally protection', shield:(n,to)=>n+' shield grants → '+to,
+    mitigation:(n,to)=>n+' damage-reduction grants → '+to,
+    supportLimit:'Only identified grants are shown. They do not measure how much damage was prevented.',
+    other:'Gorilla and drone', unit:'Unit', gorilla:'Gorilla', drone:'Drone', damage:'Damage dealt', missing:'Not recorded',
+    raw:'Detailed data', lineups:'Lineups and builds', buffs:'Research and buffs', comparison:'Report comparison',
+    timeline:'Battle timeline', timelineDesc:'Recorded direct hit entries on regular heroes, grouped into five-second intervals. This is not a list of all attacks.',
+    time:'Time', noTimeline:'No qualifying timed hit entries.',
+  },
+  zh:{
+    title:'战报分析', intro:'看这场的关键时刻，以及每位英雄做了什么。',
+    choose:'选择战报', sideLabel:'查看视角', compare:'选择另一份战报对比',
+    attack:'进攻方', defense:'防守方', uploaded:'已上传战报', samples:'内置样本',
+    remove:'删除这份战报', loading:'正在读取战报…', failed:'这份战报无法打开。',
+    retry:'重试', empty:'请选择已上传的战报，或先导入一份战报。', upload:'导入战报',
+    result:'战斗结果', win:n=>n+' 获胜', undecided:'战报未确认胜负', duration:'最后一条已核对的动作',
+    moments:'战局转折', momentsNote:'这些变化有战报证据支持，不等于找到了输赢的原因。',
+    otherEvents:'其他记录到的关键事件', activityPivot:'关键变化', possiblePivot:'可能的转折', sustainedPivot:'已核对的伤害占比持续变化',
+    activityTitle:(hero,own)=>(own?'本方':'对方')+'主输出 '+hero+' 此后未再有出手记录',
+    activitySummary:(share,release,hit,retaliation)=>'占五名英雄输出的 '+share+'。最后一次核对到出手：'+release+'；最后一次核对到被命中：'+hit+(retaliation?'（反击记录）':'')+'。',
+    activityCoverage:(seconds,n)=>'此前 '+seconds+' 秒记录到这名英雄出手 '+n+' 次，此后 '+seconds+' 秒未再记录到出手；双方其他英雄仍在交战。',
+    activityLimit:'双方已核对的直接伤害没有显示出持续倒向某一方。这个命中也不能证明该英雄因此倒下。',
+    activityLimitWithShift:'这个命中不能证明该英雄因此倒下，也不能解释伤害变化的原因。',
+    activityGorilla:(release,hit)=>'更早时，本方 Gorilla 最后一次核对到出手是 '+release+(hit?'，最后一次核对到被命中是 '+hit:'')+'。战报不证明它何时倒下。',
+    shiftTitle:side=>'已核对的直接伤害份额更偏向'+side,
+    shiftWindow:(seconds,before,after)=>'前后各 '+seconds+' 秒：'+before+' → '+after+'。',
+    shiftScope:'这里只比较普通英雄之间能核对的直接命中，不能据此认定变化的原因。',
+    shiftLimit:'不是所有更长的时间段都支持持续变化。',
+    noPoints:'这份战报没有足够明确的证据提炼战局转折。',
+    truncated:'战斗过程记录不完整，只显示可用的英雄统计。',
+    noActions:'战报缺少有时间记录的命中，无法还原战斗是怎么打的。',
+    unsupported:'战局转折仅适用于支持的玩家对战战报。',
+    area:n=>n+' 名敌方英雄被命中',
+    areaAction:(caster,skill,targets)=>caster+' 用「'+skill+'」命中了 '+targets+'。',
+    areaContinued:(hero,time)=>'之后在 '+time+' 记录到 '+hero+' 再次出手。',
+    areaMainContinued:(hero,time)=>'对方主输出 '+hero+' 仍在 '+time+' 再次出手。',
+    areaMainSilent:hero=>'此后未记录到对方主输出 '+hero+' 再出手，不能据此认定该英雄已经倒下。',
+    areaProof:(n,release)=>release+' 释放一次，共命中 '+n+' 名不同英雄；对同一英雄的多段伤害不会重复计人。',
+    pressure:hero=>hero+' 遭到集火',
+    pressureAction:(hero,n,caster,skill)=>hero+' 连续受到 '+n+' 次攻击，其中包括 '+caster+' 的「'+skill+'」。此后未记录到 '+hero+' 再出手。',
+    pressureProof:(share,last,end)=>'这名英雄占本方五英雄输出的 '+share+'。最后一次记录到的出手：'+last+'；其他单位的动作记录到 '+end+'。不能据此认定该英雄已经倒下。',
+    test:'下一场可以验证什么', tryAgain:(hero,skill)=>'如果能用相同阵容和站位再打一次同样的对局，观察 '+hero+' 在「'+skill+'」之后还能不能再出手。',
+    noTest:'仅凭这份战报，不建议具体调整阵容或站位。',
+    team:'英雄贡献', share:'输出占比', incoming:'承伤', hero:'英雄',
+    scope:'输出占比以本方五名英雄为分母；Gorilla 和无人机另列。',
+    knownSupport:'已确认的队友保护', shield:(n,to)=>n+' 次给盾 → '+to,
+    mitigation:(n,to)=>n+' 次减伤增益 → '+to,
+    supportLimit:'只列出能确认的施加记录，不等于减免了多少伤害。',
+    other:'Gorilla 与无人机', unit:'单位', gorilla:'Gorilla', drone:'无人机', damage:'输出', missing:'未记录',
+    raw:'详细数据', lineups:'阵容与装备', buffs:'科技与加成', comparison:'战报对比',
+    timeline:'战斗时间线', timelineDesc:'每五秒列出对普通英雄的直接命中记录。这不是所有出手的清单。',
+    time:'时间', noTimeline:'没有可核对时间的命中记录。',
+  },
+  de:{
+    title:'Kampfanalyse', intro:'Sieh die entscheidenden Momente und den Beitrag jedes Helden.',
+    choose:'Kampfbericht auswählen', sideLabel:'Sicht der Seite', compare:'Mit anderem Bericht vergleichen',
+    attack:'Angreifer', defense:'Verteidiger', uploaded:'Hochgeladene Berichte', samples:'Enthaltene Beispiele',
+    remove:'Diesen Bericht löschen', loading:'Bericht wird geladen …', failed:'Dieser Bericht lässt sich nicht öffnen.',
+    retry:'Erneut versuchen', empty:'Wähle einen hochgeladenen Bericht oder importiere zuerst einen Kampfbericht.', upload:'Bericht importieren',
+    result:'Kampfergebnis', win:n=>n+' hat gewonnen', undecided:'Kein Sieger bestätigt', duration:'Letzte bestätigte Aktion',
+    moments:'Wendepunkte', momentsNote:'Der Bericht stützt diese Veränderungen, erklärt damit aber nicht Sieg oder Niederlage.',
+    otherEvents:'Weitere erfasste Schlüsselmomente', activityPivot:'Wichtige Veränderung', possiblePivot:'Möglicher Wendepunkt', sustainedPivot:'Anhaltende Änderung des erfassten Schadensanteils',
+    activityTitle:(hero,own)=>'Für '+hero+', '+(own?'den stärksten Schadensverursacher der gewählten Seite':'den stärksten gegnerischen Schadensverursacher')+', ist danach keine Aktion erfasst',
+    activitySummary:(share,release,hit,retaliation)=>'Anteil am Schaden der fünf Helden: '+share+'. Letzter bestätigter Einsatz: '+release+'; letzter bestätigter erlittener Treffer: '+hit+(retaliation?' (ein erfasster Gegenangriff)':'')+'.',
+    activityCoverage:(seconds,n)=>'In den '+seconds+' Sekunden davor sind '+n+' Einsätze dieses Helden erfasst, in den '+seconds+' Sekunden danach keiner. Andere Helden beider Seiten blieben aktiv.',
+    activityLimit:'Die bestätigten Treffer belegen keine anhaltende Verschiebung zwischen den Seiten. Der Treffer beweist nicht, dass dieser Held ausgeschieden ist.',
+    activityLimitWithShift:'Der Treffer beweist weder, dass der Held ausgeschieden ist, noch erklärt er die Änderung des Schadens.',
+    activityGorilla:(release,hit)=>'Zuvor ist für den Gorilla der gewählten Seite ein letzter Einsatz bei '+release+(hit?' und ein letzter erlittener Treffer bei '+hit:'')+' bestätigt. Wann er ausgeschieden ist, belegt der Bericht nicht.',
+    shiftTitle:side=>'Der erfasste direkte Schadensanteil verschob sich zugunsten der Seite „'+side+'“',
+    shiftWindow:(seconds,before,after)=>'Jeweils '+seconds+' Sekunden davor und danach: '+before+' → '+after+'.',
+    shiftScope:'Verglichen werden nur bestätigte direkte Treffer zwischen regulären Helden. Was die Änderung verursacht hat, geht daraus nicht hervor.',
+    shiftLimit:'Nicht alle längeren Zeitfenster stützen eine anhaltende Verschiebung.',
+    noPoints:'Dieser Bericht enthält nicht genug klare Indizien für einen Wendepunkt.',
+    truncated:'Der Kampfverlauf ist unvollständig. Nur vorhandene Heldenwerte werden angezeigt.',
+    noActions:'Es gibt nicht genug Treffer mit Zeitangabe, um den Kampfverlauf einzuordnen.',
+    unsupported:'Wendepunkte gibt es nur für unterstützte PvP-Kampfberichte.',
+    area:n=>n+' gegnerische Helden getroffen',
+    areaAction:(caster,skill,targets)=>caster+' hat '+targets+' mit „'+skill+'“ getroffen.',
+    areaContinued:(hero,time)=>'Für '+hero+' ist bei '+time+' ein weiterer Einsatz erfasst.',
+    areaMainContinued:(hero,time)=>'Der gegnerische Held mit dem höchsten Schaden, '+hero+', setzte bei '+time+' erneut eine Fähigkeit ein.',
+    areaMainSilent:hero=>'Für den gegnerischen Helden mit dem höchsten Schaden, '+hero+', ist kein weiterer Einsatz verzeichnet. Das belegt nicht, dass er ausgeschieden ist.',
+    areaProof:(n,release)=>'Ein Einsatz bei '+release+'; '+n+' unterschiedliche Helden getroffen. Mehrfachtreffer auf dasselbe Ziel zählen nicht als weitere Helden.',
+    pressure:hero=>'Druck auf '+hero,
+    pressureAction:(hero,n,caster,skill)=>hero+' wurde von '+n+' getrennten Angriffen getroffen, darunter „'+skill+'“ von '+caster+'. Danach ist kein weiterer Einsatz von '+hero+' verzeichnet.',
+    pressureProof:(share,last,end)=>'Der Held verursachte '+share+' des Schadens der fünf Helden. Letzter erfasster Einsatz: '+last+'. Andere Aktionen sind bis '+end+' erfasst. Das belegt keine Niederlage dieses Helden.',
+    test:'Was du als Nächstes prüfen kannst', tryAgain:(hero,skill)=>'Wenn du dieselbe Begegnung mit gleicher Aufstellung und denselben Positionen wiederholen kannst, prüfe, ob '+hero+' nach „'+skill+'“ noch einmal zum Zug kommt.',
+    noTest:'Dieser Bericht stützt keine konkrete Änderung der Aufstellung.',
+    team:'Beiträge der Helden', share:'Schadensanteil', incoming:'Erlittener Schaden', hero:'Held',
+    scope:'Die Anteile beziehen sich auf die fünf Helden pro Seite. Gorilla und Drohne stehen getrennt.',
+    knownSupport:'Bestätigter Schutz für Verbündete', shield:(n,to)=>n+' Schildvergaben → '+to,
+    mitigation:(n,to)=>n+' Schadensminderungen → '+to,
+    supportLimit:'Nur bestätigte Vergaben sind sichtbar. Sie zeigen nicht, wie viel Schaden verhindert wurde.',
+    other:'Gorilla und Drohne', unit:'Einheit', gorilla:'Gorilla', drone:'Drohne', damage:'Verursachter Schaden', missing:'Nicht erfasst',
+    raw:'Detaildaten', lineups:'Aufstellungen und Ausrüstung', buffs:'Forschung und Buffs', comparison:'Berichtsvergleich',
+    timeline:'Kampfzeitleiste', timelineDesc:'Erfasste direkte Treffer auf reguläre Helden je Fünf-Sekunden-Intervall. Dies ist keine Liste aller Angriffe.',
+    time:'Zeit', noTimeline:'Keine nachprüfbaren Treffer mit Zeitangabe.',
+  }
+}[language] ?? analysisCopy('en'))
+
+const analysisLocales={en:'en',de:'de',zh:'zh-CN'}
+const numberIn=(language,options)=>new Intl.NumberFormat(analysisLocales[language] ?? 'en',options)
+const timeCode=ms=>{
+  const whole=Math.floor(ms/1000)
+  return Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')
+}
+const timeStamp=ms=>'<time datetime="PT'+String(ms/1000)+'S">'+timeCode(ms)+'</time>'
+const timeSpan=(start,end)=>timeStamp(start)+(end===start?'':'–'+timeStamp(end))
+const roundToWholeSeconds=ms=>timeCode(Math.floor(ms/1000)*1000).slice(0,-4)
+const sideLabel=(c,side)=>side===1 ? c.defense : c.attack
+const plainSkill=(id,language)=>skillName(id,language).replace(/<\/?color(?:=#[0-9a-f]{6})?>/gi,'')
+const unavailable=c=>'<span class="analysis-missing" aria-label="'+esc(c.missing)+'" title="'+esc(c.missing)+'">—</span>'
+const heroName=(a,index,c)=>a.teams.flatMap(t=>t.heroes).find(h=>h.index===index)?.name ?? c.missing
+const namedTeam=(t,c)=>sideLabel(c,t.side)+(t.name?' · '+t.name:'')
+const headings=(id, text)=>'<h2 id="'+id+'">'+esc(text)+'</h2>'
+
+function overviewHtml(report,a,preferredSide,language){
+  const view=reportOverview(report,preferredSide), c=analysisCopy(language)
+  const amount=numberIn(language,{maximumFractionDigits:0}), ratio=numberIn(language,{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1})
+  const list=new Intl.ListFormat(analysisLocales[language] ?? 'en',{style:'short',type:'conjunction'})
+  const name=index=>heroName(view,index,c)
+  // Prefer an encoded attacker win, then the existing conclusion only when both sides'
+  // starting and lost soldier counts were actually recorded (never zero-fill for verdict).
+  const winner=report.fightResult===1?0:report.sides?.every(s=>[s?.soldiers,s?.lost].every(n=>Number.isFinite(n)&&n>=0))?a.winner:null
+  const winnerText=winner==null?c.undecided:c.win(namedTeam(view.teams[winner],c))
+  const last=view.lastOrderedAt===null?null:timeStamp(view.lastOrderedAt)
+  const result='<div class="analysis-verdict"><p>'+esc(c.result)+': <strong>'+esc(winnerText)+'</strong></p>'
+    + (last?'<p>'+esc(c.duration)+': <b>'+last+'</b></p>':'')+'</div>'
+  const pivots=view.pivots.map((x,i)=>{
+    const label=x.kind==='hero-activity'?c.activityPivot:x.status==='sustained-observed-shift'?c.sustainedPivot:c.possiblePivot
+    const activity=x.kind==='hero-activity'
+    const title=activity?c.activityTitle(name(x.hero),x.side===view.side):c.shiftTitle(sideLabel(c,x.favorsSide))
+    const line=activity?c.activitySummary(ratio.format(x.share),timeCode(x.releaseMs),timeCode(x.timeMs),x.contactProvenance==='retaliation'):
+      x.windows.map(w=>c.shiftWindow(w.span/1000,ratio.format(w.before),ratio.format(w.after))).join(' ')
+    const proof=activity?c.activityCoverage(x.windows.at(-1).span/1000,x.windows.at(-1).before):
+      c.shiftScope+(x.limits.length?' '+c.shiftLimit:'')
+    const caveat=activity?(x.teamShiftSupported?c.activityLimitWithShift:c.activityLimit):''
+    const earlier=activity&&x.related?c.activityGorilla(timeCode(x.related.releaseMs),
+      x.related.receivedMs===null?'':timeCode(x.related.receivedMs)):''
+    return '<li data-analysis-turning-point class="analysis-moment"><div class="analysis-time">'+timeStamp(x.timeMs)+'</div><div>'
+      +'<small class="analysis-explainer">'+esc(label)+'</small><h3>'+esc(title)+'</h3><p>'+esc(line)+'</p>'
+      +(caveat?'<p>'+esc(caveat)+'</p>':'')+'<details class="analysis-proof" data-analysis-keep="pivot-proof-'+i
+      +'"><summary id="analysisPivotProof'+i+'">'+esc(c.raw)+'</summary><p>'+esc(proof)+'</p>'
+      +(earlier?'<p>'+esc(earlier)+'</p>':'')+'</details></div></li>'
+  }).join('')
+  const observations=view.points.map((x,i)=>{
+    const targets=x.targets?.map(name), skill=plainSkill(x.skillId,language)
+    const title=x.kind==='pressure'?c.pressure(name(x.hero)):c.area(x.targets.length)
+    const line=x.kind==='pressure'?c.pressureAction(name(x.hero),x.count,name(x.caster),skill):c.areaAction(name(x.caster),skill,list.format(targets))
+    const proof=x.kind==='pressure'?c.pressureProof(ratio.format(x.share),timeCode(x.prior),timeCode(x.observedUntil)):
+      c.areaProof(x.targets.length,timeCode(x.release))
+    const follow=x.after?c[x.after.kind](name(x.after.hero),x.after.time==null?'':timeCode(x.after.time)):''
+    return '<li data-analysis-key-event class="analysis-moment"><div class="analysis-time">'+timeSpan(x.start,x.end)+'</div><div>'
+      +'<h3>'+esc(title)+'</h3><p>'+esc(line)+(follow?' '+esc(follow):'')+'</p>'
+      +'<details class="analysis-proof" data-analysis-keep="proof-'+i+'"><summary id="analysisProof'+i+'">'+esc(c.raw)
+      +'</summary><p>'+esc(proof)+'</p></details></div></li>'
+  }).join('')
+  const t=view.suggestion
+  const suggestion=t?'<p data-analysis-suggestion>'+esc(c.tryAgain(name(t.hero),plainSkill(t.skillId,language)))+'</p>':'<p>'+esc(c.noTest)+'</p>'
+  const format=n=>n===null?unavailable(c):esc(amount.format(n))
+  const supportText=(h)=>h.support.map(s=>s.kind==='shield'?c.shield(s.count,list.format(s.targets.map(name))):c.mitigation(s.count,list.format(s.targets.map(name)))).join(' · ')
+  const who=(r)=>'<span class="analysis-hero-name">'+(r.name?esc(r.name):unavailable(c))+'</span>'
+  const team=(t)=>'<section data-analysis-team class="analysis-team" aria-labelledby="analysisTeam'+t.side+'">'
+    +'<h3 id="analysisTeam'+t.side+'">'+esc(namedTeam(t,c))+'</h3>'
+    +'<table><thead><tr><th scope="col">'+esc(c.hero)+'</th><th scope="col">'+esc(c.share)+'</th><th scope="col">'+esc(c.incoming)+'</th></tr></thead>'
+    +'<tbody>'+t.heroes.map(h=>'<tr data-analysis-hero><th scope="row">'+who(h)
+      +(h.support.length?'<p class="analysis-grants">'+esc(c.knownSupport)+': '+esc(supportText(h))+'</p>':'')+'</th>'
+      +'<td>'+(h.share===null?unavailable(c):esc(ratio.format(h.share))+'<span class="analysis-share-track" aria-hidden="true"><i style="width:'+Math.min(100,h.share*100)+'%"></i></span>')+'</td>'
+      +'<td>'+format(h.incoming)+'</td></tr>').join('')+'</tbody></table>'
+    +'<div data-analysis-support class="analysis-support"><h4>'+esc(c.other)+'</h4><table>'
+    +'<thead><tr><th scope="col">'+esc(c.unit)+'</th><th scope="col">'+esc(c.damage)+'</th><th scope="col">'+esc(c.incoming)+'</th></tr></thead><tbody>'
+    +t.others.map(r=>'<tr><th scope="row">'+esc(c[r.kind])+'</th><td>'+format(r.damage)+'</td><td>'+format(r.incoming)+'</td></tr>').join('')
+    +'</tbody></table></div></section>'
+  const supportNote=view.teams.some(t=>t.heroes.some(h=>h.support.length))?'<p>'+esc(c.supportLimit)+'</p>':''
+  const html='<div class="analysis-overview" data-analysis-overview translate="no">'+result
+    +'<section class="analysis-moments" aria-labelledby="analysisMoments">'+headings('analysisMoments',c.moments)+'<p class="analysis-explainer">'
+    +esc(view.limited?c[view.limited]:pivots?c.momentsNote:c.noPoints)+'</p>'+(pivots?'<ol>'+pivots+'</ol>':'')+'</section>'
+    +(observations?'<section class="analysis-moments" aria-labelledby="analysisKeyEvents">'+headings('analysisKeyEvents',c.otherEvents)
+      +'<ol>'+observations+'</ol></section>':'')
+    +'<section class="analysis-next" aria-labelledby="analysisNext">'+headings('analysisNext',c.test)+suggestion+'</section>'
+    +'<section class="analysis-contributions" aria-labelledby="analysisContributions">'+headings('analysisContributions',c.team)
+    +'<p>'+esc(c.scope)+'</p><div class="analysis-teams">'+view.teams.map(team).join('')+'</div>'+supportNote+'</section></div>'
+  return {html, timeline:view.timeline}
+}
+
+function detailedTimeline(timeline, c, language) {
+  const num=numberIn(language,{maximumFractionDigits:0})
+  return '<section class="analysis-timeline" data-analysis-timeline translate="no" aria-labelledby="analysisTimeline">'
+    +'<h3 id="analysisTimeline">'+esc(c.timeline)+'</h3><p>'+esc(timeline.length?c.timelineDesc:c.noTimeline)+'</p>'
+    +(timeline.length?'<table><thead><tr><th scope="col">'+esc(c.time)+'</th><th scope="col">'+esc(c.attack)+'</th><th scope="col">'+esc(c.defense)
+      +'</th></tr></thead><tbody>'+timeline.map(x=>'<tr><th scope="row">'+roundToWholeSeconds(x.start)+'–'+roundToWholeSeconds(x.start+5000)
+        +'</th>'+x.hits.map(n=>'<td>'+num.format(n)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'')+'</section>'
+}
+
+// The current report remains the source for both the player view and raw disclosure.
 export function analysisPage(report, side = 0, language = 'en') {
-  const a = analyze(report)
-  return analysisTop(a, side, language) + statsPanel(a) + '<div class=gs-sums>' + sideSum(a, 0) + sideSum(a, 1) + '</div>'
-    + '<details><summary>详细数据</summary>' + mirrorBlock(a, side) + sideCompare(a) + castPanel(a) + '</details>'
+  const a = analyze(report), c=analysisCopy(language)
+  const view=overviewHtml(report,a,side,language)
+  return view.html + '<details class="analysis-raw" data-analysis-raw data-analysis-keep="raw"><summary id="analysisRaw" translate="no">'+esc(c.raw)+'</summary>'
+    + detailedTimeline(view.timeline,c,language) + analysisTop(a,side,language,false) + statsPanel(a)
+    + '<div class=gs-sums>' + sideSum(a,0) + sideSum(a,1) + '</div>'
+    + mirrorBlock(a,side) + sideCompare(a) + castPanel(report,language) + '</details>'
 }
 
 const resultText = r => (r === 'win' ? '胜' : r === 'lose' ? '负' : '未判定')

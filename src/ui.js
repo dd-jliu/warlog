@@ -3,7 +3,7 @@ import { read } from './read.js'
 import { scan } from './ocr.js'
 import { pipStyle } from './art.js'
 import { init, playerCard, playerOptions, savedPlayerKey, simPlayerPicker, buffBlock, cdnUrl } from './player-card.js'
-import { analysisPage, comparePanel, detailCompare } from './analysis.js'
+import { analysisCopy, analysisPage, comparePanel, detailCompare } from './analysis.js'
 import { language } from './lang.js'
 import { backup } from './backup.js'
 import { swapGear } from './gear.js'
@@ -437,7 +437,7 @@ export async function uploadConfirm(){
  const local=saveReport({id:r.id,side:sides.length?(u.side==='both'?null:u.side):null,at:Date.now(),bin:toBase64(u.bytes),names:[r.sides[0].name,r.sides[1].name]})
  const cloud=submitReport(u.bytes,r.id)
  cache.set(r.id,r);binaries.set(r.id,u.bytes)
- analysisId=r.id;analysisSide=u.side==='both'||u.side==null?0:u.side;compareId=''
+ analysisId=r.id;analysisFailed=false;analysisSide=u.side==='both'||u.side==null?0:u.side;compareId=''
  const list=(u.side==='both'?sides:sides.filter(k=>k===u.side)).map(k=>toPlayer(r,k))
  const playerStatus=list.length?store({add:list,bytes:u.bytes}):Promise.resolve('')
  const target=u.target
@@ -460,26 +460,28 @@ export async function uploadConfirm(){
 export function closeDialog(){up=null;pickBox.hidden=true;pickBox.innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pickBox.hidden)closeDialog()})
 // Analysis tab: one report from the dropdown, the advice side, and an optional second report.
-let analysisId='',analysisSide=0,compareId=''
+let analysisId='',analysisSide=0,compareId='',analysisFailed=false,renderedAnalysisId=null
 const labelOf=(id,entry)=>{const r=cache.get(id),names=r?[r.sides[0].name,r.sides[1].name]:(entry&&entry.names)||[];return names.length?id.slice(-6)+' · '+names[0]+' vs '+names[1]:id.slice(-6)}
 const option=(id,entry,sel)=>'<option value="'+esc(id)+'"'+(id===sel?' selected':'')+'>'+esc(labelOf(id,entry))+'</option>'
-function reportOptions(skip,sel){
+function reportOptions(skip,sel,c){
  const stored=storedReports
  const mine=stored.filter(e=>e.id!==skip).map(e=>option(e.id,e,sel)).join('')
  const samples=Object.keys(backup).filter(id=>id!==skip&&!stored.some(e=>e.id===id)).map(id=>option(id,null,sel)).join('')
- return (mine?'<option disabled>已上传战报</option>'+mine:'')+(samples?'<option disabled>内置样本</option>'+samples:'')
+ return (mine?'<optgroup label="'+esc(c.uploaded)+'">'+mine+'</optgroup>':'')+(samples?'<optgroup label="'+esc(c.samples)+'">'+samples+'</optgroup>':'')
 }
 export function pickAnalysis(v){
- analysisId=v;compareId=''
+ analysisId=v;compareId='';analysisFailed=false
  const entry=storedReports.find(e=>e.id===v)
  analysisSide=entry&&entry.side!=null?entry.side:0
- if(v)ensureReport(v).then(draw).catch(e=>{analysisId='';notice(e.message);draw()})
+ if(v&&!cache.get(v)?.actions)ensureReport(v).then(()=>{if(analysisId===v)draw()})
+  .catch(()=>{if(analysisId===v){analysisFailed=true;draw()}})
  draw()
 }
 export function pickSide(v){analysisSide=+v;draw()}
 export function pickCompare(v){
  compareId=v
- if(v)ensureReport(v).then(draw).catch(()=>{compareId='';draw()})
+ if(v&&!cache.get(v)?.actions)ensureReport(v).then(()=>{if(compareId===v)draw()})
+  .catch(()=>{if(compareId===v){compareId='';draw()}})
  draw()
 }
 export async function dropAnalysis(){
@@ -488,38 +490,58 @@ export async function dropAnalysis(){
  if(!await dropReport(id))return notice('本地战报删除失败')
  storedReports=await loadReports()
  cache.delete(id);binaries.delete(id)
- if(analysisId===id){analysisId='';compareId=''}
+ if(analysisId===id){analysisId='';compareId='';analysisFailed=false}
  draw()
  notice('已删除这份战报')
 }
-// Entering the analysis tab with nothing selected shows the newest uploaded report.
+// Entering the analysis tab initially shows the newest uploaded report.
 function openAnalysis(){if(analysisId)return draw();loadDefaultAnalysis().then(draw).catch(()=>draw())}
 async function loadDefaultAnalysis(){
  await reportsReady
  if(analysisId)return
- const first=storedReports[0]
- analysisId=first?first.id:demo520.id
+ const first=storedReports[0], id=first?first.id:demo520.id
+ analysisId=id;analysisFailed=false
  analysisSide=first&&first.side!=null?first.side:0
- try{await ensureReport(analysisId)}catch{analysisId=''}
+ try{await ensureReport(id)}catch{if(analysisId===id)analysisFailed=true}
 }
 function analysisHtml(){
- const stored=storedReports,full=analysisId&&cache.get(analysisId)
+ const stored=storedReports,full=analysisId&&cache.get(analysisId),c=analysisCopy(language)
  const r=full&&full.actions?full:null
  const second=compareId&&compareId!==analysisId&&cache.get(compareId)?.actions?cache.get(compareId):null
- const title='<div class="pair title"><div><h1>战报分析</h1><p>选一份已上传的战报：分析在最上面，下面是输出与承伤面板，其余表格收在「详细数据」里。</p></div></div>'
- const picker='<section class="card"><div class=tools>'
-  +'<select aria-label="选择战报" style="flex:1" onchange="pickAnalysis(this.value)"><option value="">选择战报</option>'+reportOptions('',analysisId)+'</select>'
-  +(stored.some(e=>e.id===analysisId)?'<button type=button onclick="dropAnalysis()">删除这份战报</button>':'')
+ const title='<div class="pair title analysis-title" translate="no"><div><h1>'+esc(c.title)+'</h1><p>'+esc(c.intro)+'</p></div></div>'
+ const field=(id,label,changed,options)=>'<label for="'+id+'"><span>'+esc(label)+'</span>'
+   +'<select id="'+id+'" aria-label="'+esc(label)+'" onchange="'+changed+'(this.value)">'+options+'</select></label>'
+ const picker='<section class="card analysis-pickers" translate="no">'
+  +'<div class="analysis-pick-main">'+field('analysisReportSelect',c.choose,'pickAnalysis','<option value="">'+esc(c.choose)+'</option>'+reportOptions('',analysisId,c))
+  +(stored.some(e=>e.id===analysisId)?'<button id="analysisRemove" type="button" onclick="dropAnalysis()">'+esc(c.remove)+'</button>':'')
   +'</div>'
-  +(r?'<div class=tools><select aria-label="建议对象" onchange="pickSide(this.value)"><option value="0"'+(analysisSide===0?' selected':'')+'>建议给进攻方</option><option value="1"'+(analysisSide===1?' selected':'')+'>建议给防守方</option></select>'
-   +'<select aria-label="选择另一份战报对比" style="flex:1" onchange="pickCompare(this.value)"><option value="">选择另一份战报对比</option>'+reportOptions(analysisId,compareId)+'</select></div>':'')
+  +(r?'<div class="analysis-pick-filters">'
+   +field('analysisSideSelect',c.sideLabel,'pickSide','<option value="0"'+(analysisSide===0?' selected':'')+'>'+esc(c.attack)+'</option><option value="1"'+(analysisSide===1?' selected':'')+'>'+esc(c.defense)+'</option>')
+   +field('analysisCompareSelect',c.compare,'pickCompare','<option value="">'+esc(c.compare)+'</option>'+reportOptions(analysisId,compareId,c))+'</div>':'')
   +'</section>'
- if(!r)return title+picker+'<section class="card"><p>还没有选战报。上传一份，或从下拉里选一份内置样本。</p></section>'
+ if(!r){
+  const failed=analysisId&&analysisFailed
+  const body=failed?'<p role="alert">'+esc(c.failed)+'</p><button id="analysisRetry" type="button" onclick="pickAnalysis(document.getElementById(\'analysisReportSelect\').value)">'+esc(c.retry)+'</button>'
+    :analysisId?'<p role="status">'+esc(c.loading)+'</p>'
+    :'<p>'+esc(c.empty)+'</p><a class="analysis-upload-link" href="/report">'+esc(c.upload)+'</a>'
+  return title+picker+'<section class="card analysis-empty" translate="no">'+body+'</section>'
+ }
  const players=[0,1].map(k=>init(toPlayer(r,k)))
  return title+picker
-  +'<section class="card">'+analysisPage(r,analysisSide,language)+(second?comparePanel(r,second):'')+'</section>'
-  +'<div class=grid>'+players.map((s,i)=>playerCard({state:s,index:i,mode:'analysis',lang:language})).join('')+'</div>'
-  +'<section class="card">'+detailCompare(r,language)+'</section>'
+  +'<section class="card analysis-content">'+analysisPage(r,analysisSide,language)+(second?'<details class="analysis-extra" data-analysis-keep="comparison" open><summary id="analysisComparison" translate="no">'+esc(c.comparison)+'</summary>'+comparePanel(r,second)+'</details>':'')+'</section>'
+  +'<details class="card analysis-extra" data-analysis-keep="lineups"><summary id="analysisLineups" translate="no">'+esc(c.lineups)+'</summary><div class="grid">'+players.map((s,i)=>playerCard({state:s,index:i,mode:'analysis',lang:language})).join('')+'</div></details>'
+  +'<details class="card analysis-extra" data-analysis-keep="buffs"><summary id="analysisBuffs" translate="no">'+esc(c.buffs)+'</summary>'+detailCompare(r,language)+'</details>'
+}
+function drawAnalysis(){
+ const same=renderedAnalysisId===analysisId
+ const open=new Map(same?[...main.querySelectorAll('details[data-analysis-keep]')].map(e=>[e.dataset.analysisKeep,e.open]):[])
+ const focused=main.contains(document.activeElement)?document.activeElement.id:''
+ main.innerHTML=analysisHtml()
+ for(const d of main.querySelectorAll('details[data-analysis-keep]')){
+  if(open.has(d.dataset.analysisKeep))d.open=open.get(d.dataset.analysisKeep)
+ }
+ if(focused)document.getElementById(focused)?.focus({preventScroll:true})
+ renderedAnalysisId=analysisId
 }
 // Progress tab: a plain-language note on what the simulator does, how accurate it is and what is next.
 function modelProgress(){
@@ -651,7 +673,7 @@ export function draw(){
   refreshSquadPlayer()
   return
  }
- if(page===2){main.innerHTML=analysisHtml();return}
+ if(page===2){drawAnalysis();return}
  if(page===3){main.innerHTML=uploadHtml();return}
  if(page===4){main.innerHTML=progressHtml();return}
  const buffs=buffBlock(states.flatMap(s=>s.player?[s.player]:[]),()=>'',language)

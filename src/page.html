@@ -217,6 +217,97 @@ details{border-top-color:#2c3a63}summary{color:#c7d2ee}
 .gorhead .gorbadge{margin-inline-start:auto}
 @media(max-width:420px){.gorhead .gorbadge{flex-basis:100%;width:100%;margin-inline-start:0}}
 
+
+/* Analysis only: one aligned canvas. Two equal team columns + one 16px gutter on desktop;
+   at 680px the columns stack without dropping a measure. */
+.analysis-title h1{font-size:26px}
+.analysis-title p,.analysis-content p,.analysis-empty p{color:#bdc9e2}
+.analysis-pickers,.analysis-content,.analysis-extra.card,.analysis-empty{box-shadow:none}
+.analysis-pick-main,.analysis-pick-filters{display:grid;align-items:end;gap:12px;grid-template-columns:minmax(0,1fr) auto}
+.analysis-pick-filters{grid-template-columns:minmax(155px,1fr) minmax(0,2fr);margin-block-start:12px}
+.analysis-pickers label{min-width:0;display:grid;gap:5px;font-weight:600;color:#e5edfc}
+.analysis-pickers select,.analysis-pickers button,.analysis-empty button{min-height:44px}
+.analysis-pickers select{width:100%;text-overflow:ellipsis}
+.analysis-pickers :focus-visible,.analysis-content :focus-visible,.analysis-extra :focus-visible,.analysis-empty :focus-visible{outline:2px solid #6ce8cf;outline-offset:3px}
+.analysis-upload-link{display:inline-flex;align-items:center;min-height:44px;padding:0;color:#9be7d4;text-decoration:underline}
+.analysis-overview{--analysis-data:#75e2cb;--analysis-line:#3a476b;min-width:0;color:#eff4ff}
+.analysis-overview h2,.analysis-overview h3,.analysis-overview h4{margin:0;color:#eff4ff;font-weight:650;line-height:1.35}
+.analysis-overview h2{font-size:19px}
+.analysis-verdict{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;margin-block-end:15px}
+.analysis-verdict strong{font:650 16px/1.4 system-ui,sans-serif;letter-spacing:normal;color:#eff4ff;margin:0}
+.analysis-verdict b{color:#eff4ff;font-variant-numeric:tabular-nums}
+.analysis-moments{padding-block-end:12px}
+.analysis-explainer,.analysis-contributions>p{margin-block-start:4px}
+.analysis-moments ol{list-style:none;padding:0;margin:8px 0 0}
+.analysis-moment{display:grid;grid-template-columns:minmax(108px,auto) minmax(0,1fr);gap:10px 20px;align-items:start;padding-block:12px;border-block-start:1px solid var(--analysis-line)}
+.analysis-moment h3{font-size:16px;margin-block-end:3px;overflow-wrap:anywhere}
+.analysis-moment p{font-size:14px;max-width:76ch;overflow-wrap:anywhere}
+.analysis-time{color:var(--analysis-data);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.analysis-proof{border:0;padding:0;margin-block-start:2px}
+.analysis-proof p{padding:0 0 5px}
+.analysis-proof summary,.analysis-raw>summary,.analysis-extra>summary{min-height:44px;color:#e4edff;padding:11px 0}
+.analysis-proof summary{width:fit-content}
+.analysis-next,.analysis-contributions{padding-block:14px;border-block-start:1px solid var(--analysis-line)}
+.analysis-next p{margin-block-start:4px;max-width:76ch;overflow-wrap:anywhere}
+.analysis-teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-block:12px 8px}
+.analysis-team{min-width:0}
+.analysis-team h3{font-size:15px;padding-block-end:5px;overflow-wrap:anywhere}
+.analysis-team table,.analysis-timeline table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:14px}
+.analysis-team th,.analysis-timeline th{text-align:start;font-weight:500;overflow-wrap:anywhere}
+.analysis-team th,.analysis-team td,.analysis-timeline td,.analysis-timeline th{padding:5px 3px;border-block-end:1px solid #3a476b}
+.analysis-team th:first-child,.analysis-timeline th:first-child{width:45%}
+.analysis-team thead th,.analysis-timeline thead th{font-size:12px;color:#bdc9e2;vertical-align:bottom}
+.analysis-team th:not(:first-child),.analysis-team td,.analysis-timeline th:not(:first-child),.analysis-timeline td{text-align:end;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.analysis-team td{vertical-align:middle}
+.analysis-team .analysis-grants{font-size:12px;line-height:1.4;margin-top:3px}
+.analysis-share-track{display:block;width:100%;height:2px;margin-top:4px;background:#48587e}
+.analysis-share-track i{height:100%;display:block;background:var(--analysis-data)}
+.analysis-support{padding-block-start:12px}
+.analysis-support h4{font-size:13px}
+.analysis-missing{color:#bdc9e2}
+.analysis-raw{padding-bottom:0}
+.analysis-raw>summary,.analysis-extra>summary{font-size:14px}
+.analysis-extra>.grid{margin-top:8px}
+.analysis-timeline{margin-block:6px 12px}
+.analysis-timeline h3{font-size:15px}
+.analysis-timeline table{margin-block-start:4px;max-width:550px}
+.analysis-extra .atable,.analysis-raw .atable{overflow-wrap:anywhere;font-size:12px}
+.analysis-extra .atable >div,.analysis-raw .atable >div,.analysis-extra .cmp>*{min-width:0}
+@media(max-width:680px){
+ .analysis-title h1{font-size:23px}
+ .analysis-pick-main,.analysis-pick-filters,.analysis-teams{grid-template-columns:minmax(0,1fr)}
+ .analysis-pick-main>button{justify-self:start}
+ .analysis-moment{grid-template-columns:minmax(0,1fr);gap:4px}
+ .analysis-moment p{font-size:14px}
+ .analysis-extra .atable,.analysis-raw .atable{column-gap:4px}
+}
+
+/* Analysis skill evidence: name and level stay together, even without an icon. */
+.analysis-skill-usage{margin-block:14px}
+.analysis-skill-usage h5{font-size:14px;margin:12px 0 4px;color:#eff4ff;overflow-wrap:anywhere}
+.analysis-skill-usage table{table-layout:fixed;border-collapse:collapse;width:100%;margin-block:4px 8px}
+.analysis-skill-usage th,.analysis-skill-usage td{padding:7px 4px;border-block-end:1px solid #3a476b;text-align:start;overflow-wrap:anywhere;vertical-align:top}
+.analysis-skill-usage th{font-weight:550}
+.analysis-skill-usage thead th{color:#bdc9e2;font-size:12px;vertical-align:bottom}
+.analysis-skill-usage th:nth-child(1){width:14%}.analysis-skill-usage th:nth-child(2){width:28%}
+.analysis-skill-usage th:nth-child(3),.analysis-skill-usage th:nth-child(4){width:10%}
+.analysis-skill-usage th:nth-child(5){width:15%}.analysis-skill-usage th:nth-child(6){width:23%}
+.analysis-skill-usage th:nth-child(n+3):nth-child(-n+5),.analysis-skill-usage td:nth-child(n+3):nth-child(-n+5){text-align:end;font-variant-numeric:tabular-nums}
+.analysis-skill-identity .iconimg{margin-inline-end:4px}
+.analysis-skill-name{font-weight:650}
+.analysis-skill-level{display:inline-block;margin-inline-start:6px;color:#bdc9e2;font-size:12px;white-space:normal}
+.analysis-skill-annotations{color:#bdc9e2;font-size:13px}
+.analysis-skill-mobile-label{display:none}
+@media(max-width:680px){
+ .analysis-skill-usage table,.analysis-skill-usage tbody{display:block}
+ .analysis-skill-usage thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .analysis-skill-usage tbody tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 8px;border-block-end:1px solid #3a476b;padding:8px 0}
+ .analysis-skill-usage tbody th,.analysis-skill-usage tbody td{width:auto;border:0;padding:0;min-width:0}
+ .analysis-skill-usage tbody th,.analysis-skill-usage tbody td:nth-child(n+3):nth-child(-n+5){grid-column:span 2}
+ .analysis-skill-usage tbody td.analysis-skill-identity{grid-column:span 4}
+ .analysis-skill-usage tbody td.analysis-skill-annotations{grid-column:1/-1}
+ .analysis-skill-mobile-label{display:block;font-size:11px;color:#bdc9e2}
+}
 </style>
 <header><nav><strong><i>///</i> WARLOG</strong><a href="/">对战模拟</a><a href="/squad">阵容</a><a href="/analysis">战报分析</a><a href="/report">战报上传</a><a href="/progress">进展</a><span class=spacer></span><small style="color:#adbdcf">LAST WAR　/　PvP</small><select id=language aria-label="Language"><option value=zh>中文</option><option value=en>EN</option><option value=de>DE</option></select></nav></header><div id=simDock><div id=versus></div><div id=simActions></div></div><script>
 // The page ships in Chinese; paint the header and title in the saved language before app.js downloads.
