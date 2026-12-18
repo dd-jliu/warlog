@@ -503,8 +503,8 @@
           501562
         ],
         "scope": "The core combines two self-state writes into one 9090 ms event: 501515/75151+0.10 and 501521/76050+0.05",
-        "reason": "Both writes are consumed by the current dynamic model; observing the native path leaves results and RNG unchanged. The long TTLs of 100018179/100009089 ms are model data, not game lifetimes.",
-        "next": "Keep the two markers separate. Verify an identifiable real-time removal and the exact recipient rather than inferring game behavior from the current TTL."
+        "reason": "Both self writes are consumed by the current model in different directions. In two opened EW30 controls, six later 501515 adds advance their own recorded ends by elapsed time. Each 501521 is recorded once per actor. Neither these end fields nor the native TTLs establish game lifetimes.",
+        "next": "Keep the two markers separate. Verify true state and explicit removal before interpreting a later write as an effective refresh. See V41-SWIFT-501562-MARKER-REFRESH.md."
       },
       {
         "status": "missing",
@@ -513,7 +513,7 @@
         ],
         "scope": "EW10+ actual parent trigger, two declarations, and separate writes",
         "reason": "In the 109 groups in §88, the two support branches have different actions: 89+30 typed self grants, 19+78 targetless entries, and one unmatched entry per branch. This does not show that both always write or that both take effect before pursuit at the same clock.",
-        "next": "Require two independent model-owned releases and two identifiable P3s, with a no-grant control. Do not carry the old L30 ordering over to adjacent L10/L20 cases as proven behavior."
+        "next": "Match consecutive exact EW30 parent and support opportunities with 501521 verified active versus absent or explicitly removed. Require the exact self P3 result or a documented suppression reason, and before/after state. A targetless row does not establish a failed grant. Do not extrapolate to L10/L20."
       }
     ]
   },

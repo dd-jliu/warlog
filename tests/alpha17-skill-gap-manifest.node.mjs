@@ -69,7 +69,7 @@ test('manifest facts stay unchanged outside presentation and translated assessme
    variants:g.variants.map(({names,...variant})=>variant),
    assessment:g.assessment.map(({scope,reason,next,...entry})=>entry)}))}
  assert.equal(createHash('sha256').update(JSON.stringify(facts)).digest('hex'),
-   '179580f7dd6527b7698fb2a6424506c4ae583c9539ba92362fcfe8354fa94136')
+   '4e1ed6026853f864003b138615dc9d1b22668615b7e760eecdb0a1fca02bd20a')
 })
 
 test('generated documents use English display names and no Han-script prose',()=>{
@@ -115,4 +115,16 @@ test('Williams low-star base and weapon stays unmodeled until the exact child pr
    assert.ok(g.variants.filter(v=>low.includes(v.skillId)).every(v=>!v.alphaBasicEstimate&&!v.v4.payload))
    assert.equal(g.variants.find(v=>v.skillId===last).v4.payload,'modeled')
  }
+})
+
+test('Falcon Strike records a verified PvP exclusion rather than an active Alpha release',()=>{
+ const p=buildAlpha17Plan(sh)
+ const g=p.groups.find(g=>g.heroId===50027&&g.groupId===502720)
+ const [scope]=g.assessment
+ assert.equal(g.assessment.length,1)
+ assert.equal(scope.status,'implemented')
+ assert.equal(scope.origin,'review')
+ assert.deepEqual(scope.variantIds,[502720,502721,502722,502723,502724,502725])
+ assert.match(scope.scope,/exclusion from PvP only/)
+ assert.ok(g.variants.every(v=>!v.v4.payload&&!v.alphaBasicEstimate))
 })

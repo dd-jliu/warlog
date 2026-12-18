@@ -790,7 +790,7 @@
     "groupId": 502720,
     "assessment": [
       {
-        "status": "needs-evidence",
+        "status": "implemented",
         "variantIds": [
           502720,
           502721,
@@ -799,9 +799,9 @@
           502724,
           502725
         ],
-        "scope": "Falcon Strike monster bonus, not an ordinary PvP active attack",
-        "reason": "The source lists 75953 without a PvP branch. The absence of an independent PvP timer does not mean a damaging skill is missing.",
-        "next": "Verify in full-skill acceptance that PvP does not gain an extra attack, and test the PvE property separately."
+        "scope": "Verified Falcon Strike exclusion from PvP only; no PvE implementation is claimed",
+        "reason": "All six exact source variants are monster damage property 75953 with no active PvP branch. Exact carry and explicit property controls preserve compilation and full V4/V4.1 PvP results, including attacks against the opposing Gorilla.",
+        "next": "No active PvP branch is needed. If PvE enters scope, verify the exact property on rear-row Aircraft against a typed monster with other starting attributes held fixed."
       }
     ]
   },
