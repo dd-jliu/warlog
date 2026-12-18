@@ -103,3 +103,16 @@ test('Progress specifies all three conditional support lifetimes without changin
     assert.ok(html.includes('data-progress-mcgregor-self-window'), locale)
   }
 })
+
+
+test('Progress lists the Adam team-defense lifetime separately from Spike Armor and counterattacks', () => {
+  for (const [locale,text] of [
+    ['zh','尖刺护甲和反击触发不变'],
+    ['en','Spike Armor and counterattack triggers are unchanged'],
+    ['de','Stachelpanzer und Konterauslösung bleiben unverändert']
+  ]) {
+    const row=progressEngineHtml(locale).match(/<p data-progress-adam-team-defense-window>([^<]+)<\/p>/)
+    assert.ok(row,locale)
+    assert.ok(row[1].includes(text),locale)
+  }
+})

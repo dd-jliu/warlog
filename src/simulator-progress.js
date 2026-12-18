@@ -4,6 +4,7 @@ const stages = ['goal', 'done', 'developing', 'plan']
 
 const copy = {
   zh: {
+    adamTeamDefense: 'Adam 专武的团队防御增益持续时间按已核对的技能等级计算。尖刺护甲和反击触发不变。',
     scarlettWindow: '金色 Scarlett 的战技护盾生效后持续 9 秒；护盾量、目标和减伤不变。',
     sarahWindow: '金色 Sarah 的空军友军攻击增益在生效后持续 10 秒；不改变谁获得增益或她的战技伤害。',
     fiona: 'Fiona 的原版战技在开局明确有 +10% 战技加速时，后续约每 9.09 秒释放；第一次不变。',
@@ -24,6 +25,7 @@ const copy = {
     history: '下方历史评估仅对应 V4。'
   },
   en: {
+    adamTeamDefense: 'The duration of Adam’s exclusive-weapon team defense buff now uses verified skill levels. Spike Armor and counterattack triggers are unchanged.',
     scarlettWindow: 'Gold Scarlett’s tactic shield lasts 9 seconds after it is applied. Shield amount, recipients and damage reduction are unchanged.',
     sarahWindow: 'Gold Sarah’s Aircraft ally attack buff lasts 10 seconds after it is applied. Who receives it and her tactic damage are unchanged.',
     fiona: 'Fiona’s base tactic repeats about every 9.09 seconds only with an explicit +10% opening tactic-speed bonus. Its first cast is unchanged.',
@@ -44,6 +46,7 @@ const copy = {
     history: 'The historical evaluation below applies only to V4.'
   },
   de: {
+    adamTeamDefense: 'Die Dauer von Adams Team-Verteidigungsbonus mit Spezialwaffe richtet sich nach den geprüften Fertigkeitsstufen. Stachelpanzer und Konterauslösung bleiben unverändert.',
     scarlettWindow: 'Der Taktikschild der goldenen Scarlett hält nach der Anwendung 9 Sekunden. Schildstärke, Empfänger und Schadensreduktion bleiben unverändert.',
     sarahWindow: 'Der Angriffsbonus der goldenen Sarah für Luftwaffen-Verbündete hält nach der Anwendung 10 Sekunden. Empfänger und Taktikschaden bleiben unverändert.',
     fiona: 'Fionas Basistaktik wiederholt sich nur mit ausdrücklich belegten +10 % Taktiktempo zu Beginn ungefähr alle 9,09 Sekunden. Der erste Einsatz bleibt gleich.',
@@ -79,6 +82,7 @@ export function progressEngineHtml(language) {
     <p data-progress-mcgregor-self-window>${esc(c.mcgregorSelfWindow)}</p>
     <p data-progress-williams-front>${esc(c.williams)}</p>
     <p data-progress-marshall-rapid-start>${esc(c.marshall)}</p>
+    <p data-progress-adam-team-defense-window>${esc(c.adamTeamDefense)}</p>
     <p data-progress-scarlett-shield-window>${esc(c.scarlettWindow)}</p>
     <p data-progress-sarah-aircraft-window>${esc(c.sarahWindow)}</p>
     <p data-progress-fiona-tactic-cadence>${esc(c.fiona)}</p>

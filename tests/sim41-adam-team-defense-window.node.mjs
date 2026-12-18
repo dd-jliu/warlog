@@ -1,0 +1,136 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { applyV41AdamTeamDefenseWindow,isV41AdamTeamDefenseWindow } from '../src/sim41-adam-team-defense-window.js'
+import { v41AdamTeamDefenseWindowNotes } from '../src/sim41-adam-team-defense-output.js'
+import { builtinModel4,lineUp4,simulate4 } from '../src/sim4.js'
+import { simulate4 as nativeAlpha } from '../src/sim41-core.js'
+import { simulate4WithEngine,simulate4AsyncWithEngine } from '../src/sim41.js'
+
+const sk=(skillId,slot=1,skillLv=30)=>({skillId,slot,skillLv})
+const hero=(id,skills=[],fields={})=>({id,skills,hp:100_000_000,soldiers:100,gear:[],
+  effects:[{effectId:50015,value:7000},{effectId:75650,value:0}],...fields})
+const adam=(level=37,fields={})=>hero(50022,[sk(502255,2,level)],{weapon:29,...fields})
+const unit=h=>lineUp4({heroes:[h]})[0]
+const baseline={...builtinModel4,buffs:1,shields:0,counter:0,defScale:0,scale:0,spread:0,cap:25}
+const options={trace:true,engineVersion:'v4.1'}
+const view=({engineExperiment,...value})=>value
+const clock=({side,slot,heroId,skillId,t})=>[side,slot,heroId,skillId,t]
+const matches=[[26,8560],[33,8980],[36,9160],[37,9220],[40,9400]]
+const hits=r=>r.trace.filter(e=>e.side===1).flatMap(e=>e.hits.map(h=>[e.t,h.slot,h.damage]))
+
+test('only exact existing 502272 lifetime varies by carried skill level; no level effect on Spike Armor or attack clocks',()=>{
+ for(const [lv,toMs] of matches){
+  const h=adam(lv,{skills:[sk(502245,1,lv),sk(502255,2,lv),sk(502265,3,lv),sk(502235,4,1)]})
+  const u=unit(h), snapshot=unit(h), old=u.skills.find(s=>s.id===502255)
+  const out=applyV41AdamTeamDefenseWindow(h,u), changed=out.unit.skills.find(s=>s.id===502255)
+  assert.deepEqual(u,snapshot)
+  assert.deepEqual(out.applied,{kind:'adam-team-defense-window',basis:'observed-nominal-adam-team-defense-window',
+    heroId:50022,skillId:502255,effectId:5022550,markerId:502272,weaponLevel:29,skillLevel:lv,fromMs:18754,toMs})
+  assert.deepEqual(changed,{...old,buffs:old.buffs.map(b=>b.id===502272?{...b,every:toMs}:b)})
+  assert.equal(changed.buffs.find(b=>b.id===502225),old.buffs.find(b=>b.id===502225))
+  assert.equal(changed.buffs.find(b=>b.id===502272).effects,old.buffs.find(b=>b.id===502272).effects)
+  assert.equal(changed.buffs.find(b=>b.id===502272).slots,old.buffs.find(b=>b.id===502272).slots)
+  assert.equal(applyV41AdamTeamDefenseWindow(h,out.unit).reason,'adam-team-defense-already-exact')
+ }
+})
+
+test('fails closed outside exact weapon range, reported skill levels, known owner/carries, and compiled marker',()=>{
+ for(const h of [
+  hero(50021,[sk(502255,2,37)],{weapon:29}),adam(37,{weapon:0}),adam(37,{weapon:9}),adam(37,{weapon:31}),
+  adam(37,{weapon:undefined}),adam(37,{weapon:'29'}),adam(37,{unitType:4}),adam(37,{hp:0}),
+  adam(38),adam(30),adam(0),adam(37,{skills:[sk(502215,2,37)]}),adam(37,{skills:[sk(502254,2,37)]}),
+  adam(37,{skills:[sk(502255,2,37),sk(502254,3,37)]}),adam(37,{skills:[sk(502255,2,37),sk(502215,3,37)]}),
+  adam(37,{skills:[sk(502255,2,37),sk(502255,3,37)]}),adam(37,{skills:[sk(502255,2,37),sk(502245,2,37)]}),
+  adam(37,{skills:[sk(502255,2,37),sk(502515,3,37)]})
+ ]) {
+   const u=unit(h), result=applyV41AdamTeamDefenseWindow(h,u)
+   assert.equal(result.unit,u)
+   assert.equal(result.applied,null,JSON.stringify(h))
+ }
+ for(const change of [
+  (_,b,u)=>{u.gorilla=true},(_,b,u)=>{u.slot=6},(_,b,u)=>{u.army='air'},s=>{s.every=1000},s=>{s.ratio=1},
+  s=>{s.shield={}},s=>{s.buffs.splice(0,1)},(s,b)=>{b.id=502255},(s,b)=>{b.onEnemy=true},
+  (s,b)=>{b.effects=new Map([[75251,.11]])},(s,b)=>{b.effects.set(76050,.137)},(s,b)=>{b.every=18753},
+  (s,b)=>{b.slots.delete(1)}
+ ]) {
+  const h=adam(),u=unit(h),s=u.skills[0],b=s.buffs.find(q=>q.id===502272)
+  change(s,b,u)
+  const result=applyV41AdamTeamDefenseWindow(h,u)
+  assert.equal(result.unit,u)
+  assert.equal(result.applied,null)
+ }
+})
+
+function pair(lv,cap,shots,{kill=false,seed=1397}={}){
+ const x={heroes:[adam(lv,kill?{hp:10000}:{}),hero(50017)]}, y={heroes:[hero(50010,[sk(501005)])]}
+ const stock=lineUp4(x), opponent=lineUp4(y), [incoming]=opponent[0].skills
+ const nativeShot=(at,slot,ratio)=>({...incoming,at,every:Infinity,ratio,slots:{[slot]:1},gorilla:0,
+   state:{dealt:1,taken:1,staticDealt:1,countered:0},rule:null})
+ opponent[0].skills=shots.map(t=>nativeShot(t,2,1))
+ if(kill)opponent[0].skills.unshift(nativeShot(16000,1,10))
+ const changed=applyV41AdamTeamDefenseWindow(x.heroes[0],stock[0]).unit
+ const exec=left=>nativeAlpha(x,y,{...baseline,seed,cap},1,{...options,demoLineups:[left,opponent]})
+ return {stock:exec(stock),trial:exec([changed,stock[1]])}
+}
+test('real scheduler reads only the new nominal marker cutoff, not a new offense, enable, or adjusted cadence',()=>{
+ for(const seed of [1397,2137,3929,7907]){
+   const gap=pair(26,18.181,[17649,17650,18179,18181],{seed})
+   const before=hits(gap.stock),after=hits(gap.trial)
+   assert.deepEqual(gap.stock.trace.map(clock),gap.trial.trace.map(clock))
+   assert.deepEqual(after.map(([t])=>t),[17649,17650,18179,18181])
+   assert.equal(after[0][2],before[0][2])
+   assert.equal(after[3][2],before[3][2])
+   for(const i of [1,2])assert.ok(Math.abs(after[i][2]/before[i][2]-Math.pow(.9,-.098))<1e-12)
+   const level37=pair(37,18.31,[18309,18310],{kill:true,seed})
+   assert.deepEqual(level37.trial.trace.filter(e=>e.heroId===50022).map(e=>e.t),[9090])
+   const [first,cut]=hits(level37.trial).slice(1)
+   const [pre,post]=hits(level37.stock).slice(1)
+   assert.deepEqual(first,pre)
+   assert.ok(Math.abs(cut[2]/post[2]-Math.pow(.9,-.098))<1e-12)
+   const refreshed=pair(37,18.31,[18309,18310],{seed})
+   assert.deepEqual(refreshed.trial,refreshed.stock)
+ }
+})
+
+test('ordinary real selected-lineup path engages without report ID; same seed, first changed hit at 18 seconds',async()=>{
+ const b={heroes:[hero(50020,[sk(502005)])]}
+ const a=lv=>({heroes:[adam(lv),hero(50017)]})
+ for(const seed of [1397,2137,3929,7907]){
+  const m={...baseline,seed}
+  const old=nativeAlpha(a(26),b,m,1,options)
+  const next=simulate4WithEngine(a(26),b,m,1,options)
+  assert.equal(next.engineExperiment.applied.length,1)
+  assert.ok(isV41AdamTeamDefenseWindow(next.engineExperiment.applied[0]))
+  assert.deepEqual(next.trace.map(clock),old.trace.map(clock))
+  const i=next.trace.findIndex((e,i)=>JSON.stringify(e)!==JSON.stringify(old.trace[i]))
+  assert.equal(next.trace[i].t,18000)
+  assert.ok(next.trace[i].hits[0].damage>old.trace[i].hits[0].damage)
+  const high=simulate4WithEngine(a(37),b,m,1,options)
+  assert.deepEqual(view(high),nativeAlpha(a(37),b,m,1,options))
+ }
+ const m={...baseline,seed:1397}
+ const off=simulate4WithEngine(a(26),b,{...m,buffs:0},1,options)
+ assert.deepEqual(off.engineExperiment.applied,[])
+ assert.deepEqual(view(off),nativeAlpha(a(26),b,{...m,buffs:0},1,options))
+ assert.deepEqual(simulate4WithEngine(a(26),b,m,1,{trace:true}),simulate4(a(26),b,m,1,{trace:true}))
+ const reverse=simulate4WithEngine(b,a(26),m,19,options),progress=[]
+ assert.equal(reverse.engineExperiment.applied[0].side,1)
+ assert.deepEqual(reverse,await simulate4AsyncWithEngine(b,a(26),m,19,options,{onProgress:n=>progress.push(n),pause:async()=>{}}))
+ assert.equal(progress.at(-1),19)
+})
+
+test('new result note coexists with Sarah, McGregor and Scarlett and renders the level-specific interval in all languages',()=>{
+ const a={heroes:[adam(),hero(50027,[sk(502715)]),hero(50013,[sk(501362,3,1)],{weapon:30}),hero(50026,[sk(502615)])]}
+ const b={heroes:[hero(50020,[sk(502005)])]}
+ const r=simulate4WithEngine(a,b,{...baseline,shields:1},1,options)
+ assert.deepEqual(r.engineExperiment.applied.map(row=>row.kind),[
+   'adam-team-defense-window','sarah-aircraft-buff-window','mcgregor-self-marker-window','scarlett-shield-window'])
+ const rows=r.engineExperiment.applied
+ for(const [lang,re] of [['zh',/团队防御增益在生效后持续 9\.22 秒/],['en',/team defense buff lasts 9\.22 seconds/],['de',/Team-Verteidigungsbonus gewährt, hält er 9,22 Sekunden/]]){
+  const notes=v41AdamTeamDefenseWindowNotes(rows,lang)
+  assert.equal(notes.length,1)
+  assert.match(notes[0],re)
+ }
+ assert.deepEqual(v41AdamTeamDefenseWindowNotes(rows,'constructor'),v41AdamTeamDefenseWindowNotes(rows,'en'))
+ assert.deepEqual(v41AdamTeamDefenseWindowNotes([{...rows[0],markerId:502255}], 'en'),[])
+})

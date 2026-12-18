@@ -19,6 +19,8 @@ import { isV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
 import { v41SarahAllyWindowNotes } from './sim41-sarah-ally-output.js'
 import { isV41ScarlettShieldWindow } from './sim41-scarlett-shield-window.js'
 import { v41ScarlettShieldWindowNotes } from './sim41-scarlett-shield-output.js'
+import { isV41AdamTeamDefenseWindow } from './sim41-adam-team-defense-window.js'
+import { v41AdamTeamDefenseWindowNotes } from './sim41-adam-team-defense-output.js'
 import { isV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
 import { v41McGregorSelfWindowNotes } from './sim41-mcgregor-self-window-output.js'
 import { makeV41DemoPair, simulate4AsyncWithEngine } from './sim41.js'
@@ -105,7 +107,7 @@ function drawEngineResult(){
  const note=status.querySelector('span')
  note.hidden=last.engineEffective!=='v4.1'
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x))
+ const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
@@ -115,6 +117,7 @@ function drawEngineResult(){
  lines.push(...v41FionaTacticCadenceNotes(last.engineApplied,language))
  lines.push(...v41SarahAllyWindowNotes(last.engineApplied,language))
  lines.push(...v41ScarlettShieldWindowNotes(last.engineApplied,language))
+ lines.push(...v41AdamTeamDefenseWindowNotes(last.engineApplied,language))
  lines.push(...v41McGregorSelfWindowNotes(last.engineApplied,language))
  const luciusWindows=last.engineApplied.filter(isV41LuciusTeamMarkerWindow)
  if(luciusWindows.length){
