@@ -13,6 +13,8 @@ import { builtinModel4, isV4 } from './sim4.js'
 import { isV41BasicStarAddition, v41BasicStarNotes, v41KimberlyTriggerNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
 import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
 import { isV41LuciusTeamMarkerWindow } from './sim41-lucius-team-window.js'
+import { isV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-window.js'
+import { v41LuciusTeamShieldWindowNotes } from './sim41-lucius-team-shield-output.js'
 import { isV41FionaTacticCadence } from './sim41-fiona-tactic-clock.js'
 import { v41FionaTacticCadenceNotes } from './sim41-fiona-tactic-output.js'
 import { isV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
@@ -108,7 +110,7 @@ function drawEngineResult(){
  const note=status.querySelector('span')
  note.hidden=last.engineEffective!=='v4.1'
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x))
+ const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
@@ -125,6 +127,7 @@ function drawEngineResult(){
  lines.push(...v41ScarlettShieldWindowNotes(last.engineApplied,language))
  lines.push(...v41AdamTeamDefenseWindowNotes(last.engineApplied,language))
  lines.push(...v41McGregorSelfWindowNotes(last.engineApplied,language))
+ lines.push(...v41LuciusTeamShieldWindowNotes(last.engineApplied,language))
  const luciusWindows=last.engineApplied.filter(isV41LuciusTeamMarkerWindow)
  if(luciusWindows.length){
   const locale=Object.hasOwn(luciusWindowCopy,language)?language:'en', copy=luciusWindowCopy[locale]

@@ -7,6 +7,7 @@ import { marshallRapidStartSides } from './v41-marshall-rapid-start.js'
 import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
 import { applyV41BasicStar } from './sim41-basic-star-rules.js'
 import { applyV41LuciusTeamMarkerWindows } from './sim41-lucius-team-window.js'
+import { applyV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-window.js'
 import { applyV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
 import { applyV41FionaTacticCadence } from './sim41-fiona-tactic-clock.js'
 import { heroesOf } from './sim.js'
@@ -135,7 +136,10 @@ function experimentFor(a, b, opts, model = builtinModel4) {
         kind:'basic-star-addition', evidence:'skill-table-estimate', reportVerified:false, sourceVersion:'1.0.328' })
       const team = useBuffs ? applyV41LuciusTeamMarkerWindows(raw[i], star.unit) : null
       if (team?.applied) applied.push({ side, slot:unit.slot, ...team.applied })
-      const fiona = applyV41FionaTacticCadence(raw[i], team?.unit ?? star.unit)
+      const afterMarkers = team?.unit ?? star.unit
+      const teamShield = model?.shields !== 0 ? applyV41LuciusTeamShieldWindow(raw[i], afterMarkers) : null
+      if (teamShield?.applied) applied.push({ side, slot:unit.slot, ...teamShield.applied })
+      const fiona = applyV41FionaTacticCadence(raw[i], teamShield?.unit ?? afterMarkers)
       if (fiona.applied) applied.push({ side, slot:unit.slot, ...fiona.applied })
       const sarah = useBuffs ? applyV41SarahAllyWindow(raw[i], fiona.unit) : null
       if (sarah?.applied) applied.push({ side, slot:unit.slot, ...sarah.applied })

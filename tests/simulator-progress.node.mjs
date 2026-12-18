@@ -131,3 +131,18 @@ test('Progress lists Marshall’s scoped 500855 first and recurring clocks apart
     assert.ok(html.includes('data-progress-marshall-rapid-start'), locale)
   }
 })
+
+
+test('Progress distinguishes Lucius’s 8-second team shield from his reduction and Shield Breaker in each language',()=>{
+  for(const [locale, text] of [
+    ['zh','团队护盾生效后持续 8 秒'],
+    ['en','team shield lasts 8 seconds after application'],
+    ['de','Teamschild von Ritterlichkeit II hält nach der Anwendung 8 Sekunden']
+  ]){
+    const html=progressEngineHtml(locale)
+    assert.match(html,/<p data-progress-lucius-window>/)
+    const row=html.match(/<p data-progress-lucius-team-shield-window>([^<]+)<\/p>/)
+    assert.ok(row,locale)
+    assert.ok(row[1].includes(text),locale)
+  }
+})

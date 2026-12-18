@@ -4,6 +4,7 @@ const stages = ['goal', 'done', 'developing', 'plan']
 
 const copy = {
   zh: {
+    luciusShieldWindow: '卢修斯的「骑士精神Ⅱ型」团队护盾生效后持续 8 秒；护盾量、目标与独立的裂盾急攻规则不变。',
     marshallCadence: 'Marshall 的 500855 战技：仅在原普通 PvP 阵容匹配、没有模拟中的动态冷却加成，且原战报明确记录开局冷却速度 +41.2% 或 +42% 时调整。首次释放和之后的间隔分别为 8.498 秒或 8.450 秒。500815 不变。',
     adamTeamDefense: 'Adam 专武的团队防御增益持续时间按已核对的技能等级计算。尖刺护甲和反击触发不变。',
     scarlettWindow: '金色 Scarlett 的战技护盾生效后持续 9 秒；护盾量、目标和减伤不变。',
@@ -26,6 +27,7 @@ const copy = {
     history: '下方历史评估仅对应 V4。'
   },
   en: {
+    luciusShieldWindow: 'The Knight’s Spirit II team shield lasts 8 seconds after application. Shield amount, recipients and the separate Shield Breaker rule are unchanged.',
     marshallCadence: 'Marshall’s 500855 tactic changes only for a matching original ordinary PvP lineup with no modeled cooldown-speed changes and explicit opening cooldown speed of +41.2% or +42%. First use and subsequent intervals are 8.498 s or 8.450 s, respectively. 500815 is unchanged.',
     adamTeamDefense: 'The duration of Adam’s exclusive-weapon team defense buff now uses verified skill levels. Spike Armor and counterattack triggers are unchanged.',
     scarlettWindow: 'Gold Scarlett’s tactic shield lasts 9 seconds after it is applied. Shield amount, recipients and damage reduction are unchanged.',
@@ -48,6 +50,7 @@ const copy = {
     history: 'The historical evaluation below applies only to V4.'
   },
   de: {
+    luciusShieldWindow: 'Der Teamschild von Ritterlichkeit II hält nach der Anwendung 8 Sekunden. Schildstärke, Empfänger und die separate Schildbrecher-Regel bleiben unverändert.',
     marshallCadence: 'Marshalls Taktik 500855 ändert sich nur bei passender Originalaufstellung eines normalen PvP-Kampfs, ohne simulierte Änderungen des Abklingtempos und mit ausdrücklich erfasstem Start-Abklingtempo von +41,2 % oder +42 %. Erster Einsatz und Folgeintervalle liegen bei 8,498 s bzw. 8,450 s. 500815 bleibt unverändert.',
     adamTeamDefense: 'Die Dauer von Adams Team-Verteidigungsbonus mit Spezialwaffe richtet sich nach den geprüften Fertigkeitsstufen. Stachelpanzer und Konterauslösung bleiben unverändert.',
     scarlettWindow: 'Der Taktikschild der goldenen Scarlett hält nach der Anwendung 9 Sekunden. Schildstärke, Empfänger und Schadensreduktion bleiben unverändert.',
@@ -82,6 +85,7 @@ export function progressEngineHtml(language) {
     </ul>
     <p data-progress-basic-star>${esc(c.tableBasic)}</p>
     <p data-progress-lucius-window>${esc(c.luciusWindow)}</p>
+    <p data-progress-lucius-team-shield-window>${esc(c.luciusShieldWindow)}</p>
     <p data-progress-mcgregor-self-window>${esc(c.mcgregorSelfWindow)}</p>
     <p data-progress-williams-front>${esc(c.williams)}</p>
     <p data-progress-marshall-rapid-start>${esc(c.marshall)}</p>
