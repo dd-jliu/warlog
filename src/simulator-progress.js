@@ -6,6 +6,7 @@ const copy = {
   zh: {
     title: 'V4.1 Alpha 开发进度',
     version: 'V4 是默认版；V4.1 Alpha 是实验版，两版共用 Fit 模型参数。',
+    tableBasic: 'V4.1 Alpha 已接入 33 个原先未安排的星级普攻变体。这些是技能表推算，旧 67 份战报的验证未覆盖这 33 项，不代表实战确认。',
     stages: [
       ['目标', '对照两版引擎，检验有实战依据的英雄机制。'],
       ['已完成', '已接入 5 项：DVA 和 McGregor 的首次普攻、Adam 专武的增益目标修正、Sarah 对空军友军的增益、Scarlett 的两项友军增益不加给自己。任意阵容按所选引擎运行，引擎和模型数据版本分别显示；首攻若依据不完整的开场记录，会标明是假设。'],
@@ -17,6 +18,7 @@ const copy = {
   en: {
     title: 'V4.1 Alpha progress',
     version: 'V4 is the default. V4.1 Alpha is experimental; both use the same Fit model parameters.',
+    tableBasic: 'V4.1 Alpha now schedules 33 previously unscheduled basic-attack star variants. They are estimates from skill tables and were not covered by the earlier 67-report check.',
     stages: [
       ['Goal', 'Compare both engines and test hero mechanics supported by battle evidence.'],
       ['Completed', 'Five changes are in: DVA and McGregor’s first basic attacks, corrected targets for Adam’s exclusive weapon buff, Sarah’s buff for Aircraft allies, and two Scarlett ally buffs that no longer apply to herself. Any lineup uses the selected engine; results show engine and model data versions separately. First-attack changes based on incomplete opening records are marked as assumptions.'],
@@ -28,6 +30,7 @@ const copy = {
   de: {
     title: 'V4.1 Alpha: Entwicklungsstand',
     version: 'V4 ist der Standard. V4.1 Alpha ist experimentell; beide verwenden dieselben Fit-Modellparameter.',
+    tableBasic: 'V4.1 Alpha plant 33 bisher nicht eingeplante Sternstufen-Varianten von Standardangriffen ein. Sie sind aus Fertigkeitstabellen geschätzt. Die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.',
     stages: [
       ['Ziel', 'Beide Engines vergleichen und Heldenmechaniken anhand von Kampfberichten prüfen.'],
       ['Fertig', 'Fünf Änderungen sind enthalten: der erste normale Angriff von DVA und McGregor, korrigierte Ziele für den Buff von Adams exklusiver Waffe, Sarahs Buff für Luftwaffen-Verbündete und zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken. Jede Aufstellung nutzt die gewählte Engine; Engine- und Modelldatenversion werden getrennt angezeigt. Änderungen am ersten Angriff auf Basis unvollständiger Startdaten sind als Annahmen gekennzeichnet.'],
@@ -47,6 +50,7 @@ export function progressEngineHtml(language) {
     <ul class="notes">
       ${c.stages.map(([label, detail], index) => `<li data-progress-stage="${stages[index]}"><h3>${esc(label)}</h3><div>${esc(detail)}</div></li>`).join('\n      ')}
     </ul>
+    <p data-progress-basic-star>${esc(c.tableBasic)}</p>
     <div>${esc(c.history)}</div>
   </section>`
 }

@@ -9,7 +9,8 @@ import { backup } from './backup.js'
 import { swapGear } from './gear.js'
 import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
-import { builtinModel4, isV4, loadoutOf, droppedOf } from './sim4.js'
+import { builtinModel4, isV4 } from './sim4.js'
+import { isV41BasicStarAddition, v41BasicStarNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
 import { makeV41DemoPair, simulate4AsyncWithEngine } from './sim41.js'
 import { progressEngineHtml } from './simulator-progress.js'
 import { skillName } from './dict/skillnames.js'
@@ -89,10 +90,12 @@ function drawEngineResult(){
  const note=status.querySelector('span')
  note.hidden=last.engineEffective!=='v4.1'
  const lines=[]
- if(last.engineApplied.length)lines.push(c.applied+' '+last.engineApplied.map(x=>{
+ const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x))
+ if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
  }).join(', ')+'.')
+ lines.push(...v41BasicStarNotes(last.engineApplied,language,skillName))
  if(last.adamExcluded>0)lines.push(c.adam)
  if(last.sarahExcluded>0)lines.push(c.sarah)
  if(last.scarlettExcluded>0)lines.push(c.scarlett)
@@ -836,14 +839,13 @@ export async function run(example){
  resultStale=false
  // Report omissions from the engine's cast list. An unscheduled skill may
  // be passive or a duplicate variant, even when it has a measured entry.
- const unitsOf=i=>[...sides[i].heroes,...(sides[i].droneUnit?[sides[i].droneUnit]:[])]
+ const schedule=simulationScheduleStatus(sides,sim.engineExperiment)
  const unitName=u=>esc(u.name||(u.id===1000?'无人机':'#'+u.id))
  const skillLabel=id=>'<span translate=no data-skill="'+esc(id)+'">'+skillHtml(id)+'</span>'
- const mute=[0,1].map(i=>unitsOf(i).filter(u=>!loadoutOf(u).length).map(unitName))
- const partial=[0,1].map(i=>unitsOf(i).filter(u=>loadoutOf(u).length).flatMap(u=>{
-  const skills=droppedOf(u)
-  return skills.length?['<li>'+unitName(u)+'（'+skills.map(skillLabel).join('、')+'）</li>']:[]
- }))
+ const mute=schedule.map(side=>side.filter(u=>!u.scheduled).map(u=>unitName(u.unit)))
+ const partial=schedule.map(side=>side.filter(u=>u.scheduled&&u.omitted.length).map(({unit,omitted})=>
+  '<li>'+unitName(unit)+'（'+omitted.map(skillLabel).join('、')+'）</li>'
+ ))
  const lines=list=>list.map((l,i)=>l.length?'AB'[i]+' '+l.join('、'):'').filter(Boolean).join('<br>')
  const skillDetails=partial.map((units,i)=>units.length
   ?'<div><b>'+'AB'[i]+'</b><ul>'+units.join('')+'</ul></div>':'').join('')

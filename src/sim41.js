@@ -3,6 +3,7 @@
 // a separate opt-in for the latter's opening-state assumptions.
 import { heroSkills } from './dict/heroskills.js'
 import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
+import { applyV41BasicStar } from './sim41-basic-star-rules.js'
 import { heroesOf } from './sim.js'
 import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
@@ -117,7 +118,12 @@ function experimentFor(a, b, opts) {
     lineups[side] = lineups[side].map((unit,i) => {
       const trial = applyV41DvaFirstNormal(raw[i], unit)
       if (trial.applied) applied.push({ side, slot:unit.slot, ...trial.applied })
-      return trial.unit
+      // Only the detached allowlist can add a missing basic. Keep older Alpha
+      // treatments and do not invent a cast when any scope guard fails.
+      const star = applyV41BasicStar(raw[i], trial.unit)
+      if (star.applied) applied.push({ side, slot:unit.slot, ...star.applied,
+        kind:'basic-star-addition', evidence:'skill-table-estimate', reportVerified:false, sourceVersion:'1.0.328' })
+      return star.unit
     })
   }
   if (!isDemo) for(const entry of mcgregorV41ClockChanges(pair,lineups,opts)) {

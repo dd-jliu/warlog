@@ -1,0 +1,45 @@
+// Presentation for newly scheduled V4.1 table projections. Keep evidence
+// explicit and join omitted skills by side + slot + hero, never by ID alone.
+import { heroes } from './dict/heroes.js'
+import { loadoutOf } from './sim4.js'
+
+const text = {
+  zh: { scheduled:'已安排星级普攻', evidence:'依据技能表推算，未经实战战报确认' },
+  en: { scheduled:'Star-rank basic attack scheduled', evidence:'estimated from skill tables, not confirmed by battle reports' },
+  de: { scheduled:'Sternstufen-Standardangriff eingeplant', evidence:'aus Fähigkeitstabellen geschätzt, nicht durch Kampfberichte bestätigt' }
+}
+export function isV41BasicStarAddition(x) {
+  return x?.basis === 'table-projected-basic-star' && x.kind === 'basic-star-addition' &&
+    x.evidence === 'skill-table-estimate' && x.reportVerified === false &&
+    (x.side === 0 || x.side === 1) && Number.isSafeInteger(x.slot) && x.slot >= 1 && x.slot <= 5 &&
+    Number.isSafeInteger(x.heroId) && x.heroId > 0 && Number.isSafeInteger(x.skillId) && x.skillId > 0
+}
+
+export function v41BasicStarNotes(applied, lang = 'en', skillName = () => '') {
+  const copy = text[lang] ?? text.en
+  return (applied ?? []).filter(isV41BasicStarAddition).map(row => {
+    const names = heroes[row.heroId]
+    const actor = names?.[lang] || names?.name || '#' + row.heroId
+    const name = skillName(row.skillId, lang)
+    const skill = name && !name.startsWith('#') ? name + ' (#' + row.skillId + ')' : '#' + row.skillId
+    return 'AB'[row.side] + ' ' + actor + ': ' + copy.scheduled + ' ' + skill + ' (' + copy.evidence + ').'
+  })
+}
+
+export function simulationScheduleStatus(sides, experiment) {
+  const additions = experiment?.effective === 'v4.1' ? (experiment.applied ?? []).filter(isV41BasicStarAddition) : []
+  return sides.map((roster, side) => {
+    const regular = Array.isArray(roster) ? roster : roster?.heroes ?? []
+    const entries = regular.map((unit, k) => ({ unit, slot: k + 1 }))
+    if (roster?.droneUnit) entries.push({ unit: roster.droneUnit, slot: 7 })
+    return entries.map(({ unit, slot }) => {
+      const loaded = new Set(loadoutOf(unit).map(s => s.id))
+      const carried = new Set((unit.skills ?? []).map(s => s.skillId))
+      for (const added of additions) {
+        if (added.side === side && added.slot === slot && added.heroId === unit.id && carried.has(added.skillId))
+          loaded.add(added.skillId)
+      }
+      return { unit, slot, scheduled: loaded.size > 0, omitted: [...carried].filter(id => !loaded.has(id)) }
+    })
+  })
+}
