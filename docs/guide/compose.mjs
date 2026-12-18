@@ -1,12 +1,17 @@
 // Turns docs/guide/shots.json and the screenshots into one tall page per language.
 // Run after capture.mjs:  node docs/guide/compose.mjs
-// Then photograph the page: see the README of this folder.
+// Use --de with locally captured German screenshots for a German copy.
 import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const shots = JSON.parse(await readFile(resolve(here, 'shots.json'), 'utf8'))
+const args = process.argv.slice(2)
+if (args.length && (args.length !== 1 || args[0] !== '--de')) {
+  throw Error('Usage: node docs/guide/compose.mjs [--de]')
+}
+const lang = args.length ? 'de' : 'en'
+const shots = JSON.parse(await readFile(resolve(here, lang === 'de' ? 'shots.de.json' : 'shots.json'), 'utf8'))
 const chip = s => '<span class="chip">' + s + '</span>'
 
 const T = {
@@ -134,7 +139,5 @@ const page = (lang, t) => {
     + '<footer>' + t.foot + '</footer></div>\n</body>\n</html>\n'
 }
 
-for (const lang of ['en', 'de']) {
-  await writeFile(resolve(here, 'upload-guide.' + lang + '.html'), page(lang, T[lang]))
-  console.log('wrote upload-guide.' + lang + '.html')
-}
+await writeFile(resolve(here, 'upload-guide.' + lang + '.html'), page(lang, T[lang]))
+console.log('wrote upload-guide.' + lang + '.html')

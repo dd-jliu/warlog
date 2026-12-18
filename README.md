@@ -47,6 +47,9 @@ for access details.
 
 ## Documentation
 
+Write and generate repository documentation in English. This does not change
+the languages available in the Warlog interface or the underlying locale data.
+
 - [Operations](docs/operations.md) covers Cloudflare deployment, Supabase,
   scheduled fitting, API routes and upload troubleshooting.
 - [Simulator versions](docs/simulator.md) covers model mechanics, fitting

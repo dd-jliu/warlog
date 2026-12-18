@@ -40,22 +40,22 @@ const hasReader=id=>isBuffEffect(id)||id===CRIT_CHANCE_TAKEN||id===CRIT_DAMAGE_T
 // Exact released assertions only. A cell references the named scope/negative
 // controls in docs/V41-ALPHA-COVERAGE.md; no whole family is auto-certified.
 const released=[
- [50007,500750,[500755],'williams-front','现有 500710 增益仅保留抽中的前排'],
- [50008,500820,[500825],'marshall-rapid-start','原普通 PvP 阵容匹配的开局最高攻击者'],
- [50009,500960,[500960],'kimberly-ew30-inert-timer','原普通 PvP EW30 的空周期计时器抑制'],
- [50013,501340,[501345],'mcgregor-first-normal','EW1–29 唯一携带、明示的首攻假设'],
- [50013,501362,[501362],'mcgregor-ew30-self-window','EW30 Lv1 的 501334 自身减伤期限'],
- [50014,501410,[501415],'fiona-tactic-repeat','开局明确 +10% 75750 时的基础战技循环'],
- [50017,501750,[501755],'dva-first-normal','确切 501755 的独立首次普攻调整'],
- [50021,502150,[502155],'lucius-team-window','EW10–29 的两个团队减伤标记期限'],
- [50021,502160,[502165],'lucius-team-window','EW30 的同两条减伤期限；不是护盾'],
- [50022,502250,[502255],'adam-ew-missile-front','仅 502225 的前排导弹目标排除'],
- [50022,502250,[502255],'adam-team-defense-window','仅已有 502272 团队防御期限；按核实等级'],
- [50026,502620,[502625],'scarlett-nonself-625','仅该友方标记不加给自身'],
- [50026,502610,[502615],'scarlett-nonself-635','仅 502635 不加给自身'],
- [50026,502610,[502615],'scarlett-shield-window','仅 502600 护盾生效后的期限'],
- [50027,502710,[502715],'sarah-aircraft-only','仅友方 5027150 保留抽中的空军'],
- [50027,502710,[502715],'sarah-aircraft-window','仅友方 5027150 已有增益的期限']
+ [50007,500750,[500755],'williams-front','Existing 500710 buff keeps only selected front-row recipients'],
+ [50008,500820,[500825],'marshall-rapid-start','Opening highest-attack hero in a matching original ordinary PvP lineup'],
+ [50009,500960,[500960],'kimberly-ew30-inert-timer','Suppress the inert periodic timer for EW30 in an original ordinary PvP lineup'],
+ [50013,501340,[501345],'mcgregor-first-normal','Explicit first-attack hypothesis for the unique carry at EW1–29'],
+ [50013,501362,[501362],'mcgregor-ew30-self-window','501334 self damage-reduction duration at EW30 and skill Lv. 1'],
+ [50014,501410,[501415],'fiona-tactic-repeat','Base tactic recurrence with an explicit opening +10% 75750'],
+ [50017,501750,[501755],'dva-first-normal','Independent first basic attack adjustment for exact 501755'],
+ [50021,502150,[502155],'lucius-team-window','Duration of two team damage-reduction markers at EW10–29'],
+ [50021,502160,[502165],'lucius-team-window','Duration of the same two damage-reduction markers at EW30, not the shield'],
+ [50022,502250,[502255],'adam-ew-missile-front','Front-row Missile recipient exclusion for 502225 only'],
+ [50022,502250,[502255],'adam-team-defense-window','Existing 502272 team-defense duration only, at verified levels'],
+ [50026,502620,[502625],'scarlett-nonself-625','Exclude the caster from this ally marker only'],
+ [50026,502610,[502615],'scarlett-nonself-635','Exclude the caster from 502635 only'],
+ [50026,502610,[502615],'scarlett-shield-window','Duration after the 502600 shield is applied only'],
+ [50027,502710,[502715],'sarah-aircraft-only','Keep only the selected Aircraft recipients for ally 5027150'],
+ [50027,502710,[502715],'sarah-aircraft-window','Duration of the existing ally 5027150 buff only']
 ]
 function nativeProbe(heroId,skillId,base){
   const n=loadoutOf({id:heroId,skills:[{skillId,skillLv:1,slot:1}]}).find(a=>a.id===skillId)
@@ -86,7 +86,7 @@ export function buildAlpha17Plan(shards=[]) {
       if(!groups.has(k))groups.set(k,{heroId:hero.heroId,hero:hero.name,groupId:family,variants:[],assessment:[]})
       const g=groups.get(k), probe=nativeProbe(hero.heroId,s.id,hero.skills[i])
       const est=byEstimate.get(key(hero.heroId,s.id))
-      const names={zh:skillName(s.id,'zh'),en:skillName(s.id,'en')}
+      const names={en:skillName(s.id,'en')}
       g.variants.push({skillId:s.id,names,compact:s,v4:probe,...(est?{alphaBasicEstimate:{
         effectId:est.effectId,donorSkillId:est.donorSkillId,sourceVersion:scope.sourceVersion,
         weaponLevels:est.weaponLevels,rankFactor:est.rankFactor
@@ -118,8 +118,8 @@ export function buildAlpha17Plan(shards=[]) {
   }
   for(const [heroId,groupId,variantIds,id,scope] of released)
     add({heroId,groupId,assessment:[{status:'implemented',variantIds,id,scope,
-      reason:'上线清单的指定分支已接入运行路径；不代表整个技能或各星已经验证。',
-      next:'保留此分支正反例，单独处理同组未支持效果与独立整战验证。'}]},'released-scope')
+      reason:'The named release branch is implemented. This does not verify the full skill or all star variants.',
+      next:'Keep positive and negative controls for this branch. Handle unsupported sibling effects and independent whole-battle validation separately.'}]},'released-scope')
   const seen=new Set()
   for(const s of shards){
     const k=key(s.heroId,s.groupId)
@@ -131,22 +131,22 @@ export function buildAlpha17Plan(shards=[]) {
   for(const g of groups.values()){
     const candidates=g.variants.filter(v=>v.alphaBasicEstimate)
     if(candidates.length)add({heroId:g.heroId,groupId:g.groupId,assessment:[{
-      status:'estimate-only',variantIds:candidates.map(v=>v.skillId),scope:'此前未排程的同组普攻',
-      reason:'运行时允许同组技能表比例估算；预先固定的既有验证集没有这些精确携带。',
-      next:'逐个寻找授权的精确 owner/carry 对照，验证首攻、间隔和有效命中；不要外推给其他技能组。'
+      status:'estimate-only',variantIds:candidates.map(v=>v.skillId),scope:'Previously unscheduled basic attacks in the same family',
+      reason:'The runtime permits a ratio estimate from the same skill family. The frozen validation set lacks these exact carried skills.',
+      next:'Find authorized controls for each exact owner and carried skill. Verify the first attack, recurrence, and effective hits without extrapolating to other families.'
     }]},'basic-star')
     const reviewed=g.assessment.filter(x=>x.origin==='review'), individuallyReviewed=new Set(reviewed.flatMap(x=>x.variantIds??[]))
     g.review={group:reviewed.length?'assessed-scope':'unclassified-queue',
       variantsNotExplicitlyReviewed:g.variants.map(v=>v.skillId).filter(id=>!individuallyReviewed.has(id))}
     if(!reviewed.length)add({heroId:g.heroId,groupId:g.groupId,assessment:[{
-      status:'needs-evidence',scope:'待逐组分类；自动探针不构成实现或机制证明',
-      reason:'只有 compact 定义和当前编译结果；尚无负责方对照该组的触发、结算或纯静态来源。',
-      next:'先核对源表归属、实际 V4/V4.1 可达路径和已确认的旧摘要，再逐项列明实施或缺失。'
+      status:'needs-evidence',scope:'Classify each group; the automated probe does not establish implementation or game mechanics',
+      reason:'Only the compact definitions and current compilation results are available. No reviewer has checked this group against trigger, resolution, or static-source evidence.',
+      next:'Check source-table ownership, reachable V4 and V4.1 paths, and previously verified summaries. Then record what is implemented or missing.'
     }]},'unclassified-queue')
     else if(g.review.variantsNotExplicitlyReviewed.length)add({heroId:g.heroId,groupId:g.groupId,assessment:[{
-      status:'needs-evidence',variantIds:g.review.variantsNotExplicitlyReviewed,scope:'组级资料尚未覆盖这些精确星级',
-      reason:'现有组级判别或同组另一变体的实现不能自动证实这些携带与触发。',
-      next:'按本组已给的对照补充这些 exact 变体，记录任何不同的触发、站位、持续时间或效果。'
+      status:'needs-evidence',variantIds:g.review.variantsNotExplicitlyReviewed,scope:'Group evidence does not cover these exact star variants',
+      reason:'Group-level evidence or a modeled sibling variant does not verify these exact carried skills or their triggers.',
+      next:'Use this group’s controls to check these exact variants and record any differences in triggers, positions, durations, or effects.'
     }]},'variant-review-queue')
   }
   const arr=[...groups.values()].sort((a,b)=>a.heroId-b.heroId||a.groupId-b.groupId)
@@ -182,8 +182,8 @@ export function serializeAlpha17Plan(plan) {
 }
 
 const labels={
-  implemented:'已有实现（限所列分支）','estimate-only':'仅估算',missing:'缺实现',
-  'needs-evidence':'待目标/触发或其他机制证据','duplicate-confirmed':'已确认重复'
+  implemented:'Implemented (listed branch only)','estimate-only':'Estimate only',missing:'Not implemented',
+  'needs-evidence':'Targeting, trigger, or mechanics evidence needed','duplicate-confirmed':'Confirmed duplicate'
 }
 function ranges(ids) {
   const x=[...new Set(ids)].sort((a,b)=>a-b), groups=[]
@@ -192,42 +192,42 @@ function ranges(ids) {
     if(last&&n===last[1]+1)last[1]=n
     else groups.push([n,n])
   }
-  return groups.map(([a,b])=>a===b?String(a):a+'–'+b).join('、')
+  return groups.map(([a,b])=>a===b?String(a):a+'–'+b).join(', ')
 }
 const cell=s=>String(s).replace(/<[^>]*>/g,'').replace(/\|/g,'\\|').replace(/\s+/g,' ').trim()
 
 export function serializeAlpha17Queue(plan) {
   const {counts,groups}=plan
   const lines=[
-    '# V4.1 Alpha 17 位全技能执行表',
+    '# V4.1 Alpha: Skill Work Queue for 17 Heroes',
     '',
-    '由 `scripts/alpha17-skill-gap-manifest.mjs --markdown` 生成。源定义：'+plan.definitionSha256+'。',
+    'Generated by `scripts/alpha17-skill-gap-manifest.mjs --markdown`. Source definition SHA-256: '+plan.definitionSha256+'.',
     '',
-    '每行是一个技能组。精确变体、现状理由和证据仍保存在 [机器清单](skill-gaps.json)。',
-    '现在 '+counts.specialistReviewedGroups+'/'+counts.groups+' 组已有分支评估，'+counts.unclassifiedGroups+
-      ' 组待分类，'+counts.variantsNotExplicitlyReviewed+' 定义尚无专门逐变体判断。已评估不等于已实现或已验证。',
+    'Each row is one skill family. See the [machine-readable manifest](skill-gaps.json) for exact variants, status rationale, and evidence.',
+    'Current coverage: '+counts.specialistReviewedGroups+'/'+counts.groups+' groups have branch assessments, '+counts.unclassifiedGroups+
+      ' groups await classification, and '+counts.variantsNotExplicitlyReviewed+' definitions lack an explicit variant-level assessment. Assessment does not mean implementation or validation.',
     ''
   ]
   for(const owner of plan.scope.roster){
     const owned=groups.filter(g=>g.heroId===owner)
     lines.push('## '+owned[0].hero+' · '+owner,'',
-      '| 技能组 | 包含定义 | 现有可达路径 | 缺口或验收下一步 |',
+      '| Skill family | Variant definitions | Current reachable paths | Gap or next validation step |',
       '|---|---|---|---|')
     for(const g of owned) {
       const current=[]
-      for(const [tag,name] of [['modeled','V4载入'],['inert-timer','V4空计时'],['writes-unconsumed-markers','V4状态未被读取']]){
+      for(const [tag,name] of [['modeled','V4 modeled'],['inert-timer','V4 inert timer'],['writes-unconsumed-markers','V4 writes unconsumed markers']]){
         const v=g.variants.filter(x=>x.v4.payload===tag).map(x=>x.skillId)
         if(v.length)current.push(name+' '+ranges(v))
       }
       const est=g.variants.filter(v=>v.alphaBasicEstimate).map(v=>v.skillId)
-      if(est.length)current.push('Alpha估算 '+ranges(est))
+      if(est.length)current.push('Alpha estimates '+ranges(est))
       const rules=g.assessment.filter(a=>a.origin==='released-scope').map(a=>a.id)
-      if(rules.length)current.push('Alpha专门规则 '+rules.join('、'))
-      const name=g.variants.at(-1).names.zh
+      if(rules.length)current.push('Alpha scoped rules '+rules.join(', '))
+      const name=g.variants.at(-1).names.en
       const next=g.assessment.filter(a=>['review','unclassified-queue','variant-review-queue'].includes(a.origin))
-        .map(a=>labels[a.status]+'［'+(a.variantIds?ranges(a.variantIds):'组级')+'］'+a.scope+'：'+a.next)
-      lines.push('| '+[g.groupId+' · '+name,ranges(g.variants.map(x=>x.skillId)),current.join('；')||'无当前可达排程',
-        next.join('；')].map(cell).join(' | ')+' |')
+        .map(a=>labels[a.status]+' ['+(a.variantIds?ranges(a.variantIds):'group-level') + '] '+a.scope + ': '+a.next)
+      lines.push('| '+[g.groupId+' · '+name,ranges(g.variants.map(x=>x.skillId)),current.join('; ')||'No reachable schedule',
+        next.join('; ')].map(cell).join(' | ')+' |')
     }
     lines.push('')
   }

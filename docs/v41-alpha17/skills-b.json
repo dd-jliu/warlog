@@ -13,9 +13,9 @@
           500904,
           500905
         ],
-        "scope": "基础普攻 5009000–5009050；原表 1550/1550ms，末星仅旧 mode 11 回放",
-        "reason": "V4/Alpha 均没有本组事件。§60.1 两个基础末星正链来自同一旧 v8 mode 11 样本（尾号3194069），同一名 Kimberly，两技能均 Lv30；武器等级缺失且武器战力非零。500905 有8次严格释放，首发和间隔1550ms，前7笔命中同一声明的Gorilla，均延迟1140ms；末次无正P2不是未命中证明。原表位置码3、名义1包，弹体500901另链25622，不能从一个对象推及其他目标或伤害。",
-        "next": "用武器档明确为0、同等级的可比 PvP，分别核普通目标和Gorilla的首发、接触及伤害；不借专武500945或固定1140ms。"
+        "scope": "Base normal attack 5009000–5009050. Source: 1550/1550 ms; the highest rank has only an old mode 11 replay witness.",
+        "reason": "Neither V4 nor Alpha emits an event for this family. The two positive maximum-rank base chains in §60.1 come from the same old v8 mode 11 case (report suffix 3194069) and the same Kimberly; both skills were Lv30. The weapon level is absent, but weapon power is nonzero. 500905 has 8 strict releases, with a first release and repeat interval of 1550 ms. The first 7 positive impacts all struck the same declared Gorilla at +1140 ms; the last release lacking positive P2 is not proof of a miss. The source has position code 3 and 1 nominal packet, and projectile 500901 also links to 25622. One target does not establish other targets or future damage.",
+        "next": "Use comparable PvP at the same skill level with explicit weapon level 0. Check first release, impact, and damage separately for regular targets and Gorilla; do not borrow 500945 or a fixed 1140 ms delay."
       }
     ]
   },
@@ -33,9 +33,9 @@
           500914,
           500915
         ],
-        "scope": "基础战技 / 专武1–9沿用：5009100–5009150；与500905同一旧 mode 11，不是第二份样本",
-        "reason": "六个变体均不排程。源首次/重复10000ms，位置码4/1；8/12/16×200ms是名义配置。500915 仅一次9090ms释放，开场75750明确+.10；申报1个却有13笔单目标正P2，触及6个原始敌方单位，12笔不在声明目标。旧正链证明原事件，不证明第二次释放、选人或新阵容伤害。",
-        "next": "在同等级、明确 EW0–9 与开场速度的可比 PvP 先核第二次释放及逐包实付；不复用500955的100ms配置。"
+        "scope": "Base tactic, retained at exclusive-weapon levels 1–9: 5009100–5009150. It shares the old mode 11 case with 500905; this is not a second sample.",
+        "reason": "None of the six variants is scheduled. Source first/repeat is 10000 ms, position code 4/1; 8/12/16×200 ms are nominal settings. 500915 has just one release at 9090 ms, with explicit opening 75750 of +.10. It declared 1 recipient but had 13 single-target positive P2 packets across 6 original enemy units; 12 hit a recipient outside the declaration. The old chain proves that event, not the second release, target selection, or damage in a new lineup.",
+        "next": "First verify a second release and per-packet settlements in comparable PvP at the same skill level, with explicit EW0–9 and opening speed. Do not copy the 100 ms setting from 500955."
       }
     ]
   },
@@ -53,9 +53,9 @@
           500924,
           500925
         ],
-        "scope": "自身常驻能伤 75952：5009200–5009250",
-        "reason": "PvP action3/trigger2；等级配置 .09/.12/.15/.18/.21/.24 + .002×(Lv−1)。旧矩阵37份携带500925，无独立正链；静态值与同号动态收益不是同一来源。",
-        "next": "对照同一攻击配置的开场已计算能伤和训练比值，先排除重复；不得混用普攻 marker 500940。"
+        "scope": "Persistent self energy damage 75952: 5009200–5009250",
+        "reason": "PvP action 3/trigger 2; level formula .09/.12/.15/.18/.21/.24 + .002×(Lv−1). The old matrix has 37 reports carrying 500925, with no independent positive chain. The static value and the live bonus with the same effect ID are different sources.",
+        "next": "Compare the computed opening energy damage and the training ratios for the same attack configuration to rule out double counting. Keep this separate from normal-attack marker 500940."
       }
     ]
   },
@@ -73,9 +73,9 @@
           500934,
           500935
         ],
-        "scope": "出战前属性：5009300–5009350，Lv.1",
-        "reason": "原表 out-of-battle：75050/75150/75250 各 .20、75750 .10；PvP action 3，位置/兵种原码6/1。仅旧矩阵 500930 有37份携带；无逐时释放，原始总属性可能已含贡献。",
-        "next": "用同配置开关+逐英雄开场字段/是否已合入攻击、防御、血量、冷却核对；不得把 90000ms 当被动节奏。"
+        "scope": "Pre-battle attributes: 5009300–5009350, Lv.1",
+        "reason": "Source out-of-battle values are .20 each for 75050/75150/75250 and .10 for 75750. PvP action 3, raw position/troop codes 6/1. The old matrix has 37 carries of 500930 only. There is no timed release; the original aggregate stats may already include it.",
+        "next": "Toggle the skill in the same configuration and inspect each hero's opening fields to see whether it is already included in attack, defense, HP, or cooldown. Do not treat 90000 ms as passive cadence."
       }
     ]
   },
@@ -88,9 +88,9 @@
         "variantIds": [
           500945
         ],
-        "scope": "专武1–30 已有正向普攻基线 5009450",
-        "reason": "继承 V4 的1550/1550ms、1次即时直接伤害及旧权重；37份严格正链不证明实际接触时间或智能目标。无 500940/500942 真实运行时。",
-        "next": "先匹配同实例 release→P2/自标记，建立发生、阶段顺序及状态分层，不把权重冲成必选。"
+        "scope": "EW1–30: existing positive-damage normal baseline 5009450",
+        "reason": "It inherits V4's 1550/1550 ms schedule, 1 immediate direct hit, and existing weights. The 37 strict positive-chain reports do not establish impact timing or deterministic target selection. There is no real 500940/500942 runtime behavior.",
+        "next": "Match release→P2/self marker for the same original instance and separate occurrence, phase order, and state. Do not turn weights into mandatory picks."
       },
       {
         "status": "missing",
@@ -101,9 +101,9 @@
           500943,
           500944
         ],
-        "scope": "专武基本射击低星 5009400–5009440",
-        "reason": "与 500945 同技能家族但有触发式分支、自标记及 500930→500932；现有低星纯普攻方案拒绝（星级倍率或分支形状）。",
-        "next": "采集同专武确切低星，独立标记后再建组内达成；不可拿普通 500905 估。"
+        "scope": "Lower-rank exclusive-weapon normal attacks 5009400–5009440",
+        "reason": "They share 500945's skill family but have conditional branches, self markers, and 500930→500932. The existing plain lower-rank basic estimate rejects them on rank scaling or branch shape.",
+        "next": "Collect exact lower ranks for the same exclusive weapon. Verify the markers separately before implementing within the family; do not estimate from base 500905."
       },
       {
         "status": "needs-evidence",
@@ -115,9 +115,9 @@
           500944,
           500945
         ],
-        "scope": "双标记 500940/500942；配置上限5基于自状态",
-        "reason": "配置 500940 为 75952+.03，500942 原码 12/5 参照 500950；§243.3 有同序自标记但没建立每次普攻或何时续期/消耗，行缺失≠零层。",
-        "next": "下一次只验父 actionId→标记对象、写入相对时间、无伤普攻及同时刻覆盖/移除；不要自动第5发。"
+        "scope": "Separate markers 500940/500942; configured self-state cap of 5",
+        "reason": "The source configures 500940 as 75952+.03; raw codes 12/5 for 500942 reference 500950. §243.3 has ordered self markers but does not establish that each normal grants them or when they refresh or are spent. A missing row does not mean zero stacks.",
+        "next": "Next check parent actionId→marker recipient, when the write occurs, normals with no damage, and overwrite/removal at the same clock. Do not infer an automatic 5th attack trigger."
       }
     ]
   },
@@ -130,9 +130,9 @@
         "variantIds": [
           500955
         ],
-        "scope": "专武10–30 已有直接战技基线 5009550",
-        "reason": "继承 V4 9090/9090ms即付1个目标。旧矩阵37份释放、34份严格带正P2；定时不是多段实现。",
-        "next": "保留旧结果作基线；把模型自行生成的包、实际收件人、每包伤害分开评分。"
+        "scope": "EW10–30: existing direct tactic baseline 5009550",
+        "reason": "It inherits V4's 9090/9090 ms schedule and 1 immediate target. The old matrix has releases in 37 reports and a strict positive P2 chain in 34. Scheduling alone does not implement a barrage.",
+        "next": "Keep the incumbent result as the baseline. Score model-generated packets, actual recipients, and per-packet damage separately."
       },
       {
         "status": "missing",
@@ -143,9 +143,9 @@
           500953,
           500954
         ],
-        "scope": "专武低星战技直接支路 5009500–5009540",
-        "reason": "源 16×100ms，六星源配置同名义包但各 carry/effect 独立；其他五个无当前排程。",
-        "next": "先保留各星精确映射与真实 P11/P1；只在同版本获得自身队列和正伤对照时建预测。"
+        "scope": "Lower-rank direct weapon tactic branches 5009500–5009540",
+        "reason": "The source specifies 16×100 ms. The six rank variants share a nominal packet setting, but each carry/effect is distinct; the other five are not scheduled.",
+        "next": "Preserve the exact per-rank links and real P11/P1 first. Only model a rank when its own queue and positive-damage controls exist for the same version."
       },
       {
         "status": "needs-evidence",
@@ -157,9 +157,9 @@
           500954,
           500955
         ],
-        "scope": "独立弹幕队列、重选与弱受控的包金额",
-        "reason": "94 对已开放 P6→param3 P2 为+20ms逐地址回放证据，V4.1 无自主 P6 producer；不能从过去预约列表或源16计数制作新预测。",
-        "next": "先让引擎内部生成包身份/候选时刻，定义死亡、盾与同刻顺序；独立比较该路径；暂不启用付款。"
+        "scope": "Independent barrage queue, retargeting, and lightly controlled per-packet amounts",
+        "reason": "The 94 already-opened P6→param3 P2 pairs support replay of exact recipients at +20 ms. V4.1 does not generate P6 itself. Past bookings and the source count of 16 cannot generate new predictions.",
+        "next": "First have the engine generate packet identities and candidate times itself, with explicit death, shield, and same-clock ordering. Compare that path independently and leave damage settlement disabled for now."
       }
     ]
   },
@@ -172,18 +172,18 @@
         "variantIds": [
           500960
         ],
-        "scope": "Alpha 抑制专武30虚假3100/90000ms空定时器",
-        "reason": "仅原始 mode8、v8 roster可信、明确 EW30 + 500945 + Lv.1 500960；不从该技能移除任何确定伤害。未证明真实子释放。",
-        "next": "保持未授权保存/换专武/不匹配原阵容的 V4 路径对照；不要扩大 EM 规则。"
+        "scope": "Alpha suppresses the false EW30 3100/90000 ms inert timer",
+        "reason": "Requires the verified original mode 8, v8 roster and explicit EW30 + 500945 + Lv.1 500960. It does not remove any known damage from the skill or establish a real child release.",
+        "next": "Keep V4 controls for unverified saved inputs, changed exclusive weapons, and mismatched original lineups. Do not broaden the EM rule."
       },
       {
         "status": "missing",
         "variantIds": [
           500960
         ],
-        "scope": "5009600 实际自标记500941触发、堆叠与效应",
-        "reason": "源 trigger7 参数500940|1、自 action2 无直伤。旧27条正 marker 中25条之前仅记录4次写入；20份精确P3、无正P2。",
-        "next": "先找到模型可自行提供的同实例有序跨阈值状态，与任意相邻P2、显示层数、完整可见栈分开；禁止补伤。"
+        "scope": "Actual 5009600 trigger, stacking, and effect of self marker 500941",
+        "reason": "The source has trigger 7 parameter 500940|1 and self action 2 with no direct damage. Of 27 positive old marker observations, 25 were preceded by only 4 recorded writes. Exact P3 appears in 20 reports, without positive P2.",
+        "next": "Find an ordered, same-instance threshold crossing that the model can produce itself. Separate it from adjacent P2, displayed stacks, and fully observable stacks. Do not add damage."
       }
     ]
   },
@@ -196,9 +196,9 @@
         "variantIds": [
           500970
         ],
-        "scope": "专武20–30 开场兵种加成 5009700，Lv.1",
-        "reason": "PvP action 3/trigger 2；目标类型 4、兵种原码 1；75050/75150/75250 各 .075。旧矩阵35份携带500970，未形成独立动作；不是时钟增益。",
-        "next": "用专武19/20、同兵种+异兵种阵容的逐人开场属性对照；已合入最终属性的路径只作说明，绝不重复加。"
+        "scope": "EW20–30 opening troop-type stats 5009700, Lv.1",
+        "reason": "PvP action 3/trigger 2, target type 4, raw troop code 1. 75050/75150/75250 each get .075. The old matrix has 35 carries of 500970 with no independent action; this is not a clock buff.",
+        "next": "Compare each hero's opening attributes at EW19/20 in lineups with matching and nonmatching troop types. If it is already included in the final stats, document that rather than adding it again."
       }
     ]
   },
@@ -211,9 +211,9 @@
         "variantIds": [
           500999
         ],
-        "scope": "未证实独立子技能 5009990",
-        "reason": "原表有触发 6→500109，不在本英雄基础/专武携带表中，也无已匹配携带；仅 ID 前缀/效果不证明普通 PvP 可释放。",
-        "next": "只有精确父子顺序和同原始实例的受控证据后才打开；不从 0/0 制造事件。"
+        "scope": "Unverified independent child skill 5009990",
+        "reason": "The source specifies trigger 6→500109. The skill is not in this hero's base or weapon carry lists, and there is no matched carry. Its ID prefix or effect does not establish a release in ordinary PvP.",
+        "next": "Only enable it after exact parent/child order and controlled evidence from the same original instance. Do not schedule an event from 0/0."
       }
     ]
   },
@@ -226,9 +226,9 @@
         "variantIds": [
           502005
         ],
-        "scope": "基础普攻 5020050 原有 1000/1000ms / 单击旧模型",
-        "reason": "13份旧矩阵严格正链，当前只在释放时按样本权重即时结算。两份原先已公开检验的完整前7对各有固定但互异的接触偏移，均晚于下一发释放。",
-        "next": "增加模型自主发射时的专用弹体定位接口，分开编队与目标类型，并独立校验碰撞时间；不要用固定历史偏移。"
+        "scope": "Base normal 5020050: existing 1000/1000 ms, single-hit model",
+        "reason": "The old matrix has 13 reports with strict positive chains. The current model pays instantly at release using sample weights. The first 7 complete pairs in each of two previously opened cases have fixed but different impact offsets, both longer than the time to the next release.",
+        "next": "Add a projectile-position interface for model-owned launches, separate formation and target type, and verify collision timing independently. Do not copy a fixed historical offset."
       },
       {
         "status": "estimate-only",
@@ -239,9 +239,9 @@
           502003,
           502004
         ],
-        "scope": "Alpha 同组低星普攻 5020000–5020040",
-        "reason": "同英雄同组 502005 的既有模型比率按原表星级倍率投影，1000/1000 ms 并沿用旧目标权重。旧 67 此五个确切低星为 0 携带/0 严格命中；不是实战等级校准。",
-        "next": "只保留明确携带及等级、同组与普通英雄门槛；用低星实际首发/目标/结算验证，不借给专武家族。"
+        "scope": "Alpha same-family lower-rank normal attacks 5020000–5020040",
+        "reason": "The incumbent same-hero, same-family 502005 ratio is projected with the source star multiplier at 1000/1000 ms, preserving the old target weights. The old 67 have 0 exact carries and 0 strict hits for these five ranks; this is not a level calibration from battles.",
+        "next": "Retain explicit carry and level, same-family, and ordinary-hero guards. Verify low-rank first release, target, and settlement without applying the estimate to weapon families."
       }
     ]
   },
@@ -254,9 +254,9 @@
         "variantIds": [
           502015
         ],
-        "scope": "基础战技 / EW1–9 沿用 5020150, 已有9090/9090ms的聚合直接近似",
-        "reason": "V4用1个即时目标；旧矩阵有11份严格释放、10份正链。保留作为旧对照，不是多段结算。",
-        "next": "拆分 release/实际每个 P2 与粒度，保持每包身份及状态；不读未来目标。"
+        "scope": "Base tactic retained at EW1–9: existing 9090/9090 ms aggregate direct approximation for 5020150",
+        "reason": "V4 chooses 1 immediate target. The old matrix has 11 reports with strict releases and 10 with positive chains. Keep the approximation as the incumbent comparison; it is not multi-hit settlement.",
+        "next": "Separate release from each actual P2 at packet granularity, preserving each packet's identity and state. Do not read future targets."
       },
       {
         "status": "missing",
@@ -267,9 +267,9 @@
           502013,
           502014
         ],
-        "scope": "基础战技低星 5020100–5020140",
-        "reason": "原表10000/10000ms；位置码9/3；不同星为10/15/20×100ms 配置，各有其独立 502010–502014 减防标记，无当前排程。",
-        "next": "逐星先验同实例携带与时钟、独立包，不借 502015 的旧临时近似。"
+        "scope": "Lower-rank base tactics 5020100–5020140",
+        "reason": "Source 10000/10000 ms; position code 9/3. Nominal settings by rank are 10/15/20×100 ms, with separate defense-down markers 502010–502014. None is scheduled.",
+        "next": "At each rank first check same-instance carry, clock, and distinct packets. Do not borrow the incumbent 502015 approximation."
       },
       {
         "status": "needs-evidence",
@@ -281,9 +281,9 @@
           502014,
           502015
         ],
-        "scope": "真正脉冲接触加 Armor-Piercing 75300 减防状态",
-        "reason": "源 9秒、+.05 标记、5层。§203的215条独立签名 marker 不证明每脉冲作用或金额；当前 V4 缺 75300 动态防御处理。",
-        "next": "先锁定同原靶 grant/refresh/expiry 与对照伤害，排除静态DEF和全局Fit的重复，再考虑单次可证窗口。"
+        "scope": "Actual pulse impacts and the Armor-Piercing 75300 defense-down state",
+        "reason": "The source specifies 9 seconds, a +.05 marker, and 5 stacks. The 215 independently signed marker writes in §203 do not establish per-pulse application or amount. V4 lacks live 75300 defense handling.",
+        "next": "First verify grant, refresh, and expiry on the same original target with paired damage controls. Rule out overlap with static DEF or global Fit before considering a single verified window."
       }
     ]
   },
@@ -301,9 +301,9 @@
           502024,
           502025
         ],
-        "scope": "自身常驻物伤属性 75951：5020200–5020250",
-        "reason": "PvP action 3/trigger 2；配置 .09/.12/.15/.18/.21/.24 + .002×(Lv−1)。已有 502025 的13份 携带，无独立动态事件；V4 将开场输入、静态阻抗与已校准击中比值分开，未单读 75951。",
-        "next": "同英雄不同携带等级且其他相同，核对开场属性与同类型非暴击命中；先分清既有比值吸收或属性内含，不能再乘一遍。"
+        "scope": "Persistent self physical damage 75951: 5020200–5020250",
+        "reason": "PvP action 3/trigger 2; level formula .09/.12/.15/.18/.21/.24 + .002×(Lv−1). There are 13 existing carries of 502025 and no independent live event. V4 separates opening inputs, static resistance, and calibrated hit ratios, and does not read 75951 directly.",
+        "next": "For the same hero with only skill level varied, verify opening attributes and same-type noncritical hits. Determine whether the existing ratio or attributes already absorb it before applying any multiplier."
       }
     ]
   },
@@ -321,9 +321,9 @@
           502034,
           502035
         ],
-        "scope": "出战前属性：5020300–5020350，Lv.1",
-        "reason": "原表 out-of-battle：75050/75150/75250 各 .20、75750 .10；PvP action 3，自身位置码1。仅旧矩阵 502030 有13份携带；无逐时释放，原始总属性可能已含贡献。",
-        "next": "用同配置开关+逐英雄开场字段/是否已合入攻击、防御、血量、冷却核对；不得把 90000ms 当被动节奏。"
+        "scope": "Pre-battle attributes: 5020300–5020350, Lv.1",
+        "reason": "Source out-of-battle values are .20 each for 75050/75150/75250 and .10 for 75750. PvP action 3, self position code 1. The old matrix has 13 carries of 502030 only. There is no timed release; the original aggregate stats may already include it.",
+        "next": "Toggle the skill in the same configuration and inspect each hero's opening fields to see whether it is already included in attack, defense, HP, or cooldown. Do not treat 90000 ms as passive cadence."
       }
     ]
   },
@@ -341,9 +341,9 @@
           502044,
           502045
         ],
-        "scope": "专武1–30普攻：各星共同链接5020400，无 Alpha 估算",
-        "reason": "表1000/1000ms、物理、位置码3、名义1包；原表另有触发 8 子支路；无直接旧模型兄弟，不是 502005 的干净星级倍率。",
-        "next": "显式EW1/0同阵容先核实际正常释放、接触、子支路隔离。不把共享效果ID当同等级、同包或可借原生普通。"
+        "scope": "EW1–30 normal attacks: all ranks link to 5020400; no Alpha estimate",
+        "reason": "Source 1000/1000 ms, physical damage, position code 3, and 1 nominal packet. The source also has a type 8 triggered child. There is no direct incumbent same-family model; this is not a clean rank multiplier on 502005.",
+        "next": "Use explicit EW1/0 with the same lineup to check actual normal release, impact, and the isolated child branch. A shared effect ID does not imply the same level or packets or justify borrowing the base normal."
       }
     ]
   },
@@ -361,9 +361,9 @@
           502054,
           502055
         ],
-        "scope": "专武10–30战技：六星共享5020500及单独502015标记",
-        "reason": "表10000/10000ms、位置码9/3、20×100ms，配有关联子技能；未有可比明确专武携带和实际支路，V4无排程。",
-        "next": "EW9/10明确武器、同敌阵，先核父释放与候选；分离502090/91、独立命中及同号状态，不能直接把基础多段复制。"
+        "scope": "EW10–30 tactic: six ranks share 5020500 and have a separate 502015 marker",
+        "reason": "Source 10000/10000 ms, position code 9/3, and 20×100 ms with related children. No comparable explicit weapon carry with actual branch evidence is available. V4 does not schedule it.",
+        "next": "Use explicit EW9/10 against the same enemy lineup to verify parent release and candidates. Separate 502090/91, distinct hits, and the status with the same ID; do not copy the base barrage."
       }
     ]
   },
@@ -376,9 +376,9 @@
         "variantIds": [
           502060
         ],
-        "scope": "专武20–30 开场兵种加成 5020600，Lv.1",
-        "reason": "PvP action 3/trigger 2；目标类型 4、兵种原码 3；75050/75150/75250 各 .075。无明确专武阈值或同实例开场属性对照；不是时钟增益。",
-        "next": "用专武19/20、同兵种+异兵种阵容的逐人开场属性对照；已合入最终属性的路径只作说明，绝不重复加。"
+        "scope": "EW20–30 opening troop-type stats 5020600, Lv.1",
+        "reason": "PvP action 3/trigger 2, target type 4, raw troop code 3. 75050/75150/75250 each get .075. There is no explicit weapon-threshold or same-instance opening attribute control; this is not a clock buff.",
+        "next": "Compare each hero's opening attributes at EW19/20 in lineups with matching and nonmatching troop types. If it is already included in the final stats, document that rather than adding it again."
       }
     ]
   },
@@ -391,9 +391,9 @@
         "variantIds": [
           502080
         ],
-        "scope": "专武1–29普攻子支路 5020800，不自行定时",
-        "reason": "PvP trigger8→502040，其他条件11、位置码0，一名义包；2000/1000字段不是实际循环。表中无 502081 状态，V4无事件。",
-        "next": "先找到已匹配普通父释放/命中与独立子发、目标对应；EW30换掉此变体而非同时携带。"
+        "scope": "EW1–29 normal-attack child 5020800; no autonomous clock",
+        "reason": "PvP trigger 8→502040, other condition 11, position code 0, and one nominal packet. The 2000/1000 fields do not establish an actual cycle. The table has no 502081 status for this branch; V4 emits no event.",
+        "next": "Match the original normal parent's release or hit to the distinct child release and its target first. EW30 replaces this variant rather than carrying both."
       }
     ]
   },
@@ -406,9 +406,9 @@
         "variantIds": [
           502081
         ],
-        "scope": "专武30普攻子替换 5020810 + 标记502081",
-        "reason": "仍 trigger8→502040；源目标选择同码，不等同战技子支路；75300 +.10/5000ms，1层，原始配表已证但实战未证。",
-        "next": "EW29/30同配置检验替换和原始父动作归属；不用 marker 相同推断另一子技能或立即减防。"
+        "scope": "EW30 normal-attack child replacement 5020810 + marker 502081",
+        "reason": "It still uses trigger 8→502040. The source target code is unchanged, which does not make it the tactic child. The source establishes 75300 +.10/5000 ms, 1 stack, but the live behavior is unverified.",
+        "next": "Use matching EW29/30 configurations to verify replacement and identify the original parent action. A shared marker does not establish a different child or immediate defense reduction."
       }
     ]
   },
@@ -421,9 +421,9 @@
         "variantIds": [
           502090
         ],
-        "scope": "专武10–29战技子支路5020900",
-        "reason": "PvP trigger8→502050、条件11，无502081 marker；原表2000/1000不等于自己排程，无V4事件。",
-        "next": "锁定真正父战技/是否每段触发，观察同敌原始目标；分开502080和EW30替换。"
+        "scope": "EW10–29 tactic child 5020900",
+        "reason": "PvP trigger 8→502050 and condition 11, without marker 502081. Source 2000/1000 is not an autonomous schedule. V4 emits no event.",
+        "next": "Verify the true parent tactic and whether each pulse can trigger it, observing the same original enemy target. Keep it separate from 502080 and the EW30 replacement."
       }
     ]
   },
@@ -436,9 +436,9 @@
         "variantIds": [
           502091
         ],
-        "scope": "专武30战技子替换5020910 + 标记502081",
-        "reason": "另一个 trigger8→502050，源与 5020810 共享标记不共享父技能、结算身份。V4没有此支路。",
-        "next": "独立追踪正常与战技来源的同标记双写／窗口；明确阈值再做单支路规则。"
+        "scope": "EW30 tactic child replacement 5020910 + marker 502081",
+        "reason": "This is the separate trigger 8→502050. It shares a source marker with 5020810, not the parent skill or settlement identity. V4 has no such branch.",
+        "next": "Trace writes and windows separately for the normal and tactic when both use that marker. Verify the threshold before implementing either branch."
       }
     ]
   },
@@ -451,9 +451,9 @@
         "variantIds": [
           502099
         ],
-        "scope": "未证实独立子技能 5020990",
-        "reason": "原表有触发 6→502010，不在本英雄基础/专武携带表中，也无已匹配携带；仅 ID 前缀/效果不证明普通 PvP 可释放。",
-        "next": "只有精确父子顺序和同原始实例的受控证据后才打开；不从 0/0 制造事件。"
+        "scope": "Unverified independent child skill 5020990",
+        "reason": "The source specifies trigger 6→502010. The skill is not in this hero's base or weapon carry lists, and there is no matched carry. Its ID prefix or effect does not establish a release in ordinary PvP.",
+        "next": "Only enable it after exact parent/child order and controlled evidence from the same original instance. Do not schedule an event from 0/0."
       }
     ]
   },
@@ -466,9 +466,9 @@
         "variantIds": [
           501005
         ],
-        "scope": "基础普攻5010050的原有1450/1450ms / 单目标直接近似",
-        "reason": "13份旧资料严格正链；V4用历史权重+即时结算，无专武额外破盾/充能。",
-        "next": "分别验证选人和弹体到达；不可继承到带破盾的专武家族。"
+        "scope": "Base normal 5010050: existing 1450/1450 ms, direct single-target approximation",
+        "reason": "The old material has 13 reports with strict positive chains. V4 uses historical target weights and immediate settlement, without the weapon's extra shield damage or charge.",
+        "next": "Verify targeting and projectile arrival separately. Do not extend the rule to weapon families with shield damage."
       },
       {
         "status": "estimate-only",
@@ -479,9 +479,9 @@
           501003,
           501004
         ],
-        "scope": "Alpha 同组低星普攻 5010000–5010040",
-        "reason": "同英雄同组 501005 的既有模型比率按原表星级倍率投影，1450/1450 ms 并沿用旧目标权重。旧 67 此五个确切低星为 0 携带/0 严格命中；不是实战等级校准。",
-        "next": "只保留明确携带及等级、同组与普通英雄门槛；用低星实际首发/目标/结算验证，不借给专武家族。"
+        "scope": "Alpha same-family lower-rank normal attacks 5010000–5010040",
+        "reason": "The incumbent same-hero, same-family 501005 ratio is projected with the source star multiplier at 1450/1450 ms, preserving the old target weights. The old 67 have 0 exact carries and 0 strict hits for these five ranks; this is not a level calibration from battles.",
+        "next": "Retain explicit carry and level, same-family, and ordinary-hero guards. Verify low-rank first release, target, and settlement without applying the estimate to weapon families."
       }
     ]
   },
@@ -494,9 +494,9 @@
         "variantIds": [
           501015
         ],
-        "scope": "基础战技 / EW1–29保留，现有5010150聚合战技",
-        "reason": "V4 9090/9090ms即时按权重选最多5；旧矩阵12份释放、10份正链；源 p14/n5，不证明五名存活均结算、Gorilla资格或无时间差。",
-        "next": "同等开场速度优先检验敌方位置/存活状态（含 Gorilla），分开声明人数和正P2；保留源10000ms与实际9090差别。"
+        "scope": "Base tactic retained at EW1–29: existing 5010150 aggregate tactic",
+        "reason": "V4 uses 9090/9090 ms and immediately draws up to 5 targets by weight. The old matrix has releases in 12 reports and positive chains in 10. Source p14/n5 does not establish that all five living targets are hit, that Gorilla is eligible, or that impacts are simultaneous.",
+        "next": "Compare enemy positions and living units, including Gorilla, with the same opening speed. Keep declared recipient count and positive P2 separate, and preserve the distinction between source 10000 ms and observed 9090 ms."
       },
       {
         "status": "missing",
@@ -507,9 +507,9 @@
           501013,
           501014
         ],
-        "scope": "基础战技低星5010100–5010140；源候选数并非命中数",
-        "reason": "原表位置码14的候选上限依次为3/3/4/4/5。旧67矩阵五个确切低星为0携带/0严格正链，V4均未排程；501015末星模型不是低星证据。",
-        "next": "先找对应星级的确切普通PvP携带，分开释放声明、普通/Gorilla受击和正P2，再评估时点、范围与伤害；不按星级外推。"
+        "scope": "Lower-rank base tactics 5010100–5010140; source candidate counts are not hit counts",
+        "reason": "Source position code 14 has candidate limits of 3/3/4/4/5. The old 67 matrix has 0 exact carries and 0 strict positive chains for the five lower ranks, all unscheduled in V4. The maximum-rank 501015 model is not lower-rank evidence.",
+        "next": "First find the exact rank carried in ordinary PvP. Separate release declarations, regular/Gorilla recipients and positive P2, then assess timing, scope, and damage. Do not extrapolate by rank."
       }
     ]
   },
@@ -527,9 +527,9 @@
           501024,
           501025
         ],
-        "scope": "自身常驻暴击 50011：5010200–5010250",
-        "reason": "PvP action3/trigger2；星级 .09–.24 与 .002/Lv成长。501025 有14份携带无 P3 正链；V4只读取原来导入的最终 50011，不能从技能再加一层。",
-        "next": "同配置等级对照开场50011；存在显式最终值保持不变，缺失不得凭技能表反推出准确实际率。"
+        "scope": "Persistent self crit chance 50011: 5010200–5010250",
+        "reason": "PvP action 3/trigger 2; .09–.24 by star rank and .002/Lv growth. 501025 is carried in 14 reports without a positive P3 chain. V4 reads only the imported final 50011 value; do not add another layer from the skill.",
+        "next": "Compare opening 50011 across skill levels in the same configuration. Preserve an explicit final value and do not infer an accurate real rate from the skill table when it is absent."
       }
     ]
   },
@@ -547,9 +547,9 @@
           501034,
           501035
         ],
-        "scope": "出战前属性：5010300–5010350，Lv.1",
-        "reason": "原表 out-of-battle：75050/75150/75250 各 .20、75750 .10；PvP action 3，自身位置码1。仅旧矩阵 501030 有14份携带；无逐时释放，原始总属性可能已含贡献。",
-        "next": "用同配置开关+逐英雄开场字段/是否已合入攻击、防御、血量、冷却核对；不得把 90000ms 当被动节奏。"
+        "scope": "Pre-battle attributes: 5010300–5010350, Lv.1",
+        "reason": "Source out-of-battle values are .20 each for 75050/75150/75250 and .10 for 75750. PvP action 3, self position code 1. The old matrix has 14 carries of 501030 only. There is no timed release; the original aggregate stats may already include it.",
+        "next": "Toggle the skill in the same configuration and inspect each hero's opening fields to see whether it is already included in attack, defense, HP, or cooldown. Do not treat 90000 ms as passive cadence."
       }
     ]
   },
@@ -567,9 +567,9 @@
           501044,
           501045
         ],
-        "scope": "专武1–9普攻：共享5010400，额外1×ATK只扣盾",
-        "reason": "原表 1450/1450ms；位置码3，无充能。现在双方引擎均无真实专武命中；离线单盾池算法不是实战验证。",
-        "next": "先锁本组释放、正伤和实际盾池变化，证明穿越盾时无额外HP扣减，再拼接基础碰撞。"
+        "scope": "EW1–9 normal attacks: shared 5010400, with extra 1×ATK against shields only",
+        "reason": "Source 1450/1450 ms, position code 3, no charge. Neither engine currently executes a real weapon hit. The standalone calculation for a single shield pool is not battle validation.",
+        "next": "First establish this family's release, positive damage, and actual shield change. Verify that shield overflow does not cause extra HP loss before combining it with the base collision."
       }
     ]
   },
@@ -587,9 +587,9 @@
           501054,
           501055
         ],
-        "scope": "专武10–30普攻：共享5010500，纯护盾项和充能写入分层",
-        "reason": "同1450/1450ms及破盾，另由原码12给 self 501050 cap3 / 10000ms；旧 67 无同专武等级或确切携带。",
-        "next": "用明确EW9/10同时验证实际选择与新栈写入；面向模型保留 issue/contact 区别，不把普通伤害或RNG迁作结论。"
+        "scope": "EW10–30 normal attacks: shared 5010500; separate shield-only term and charge write",
+        "reason": "Same 1450/1450 ms clock and shield damage. Raw code 12 also grants self 501050 with cap 3 and 10000 ms. The old 67 have no matching weapon level or exact carry.",
+        "next": "Use explicit EW9/10 to verify actual target selection and stack writes. Keep issue and contact separate in the model; do not transfer conclusions from base damage or RNG."
       }
     ]
   },
@@ -602,9 +602,9 @@
         "variantIds": [
           501060
         ],
-        "scope": "专武10–30满充能 EM Charge 5010600",
-        "reason": "配置trigger7、后排候选最多3、能伤和盾独立；原表1000不是自定时。离线假定正常 dispatch 时第三次机会4350ms，不执行释放或结算；旧矩阵无确切正例。",
-        "next": "要一次误击或没有结算的正常及同实例充能写/消费、真实子释放，最小区分出手/命中及满层；先时间、再目标、最后金额。"
+        "scope": "EW10–30 full-charge EM Charge 5010600",
+        "reason": "Configured trigger 7, up to 3 rear-row candidates, and separate energy and shield damage. The source 1000 field is not an autonomous timer. The detached experiment assumes normal dispatch counts and reaches a third opportunity at 4350 ms; it neither releases nor settles the attack. The old matrix has no exact positive witness.",
+        "next": "Find one missed or non-settling normal with same-instance charge writes/consumption and an actual child release. Separate issue, contact, and full charge first; then verify timing, targets, and amounts in that order."
       }
     ]
   },
@@ -617,9 +617,9 @@
         "variantIds": [
           501070
         ],
-        "scope": "专武20–30 开场兵种加成 5010700，Lv.1",
-        "reason": "PvP action 3/trigger 2；目标类型 4、兵种原码 1；75050/75150/75250 各 .075。普通PvP旧矩阵无明确EW20静态对照；不是时钟增益。",
-        "next": "用专武19/20、同兵种+异兵种阵容的逐人开场属性对照；已合入最终属性的路径只作说明，绝不重复加。"
+        "scope": "EW20–30 opening troop-type stats 5010700, Lv.1",
+        "reason": "PvP action 3/trigger 2, target type 4, raw troop code 1. 75050/75150/75250 each get .075. The old ordinary-PvP matrix has no explicit EW20 static control; this is not a clock buff.",
+        "next": "Compare each hero's opening attributes at EW19/20 in lineups with matching and nonmatching troop types. If it is already included in the final stats, document that rather than adding it again."
       }
     ]
   },
@@ -632,9 +632,9 @@
         "variantIds": [
           501080
         ],
-        "scope": "专武30独立控制保护 5010800，Lv.1",
-        "reason": "PvP trigger8，无独立发布证据；源 type30 参数4/7/29，3秒、一次机会，不是普通HP护盾。",
-        "next": "已有充能事件后独立核 guard 与一次被控的实际消耗，前后等时对照；不能从标记时长推出触发。"
+        "scope": "EW30 independent control protection 5010800, Lv.1",
+        "reason": "PvP trigger 8, with no independently verified release. Source type 30, parameter 4/7/29, 3 seconds, and one use. It is not an ordinary HP shield.",
+        "next": "After observing a charge event, check the guard and actual consumption by a single control event with matched-clock comparisons before and after. Do not infer the trigger from marker duration."
       }
     ]
   },
@@ -652,9 +652,9 @@
           501094,
           501095
         ],
-        "scope": "专武30替换战技 Lightning Rush，共享5010900",
-        "reason": "源10000/10000ms、位置14/n5，不是再加一轮50101x；六变体均无当前排程，不借非专武金额，也不当充能子进程。",
-        "next": "锁EW29/30确切携带、发布及多目标；用同钟控制分开 501080 与 501060。"
+        "scope": "EW30 replacement tactic Lightning Rush, shared 5010900",
+        "reason": "Source 10000/10000 ms and position 14/n5. It replaces 50101x instead of adding another round. None of the six variants is scheduled; do not borrow base amounts or treat it as the charge child.",
+        "next": "Verify exact EW29/30 carries, releases, and multiple targets. Use same-clock controls to separate 501080 from 501060."
       }
     ]
   },
@@ -667,9 +667,9 @@
         "variantIds": [
           501099
         ],
-        "scope": "未证实独立子技能 5010990",
-        "reason": "原表有触发 6→501010，不在本英雄基础/专武携带表中，也无已匹配携带；仅 ID 前缀/效果不证明普通 PvP 可释放。",
-        "next": "只有精确父子顺序和同原始实例的受控证据后才打开；不从 0/0 制造事件。"
+        "scope": "Unverified independent child skill 5010990",
+        "reason": "The source specifies trigger 6→501010. The skill is not in this hero's base or weapon carry lists, and there is no matched carry. Its ID prefix or effect does not establish a release in ordinary PvP.",
+        "next": "Only enable it after exact parent/child order and controlled evidence from the same original instance. Do not schedule an event from 0/0."
       }
     ]
   },
@@ -683,9 +683,9 @@
           501404,
           501405
         ],
-        "scope": "继承的两个基础普攻，5014040/5014050，均1350/1350ms",
-        "reason": "确切1/9份严格链；V4使用1次即时结算与有限目标权重。两个 rank anchor 固定，不推出其他星伤害；比值适用于其他实际技能等级仍未核实。",
-        "next": "先核目标与接触，特别是 501404 低样本；不借武器辐射分支或主动延长。"
+        "scope": "Two inherited base normal attacks: 5014040/5014050, both 1350/1350 ms",
+        "reason": "There are 1/9 reports with strict chains respectively. V4 pays 1 immediate hit using limited target weights. These are separate fixed anchors; neither establishes damage for other ranks or verifies that its ratio applies at other actual skill levels.",
+        "next": "First check target and impact, especially for sparsely sampled 501404. Do not borrow the weapon Radiation branch or extend the rule."
       },
       {
         "status": "missing",
@@ -695,9 +695,9 @@
           501402,
           501403
         ],
-        "scope": "低星基础普攻5014000–5014030",
-        "reason": "原型星级估算拒绝 pvp bullet 501401→death_rattle 25621；源 25621 有 damage 100 字段，不能因名称/素材当纯装饰。现无排程。",
-        "next": "用已暴露型谱把子弹图和实际命中拆开，再考虑同组估算；未证前继续缺项。"
+        "scope": "Lower-rank base normal attacks 5014000–5014030",
+        "reason": "The star-rank prototype rejects the PvP projectile with the link 501401→death_rattle 25621. Source 25621 has a damage field of 100, so its label or asset is not proof that it is cosmetic. No current schedule exists.",
+        "next": "Use already-exposed patterns to distinguish the projectile graph from actual impacts before considering a same-family estimate. Keep this unimplemented until verified."
       }
     ]
   },
@@ -710,9 +710,9 @@
         "variantIds": [
           501415
         ],
-        "scope": "基础战技 / EW1–9保留：Alpha +10%开场精确频率 5014150",
-        "reason": "Alpha 在唯一基础 carry、明确75750=.10、技能仍为基础分支时首发9090维持，重复10000→9090ms。实付还使用V4历史权重至多6与即时模型。",
-        "next": "推进真实敌方选择、抵达和已知早期专用范围；不把这条修钟推广到别的速度或专武驱散。"
+        "scope": "Base tactic retained at EW1–9: Alpha cadence for exact 5014150 with +10% opening speed",
+        "reason": "Alpha keeps the first release at 9090 and changes repeat from 10000→9090 ms only for a unique base carry with explicit 75750=.10 while the skill remains on the base branch. Actual settlement still uses V4's historical weights for up to 6 targets and its immediate model.",
+        "next": "Verify actual enemy targeting, arrival, and the known early branch-specific scope. Do not extend this clock change to other speeds or weapon dispels."
       },
       {
         "status": "missing",
@@ -722,18 +722,18 @@
           501412,
           501413
         ],
-        "scope": "基础战技5014100–5014130",
-        "reason": "位置码0、一名义包，不是一个实付目标；四个变体零模型事件。",
-        "next": "用对应星级实战确认时序、实际候选及合法伤害。"
+        "scope": "Base tactics 5014100–5014130",
+        "reason": "Position code 0 and one nominal packet do not establish one actual recipient. All four variants have zero model events.",
+        "next": "Use exact same-rank battles to verify timing, actual candidates, and eligible damage."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           501414
         ],
-        "scope": "四星5014140（原表上限Lv20）只有一次严格释放",
-        "reason": "旧矩阵1份 P11→P1，无正P2；已生成一条统计但 loadout不排程。不是会零伤，也不是已兑现的通用低星插值。",
-        "next": "先需正P2或经证实不结算原因再建真输出；不从 501415 注入目标、伤害或已验证的循环。"
+        "scope": "Four-star 5014140 (source max Lv20) has only one strict release",
+        "reason": "The old matrix has 1 P11→P1 case and no positive P2. It produced a statistics row, but loadout does not schedule it. This does not establish zero damage or make generic low-rank interpolation valid.",
+        "next": "Obtain positive P2 or verify why settlement was absent before modeling output. Do not inject a target, damage, or verified repeat cycle from 501415."
       }
     ]
   },
@@ -751,9 +751,9 @@
           501424,
           501425
         ],
-        "scope": "自身常驻物伤属性 75951：5014200–5014250",
-        "reason": "PvP action 3/trigger 2；配置 .09/.12/.15/.18/.21/.24 + .002×(Lv−1)。已有 501424的1份、501425的9份 携带，无独立动态事件；V4 将开场输入、静态阻抗与已校准击中比值分开，未单读 75951。",
-        "next": "同英雄不同携带等级且其他相同，核对开场属性与同类型非暴击命中；先分清既有比值吸收或属性内含，不能再乘一遍。"
+        "scope": "Persistent self physical damage 75951: 5014200–5014250",
+        "reason": "PvP action 3/trigger 2; level formula .09/.12/.15/.18/.21/.24 + .002×(Lv−1). There is 1 existing carry of 501424 and 9 of 501425, with no independent live event. V4 separates opening inputs, static resistance, and calibrated hit ratios, and does not read 75951 directly.",
+        "next": "For the same hero with only skill level varied, verify opening attributes and same-type noncritical hits. Determine whether the existing ratio or attributes already absorb it before applying any multiplier."
       }
     ]
   },
@@ -771,9 +771,9 @@
           501434,
           501435
         ],
-        "scope": "出战前属性：5014300–5014350，Lv.1",
-        "reason": "原表 out-of-battle：75050/75150/75250 各 .20、75750 .10；PvP action 3，自身位置码1。仅旧矩阵 501430 有9份携带；无逐时释放，原始总属性可能已含贡献。",
-        "next": "用同配置开关+逐英雄开场字段/是否已合入攻击、防御、血量、冷却核对；不得把 90000ms 当被动节奏。"
+        "scope": "Pre-battle attributes: 5014300–5014350, Lv.1",
+        "reason": "Source out-of-battle values are .20 each for 75050/75150/75250 and .10 for 75750. PvP action 3, self position code 1. The old matrix has 9 carries of 501430 only. There is no timed release; the original aggregate stats may already include it.",
+        "next": "Toggle the skill in the same configuration and inspect each hero's opening fields to see whether it is already included in attack, defense, HP, or cooldown. Do not treat 90000 ms as passive cadence."
       }
     ]
   },
@@ -791,9 +791,9 @@
           501444,
           501445
         ],
-        "scope": "专武1–30普攻六星共享5014400，另一支是 Radiation 501440",
-        "reason": "源1350/1350ms物理直击；辐射20秒、上限10、源参数含每1000ms/.05×50015。旧67无确切武器携带/作用，不复制为准时DoT或基础 501405 伤害。",
-        "next": "分开正常发射、实际签名辐射、后续自有P2与击后入层，并用死亡/盾/缺层区分生命周期。"
+        "scope": "EW1–30 normal attacks: six ranks share 5014400; Radiation 501440 is a separate branch",
+        "reason": "Source physical direct damage at 1350/1350 ms. Radiation has 20 seconds, cap 10, and source parameters including .05×50015 per 1000 ms. The old 67 have no exact weapon carry or application; do not copy this as fixed periodic damage or use base 501405 amounts.",
+        "next": "Separate normal launch, actual signed Radiation, its subsequent owned P2, and post-hit stacking. Use death, shields, and missing stacks to distinguish lifecycle behavior."
       }
     ]
   },
@@ -811,9 +811,9 @@
           501454,
           501455
         ],
-        "scope": "专武10–29战技六星：5014500物理 + 5014510非弹体行动6",
-        "reason": "两个 distinct source links；配置 action6 延迟700ms不证明实战同刻优先、移除顺序或第二笔伤害。无原生预测；原型只验已有责任链。",
-        "next": "EW9/10带已确认尚未到期的合格敌方 buff 与无buff对照；按 exact UID 区分移除与自然到期。先无付款的同对象证明。"
+        "scope": "EW10–29 tactic at six ranks: physical 5014500 + nonprojectile action 6 branch 5014510",
+        "reason": "There are two distinct source links. The configured 700 ms delay for action 6 does not establish live same-clock priority, removal order, or a second hit. There is no native prediction; the prototype only validates a pre-existing ownership chain.",
+        "next": "Compare EW9/10 with a confirmed unexpired eligible enemy buff and a no-buff control. Use exact UID to distinguish removal from natural expiry. First establish the same original target without settling damage."
       }
     ]
   },
@@ -831,9 +831,9 @@
           501464,
           501465
         ],
-        "scope": "专武30替换战技：5014600物理 + 5014610非弹体行动6",
-        "reason": "驱散行除ID外与10–29支路相同；弹体画面各种波形不说明更强的驱散、更高真实命中或较快。两个引擎均不给专武战技结算。",
-        "next": "EW29/30同阵容、同类型活动 buff，对比源替换、原始受益人、正P2再校验独立驱散；不得只看特效。"
+        "scope": "EW30 replacement tactic: physical 5014600 + nonprojectile action 6 branch 5014610",
+        "reason": "The dispel row matches the 10–29 branch except for ID. Projectile visuals do not establish stronger dispels, more actual hits, or faster timing. Neither engine settles the weapon tactic.",
+        "next": "Use matching EW29/30 lineups and the same type of active buff. Verify source replacement, original recipients, and positive P2 before testing the separate dispel. Do not rely on visuals."
       }
     ]
   },
@@ -846,9 +846,9 @@
         "variantIds": [
           501470
         ],
-        "scope": "专武20–30静态军种属性候选5014700",
-        "reason": "基础action3/属性75050/75150/75250各+.075，而PvP action0 + 1名义包、无弹体、source delay 0（interval字段20）。不是已经证实打伤或已写入给全队。",
-        "next": "用19/20确切载入、匹配原始开场属性与接收对象，先认定来源再处理；禁止新增定时伤害。"
+        "scope": "EW20–30 static troop-type stat candidate 5014700",
+        "reason": "Base action 3 lists +.075 each for 75050/75150/75250. PvP instead has action 0, 1 nominal packet, no projectile, and source delay 0 (interval field 20). Neither damage nor a team-wide write is established.",
+        "next": "Use exact 19/20 carries and match the original opening attributes and recipients to establish the source first. Do not add timed damage."
       }
     ]
   },
@@ -861,9 +861,9 @@
         "variantIds": [
           501480
         ],
-        "scope": "专武30预览专属候选5014800，Lv.1，不在携带表",
-        "reason": "pinned 50014030 skill_preview_list=501480，但 skillist 是501440;501460;501430;501420;501470。PvP action3/自身/76106+.08 静态；不在已有实战确切映射。",
-        "next": "核明确专武30 runtime是否真的携带/如何映射到开场76106；无证不加发、甚至不算这一档的自带静态。"
+        "scope": "EW30 preview-only candidate 5014800, Lv.1, absent from the equipped list",
+        "reason": "Pinned row 50014030 has skill_preview_list=501480, but skillist is 501440;501460;501430;501420;501470. PvP action 3 is a self static 76106+.08; this has no exact battle mapping yet.",
+        "next": "Verify whether the EW30 runtime really carries it and how it maps to opening 76106. Do not add a release or count it as inherent static at that tier without evidence."
       }
     ]
   },
@@ -876,9 +876,9 @@
         "variantIds": [
           501499
         ],
-        "scope": "未证实独立子技能 5014990",
-        "reason": "原表有触发 6→501410，不在本英雄基础/专武携带表中，也无已匹配携带；仅 ID 前缀/效果不证明普通 PvP 可释放。",
-        "next": "只有精确父子顺序和同原始实例的受控证据后才打开；不从 0/0 制造事件。"
+        "scope": "Unverified independent child skill 5014990",
+        "reason": "The source specifies trigger 6→501410. The skill is not in this hero's base or weapon carry lists, and there is no matched carry. Its ID prefix or effect does not establish a release in ordinary PvP.",
+        "next": "Only enable it after exact parent/child order and controlled evidence from the same original instance. Do not schedule an event from 0/0."
       }
     ]
   }

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { buildAlpha17Plan,serializeAlpha17Plan,serializeAlpha17Queue,validateAlpha17Shard } from '../scripts/alpha17-skill-gap-manifest.mjs'
 import { heroSkills } from '../src/dict/heroskills.js'
@@ -46,7 +47,7 @@ test('inert and unread native model paths do not become evidence of actual imple
 })
 
 test('shard and exact variant guards reject foreign entries, duplicate owners, and unjustified duplicate suppression',()=>{
- const assessment={status:'needs-evidence',scope:'验收分支',reason:'无有效数据',next:'对照',variantIds:[501755]}
+ const assessment={status:'needs-evidence',scope:'Acceptance branch',reason:'No valid evidence',next:'Check controls',variantIds:[501755]}
  const good={heroId:50017,groupId:501750,assessment:[assessment]}
  const reviewed=buildAlpha17Plan([good])
  const exact=reviewed.groups.find(g=>g.groupId===501750)
@@ -60,6 +61,30 @@ test('shard and exact variant guards reject foreign entries, duplicate owners, a
  assert.throws(()=>buildAlpha17Plan([{...good,heroId:50027}]),/out-of-scope/)
  assert.throws(()=>buildAlpha17Plan([{...good,assessment:[{...assessment,variantIds:[150017]}]}]),/Foreign/)
  assert.throws(()=>buildAlpha17Plan([{...good,assessment:[{...assessment,status:'duplicate-confirmed'}]}]),/Duplicate requires/)
+})
+
+test('manifest facts stay unchanged outside presentation and translated assessment prose',()=>{
+ const {groups,...header}=buildAlpha17Plan(sh)
+ const facts={...header,groups:groups.map(g=>({...g,
+   variants:g.variants.map(({names,...variant})=>variant),
+   assessment:g.assessment.map(({scope,reason,next,...entry})=>entry)}))}
+ assert.equal(createHash('sha256').update(JSON.stringify(facts)).digest('hex'),
+   '179580f7dd6527b7698fb2a6424506c4ae583c9539ba92362fcfe8354fa94136')
+})
+
+test('generated documents use English display names and no Han-script prose',()=>{
+ const p=buildAlpha17Plan(sh)
+ for(const g of p.groups){
+   for(const v of g.variants){
+     assert.deepEqual(Object.keys(v.names),['en'])
+     assert.ok(v.names.en.trim())
+   }
+ }
+ const doc=serializeAlpha17Queue(p)
+ assert.match(doc,/^# V4\.1 Alpha: Skill Work Queue for 17 Heroes/)
+ assert.match(doc,/\| Skill family \| Variant definitions \| Current reachable paths \| Gap or next validation step \|/)
+ assert.doesNotMatch(serializeAlpha17Plan(p),/\p{Script=Han}/u)
+ assert.doesNotMatch(doc,/\p{Script=Han}/u)
 })
 
 test('round trip all specialist-owned groups and the checked-in JSON and readable execution queue',()=>{
@@ -85,7 +110,8 @@ test('Williams low-star base and weapon stays unmodeled until the exact child pr
    const blocker=g.assessment.find(a=>a.origin==='review'&&a.status==='needs-evidence'&&a.variantIds?.join()===low.join())
    assert.ok(blocker, 'missing exact lower-star queue for '+family)
    assert.match(blocker.reason,/500701.*25612.*damage=100/)
-   assert.match(blocker.next,/不.*放开 projectile-extra/)
+   assert.match(blocker.reason,/\bprojectile-extra\b/)
+   assert.match(blocker.next,/\bprojectile-extra\b/)
    assert.ok(g.variants.filter(v=>low.includes(v.skillId)).every(v=>!v.alphaBasicEstimate&&!v.v4.payload))
    assert.equal(g.variants.find(v=>v.skillId===last).v4.payload,'modeled')
  }

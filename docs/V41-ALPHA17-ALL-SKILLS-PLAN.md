@@ -1,37 +1,37 @@
-# V4.1 Alpha 17 位全技能补全计划（内部）
+# V4.1 Alpha Full Skill Coverage Plan for 17 Heroes (Internal)
 
-**目标：这 17 位英雄的所有可用技能机制都进入可复算、可验证的引擎计划。** 不以“有一条修正的英雄数”作为完成标准。以 `542e60c` 的项目范围与 `1386353` 的引擎为冻结基线。V4 默认和 Fit 不动。这份计划没读取战报，也没有部署。
+**Goal: track every usable skill mechanism for these 17 heroes in an engine plan that can be regenerated and verified.** A hero with one correction does not count as complete. This plan freezes scope at `542e60c` and the engine at `1386353`. The V4 default and Fit are unchanged. No battle reports were read and nothing was deployed for this plan.
 
-- [逐技能组执行表](v41-alpha17/queue.md)：**168 行**，列所有精确变体、已有路径、缺口以及最小下一步。
-- [机器清单](v41-alpha17/skill-gaps.json)：**718 条 compact 原始定义**，每条保留原字段与精确 ID，逐条关联到 `heroId/groupId`、本机 V4 编译结果、Alpha 表推或人工判别。定义指纹 `7eb98f704628a3ec9be198d800e61074cd4a4d5a4b7d21ba7d7abdd966682c89`。
-- [上线规则对照](V41-ALPHA-COVERAGE.md)：发布版已有 **15 项**专门验收条目（Lucius 两个精确家族共用一项）。这是部分机制范围，不能当作所有技能已完成。
+- [Execution queue by skill group](v41-alpha17/queue.md): **168 rows** listing exact variants, existing paths, gaps, and the smallest next step.
+- [Machine-readable manifest](v41-alpha17/skill-gaps.json): **718 source compact definitions**. Each retains its original fields and exact ID and links to `heroId/groupId`, the local V4 compiler result, and any Alpha table-derived or manual assessment. Definition fingerprint: `7eb98f704628a3ec9be198d800e61074cd4a4d5a4b7d21ba7d7abdd966682c89`.
+- [Released rule coverage](V41-ALPHA-COVERAGE.md): the frozen release baseline had **15 targeted acceptance checks** (two exact Lucius families shared one item). Those checks cover only specific mechanisms. The coverage document also lists later releases; its totals need not match this frozen plan.
 
-## 怎么读这个分母
+## How to Read the Coverage Counts
 
-组以确切英雄 ID＋技能表 `g` 节点为键；没有 `g` 才使用该精确技能 ID。不同星级留在同组，仍可有不同父触发、子效果、条件或模型状态。同名不同专武家族，以及普通槽、内部召唤模板、独立技能 ID 不混在一起。将 718 作源定义覆盖校验，不把它报成 718 个独立技能。
+A group is keyed by the exact hero ID and the skill table's `g` field. If `g` is absent, use the exact skill ID. Star tiers stay in the same group but can have different parent triggers, child effects, conditions, or model states. Keep same-name exclusive-weapon families, regular slots, internal summon templates, and independent skill IDs distinct. The 718 definitions are a source coverage check, not 718 independent skills.
 
-- V4 的 Lv1 **单携带静态编译探针**：87 个有 native 排程，分布在 80 组。包括 13 个无可用载荷的空计时器和 5 个写了但当前伤害路径不读取的状态；另一端有 88 组完全没有 native 排程。探针既不是实战、也不证明 Lv1 真实可携带，更不证明实际受众或触发。
-- 33 个 Alpha 同组普攻估算分开计数，不与 87 个重叠。**没有**因此把完全无排程的组变成实战已支持。组可同时拥有“已有仅两项”“低星只有估算”“真正被动未实现”等多个状态。
-- `implemented` 仅代表所列现有预测分支或窄修；`estimate-only` 区分已有估算与证据（可能是 V4 继承近似，不全是 Alpha 新增的33项）；`missing` 表示具体活跃分支当前没实现（或未消费已有状态）；`needs-evidence` 表示缺目标、触发、时点、数值或静态已合并证据。只有有精确 ID、作用身份、显式 `duplicateOf` 和理由才准标 `duplicate-confirmed`，不得仅凭同名/同 ID 显示或同一个模糊伤害数字删除来源。
-- `review.group` 与 `variantsNotExplicitlyReviewed` 是剩余分类队列。无分片的组与只写了组级备注的星级均明确待核，不被自动计成已有实现。部分机制已实现的 skill 仍可能有实际改进项；表中不合成一个“完整百分比”。
-- 首次汇总：168/168 组已有分片判别；其中 28 组的 78 条具体定义仍需逐星补证，已按 ID 列出。人工评估的 66 个“缺实现”和 124 个“待证据”是机制条目，可能同属一个技能组。未将同名、共用效果、视觉或被动候选当作已确认重复。
+- V4's Lv.1 **static single-carry compile probe** found 87 native schedules across 80 groups. This includes 13 inert timers without a usable payload and 5 state writes that the current damage path does not read. Another 88 groups have no native schedule. The probe is not a real battle and does not establish that the Lv.1 skill can actually be equipped, who receives the effect, or what triggers it.
+- Count the 33 same-group Alpha basic-attack estimates separately. They do not overlap the 87 native schedules and do **not** make unscheduled groups count as supported in real battles. A group can have more than one status: for example, two existing branches, lower tiers with estimates only, and an unimplemented passive.
+- `implemented` applies only to the listed prediction branch or narrow correction. `estimate-only` identifies an approximation rather than observed evidence; it can include inherited V4 approximations, not just the 33 Alpha additions. `missing` identifies a specific active branch that is unimplemented or does not yet consume an existing state. `needs-evidence` identifies a missing target, trigger, timing, value, or proof that an effect is already baked into opening stats. Mark `duplicate-confirmed` only with the exact ID, the identity of the effect, an explicit `duplicateOf` entry, and the reason. Do not remove a source solely because a name or displayed ID is shared or because damage values look similar.
+- `review.group` and `variantsNotExplicitlyReviewed` form the remaining review queue. Groups without an assessment shard, and star tiers covered only by a group-level note, remain pending rather than counting as implemented. A partially implemented skill can still have gaps. Do not combine these statuses into a single completion percentage.
+- Initial rollup: assessment shards cover 168/168 groups. Of those, 28 groups still contain 78 specific definitions that need tier-by-tier evidence, listed by ID. The 66 `missing` and 124 `needs-evidence` assessments count mechanisms, and multiple assessments may belong to one skill group. Shared names or effects, visual entries, and potential passives do not establish duplication.
 
-## 并行推进与逐项验收
+## Parallel Workstreams and Acceptance Checks
 
-| 队列 | 英雄 | 输出和风险控制 |
+| Workstream | Heroes | Deliverable and safeguards |
 |---|---|---|
-| A · 前排、调度、团队保护 | Murphy、Williams、Marshall、McGregor | [评估分片](v41-alpha17/skills-a.json)。分别验证团队减伤、护盾受众、快速启动/重置、嘲讽/自身状态。不能把正标记当成每次触发。 |
-| B · 高伤、续发、专武技 | Kimberly、Morrison、Stetmann、Fiona | [评估分片](v41-alpha17/skills-b.json)。把多发到达、后排目标、充能次数和驱散与同触发父分离。 |
-| C · 核心输出、控制与召唤 | Swift、Tesla、DVA、Schuyler、Carlie | [评估分片](v41-alpha17/skills-c.json)。普通和额外命中、空声明与实际落点、控制读者和召唤实例分别验证。 |
-| D · 武器状态和增益结算 | Lucius、Adam、Scarlett、Sarah | [评估分片](v41-alpha17/skills-d.json)。继续拆分已接入期限、真正父触发、已生效/未发放、护盾余额与伤害消耗。 |
+| A: Front line, scheduling, and team protection | Murphy, Williams, Marshall, McGregor | [Assessment shard](v41-alpha17/skills-a.json). Verify team damage reduction, shield recipients, Rapid Start and resets, and taunt and self-state separately. A positive marker does not establish every trigger. |
+| B: High damage, follow-up hits, and exclusive-weapon skills | Kimberly, Morrison, Stetmann, Fiona | [Assessment shard](v41-alpha17/skills-b.json). Evaluate multiple arrivals, back-row targeting, charge counts, and dispels separately from their shared parent triggers. |
+| C: Core damage, control, and summons | Swift, Tesla, DVA, Schuyler, Carlie | [Assessment shard](v41-alpha17/skills-c.json). Verify basic and extra hits, declarations without payloads versus actual impacts, which paths read control states, and summon instances separately. |
+| D: Weapon state and effect resolution | Lucius, Adam, Scarlett, Sarah | [Assessment shard](v41-alpha17/skills-d.json). Separate implemented durations from actual parent triggers, determine which effects were applied or not granted, and distinguish remaining shield balance from damage absorbed. |
 
-1. 用源表、现有模型和已确认的旧摘要为每组填好“所列分支已实现 / 仍缺 / 仅估算 / 待证 / 已确认重复”与下一步。等级、专武阶段和来源同号标记各自保留；查不到就给具体缺口，而不是创造一条规则。
-2. 能做且与别组独立的先做：源表与现行引擎明确分歧时，仅修改足够窄的一条并做固定种子/事件顺序回归，保留行中未证效果。已有定时的空技能先验证负例，不能按“时钟存在”发新攻击。出战被动只有证明不在开场时才考虑新增消费，防止反复叠加。
-3. 后续进入真实预测的每个活跃分支，保留不同目标、范围、启动/未启动、同毫秒排序、刷新/无刷新和无关英雄对照。新增伤害、Buff、护盾、触发及只修期限用不同验收。
-4. 单技能在普通阵容输入比对后，再看同参数独立 PvP 整战结果：开局、伤害、时长、胜负分别打分。新规则通过前不自动扩大默认范围、不重跑 Fit，也不能为追单场胜负回调全局。
-5. 每次验收完成，更新该组分片与已核证据，将精确变体/机制状态和最小下一步记回，重新生成两张清单。当前无需请求新战报；只停被具体样本证据阻塞的分支，别停其他工作。
+1. Use source tables, the current model, and confirmed summaries of older evidence to record each branch's status and next step: implemented, missing, estimate only, needs evidence, or confirmed duplicate. Keep skill levels, exclusive-weapon tiers, and same-ID markers from different sources distinct. Name the missing evidence rather than inventing a rule.
+2. Start with changes that are ready and independent of other groups. Where source tables and the current engine clearly disagree, change only the narrow proven branch and test fixed seeds and event order. Leave unproven effects unchanged. Test a negative case first for inert scheduled skills; a timer does not justify adding an attack. Add runtime handling for an entry passive only after establishing that its effect is not already applied at the start, to avoid stacking it twice.
+3. For each active branch added to real prediction, keep controls for different targets and scopes, activation and nonactivation, same-millisecond ordering, refresh and no refresh, and unrelated heroes. Use separate acceptance checks for damage, buffs, shields, triggers, and duration-only changes.
+4. After checking the skill in an ordinary lineup, compare independent full PvP battles under the same parameters. Score opening state, damage, duration, and winner separately. Do not expand the default scope automatically, refit, or retune global parameters to match one battle's result before the new rule passes review.
+5. After each check passes, update the group's shard and verified evidence, record the exact variant or mechanism status and the smallest next step, then regenerate both inventories. No new reports are needed at this point. Pause only the branches that lack specific evidence and keep other work moving.
 
-## 复算
+## Reproduce the Inventory
 
 ```bash
 node scripts/alpha17-skill-gap-manifest.mjs > docs/v41-alpha17/skill-gaps.json
@@ -39,4 +39,4 @@ node scripts/alpha17-skill-gap-manifest.mjs --markdown > docs/v41-alpha17/queue.
 node --test tests/alpha17-skill-gap-manifest.node.mjs
 ```
 
-生成器按发布范围和字典复算，每个分片只能拥有其已分配的组，不接受错误英雄、跨星级组 ID 或重复分片。新增明确的技能定义或发布规则时先更新基线、审查范围差额，再改预期计数；不要手改生成结果。
+The generator recomputes the inventory from the release scope and dictionary. A shard can contain only its assigned groups; wrong hero IDs, IDs from another star-tier family, and duplicate shards are rejected. When adding an explicit skill definition or release rule, update the baseline and review the scope delta before changing expected counts. Do not edit generated outputs by hand.

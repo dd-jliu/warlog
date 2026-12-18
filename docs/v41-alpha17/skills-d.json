@@ -9,9 +9,9 @@
           502104,
           502105
         ],
-        "scope": "基础普攻的已拟合普通单目标释放",
-        "reason": "两条精确 V4 row 可排程与付直接伤害；不是逐击落点或三段伤害证明。",
-        "next": "验证两星 exact P1/P2 和相同其余条件的差异。"
+        "scope": "Fitted single-target release for the base basic attack",
+        "reason": "Two exact V4 rows can schedule a cast and settle direct damage. This does not establish per-hit target choice or three-stage damage.",
+        "next": "Verify exact P1/P2 for both star tiers and compare them with all other conditions held fixed."
       },
       {
         "status": "estimate-only",
@@ -21,9 +21,9 @@
           502102,
           502103
         ],
-        "scope": "基础普攻未排程星级",
-        "reason": "Alpha 同组 502104 比例估算，固定老验证集无精确携带。",
-        "next": "独立核对命中与伤害；不外推专武。"
+        "scope": "Unscheduled star tiers for the base basic attack",
+        "reason": "Alpha estimates ratios from same-family 502104. The frozen old validation set has no exact carries.",
+        "next": "Independently verify hits and damage without extrapolating to the Exclusive Weapon."
       }
     ]
   },
@@ -36,9 +36,9 @@
         "variantIds": [
           502115
         ],
-        "scope": "基础骑士精神的已有两项队伍增益",
-        "reason": "V4 写 502115/502119；Alpha 专武 8 秒规则不作用于基础组。",
-        "next": "区分基础范围、施放和动态防御窗口。"
+        "scope": "Two existing team buffs from base Knight's Spirit",
+        "reason": "V4 writes 502115/502119. Alpha's 8-second Exclusive Weapon rule does not apply to the base family.",
+        "next": "Distinguish the base targeting scope, cast behavior, and dynamic defense window."
       },
       {
         "status": "missing",
@@ -49,18 +49,18 @@
           502113,
           502114
         ],
-        "scope": "基础骑士精神低星独立行为",
-        "reason": "当前无 exact 定时与增益写入。",
-        "next": "核对低星源 effect、飞机资格与基准幅值；保留后排、阵亡对照。"
+        "scope": "Independent behavior of lower-star base Knight's Spirit",
+        "reason": "No exact schedule or buff write is currently modeled.",
+        "next": "Verify the lower-star source effect, Aircraft eligibility, and baseline amounts. Keep controls for rear-row and defeated recipients."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502115
         ],
-        "scope": "基础团队防御及飞机受众",
-        "reason": "同号专武标记不证明基础写入时钟、覆盖和所有抗性。",
-        "next": "确认普通英雄和飞机实际获益、独立绝对期限与混叠。"
+        "scope": "Base team defense and Aircraft eligibility",
+        "reason": "Sharing a marker with the Exclusive Weapon does not establish the base application clock, coverage, or resistance types.",
+        "next": "Verify which regular heroes and Aircraft actually benefit, the independent absolute expiry, and overlaps."
       }
     ]
   },
@@ -78,9 +78,9 @@
           502124,
           502125
         ],
-        "scope": "白银装甲的被动与开场属性",
-        "reason": "源组属 type3 属性候选；相同数字 502121/502123 作为专武护盾标记时属另一命名空间。V4没有独立定时。",
-        "next": "核实哪些减伤已在角色开场效果里；只验证有独立有序写入的分支，避免双计。"
+        "scope": "Silver Armor passive and opening properties",
+        "reason": "The source family is a type 3 property candidate. When 502121/502123 identify Exclusive Weapon shield markers, they occupy a different namespace. V4 has no independent timer.",
+        "next": "Check which mitigation is already included in the hero's opening effects. Validate only branches with independently ordered applications to avoid double counting."
       }
     ]
   },
@@ -98,9 +98,9 @@
           502134,
           502135
         ],
-        "scope": "超级感应的体外属性与实际速度",
-        "reason": "当前无独立排程。源 out-of-battle 属性可能已记入开场，名义缩短不等于给已有测得周期再除一次。",
-        "next": "核对真实开场速度和启动/循环响应；缺数据保留既有时钟。"
+        "scope": "Super Sensing out-of-battle properties and actual speed",
+        "reason": "There is no independent schedule. Source out-of-battle properties may already be included in opening stats. A nominal reduction does not justify dividing an already measured interval again.",
+        "next": "Verify actual opening speed and its effect on initial and repeat clocks. Retain the existing clocks when data is missing."
       }
     ]
   },
@@ -113,9 +113,9 @@
         "variantIds": [
           502145
         ],
-        "scope": "专武普通攻击的现行直接命中路径",
-        "reason": "V4 仅 exact 502145；5021451/2 是另行判断的援护子效果。",
-        "next": "保留普通计数与援护携带分离。"
+        "scope": "Current direct-hit path for the Exclusive Weapon basic attack",
+        "reason": "V4 admits only exact 502145. The 5021451/2 aid effects are separate children that require their own verification.",
+        "next": "Keep ordinary attack counts separate from aid skill carries."
       },
       {
         "status": "missing",
@@ -126,9 +126,9 @@
           502143,
           502144
         ],
-        "scope": "专武普攻低星 exact 调度",
-        "reason": "没有 native 行，且未入33表推；专武攻击可能是援护父触发。",
-        "next": "先核对可分离的普通 direct 与辅助子效果，拒绝无独立模板的变体。"
+        "scope": "Exact scheduling of lower-star Exclusive Weapon basic attacks",
+        "reason": "There are no native rows and none are among the 33 table-based estimates. This weapon attack may be the parent trigger for aid.",
+        "next": "Separate ordinary direct hits from auxiliary children. Reject variants without an independent template."
       }
     ]
   },
@@ -141,9 +141,9 @@
         "variantIds": [
           502155
         ],
-        "scope": "专武10–29骑士精神Ⅱ两项减伤期限与现有盾",
-        "reason": "Alpha只将 502115/502119改为8秒，护盾沿用模型。",
-        "next": "按 §75/193/251.23 区分盾余额、目标、堆叠与普通标记。"
+        "scope": "EW10–29 Knight's Spirit II: two mitigation lifetimes and the existing shield",
+        "reason": "Alpha changes only 502115/502119 to 8 seconds; the shield retains its existing model.",
+        "next": "Use §75/193/251.23 to distinguish remaining shield, targets, stacking, and ordinary markers."
       },
       {
         "status": "implemented",
@@ -151,9 +151,9 @@
           502155
         ],
         "id": "lucius-team-shield-window",
-        "scope": "本地候选：专武10–29的5021550→502120团队盾名义期限",
-        "reason": "当前队伍盾26186ms，已知同分支挂牌是应用后8000ms；本地只改模型已有这一层的期限。两项减伤及独立援护不改，暂不计入上线。",
-        "next": "独立验收已保存阵容、盾关闭/重开和多层保护；仍需分别证实护盾实际金额和到达顺序。"
+        "scope": "Local candidate: nominal team shield lifetime for EW10–29 5021550→502120",
+        "reason": "The current team shield is 26186 ms. The same branch has a known marker expiry 8000 ms after application. The local candidate changes only the lifetime of that existing modeled shield layer. It does not change either mitigation effect or the independent aid branch, and is not counted as released here.",
+        "next": "Independently test saved lineups, shields switched off and back on, and multiple shield layers. Actual shield amounts and arrival order still need separate verification."
       },
       {
         "status": "missing",
@@ -164,18 +164,18 @@
           502153,
           502154
         ],
-        "scope": "专武10–29骑士精神Ⅱ低星载入",
-        "reason": "没有 exact 模型排程；不能借用502155的团队数值。",
-        "next": "核对逐星授予、护盾、层级以及范围，先构造独立回归。"
+        "scope": "Lower-star EW10–29 Knight's Spirit II loadout",
+        "reason": "There is no exact model schedule. Do not borrow the team values from 502155.",
+        "next": "Verify grants, shields, layers, and scope for each star tier, starting with an independent regression test."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502155
         ],
-        "scope": "护盾的真实额、吸收顺序与叠层",
-        "reason": "现行盾模型可跑，但八秒团队减伤不能证明盾吸收与援护转化。",
-        "next": "找同施放的明确单一护盾及有无其他盾对照；不从总额逆推分配。"
+        "scope": "Actual shield amount, absorption order, and stacking",
+        "reason": "The current shield model runs, but eight-second team mitigation does not establish shield absorption or aid conversion.",
+        "next": "Find an explicitly identifiable single shield from the same cast and controls with and without other shields. Do not infer distributions from totals."
       }
     ]
   },
@@ -188,9 +188,9 @@
         "variantIds": [
           502165
         ],
-        "scope": "专武30骑士精神Ⅱ两项减伤期限与现有盾",
-        "reason": "Alpha只将 502115/502119改为8秒；与10–29用共同期限、不同精确来源和盾标记。",
-        "next": "既有对照保持；不要把502122当成援护502123。"
+        "scope": "EW30 Knight's Spirit II: two mitigation lifetimes and the existing shield",
+        "reason": "Alpha changes only 502115/502119 to 8 seconds. These share the 10–29 lifetime but have a different exact source and shield marker.",
+        "next": "Preserve existing controls. Do not confuse 502122 with aid marker 502123."
       },
       {
         "status": "implemented",
@@ -198,9 +198,9 @@
           502165
         ],
         "id": "lucius-team-shield-window",
-        "scope": "本地候选：专武30的5021650→502122团队盾名义期限",
-        "reason": "当前队伍盾26184ms，已知同分支挂牌是应用后8000ms；本地只改模型已有这一层的期限。两项减伤及独立援护不改，暂不计入上线。",
-        "next": "独立验收已保存阵容、盾关闭/重开和多层保护；仍需分别证实护盾实际金额和到达顺序。"
+        "scope": "Local candidate: nominal team shield lifetime for EW30 5021650→502122",
+        "reason": "The current team shield is 26184 ms. The same branch has a known marker expiry 8000 ms after application. The local candidate changes only the lifetime of that existing modeled shield layer. It does not change either mitigation effect or the independent aid branch, and is not counted as released here.",
+        "next": "Independently test saved lineups, shields switched off and back on, and multiple shield layers. Actual shield amounts and arrival order still need separate verification."
       },
       {
         "status": "missing",
@@ -211,18 +211,18 @@
           502163,
           502164
         ],
-        "scope": "专武30骑士精神Ⅱ低星载入",
-        "reason": "当前无 exact 模型排程；501 等编号不能作父触发依据。",
-        "next": "独立核对 EW30 低星授予与盾的作用范围；不得自动复用EW10–29。"
+        "scope": "Lower-star EW30 Knight's Spirit II loadout",
+        "reason": "There is no exact model schedule. IDs such as 501 do not establish a parent trigger.",
+        "next": "Verify lower-star EW30 grant and shield scope independently. Do not automatically reuse EW10–29."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502165
         ],
-        "scope": "EW30 团队盾、耗尽与援护优先级",
-        "reason": "保护期限的实测窗口不证明真实分摊、吸收顺序或额外状态。",
-        "next": "需要明确不同盾层的正余额及吸收前后排列，再做组合对照。"
+        "scope": "EW30 team shields, depletion, and aid priority",
+        "reason": "The observed protection window does not establish distribution, absorption order, or extra states.",
+        "next": "Obtain positive balances for distinct shield layers and their ordering before and after absorption before running a combined comparison."
       }
     ]
   },
@@ -235,9 +235,9 @@
         "variantIds": [
           502170
         ],
-        "scope": "飞机专家静态军种属性",
-        "reason": "源 type3 专武属性，不是定时伤害；尚未分离开场攻击、防御和血量来源。",
-        "next": "对照相同编队的军种及专武阈值差异，若已入面板保持无二次加成。"
+        "scope": "Aircraft Specialist static troop-type properties",
+        "reason": "This is a type 3 Exclusive Weapon property, not timed damage. The sources of opening attack, defense, and HP have not been separated.",
+        "next": "Compare troop type and weapon thresholds for the same lineup. If already included in displayed stats, do not add it again."
       }
     ]
   },
@@ -250,18 +250,18 @@
         "variantIds": [
           502180
         ],
-        "scope": "V4 现有的援护盾预测代理",
-        "reason": "会按旧时钟发实际盾；它不是已实现的 5021451 条件触发。",
-        "next": "保留旧调度对照并把真实触发和护盾额度分别验证。"
+        "scope": "Existing V4 forecast proxy for the aid shield",
+        "reason": "The old timer issues a shield. It is not an implemented conditional trigger for 5021451.",
+        "next": "Retain the old scheduling control and separately verify the actual trigger and shield amount."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502180
         ],
-        "scope": "专武10–29裂盾急攻的父触发与接收者",
-        "reason": "已知 exact Lv1 P3 5021451→502121 +3秒，不足以确认什么时候触发、在途和哪个盟军接收。",
-        "next": "匹配真父普攻、具名落点、有效/缺失 P3 以及单层余额，分开判定。"
+        "scope": "Parent trigger and recipient for EW10–29 Shield Breaker",
+        "reason": "Exact Lv1 P3 5021451→502121 +3 seconds is known, but it does not identify the trigger time, travel state, or ally recipient.",
+        "next": "Match the actual parent basic attack, identified impact recipient, present or missing P3, and the balance of a single shield layer. Evaluate each separately."
       }
     ]
   },
@@ -274,18 +274,18 @@
         "variantIds": [
           502190
         ],
-        "scope": "V4 现有 EW30 援护盾代理",
-        "reason": "已有盾输出，旧定时与真实 5021452 条件不可等同。",
-        "next": "保持隔离护盾，不因团队8秒规则改变这3秒支路。"
+        "scope": "Existing V4 EW30 aid shield proxy",
+        "reason": "The model already emits a shield, but the old timer is not equivalent to the real 5021452 condition.",
+        "next": "Keep the shield branch isolated; the 8-second team rule should not alter this 3-second branch."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502190
         ],
-        "scope": "真实 EW30 援护与转化",
-        "reason": "独立旧证据足够确认 exact 5021452→502123 +3秒；不能据此复原转化条件、护盾入账量或层优先级。",
-        "next": "按 §178/181 做父触发、正负选择、独立吸收与转换链。"
+        "scope": "Actual EW30 aid and conversion",
+        "reason": "Independent old evidence confirms exact 5021452→502123 +3 seconds. It does not establish conversion conditions, credited shield amount, or layer priority.",
+        "next": "Use §178/181 to distinguish the parent trigger, positive and negative selection controls, independent absorption, and conversion."
       }
     ]
   },
@@ -298,9 +298,9 @@
         "variantIds": [
           502199
         ],
-        "scope": "火力覆盖的独立已知父子分支",
-        "reason": "源 trigger6 指 502110；无 exact V4 调度或可确认的实战接续。",
-        "next": "核对普通 PvP 携带与真实父时钟，确认是否有子落点；不从描述补伤害。"
+        "scope": "Independent Blazing Cover parent/child branch from the source",
+        "reason": "Source trigger 6 points to 502110. There is no exact V4 schedule or confirmed in-game continuation.",
+        "next": "Verify the ordinary PvP carry and actual parent clock before determining whether a child impact occurs. Do not add damage from the description."
       }
     ]
   },
@@ -313,9 +313,9 @@
         "variantIds": [
           502205
         ],
-        "scope": "基础普攻的已有直接命中",
-        "reason": "502205 native 时钟和拟合普攻比值已存在。",
-        "next": "把真实普攻时钟、实际目标与反击条件分别验证。"
+        "scope": "Existing direct hit for the base basic attack",
+        "reason": "502205 already has a native clock and fitted basic-attack ratio.",
+        "next": "Verify the actual basic-attack clock, target, and counterattack condition separately."
       },
       {
         "status": "estimate-only",
@@ -326,9 +326,9 @@
           502203,
           502204
         ],
-        "scope": "五个基础普攻低星估算",
-        "reason": "同组 502205 普攻比例估算。",
-        "next": "逐变体以准确携带核对节奏和目标。"
+        "scope": "Estimates for five lower-star base basic attacks",
+        "reason": "Ratio estimate from same-family basic attack 502205.",
+        "next": "Verify cadence and targets for each exact variant carry."
       }
     ]
   },
@@ -341,9 +341,9 @@
         "variantIds": [
           502215
         ],
-        "scope": "基础防守反击已有的 502225 代理",
-        "reason": "V4有现成普通减伤写入，但没有 Type8 反击或完整基础范围。",
-        "next": "保留 self 特例为阴影对照。"
+        "scope": "Existing 502225 proxy for base Counter Defense",
+        "reason": "V4 writes ordinary mitigation, but has no Type8 counterattack or complete scope for the base branch.",
+        "next": "Retain the self case as a shadow control."
       },
       {
         "status": "missing",
@@ -354,18 +354,18 @@
           502213,
           502214
         ],
-        "scope": "低星基础反击/减伤家族",
-        "reason": "当前无 exact 模型调度或写入。",
-        "next": "逐星确认静态与触发；先收真实适用组/分支，不复制专武。"
+        "scope": "Lower-star base counterattack and mitigation family",
+        "reason": "The model has no exact schedule or write.",
+        "next": "Verify static properties and triggers per star tier. Start with the actual eligible group and branch rather than copying the Exclusive Weapon."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502215
         ],
-        "scope": "基础自授、其它盟友与 Type8",
-        "reason": "源5022150含自己502215、盟友502235和额外减伤，不等于武器全队状态。",
-        "next": "用唯一先前已施加状态和同刻有序逆向触发，区分自己及盟友与无触发样本。"
+        "scope": "Base self grant, other allies, and Type8",
+        "reason": "Source 5022150 includes self 502215, ally 502235, and extra mitigation. This is not equivalent to the Exclusive Weapon's team-wide state.",
+        "next": "Use a unique prior application and an ordered same-clock reaction to distinguish self, allies, and no-trigger controls."
       }
     ]
   },
@@ -383,9 +383,9 @@
           502224,
           502225
         ],
-        "scope": "基础尖刺装甲的前排静态减伤",
-        "reason": "源5022250是 type3 形成属性；战斗中 5022250、携带502225和同号动态标记不是一回事。",
-        "next": "确认基础 76050 是否已从个人开场效果保留；验证前排变化，不多写。"
+        "scope": "Base Spike Armor: static front-row mitigation",
+        "reason": "Source 5022250 is a type 3 property. In combat, 5022250, carry 502225, and a dynamic marker with the same ID are distinct.",
+        "next": "Check whether base 76050 is already present in personal opening effects. Verify changes in front-row scope without writing an extra effect."
       }
     ]
   },
@@ -403,9 +403,9 @@
           502234,
           502235
         ],
-        "scope": "超级感应及同号反击状态",
-        "reason": "源出战属性不等于同号502235 Type8盟友标记；无独立调度是预期候选。",
-        "next": "验证开场效果已有速度和属性，禁止再添加同一倍率。"
+        "scope": "Super Sensing and the same-ID counterattack state",
+        "reason": "The source's deployed properties are distinct from the same-ID 502235 Type8 ally marker. Having no separate schedule is plausible.",
+        "next": "Verify speed and properties already present among the opening effects. Do not add the same multiplier again."
       }
     ]
   },
@@ -418,9 +418,9 @@
         "variantIds": [
           502245
         ],
-        "scope": "专武常规普攻",
-        "reason": "模型有 exact 定时直接命中，不会由受击生成附加反击。",
-        "next": "分离 attackBack 反击与常规 P11→P1。"
+        "scope": "Exclusive Weapon ordinary basic attack",
+        "reason": "The model schedules exact direct hits; it does not create an extra counterattack when the hero is hit.",
+        "next": "Separate attackBack retaliation from ordinary P11→P1."
       },
       {
         "status": "estimate-only",
@@ -431,18 +431,18 @@
           502243,
           502244
         ],
-        "scope": "专武1–30五个普攻变体",
-        "reason": "同组表推选现有 502245，非反击率估计。",
-        "next": "保留确切 stage；逐变体验证仅普攻的节奏、飞行和命中。"
+        "scope": "Five basic-attack variants at EW1–30",
+        "reason": "The table-based estimate uses existing same-family 502245, not a counterattack-rate estimate.",
+        "next": "Keep the exact weapon stage. Verify each variant's basic attack cadence, travel time, and hit separately."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502245
         ],
-        "scope": "同 ID 的普通/响应双路径",
-        "reason": "§47/89 的 attackBack 正例支持响应存在，但不决定每包概率与重授时的冷却。",
-        "next": "重用精确 incoming→逆向声明与同受众未响应控制，避免把响应加入既定普攻序列。"
+        "scope": "Ordinary and responsive paths sharing an ID",
+        "reason": "Positive attackBack cases in §47/89 support the existence of a responsive path. They do not determine per-packet probability or cooldown on reapplication.",
+        "next": "Reuse exact incoming→reaction declaration links and controls where the same recipient does not respond. Do not add responsive actions to the established basic-attack sequence."
       }
     ]
   },
@@ -455,9 +455,9 @@
         "variantIds": [
           502255
         ],
-        "scope": "现有尖刺受众限制与团队防御期限",
-        "reason": "Alpha 502225 只排除不合格前排普通导弹，精确 502272 窗口依已观测等级；不是整队反击。",
-        "next": "验证已有 marker 的开始和重合与伤害读数，不推及其它星和兄弟。"
+        "scope": "Existing Spike Armor recipient restriction and team defense lifetime",
+        "reason": "Alpha excludes from 502225 only recipients that fail the front-row regular Missile condition. The exact 502272 window follows the observed levels, not a team-wide counterattack rule.",
+        "next": "Verify current marker start, overlaps, and damage readings without extending the result to other star tiers or related branches."
       },
       {
         "status": "missing",
@@ -468,18 +468,18 @@
           502253,
           502254
         ],
-        "scope": "五个低星专武防守反击的独立处理",
-        "reason": "无 exact 调度；502254虽可同写502225，仍是不同父 effect。",
-        "next": "核对低星携带、分支关联和实际触发，再验目前未覆盖的精确实现。"
+        "scope": "Independent treatment for five lower-star Exclusive Weapon Counter Defense variants",
+        "reason": "No exact schedule exists. 502254 can also write 502225, but has a different parent effect.",
+        "next": "Verify lower-star carry, branch linkage, and actual trigger, then test the exact implementation that is currently missing."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502255
         ],
-        "scope": "502255 Type8与真正反击、叠层重置",
-        "reason": "有效期限有证据，但有未反击机会；Type8、502272和502225不可池化。",
-        "next": "先确认同一受击和同一获得代的独立响应；以未反击和重新授予控制校验。"
+        "scope": "502255 Type8, actual counterattacks, and stack reset",
+        "reason": "There is evidence for the effective window, but not every opportunity produces a counterattack. Do not pool Type8, 502272, and 502225.",
+        "next": "First confirm an independent response to the same incoming hit and grant generation. Validate against no-counter and reapplication controls."
       }
     ]
   },
@@ -492,9 +492,9 @@
         "variantIds": [
           502265
         ],
-        "scope": "EW尖刺5022600有写入但反击倍率没有读者",
-        "reason": "native 写502260/75971，当前伤害和响应调度均不扣这个标记；有名义 .06 记录不等于知道伤害入口。",
-        "next": "在可辨识的响应机制建立后，区分低星用法和当前同靶未加状态对照。"
+        "scope": "EW Spike Armor 5022600 has a writer but no counterattack multiplier reader",
+        "reason": "The native model writes 502260/75971, but neither damage nor reaction scheduling reads this marker. A nominal .06 in the record does not identify the damage path.",
+        "next": "Once the response mechanism is identifiable, distinguish lower-star behavior and compare the same target without the state."
       },
       {
         "status": "needs-evidence",
@@ -505,9 +505,9 @@
           502263,
           502264
         ],
-        "scope": "低星尖刺来源、同 5022600 归属",
-        "reason": "多星同 effect 不是确认重复；伴随静态76050来源。",
-        "next": "校验每个独立携带/属性输入，保留无有序应用的状态。"
+        "scope": "Lower-star Spike Armor source and attribution of shared effect 5022600",
+        "reason": "A shared effect across star tiers does not establish a validated duplicate. A static 76050 source also exists.",
+        "next": "Check each independent carry and property input; retain cases without an ordered application as a separate state."
       }
     ]
   },
@@ -520,9 +520,9 @@
         "variantIds": [
           502270
         ],
-        "scope": "EW30自有502270/271视觉与转化作用",
-        "reason": "目前仅空定时，有效状态和触发均未接；和 502255 不是同一个效果。",
-        "next": "分别证明播放标记、关联502224作用、作用对象与短期状态；无证据保持不产伤害。"
+        "scope": "EW30 self 502270/271 visuals and conversion",
+        "reason": "The model currently has only an inert timer. Neither effective state nor trigger is wired, and this is not the same effect as 502255.",
+        "next": "Verify the visual marker, linkage to 502224, recipients, and short-lived state separately. Emit no damage without evidence."
       }
     ]
   },
@@ -535,9 +535,9 @@
         "variantIds": [
           502280
         ],
-        "scope": "导弹专家的战斗外属性",
-        "reason": "源 type3 专武20静态属性；携带不证实独立主动事件。",
-        "next": "检查是否已记录开场属性；有可归属的静态差时只保留一次。"
+        "scope": "Missile Specialist out-of-battle properties",
+        "reason": "Source type 3 contains EW20 static properties. A carry does not establish an independent active event.",
+        "next": "Check whether the opening properties are recorded. Apply an attributable static difference only once."
       }
     ]
   },
@@ -550,18 +550,18 @@
         "variantIds": [
           502290
         ],
-        "scope": "现有EW30独立近似伤害计时器",
-        "reason": "V4会按近似时钟出伤害；这是继承行为 checkpoint，不表示真实反击或双减益已接。",
-        "next": "以现状作反例，不增加单独直接计时，也不硬基准校准。"
+        "scope": "Existing approximate EW30 independent damage timer",
+        "reason": "V4 deals damage on an approximate clock. This is an inherited behavior checkpoint, not a real counterattack or an implementation of both debuffs.",
+        "next": "Use current behavior as a negative control. Do not add a separate direct-hit timer or force a fit to this case."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502290
         ],
-        "scope": "真实破甲反击触发与两种破甲标记",
-        "reason": "§89 明确 502290/502291 的 -6% +4s 是独立动作；同毫秒地址不替代同一键。",
-        "next": "找正的受击/累计触发和无触发对照，按独立 action ID 对照减益。"
+        "scope": "Actual Armor Break Counter trigger and two armor-breaking markers",
+        "reason": "§89 identifies the -6% +4 s effects 502290/502291 as separate actions. Matching recipient and millisecond cannot replace a common key.",
+        "next": "Find a positive incoming-hit or accumulated trigger and a no-trigger control. Compare the debuffs by their independent action IDs."
       }
     ]
   },
@@ -574,9 +574,9 @@
         "variantIds": [
           502299
         ],
-        "scope": "火力覆盖的触发子动作",
-        "reason": "源 5022990 指 502210，但没有现行精确调度/归属。",
-        "next": "确认普通 PvP 的父条件、真实子释放和实际目标，不把子伤或组号写死。"
+        "scope": "Triggered child action for Blazing Cover",
+        "reason": "Source 5022990 points to 502210, but there is no exact current schedule or verified attribution.",
+        "next": "Confirm the ordinary PvP parent condition, real child release, and actual target. Do not hard-code child damage or a family ID."
       }
     ]
   },
@@ -589,9 +589,9 @@
         "variantIds": [
           502605
         ],
-        "scope": "金色普攻已有目标/拟合伤害",
-        "reason": "现行 V4 有 1058/4000 的首攻/循环模型。",
-        "next": "核对名义1000和凭实测可放行的首攻；不要用紫卡做等价样本。"
+        "scope": "Existing targeting and fitted damage for the gold basic attack",
+        "reason": "Current V4 uses a 1058/4000 first-attack/repeat model.",
+        "next": "Verify the nominal 1000 and the evidence required to approve an opening attack clock. Do not use the purple variant as an equivalent sample."
       },
       {
         "status": "missing",
@@ -602,18 +602,18 @@
           502603,
           502604
         ],
-        "scope": "金色普攻低星的精确派发",
-        "reason": "未入现行 native 与33表推名单。",
-        "next": "检查同族低星 `pvp effect` 的站位和主分支；先建立精确携带/等级控制。"
+        "scope": "Exact dispatch for lower-star gold basic attacks",
+        "reason": "They are neither natively scheduled nor among the 33 table-based estimates.",
+        "next": "Check targeting and the main branch of the lower-star `pvp effect` in the same family. First establish exact carry and level controls."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502605
         ],
-        "scope": "独立开场 58ms 与飞行",
-        "reason": "源与旧首攻分歧不足以证明因果；无独立开场攻击速度控制。",
-        "next": "锁定开场未变速度与落点/动作顺序，再判断应修的时钟。"
+        "scope": "Separate 58 ms opening difference and travel time",
+        "reason": "A discrepancy between the source and old first-attack timing does not establish causality. There is no independent opening attack-speed control.",
+        "next": "Lock unchanged opening speed, impact target, and action order before deciding which clock to fix."
       }
     ]
   },
@@ -626,9 +626,9 @@
         "variantIds": [
           502615
         ],
-        "scope": "现有护盾9秒与502635非自身限制",
-        "reason": "仅既有模型写入的精确期限和目标排除；不同的 502615 自身减伤不变。",
-        "next": "保留三条各自的写入路径；不把已有盾周期当作证明护盾额。"
+        "scope": "Existing 9-second shield and non-self restriction on 502635",
+        "reason": "Only the exact lifetime and recipient exclusion for an existing model write change. The separate 502615 self mitigation remains unchanged.",
+        "next": "Keep all three write paths separate. The existing shield duration does not establish its amount."
       },
       {
         "status": "missing",
@@ -639,18 +639,18 @@
           502613,
           502614
         ],
-        "scope": "火焰壁垒低星的三类效果",
-        "reason": "未见 exact native 排程，不能复制高星盾额或邻位。",
-        "next": "逐星固定身份与范围，独立建立自身减伤、友军减伤和盾分配。"
+        "scope": "Three lower-star Flame Barrier effects",
+        "reason": "No exact native schedule is known; do not copy shield amounts or adjacency from higher-star variants.",
+        "next": "Establish identity and scope at each star tier. Verify self mitigation, ally mitigation, and shield allocation independently."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502615
         ],
-        "scope": "护盾真实分母与两个减伤窗口",
-        "reason": "§207 +9000账面窗口已定；最大HP与实际开场HP分母仍有冲突，502615和502635是另两个不同计时。",
-        "next": "需要固定攻击/最大HP及独立开场HP对照；各减伤标记以自身严格P1/P3验证。"
+        "scope": "Actual shield denominator and the two mitigation windows",
+        "reason": "§207 establishes the recorded +9000 window. Max HP and actual opening HP are still competing denominators, and 502615 and 502635 have two separate clocks.",
+        "next": "Hold attack and max HP fixed and independently vary opening HP. Verify each mitigation marker by its own strict P1/P3."
       }
     ]
   },
@@ -663,9 +663,9 @@
         "variantIds": [
           502625
         ],
-        "scope": "友军装甲不选自身",
-        "reason": "Alpha 仅去除选到自己的已有标记，邻位/后排优先和独立自身静态属性仍未解决。",
-        "next": "保留施放时机与旧抽选对照。"
+        "scope": "Ally armor does not select self",
+        "reason": "Alpha only excludes the existing marker when self is selected. Adjacency, rear-row priority, and separate static self properties remain unresolved.",
+        "next": "Preserve cast timing and the original draw as a control."
       },
       {
         "status": "missing",
@@ -676,18 +676,18 @@
           502623,
           502624
         ],
-        "scope": "锻钢装甲低星现行覆盖",
-        "reason": "未见 exact native 行；部分条目还含独立静态75251。",
-        "next": "分开静态自身数值与友军授予；不把冷却外形当触发。"
+        "scope": "Current coverage of lower-star Armored Shell",
+        "reason": "No exact native row is known. Some entries also have a separate static 75251 property.",
+        "next": "Distinguish the static self value from the ally grant. Do not infer triggering from a cooldown-shaped field."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502625
         ],
-        "scope": "邻位、后排优先与真实防御叠加",
-        "reason": "同号持续属性不能等同于友军标记模型。",
-        "next": "做换位、同档优先与已施加保护带/不带对照。"
+        "scope": "Adjacency, rear-row priority, and actual defense stacking",
+        "reason": "A persistent property with the same ID is not equivalent to an ally marker in the model.",
+        "next": "Compare position swaps, priority among equally ranked choices, and cases with and without existing protection."
       }
     ]
   },
@@ -705,9 +705,9 @@
           502634,
           502635
         ],
-        "scope": "超级感应的出战属性与同号502635",
-        "reason": "等级参数是开场属性族；同号动态减伤 marker 是另一命名空间。",
-        "next": "明确哪些属性已经计入，必要时仅使用可靠开场信息修复时间；不要再套用同编号被动。"
+        "scope": "Super Sensing deployed properties and same-ID 502635",
+        "reason": "The level parameters form an opening stat family. The same-ID dynamic mitigation marker is in a different namespace.",
+        "next": "Identify which properties are already present, and use only reliable opening data to repair timing if needed. Do not reapply the same-ID passive."
       }
     ]
   },
@@ -720,9 +720,9 @@
         "variantIds": [
           502705
         ],
-        "scope": "Phantom Shot 的已有直接模型",
-        "reason": "精确金色普通攻击已定时，目标/倍率依当前模型。",
-        "next": "分开无 Gorilla 对照和活跃 Gorilla 下的条件目标。"
+        "scope": "Existing direct-hit model for Phantom Shot",
+        "reason": "The exact gold basic attack is scheduled. Targets and multipliers follow the current model.",
+        "next": "Separate controls without Gorilla from conditional targeting with an active Gorilla."
       },
       {
         "status": "estimate-only",
@@ -733,18 +733,18 @@
           502703,
           502704
         ],
-        "scope": "五个未收录普通星级",
-        "reason": "已接入同组502705表推，实战样本未验证。",
-        "next": "逐变体以实际携带和命中取样，不能用盾前/盾后混算。"
+        "scope": "Five previously unlisted basic-attack star tiers",
+        "reason": "The model applies a table-based estimate from same-family 502705. In-game samples have not verified these variants.",
+        "next": "Sample actual carries and hits per variant. Do not pool pre-shield and post-shield amounts."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502705
         ],
-        "scope": "Gorilla活跃时的前排选择",
-        "reason": "§200 仍无合格的有无 Gorilla 配对齐，不应用统一站位改动。",
-        "next": "寻找同构阵容两种 Gorilla 开局与前排活力对照。"
+        "scope": "Front-row target selection when Gorilla is active",
+        "reason": "§200 still has no qualifying matched comparison with and without Gorilla. A blanket position change is not justified.",
+        "next": "Find matched lineups with both Gorilla opening states and controls for front-row survival."
       }
     ]
   },
@@ -757,9 +757,9 @@
         "variantIds": [
           502715
         ],
-        "scope": "空军受众限制与10秒已有增益",
-        "reason": "友军5027150限制并验证期限，没把敌伤5027151当成同一应用。",
-        "next": "继续拆分两条分支；保留没有应用的有效目标。"
+        "scope": "Aircraft recipient restriction and the existing 10-second buff",
+        "reason": "The ally branch 5027150 has a recipient restriction and a verified lifetime. Enemy damage 5027151 is not treated as the same application.",
+        "next": "Keep the two branches separate and retain eligible targets that do not receive the buff."
       },
       {
         "status": "missing",
@@ -770,18 +770,18 @@
           502713,
           502714
         ],
-        "scope": "低星战技精确双分支",
-        "reason": "当前无 exact 模型排程；不能从高星一次复制伤害和友军权重。",
-        "next": "按精确星级找两分支的触发、受众及命中。"
+        "scope": "Exact dual branches for lower-star tactics",
+        "reason": "There is no exact model schedule. Do not copy damage and ally weights from a higher-star cast.",
+        "next": "Find each branch's trigger, eligible recipients, and hits at the exact star tier."
       },
       {
         "status": "needs-evidence",
         "variantIds": [
           502715
         ],
-        "scope": "施放到到账、友军条件5与敌伤",
-        "reason": "§118 有明确可活目标遗漏，敌伤发放/在途与友军状态不共用。",
-        "next": "对比仍活但没获得/获得的同角色，以及与敌伤独立的到账。"
+        "scope": "Cast-to-application timing, ally condition 5, and enemy damage",
+        "reason": "§118 has explicit omissions of living eligible targets. Enemy damage delivery or travel does not share the ally state.",
+        "next": "Compare the same living actor with and without the grant, and establish an application event independent of enemy damage."
       }
     ]
   },
@@ -799,9 +799,9 @@
           502724,
           502725
         ],
-        "scope": "隼之猎杀怪物加成，非普通PvP主动攻击",
-        "reason": "源有75953且无 PvP branch；没有 PvP 模拟独立定时并不代表缺一个应打伤害的技能。",
-        "next": "在全技能验收中验证 PvP 不增设攻击，并把 PvE 属性归独立验证任务。"
+        "scope": "Falcon Strike monster bonus, not an ordinary PvP active attack",
+        "reason": "The source lists 75953 without a PvP branch. The absence of an independent PvP timer does not mean a damaging skill is missing.",
+        "next": "Verify in full-skill acceptance that PvP does not gain an extra attack, and test the PvE property separately."
       }
     ]
   },
@@ -819,9 +819,9 @@
           502734,
           502735
         ],
-        "scope": "超级感应的出战属性与技能加速",
-        "reason": "当前单携带无独立定时。源自开场的 75750 可能已体现，现有已测时钟不能重复缩短。",
-        "next": "核对开场聚合和有不同速度的精确同族对照。"
+        "scope": "Super Sensing deployed properties and skill haste",
+        "reason": "A lone carry has no independent timer. The opening 75750 may already be reflected, so measured clocks must not be reduced again.",
+        "next": "Verify opening aggregation and exact same-family controls with different speeds."
       }
     ]
   }

@@ -5,9 +5,9 @@
     "assessment": [
       {
         "status": "missing",
-        "scope": "基础普攻各星",
-        "reason": "源表 1600ms；已上线 V4 与 Alpha 均未调度该家族。专武 500645 的正例不证明基础各星。",
-        "next": "先找明确非专武、同星级 500600–605 的有序 P11/P1→P2；率先核对最高星。"
+        "scope": "Base normal attack at each star rank",
+        "reason": "The source specifies 1600 ms. Neither released V4 nor Alpha schedules this family. Positive observations for weapon variant 500645 do not establish any base rank.",
+        "next": "Start with the highest rank. Look for an ordered P11/P1→P2 chain for the same exact 500600–605 rank with no exclusive weapon."
       }
     ]
   },
@@ -17,9 +17,9 @@
     "assessment": [
       {
         "status": "missing",
-        "scope": "基础战技 Ironclad Barrier",
-        "reason": "基础族没有 native；不能复制专武 500655 的目标或全队生效。技能/标记同号 500615 不可合并。",
-        "next": "基础准确携带和有序 P1/P3、原队友及生效数值。"
+        "scope": "Base tactic: Ironclad Barrier",
+        "reason": "The base family has no native schedule. Do not copy target selection or team-wide application from weapon variant 500655. The skill and marker that share ID 500615 must remain separate.",
+        "next": "Verify the exact base carry, ordered P1/P3, original ally recipient, and applied amount."
       }
     ]
   },
@@ -29,9 +29,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "源静态类型3；非独立主动释放",
-        "reason": "V4/Alpha 无事件；战前属性可能已经合入。",
-        "next": "独立相同配置的技能等级差分和效果字段，避免重复加值。"
+        "scope": "Source static type 3; no independent active release",
+        "reason": "Neither V4 nor Alpha emits an event. The effect may already be included in the opening stats.",
+        "next": "Compare exact skill levels and effect fields across an independent matched configuration to avoid applying the value twice."
       }
     ]
   },
@@ -41,9 +41,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "源静态类型2；非独立主动释放",
-        "reason": "V4/Alpha 无事件；不能从未记录的 P1 推断无静态加成。",
-        "next": "核对源属性与战前实值并做配对。"
+        "scope": "Source static type 2; no independent active release",
+        "reason": "Neither V4 nor Alpha emits an event. An unrecorded P1 is not evidence that the static bonus is absent.",
+        "next": "Match the source attributes to the actual opening values in paired inputs."
       }
     ]
   },
@@ -53,18 +53,18 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "专武普攻仅 500645",
-        "reason": "V4 已调度 1600ms 的实测普通伤害路径；该家族与同数字盾标记分开。",
-        "next": "同星精确 P1/P2 测落点和选敌；不宣称整段伤害已校准。",
+        "scope": "Exclusive-weapon normal attack: 500645 only",
+        "reason": "V4 already schedules the measured direct-damage path at 1600 ms. The family is separate from the shield marker with the same numeric ID.",
+        "next": "Use exact same-rank P1/P2 to check where the hit lands and how the target is picked. Do not claim the entire damage path is calibrated.",
         "variantIds": [
           500645
         ]
       },
       {
         "status": "missing",
-        "scope": "其余星级",
-        "reason": "500645 不能替代其余技能 ID；已发布 Alpha 未给 Murphy 表推。",
-        "next": "逐星优先确认常用轻度专武变体。",
+        "scope": "Other star ranks",
+        "reason": "500645 cannot stand in for the other skill IDs. Released Alpha has no table-based approximation for Murphy.",
+        "next": "Verify exact ranks, prioritizing commonly carried lower-tier exclusive-weapon variants.",
         "variantIds": [
           500640,
           500641,
@@ -81,18 +81,18 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "专武战技 500655→5006550→500615/76051 已有模型",
-        "reason": "9090ms 战技和普通盟友减伤已有；名义游戏 +8000ms、原 Gorilla 授予、活体遗漏均有旧证据。Alpha 没替换。",
-        "next": "保留原行为：整场已知短时长候选不通过，不重跑；等待真实应用目标子集与同口径伤害校准。",
+        "scope": "Existing exclusive-weapon tactic model: 500655→5006550→500615/76051",
+        "reason": "The 9090 ms tactic and mitigation for regular allies are modeled. Earlier evidence supports the nominal +8000 ms game duration, grants to the original Gorilla, and omissions on living recipients. Alpha has not replaced the behavior.",
+        "next": "Keep the incumbent behavior: the short-duration whole-battle candidate did not pass, so do not rerun it. Wait for verification of the recipients actually granted the effect and damage calibration using the same measurement basis.",
         "variantIds": [
           500655
         ]
       },
       {
         "status": "needs-evidence",
-        "scope": "其余专武星级与范围",
-        "reason": "其余星未执行；不能套用 500655 应用数量或等级值。",
-        "next": "同眼可识别的 P3 exact 星级、原目标、正数值。",
+        "scope": "Other exclusive-weapon ranks and recipient scopes",
+        "reason": "The other ranks are not executed. Do not reuse the number of grants or level-specific values from 500655.",
+        "next": "Obtain directly identifiable P3 evidence for the exact star rank, original recipient, and positive value.",
         "variantIds": [
           500650,
           500651,
@@ -109,9 +109,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "专武独立子盾 500640",
-        "reason": "V4 有 nominal schedule，但空写/无盾额。旧 §62.1 有确切 P3 标记，正扣盾对照与其他盾重叠。",
-        "next": "只收同原身份、独立有符号盾量、无竞争源的 P3；不猜持续时限、盾量、刷新/优先。"
+        "scope": "Independent exclusive-weapon child shield 500640",
+        "reason": "V4 has a nominal schedule but no effective write or shield amount. Earlier §62.1 evidence includes an exact P3 marker, but the positive shield-consumption controls overlap other shields.",
+        "next": "Only admit P3 with the same original instance, an independently signed shield amount, and no competing source. Do not infer duration, amount, refresh, or priority."
       }
     ]
   },
@@ -121,9 +121,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "专武独立子盾 500640",
-        "reason": "V4 有 nominal schedule，但空写/无盾额。旧 §62.1 有确切 P3 标记，正扣盾对照与其他盾重叠。",
-        "next": "只收同原身份、独立有符号盾量、无竞争源的 P3；不猜持续时限、盾量、刷新/优先。"
+        "scope": "Independent exclusive-weapon child shield 500640",
+        "reason": "V4 has a nominal schedule but no effective write or shield amount. Earlier §62.1 evidence includes an exact P3 marker, but the positive shield-consumption controls overlap other shields.",
+        "next": "Only admit P3 with the same original instance, an independently signed shield amount, and no competing source. Do not infer duration, amount, refresh, or priority."
       }
     ]
   },
@@ -133,9 +133,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "专武独立子盾 500641",
-        "reason": "V4 有 nominal schedule，但空写/无盾额。旧 §62.1 有确切 P3 标记，正扣盾对照与其他盾重叠。",
-        "next": "只收同原身份、独立有符号盾量、无竞争源的 P3；不猜持续时限、盾量、刷新/优先。"
+        "scope": "Independent exclusive-weapon child shield 500641",
+        "reason": "V4 has a nominal schedule but no effective write or shield amount. Earlier §62.1 evidence includes an exact P3 marker, but the positive shield-consumption controls overlap other shields.",
+        "next": "Only admit P3 with the same original instance, an independently signed shield amount, and no competing source. Do not infer duration, amount, refresh, or priority."
       }
     ]
   },
@@ -145,9 +145,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "专武独立子盾 500641",
-        "reason": "V4 有 nominal schedule，但空写/无盾额。旧 §62.1 有确切 P3 标记，正扣盾对照与其他盾重叠。",
-        "next": "只收同原身份、独立有符号盾量、无竞争源的 P3；不猜持续时限、盾量、刷新/优先。"
+        "scope": "Independent exclusive-weapon child shield 500641",
+        "reason": "V4 has a nominal schedule but no effective write or shield amount. Earlier §62.1 evidence includes an exact P3 marker, but the positive shield-consumption controls overlap other shields.",
+        "next": "Only admit P3 with the same original instance, an independently signed shield amount, and no competing source. Do not infer duration, amount, refresh, or priority."
       }
     ]
   },
@@ -157,9 +157,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "专武独立静态项",
-        "reason": "无 native 独立事件；不能从升级或盾标记推断静态二次加成。",
-        "next": "是否已包含在战前字段，使用配对输入证实。"
+        "scope": "Independent exclusive-weapon static effect",
+        "reason": "There is no independent native event. An upgrade or shield marker does not establish a second static bonus.",
+        "next": "Use paired inputs to establish whether the effect is already included in the opening fields."
       }
     ]
   },
@@ -169,9 +169,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "触发类别6的特殊普攻条目",
-        "reason": "没有标准 native normal；不能把触发子项当作重复主动技能或显示别名。",
-        "next": "找同一事件键与父技能的关系，否则保留来源条目。"
+        "scope": "Special normal attack entry with trigger type 6",
+        "reason": "There is no standard native normal attack. Do not treat the triggered child as a repeated active skill or a display alias.",
+        "next": "Find the link to the parent skill using the same event key. Otherwise retain it as a source entry only."
       }
     ]
   },
@@ -181,18 +181,18 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "常规实测最高星普攻",
-        "reason": "V4 1350ms 及正伤害已执行；Alpha 保持。",
-        "next": "继续保留旧模型，独立检验目标、到达和逐击伤害。",
+        "scope": "Measured normal attack at the highest standard star rank",
+        "reason": "V4 executes it at 1350 ms and deals positive damage. Alpha retains that path.",
+        "next": "Retain the incumbent model and verify target selection, arrival, and damage per hit independently.",
         "variantIds": [
           500705
         ]
       },
       {
         "status": "needs-evidence",
-        "scope": "同家族未调度星级",
-        "reason": "五个未调度低星共享精确 PvP effect 5007000–5007050 和 projectile 500701；所有 12 个基础/专武星级均被同族替代审查拒绝（projectile-extra）。500701 配置关联子 projectile 25612，后者含独立 damage=100、碰撞上限 -1 和伤害次数 1；不能由视觉文件名判定为纯表现，也不能由共享 effect ID 认定技能重复。",
-        "next": "先核对 25612 的 PvP 运行时是否可产生独立 payout/死亡触发，或取得同一原携带下有序同键 P1/P2 与已认证的子项观测对照。基础与专武携带参数分开；已有 500705/500745 保持，绝不靠全局规则放开 projectile-extra。",
+        "scope": "Unscheduled ranks in the same family",
+        "reason": "The five unscheduled lower ranks map to exact PvP effects 5007000–5007050 and share projectile 500701. The `projectile-extra` check rejected all 12 base/weapon ranks for same-family substitution. Projectile 500701 references child projectile 25612, which has its own damage=100, collision limit -1, and damage count 1. Its asset name does not prove it is cosmetic, and a shared effect ID does not prove the skills are duplicates.",
+        "next": "Determine whether 25612 can settle damage independently in PvP or fire as a death-triggered child, or obtain ordered same-key P1/P2 with a verified child observation under the same original carry. Keep base and weapon carry parameters separate, retain 500705/500745, and do not relax `projectile-extra` globally.",
         "variantIds": [
           500700,
           500701,
@@ -209,18 +209,18 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "基础战技 500715→同号防御标记",
-        "reason": "V4 有 9090/10000ms 及 75251 旧模型；Alpha 前排修正不覆盖基础分支。",
-        "next": "区分作用群、真实重复周期与等级数值，不能借武器分支。",
+        "scope": "Base tactic 500715→defense marker with the same ID",
+        "reason": "V4 has the 9090/10000 ms schedule and the existing 75251 model. Alpha's front-row correction does not cover this base branch.",
+        "next": "Separate recipient scope, actual repeat interval, and level-specific amount. Do not borrow the weapon branch.",
         "variantIds": [
           500715
         ]
       },
       {
         "status": "missing",
-        "scope": "基础其他星级",
-        "reason": "无 native 观测条目。",
-        "next": "找同星 P3 的所赋对象和量。",
+        "scope": "Other base ranks",
+        "reason": "No native observation entry exists.",
+        "next": "Find a same-rank P3 and verify who receives it and how much.",
         "variantIds": [
           500710,
           500711,
@@ -237,9 +237,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "源静态/被动家族",
-        "reason": "无独立模拟事件，不等于缺一份明确前置属性。",
-        "next": "对齐载入字段与 source 独立等级差，证明没计入时才补。"
+        "scope": "Source static/passive family",
+        "reason": "There is no independent simulation event. That does not establish that a specific opening stat is missing.",
+        "next": "Match the input fields to a controlled source-level difference. Add the effect only if it is demonstrably absent."
       }
     ]
   },
@@ -249,9 +249,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "源静态/被动家族",
-        "reason": "无独立模拟事件，不等于缺一份明确前置属性。",
-        "next": "对齐载入字段与 source 独立等级差，证明没计入时才补。"
+        "scope": "Source static/passive family",
+        "reason": "There is no independent simulation event. That does not establish that a specific opening stat is missing.",
+        "next": "Match the input fields to a controlled source-level difference. Add the effect only if it is demonstrably absent."
       }
     ]
   },
@@ -261,18 +261,18 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "常规实测最高星普攻",
-        "reason": "V4 1350ms 及正伤害已执行；Alpha 保持。",
-        "next": "继续保留旧模型，独立检验目标、到达和逐击伤害。",
+        "scope": "Measured normal attack at the highest standard star rank",
+        "reason": "V4 executes it at 1350 ms and deals positive damage. Alpha retains that path.",
+        "next": "Retain the incumbent model and verify target selection, arrival, and damage per hit independently.",
         "variantIds": [
           500745
         ]
       },
       {
         "status": "needs-evidence",
-        "scope": "同家族未调度星级",
-        "reason": "五个未调度低星共享精确 PvP effect 5007000–5007050 和 projectile 500701；所有 12 个基础/专武星级均被同族替代审查拒绝（projectile-extra）。500701 配置关联子 projectile 25612，后者含独立 damage=100、碰撞上限 -1 和伤害次数 1；不能由视觉文件名判定为纯表现，也不能由共享 effect ID 认定技能重复。",
-        "next": "先核对 25612 的 PvP 运行时是否可产生独立 payout/死亡触发，或取得同一原携带下有序同键 P1/P2 与已认证的子项观测对照。基础与专武携带参数分开；已有 500705/500745 保持，绝不靠全局规则放开 projectile-extra。",
+        "scope": "Unscheduled ranks in the same family",
+        "reason": "The five unscheduled lower ranks map to exact PvP effects 5007000–5007050 and share projectile 500701. The `projectile-extra` check rejected all 12 base/weapon ranks for same-family substitution. Projectile 500701 references child projectile 25612, which has its own damage=100, collision limit -1, and damage count 1. Its asset name does not prove it is cosmetic, and a shared effect ID does not prove the skills are duplicates.",
+        "next": "Determine whether 25612 can settle damage independently in PvP or fire as a death-triggered child, or obtain ordered same-key P1/P2 with a verified child observation under the same original carry. Keep base and weapon carry parameters separate, retain 500705/500745, and do not relax `projectile-extra` globally.",
         "variantIds": [
           500740,
           500741,
@@ -289,18 +289,18 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "专武 500755→5007100→500710 Iron Will",
-        "reason": "V4 有军阵防御；Alpha 只保留原抽中的前排 1/2，不补抽。",
-        "next": "将实际前排覆盖数量、确切时长、重复/刷新规则分开。",
+        "scope": "Exclusive weapon: 500755→5007100→500710 Iron Will",
+        "reason": "V4 models formation defense. Alpha keeps only the originally selected recipient if it is in front-row slot 1/2, without drawing a replacement.",
+        "next": "Verify the actual front-row coverage count, exact duration, and repeat/refresh behavior separately.",
         "variantIds": [
           500755
         ]
       },
       {
         "status": "needs-evidence",
-        "scope": "其余星级",
-        "reason": "前排修正只适用确切 500755；无观测不可套用。",
-        "next": "已证纯前排 effect 的同星 P3 和非前排负例。",
+        "scope": "Other star ranks",
+        "reason": "The front-row correction applies only to exact 500755. Do not extend it without observations.",
+        "next": "Obtain same-rank P3 for the confirmed front-row-only effect and negative controls outside the front row.",
         "variantIds": [
           500750,
           500751,
@@ -317,9 +317,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "源静态/被动家族",
-        "reason": "无独立模拟事件，不等于缺一份明确前置属性。",
-        "next": "对齐载入字段与 source 独立等级差，证明没计入时才补。"
+        "scope": "Source static/passive family",
+        "reason": "There is no independent simulation event. That does not establish that a specific opening stat is missing.",
+        "next": "Match the input fields to a controlled source-level difference. Add the effect only if it is demonstrably absent."
       }
     ]
   },
@@ -329,18 +329,18 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "末段专武 500775 的队伍防御/敌侧 500790",
-        "reason": "V4 原 500750/500790 两类写入；Alpha 500755 不覆盖。",
-        "next": "先分开盟友和敌方的实际 P3 接收者/等级/窗口，不扩大范围。",
+        "scope": "Final exclusive-weapon tier: 500775 team defense and enemy-side 500790",
+        "reason": "V4 retains both types of write, 500750 and 500790. Alpha's 500755 correction does not cover them.",
+        "next": "Verify actual ally and enemy P3 recipients, levels, and windows separately before expanding scope.",
         "variantIds": [
           500775
         ]
       },
       {
         "status": "missing",
-        "scope": "其他末段星级",
-        "reason": "其余星没有 native。",
-        "next": "受控 EW30 各星对照和目标证据。",
+        "scope": "Other final-tier ranks",
+        "reason": "The other ranks have no native path.",
+        "next": "Use controlled EW30 comparisons at each rank with target evidence.",
         "variantIds": [
           500770,
           500771,
@@ -357,9 +357,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "Overwhelm/5007800/500780 反击独立标记",
-        "reason": "native 有 2700ms 空调度，未生成 P3 effect；§51 证实普通时钟和已发在途不应取消，不能证明触发。",
-        "next": "需要模型自身可证的精确触发与目标；收到观察标记仅分类，不停钟。"
+        "scope": "Overwhelm / 5007800 / 500780: independent counterattack marker",
+        "reason": "The native path has an inert 2700 ms timer and does not generate a P3 effect. §51 establishes that normal clocks and already-issued in-flight attacks should not be canceled. It does not establish a trigger.",
+        "next": "Require a trigger and target that the model can establish itself. Classify an observed marker without stopping the clock."
       }
     ]
   },
@@ -369,9 +369,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "独立触发的 500790 与 500775 的同号标记",
-        "reason": "native 独立行无调度；不能拿战技已有同号写入作独立触发证据。",
-        "next": "确认 parent/child key 和概率条件。"
+        "scope": "Independent 500790 trigger versus the marker with that ID from 500775",
+        "reason": "The separate entry has no native schedule. A tactic's write with the same ID is not evidence that the standalone branch triggered.",
+        "next": "Verify the parent/child key and the probability condition."
       }
     ]
   },
@@ -381,9 +381,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "特殊普攻触发6",
-        "reason": "无对应 regular 调度，不能作为普通重复攻击。",
-        "next": "正负源触发和真实同键收尾。"
+        "scope": "Special normal attack with trigger type 6",
+        "reason": "There is no matching regular schedule. Do not use it as an ordinary repeating attack.",
+        "next": "Verify positive and negative trigger conditions and a real follow-through under the same key."
       }
     ]
   },
@@ -393,9 +393,9 @@
     "assessment": [
       {
         "status": "missing",
-        "scope": "Marshall 基础普攻",
-        "reason": "源 1250ms；当前无 native，不能等同于专武 500845。",
-        "next": "基线同星 P11/P1/P2，分清旧版与当前携带。"
+        "scope": "Marshall's base normal attack",
+        "reason": "The source specifies 1250 ms. There is no current native path, and the skill is not equivalent to weapon variant 500845.",
+        "next": "Use same-rank P11/P1/P2 as a baseline and distinguish old-version carries from current ones."
       }
     ]
   },
@@ -405,18 +405,18 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "基础战技 500815 两个独立团队标记",
-        "reason": "V4 500815 与 5008105 已建模；均不是 Rapid Start。",
-        "next": "单独验证显示冷却速度 75750 对 schedule 的作用，保持标记及概率。",
+        "scope": "Base tactic 500815: two separate team markers",
+        "reason": "V4 models 500815 and 5008105. Neither is Rapid Start.",
+        "next": "Test the effect of displayed cooldown speed 75750 on the schedule separately; preserve the markers and their probabilities.",
         "variantIds": [
           500815
         ]
       },
       {
         "status": "missing",
-        "scope": "其余基础战技星级",
-        "reason": "无 native。",
-        "next": "确认同星独立 P3 角色、等级和时长。",
+        "scope": "Other base tactic ranks",
+        "reason": "No native path exists.",
+        "next": "Verify the same-rank independent P3 recipient role, level, and duration.",
         "variantIds": [
           500810,
           500811,
@@ -433,18 +433,18 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "500825 Rapid Start 一次现有 264ms SET",
-        "reason": "V4 有加给盟友的原权重；Alpha 在原普通阵容、唯一且可证最高攻击时改目标，保留原抽样与效果。",
-        "next": "并列、未开报告、动态排名或换装换位都保留旧规则；等待可证动态有效攻击口径。",
+        "scope": "500825 Rapid Start: existing one-time 264 ms SET",
+        "reason": "V4 has incumbent ally-selection weights. Alpha changes the target only when the original ordinary lineup matches and a unique highest-attack recipient can be established, preserving the existing draw and effect.",
+        "next": "Keep the incumbent rule for ties, unopened reports, dynamic ranking, or gear/position swaps. Wait for a verifiable definition of dynamic effective attack.",
         "variantIds": [
           500825
         ]
       },
       {
         "status": "needs-evidence",
-        "scope": "其余 Rapid Start 星级",
-        "reason": "其余星无 native；不能复制 500825 的实测 264ms 或数值。",
-        "next": "确认各星独立时钟/金额，再考虑源表 rank-only。",
+        "scope": "Other Rapid Start ranks",
+        "reason": "The other ranks have no native path. Do not copy the observed 264 ms clock or amount from 500825.",
+        "next": "Verify each rank's clock and amount independently before considering a source-table rank-only estimate.",
         "variantIds": [
           500820,
           500821,
@@ -461,9 +461,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "超感等源静态增益",
-        "reason": "无独立释放；已记录的 75750 不应再加 (§115)，同号 500832 在其他分支是标记。",
-        "next": "拆分静态载入与标记写入，用前置字段证明。"
+        "scope": "Source static bonuses such as Super Sensing",
+        "reason": "There is no independent release. Do not add a recorded 75750 again (§115). In a different branch, 500832 identifies a marker.",
+        "next": "Separate the static input from the marker write and verify both using the opening fields."
       }
     ]
   },
@@ -473,18 +473,18 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "专武实测 500845 普攻",
-        "reason": "V4 有 1250ms 和实测正伤害。",
-        "next": "已开对照用于逐击，不从此补其他星。",
+        "scope": "Measured exclusive-weapon normal attack 500845",
+        "reason": "V4 has the 1250 ms clock and measured positive damage.",
+        "next": "Use the already-opened controls for hit-level checks, not to fill in other ranks.",
         "variantIds": [
           500845
         ]
       },
       {
         "status": "missing",
-        "scope": "其余专武普攻星级",
-        "reason": "无当前 native。",
-        "next": "获取同星 exact 伤害；如仅技能表估算要单独标注。",
+        "scope": "Other exclusive-weapon normal ranks",
+        "reason": "No current native path exists.",
+        "next": "Obtain exact same-rank damage. Label a skill-table-only estimate as such.",
         "variantIds": [
           500840,
           500841,
@@ -501,27 +501,27 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "500855 主战技现有团队 500815/5008105",
-        "reason": "V4 有 8474ms 与团队增益；同号 500831 来源旁支未 native，非最高攻击全队。",
-        "next": "保留两现有写入；用 exact 75750 配对验证其 12s 源冷却折算，而不改变额外 500831。",
+        "scope": "Main tactic 500855: existing team markers 500815/5008105",
+        "reason": "V4 has an 8474 ms clock and team buffs. The related 500831 side branch has no native path and does not make the team buffs a highest-attack selector.",
+        "next": "Preserve the two existing writes. Use exact 75750 matched comparisons to verify the conversion from the 12s source cooldown without changing the separate 500831 branch.",
         "variantIds": [
           500855
         ]
       },
       {
         "status": "needs-evidence",
-        "scope": "500855 的 500831 单目标旁支",
-        "reason": "日志中存在，不等于 native 因果选择器；不把最高攻击规则套给两个团队标记。",
-        "next": "要求同键且可证原目标与 effect 资格。",
+        "scope": "Single-target 500831 side branch of 500855",
+        "reason": "It appears in the log, but that does not supply a native causal selector. Do not apply a highest-attack rule to the two team markers.",
+        "next": "Require the same event key and a proven original recipient with the exact effect eligibility.",
         "variantIds": [
           500855
         ]
       },
       {
         "status": "missing",
-        "scope": "其余专武战技星级",
-        "reason": "当前无 native。",
-        "next": "同星带署名、收支明细的 P3。",
+        "scope": "Other exclusive-weapon tactic ranks",
+        "reason": "No current native path exists.",
+        "next": "Obtain same-rank P3 with explicit attribution and grant/consumption details.",
         "variantIds": [
           500850,
           500851,
@@ -538,9 +538,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "专武静态条目",
-        "reason": "无独立 native，向战前 effect 归类前保持未知。",
-        "next": "明确加载属性，避免双计。"
+        "scope": "Exclusive-weapon static entry",
+        "reason": "There is no independent native path. Keep it unresolved until it can be assigned to an opening effect.",
+        "next": "Identify the imported attribute to avoid double counting."
       }
     ]
   },
@@ -550,9 +550,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "EW30 独立重置 5008610",
-        "reason": "native 定时无实际重置；旧 §174 有自然机会后额外一次，不证明 timer producer。",
-        "next": "仅当模型能提供同原盟友已承诺的重复计时和独立未来 SET 时才接。"
+        "scope": "EW30 independent reset 5008610",
+        "reason": "The native timer does not reset anything. Earlier §174 evidence shows an extra opportunity after a natural one but does not establish what generates the timer.",
+        "next": "Only admit it if the model can supply the same original ally's committed repeat timer and an independent future SET."
       }
     ]
   },
@@ -562,9 +562,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "EW30 两个独立 marker 500832、5008320",
-        "reason": "native 同次写两 marker；旧证据是各一项的两个 action keys +3000ms。现成 helper 未接。",
-        "next": "需要单一模型拥有写入与同目标授权，不能先改时长再把两个写入认同。"
+        "scope": "EW30 separate markers 500832 and 5008320",
+        "reason": "The native path writes two markers at once. Earlier evidence shows two action keys with one marker each and +3000 ms. The helper is not wired in.",
+        "next": "Require a model-owned write and proof of the same eligible recipient. Do not change the duration first and then treat the two writes as equivalent."
       }
     ]
   },
@@ -574,9 +574,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "特殊普攻触发6",
-        "reason": "无普通 native 投影，不当显示重复。",
-        "next": "核查源独立 producer。"
+        "scope": "Special normal attack with trigger type 6",
+        "reason": "There is no regular native projection. Do not treat it as a display duplicate.",
+        "next": "Check the source that independently produces the event."
       }
     ]
   },
@@ -586,9 +586,9 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "基础已观测 501304/501305 普攻",
-        "reason": "V4 实测两个正常伤害条目，Alpha 保持。",
-        "next": "保持局部时序对照，不把它们当武器 501345。",
+        "scope": "Observed base normal attacks 501304/501305",
+        "reason": "V4 has two measured ordinary damage entries. Alpha retains them.",
+        "next": "Keep the local timing controls and do not treat these as weapon normal 501345.",
         "variantIds": [
           501304,
           501305
@@ -596,9 +596,9 @@
       },
       {
         "status": "estimate-only",
-        "scope": "基础其余星级 Alpha 表推",
-        "reason": "501300–501303 通过同组模板，非旧战报实测。",
-        "next": "配对 exact 星级验证时钟、目标、伤害，再提升状态。",
+        "scope": "Alpha table-based estimates for the other base ranks",
+        "reason": "501300–501303 qualify for the same-family template. Their values were not measured in old reports.",
+        "next": "Use controls for the same exact rank to verify the clock, target, and damage before promoting the status.",
         "variantIds": [
           501300,
           501301,
@@ -614,9 +614,9 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "基础战技 501314/501315 现有旧写入",
-        "reason": "已经有 stock 调度和标记，但不能证明完整嘲讽/范围。",
-        "next": "对齐持续时间和目标身份；保留认可的例外。",
+        "scope": "Base tactic 501314/501315: incumbent writes",
+        "reason": "Stock has a schedule and a marker, but that does not establish full taunt behavior or scope.",
+        "next": "Align duration and original recipient identity; retain the recognized exceptions.",
         "variantIds": [
           501314,
           501315
@@ -624,9 +624,9 @@
       },
       {
         "status": "needs-evidence",
-        "scope": "其余基础战技星级",
-        "reason": "无 native 模拟；不借同号标记或邻星施放。",
-        "next": "获取同星明确 P1/P3。",
+        "scope": "Other base tactic ranks",
+        "reason": "There is no native simulation. Do not borrow the marker with the same ID or a neighboring rank's cast.",
+        "next": "Obtain explicit same-rank P1/P3.",
         "variantIds": [
           501310,
           501311,
@@ -642,9 +642,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "静态 HP/同号状态命名空间",
-        "reason": "V4 直接消费战前 HP；不可再叠一份未经证实的静态加成。",
-        "next": "用不同等级且同兵/装备的开局属性证明是否已折算。"
+        "scope": "Static HP and the separate status namespace with the same ID",
+        "reason": "V4 consumes opening HP directly. Do not add a second, unverified static bonus.",
+        "next": "Compare opening attributes at different skill levels with troop count and gear fixed to determine whether the bonus is already included."
       }
     ]
   },
@@ -654,9 +654,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "静态超感与同号敌侧嘲讽区分",
-        "reason": "源被动不产生 runtime cast；名称同号不证明 taunt。",
-        "next": "以 exact namespace+原携带检查战前属性。"
+        "scope": "Static Super Sensing versus the enemy-side taunt with the same ID",
+        "reason": "The source passive does not generate a runtime cast. A shared ID does not prove taunt behavior.",
+        "next": "Check the opening attributes using the exact namespace and original carry."
       }
     ]
   },
@@ -666,18 +666,18 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "501345 原专武常规普攻",
-        "reason": "V4 原 1000/1350；Alpha 针对明确正 EW1–29 改首次 1350，后续 1350 不变，开局假设明示。",
-        "next": "保持方式；未见速度或冲突环境不扩。",
+        "scope": "501345: existing exclusive-weapon normal attack",
+        "reason": "V4 uses 1000/1350. Alpha changes the first attack to 1350 for confirmed EW1–29 and keeps the 1350 repeat; the opening assumption is explicit.",
+        "next": "Retain this narrow path. Do not expand it when speed is unobserved or the context conflicts.",
         "variantIds": [
           501345
         ]
       },
       {
         "status": "needs-evidence",
-        "scope": "其他专武普攻星级",
-        "reason": "未建模；501345 修正不纳入同组其他星。",
-        "next": "查同星明确 carry 及 P11/P1。",
+        "scope": "Other exclusive-weapon normal ranks",
+        "reason": "They are not modeled. The 501345 change does not cover other ranks in the family.",
+        "next": "Check explicit same-rank carry and P11/P1.",
         "variantIds": [
           501340,
           501341,
@@ -694,18 +694,18 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "501355 战技现有 501315/501330 标记",
-        "reason": "V4 已有 nominal 9090 模型；Alpha 未加强制选敌。",
-        "next": "用同模式同原目标、活体时序能分开正反例后再改目标。",
+        "scope": "501355 tactic: existing 501315/501330 markers",
+        "reason": "V4 already has a nominal 9090 model. Alpha does not force the enemy target.",
+        "next": "Only change targeting after separating positives and negatives with matching mode, original recipient, and live-unit chronology.",
         "variantIds": [
           501355
         ]
       },
       {
         "status": "needs-evidence",
-        "scope": "同家族其余专武战技",
-        "reason": "无 active；不能移植 501355 嘲讽。",
-        "next": "精确星级 P3 目标与移除/过期证明。",
+        "scope": "Other exclusive-weapon tactic ranks in the family",
+        "reason": "There is no active path. Do not transplant the 501355 taunt.",
+        "next": "Verify exact-rank P3 recipients and evidence of removal versus expiry.",
         "variantIds": [
           501350,
           501351,
@@ -722,9 +722,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "EW20 加载静态属性",
-        "reason": "旧有 33 carry、无确切动作；可能早已并入战前。",
-        "next": "比较同装备兵数及不同 EW20 实际效果，不单独 casts。"
+        "scope": "EW20 imported static attributes",
+        "reason": "Earlier evidence has 33 carries and no exact action. It may already be included in opening stats.",
+        "next": "Compare actual EW20 effects with gear and troop counts held fixed. Do not add an independent cast."
       }
     ]
   },
@@ -734,9 +734,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "EW30 自用 501331/501332 开窗",
-        "reason": "V4 8272ms 的定时 501332 写入；旧 +8000ms 和 -0.25/ -0.25 有证据；当前 75650 动态不驱动下一普攻。",
-        "next": "先 isolate 已证明当时时钟如何积分/保留待发攻击，现阶段勿把改无效时长算成熟。"
+        "scope": "EW30 self-effect windows for 501331/501332",
+        "reason": "V4 schedules a 501332 write at 8272 ms. Earlier observations support +8000 ms and -0.25/-0.25. The live 75650 effect currently does not drive the next normal attack.",
+        "next": "Isolate how that clock accumulates or preserves a pending attack. Do not count a duration change with no effect on scheduling as finished."
       }
     ]
   },
@@ -746,9 +746,9 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "EW30 Lv1 自用 501334 现有减伤",
-        "reason": "Alpha 只把已有自身 76050 标称期改 +8000ms；同组 501333/501335 不因此新增触发。",
-        "next": "分别证实两个同键标记下游、不要据此推导反击。"
+        "scope": "EW30 Lv1: existing 501334 self mitigation",
+        "reason": "Alpha sets only the nominal duration of existing self 76050 to +8000 ms. It does not add triggers to 501333/501335 in the same family.",
+        "next": "Verify the two downstream same-key marker paths separately. Do not infer counterattacks from this repair."
       }
     ]
   },
@@ -758,18 +758,18 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "501375 普攻普通单次的现有回归模型",
-        "reason": "V4 已调度；双击/反击是观测分型，未自动启用，Alpha 的 501345 开局修正不适用。",
-        "next": "用仍活原目标、严格有序 2nd permit 证明可预测条件。",
+        "scope": "501375: incumbent regression for an ordinary single-hit normal attack",
+        "reason": "V4 schedules it. Double hits and counterattacks are observed subtypes, not automatically enabled. Alpha's 501345 opening fix does not apply.",
+        "next": "Require the same original still-live target and a strictly ordered 2nd permit before treating the condition as predictable.",
         "variantIds": [
           501375
         ]
       },
       {
         "status": "needs-evidence",
-        "scope": "其余 EW30 普攻星级",
-        "reason": "其余星无 native/条件证据。",
-        "next": "同星 P1/P2 与 raw counter 标记分层。",
+        "scope": "Other EW30 normal ranks",
+        "reason": "The other ranks have no native path or conditional evidence.",
+        "next": "Separate exact same-rank P1/P2 from the raw counter marker.",
         "variantIds": [
           501370,
           501371,
@@ -786,9 +786,9 @@
     "assessment": [
       {
         "status": "needs-evidence",
-        "scope": "特殊普攻触发6",
-        "reason": "无普通独立调度，不认显示重复或已实现。",
-        "next": "有可归属的来源、优先级和精确目标后再做。"
+        "scope": "Special normal attack with trigger type 6",
+        "reason": "It has no ordinary independent schedule and is neither a proven display duplicate nor an implementation.",
+        "next": "Establish the attributable source, priority, and exact target before implementing."
       }
     ]
   }

@@ -1,7 +1,8 @@
 // Drives a headless Chrome over the DevTools protocol and photographs the upload dialog in the
 // four states the guide shows. Needs the preview: npm start, then
 //   node --experimental-websocket docs/guide/capture.mjs
-// Writes docs/guide/shots/*.png and docs/guide/shots.json (element boxes per step).
+// Writes English screenshots and shots.json by default. Pass --de to capture German
+// screenshots and write ignored shots.de.json instead.
 import { spawn } from 'node:child_process'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
@@ -9,6 +10,11 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { backup } from '../../src/backup.js'
 
+const args = process.argv.slice(2)
+if (args.length && (args.length !== 1 || args[0] !== '--de')) {
+  throw Error('Usage: node docs/guide/capture.mjs [--de]')
+}
+const lang = args.length ? 'de' : 'en'
 const here = dirname(fileURLToPath(import.meta.url))
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const PORT = Number(process.env.GUIDE_PORT || 9333)
@@ -124,43 +130,41 @@ const out = {}
 try {
   await mkdir(shotsDir, { recursive: true })
   await writeFile(binPath, gunzipSync(Buffer.from(backup[reportId], 'base64')))
-  for (const lang of ['en', 'de']) {
-    await send('Emulation.setDeviceMetricsOverride', { width: VW, height: VH, deviceScaleFactor: DSF, mobile: false })
-    await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{localStorage.setItem('warLang','" + lang + "')}catch(e){}" })
-    await send('Page.navigate', { url: BASE + '/report' })
-    await waitFor("!!document.querySelector('#uploadId')")
-    await sleep(800)
-    const steps = {}
+  await send('Emulation.setDeviceMetricsOverride', { width: VW, height: VH, deviceScaleFactor: DSF, mobile: false })
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{localStorage.setItem('warLang','" + lang + "')}catch(e){}" })
+  await send('Page.navigate', { url: BASE + '/report' })
+  await waitFor("!!document.querySelector('#uploadId')")
+  await sleep(800)
+  const steps = {}
 
-    // A: the upload tab with the ID typed in.
-    await typeInto('#uploadId', reportId)
-    steps.A = await step(lang, 'A', async () => {
-      const card = await rect('main .card')
-      return { x: 0, y: 0, width: VW, height: card.y + card.h + 24 }
-    }, { tab: 'nav a[href="/report"]', id: '#uploadId', go: 'form.tools button.go' })
+  // A: the upload tab with the ID typed in.
+  await typeInto('#uploadId', reportId)
+  steps.A = await step(lang, 'A', async () => {
+    const card = await rect('main .card')
+    return { x: 0, y: 0, width: VW, height: card.y + card.h + 24 }
+  }, { tab: 'nav a[href="/report"]', id: '#uploadId', go: 'form.tools button.go' })
 
-    // B: the dialog with no ID yet, where the ID can be typed or scanned from a screenshot.
-    await evaluate("(()=>{const e=document.querySelector('#uploadId');e.value='';e.dispatchEvent(new Event('change',{bubbles:true}))})()")
-    await click('form.tools button.go')
-    await waitFor("!!document.querySelector('#pick .pickcard')")
-    await sleep(300)
-    steps.B = await step(lang, 'B', async () => around(await rect('#pick .pickcard')), { id: '#pick .pickcard input:not(.file)', scan: '#pick .pickcard label.btn:has(input[accept="image/*"])' })
+  // B: the dialog with no ID yet, where the ID can be typed or scanned from a screenshot.
+  await evaluate("(()=>{const e=document.querySelector('#uploadId');e.value='';e.dispatchEvent(new Event('change',{bubbles:true}))})()")
+  await click('form.tools button.go')
+  await waitFor("!!document.querySelector('#pick .pickcard')")
+  await sleep(300)
+  steps.B = await step(lang, 'B', async () => around(await rect('#pick .pickcard')), { id: '#pick .pickcard input:not(.file)', scan: '#pick .pickcard label.btn:has(input[accept="image/*"])' })
 
-    // C: the ID is in, so the download link is there next to the file picker.
-    await typeInto('#pick .pickcard input:not(.file)', reportId)
-    await waitFor("!!document.querySelector('#pick .pickcard a.dl')")
-    await sleep(300)
-    steps.C = await step(lang, 'C', async () => around(await rect('#pick .pickcard')), { dl: '#pick .pickcard a.dl', pick: '#pick .pickcard label.btn:has(input[accept=".bin"])' })
+  // C: the ID is in, so the download link is there next to the file picker.
+  await typeInto('#pick .pickcard input:not(.file)', reportId)
+  await waitFor("!!document.querySelector('#pick .pickcard a.dl')")
+  await sleep(300)
+  steps.C = await step(lang, 'C', async () => around(await rect('#pick .pickcard')), { dl: '#pick .pickcard a.dl', pick: '#pick .pickcard label.btn:has(input[accept=".bin"])' })
 
-    // D: the file is read, so both sides and the confirm button are there.
-    await setFile('#pick .pickcard input.file[accept=".bin"]', binPath)
-    await waitFor("!!document.querySelector('#pick .pickcard .pickrow')")
-    await sleep(400)
-    steps.D = await step(lang, 'D', async () => around(await rect('#pick .pickcard')), { sides: '#pick .pickcard .pickrow', go: '#pick .pickcard button.go' })
+  // D: the file is read, so both sides and the confirm button are there.
+  await setFile('#pick .pickcard input.file[accept=".bin"]', binPath)
+  await waitFor("!!document.querySelector('#pick .pickcard .pickrow')")
+  await sleep(400)
+  steps.D = await step(lang, 'D', async () => around(await rect('#pick .pickcard')), { sides: '#pick .pickcard .pickrow', go: '#pick .pickcard button.go' })
 
-    out[lang] = steps
-  }
-  await writeFile(resolve(here, 'shots.json'), JSON.stringify(out, null, 2))
+  out[lang] = steps
+  await writeFile(resolve(here, lang === 'de' ? 'shots.de.json' : 'shots.json'), JSON.stringify(out, null, 2) + '\n')
   console.log('captured ' + Object.keys(out).map(l => l + ':' + Object.keys(out[l]).join('/')).join(' '))
 } finally {
   child.kill()

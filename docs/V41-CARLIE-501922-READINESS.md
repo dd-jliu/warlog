@@ -1,26 +1,26 @@
-# Carlie 5019610 → 501922: 已知是输出减益，发放条件尚不能预测
+# Carlie 5019610 → 501922: Outgoing damage debuff, grant condition unverified
 
-基线 `e7b8d9e`，50019 普通英雄、专武 10–30、Lv.1 技能 501961。仅离线验收；不增加 Alpha 规则，也不改变 501961 的出手、单目标权重、伤害或原生 RNG。
+Baseline `e7b8d9e`: regular hero 50019, Exclusive Weapon levels 10–30, and Lv.1 skill 501961. This is offline validation only. It adds no Alpha rule and does not change the release timing, single-target weights, damage, or native RNG for 501961.
 
-| 项目 | 确定的内容 | 不能推出的内容 |
+| Item | Established | Not established |
 |---|---|---|
-| 源 1.0.328 | `5019610: pvp_buff_ID=501922, pvp_buff_condition=1, pvp_pos_condition=10, pvp_pos_num=1`；`501922: para=75150;-0.15;0, buff_time=5000`。`501961` 引用父组 501950。 | 两个条件编号不是已查明的游戏判据；父组、子 P2 及 P3 不能按相同时间当同一动作。 |
-| 既有证据 §196 | 21 份已公开旧战报中有 67 条严格、带原实例受件的敌方普通英雄 P3；有明确的 501961/5019610、负号、绝对应用时刻 +5000 ms。无上游 P2 键；移除字段缺失不是明确零。 | 样本是已观察到的发放，不是所有合格机会的分母。169 条名义窗口内正输出也不能分离当前游戏实际攻击效果或冲突顺序。 |
-| 当前 Alpha 读出 | `src/buffmodel.js` 的 `75150` 进入状态持有者**之后打出的伤害**；不进入其所受伤害。`src/sim41-core.js` 计算该英雄下一击前先清理到期，使用现有指数 0.653。501961 的当前载入没有写出 501922。 | 不把测试用的授予、模型倍率或到期处理当成游戏实测；不添加独立的 `×0.85`，也不把 501922 挂到每次命中。 |
+| Source 1.0.328 | `5019610: pvp_buff_ID=501922, pvp_buff_condition=1, pvp_pos_condition=10, pvp_pos_num=1`; `501922: para=75150;-0.15;0, buff_time=5000`. `501961` references parent group 501950. | The two condition codes do not identify the game's actual predicates. A shared timestamp does not make the parent, child P2, and P3 a single action. |
+| Existing evidence §196 | The 21 previously exposed reports contain 67 strictly matched enemy regular-hero P3s with original recipient instances. They identify 501961/5019610, the negative sign, and an absolute expiry at application time +5000 ms. No upstream P2 key is available. An omitted removal field is not an explicit zero. | These are observed grants, not a denominator of all eligible opportunities. The 169 positive outgoing hits in nominal windows do not isolate the game's actual attack effect or the order of conflicting effects. |
+| Current Alpha consumer | In `src/buffmodel.js`, `75150` affects **damage the holder deals afterward**, not damage it receives. Before computing that hero's next hit, `src/sim41-core.js` clears expired effects and uses the existing exponent of 0.653. The current 501961 loadout does not write 501922. | The test-only grant, modeled multiplier, and expiry handling are not game measurements. Do not add a separate `×0.85` factor or grant 501922 on every hit. |
 
-## 复验
+## Reproduce
 
 ```bash
 node --test tests/sim41-carlie-501922-consumer.node.mjs
 ```
 
-用四个固定种子的独立合成场。正常 V4.1 公共入口保持 V4 结果/轨迹一致且没有专门规则；注入一个测试专用授权状态只用来检测现有 core 的消费。目标不变、两边随机机会一致，接收者窗口内的后续模型输出相对惰性对照为 0.899312347942，开始前、精确到期和到期后为 1；另一原实例、打向该接收者的伤害和关闭增益时均不变。并非真实战报的 10.1% 减伤结论。
+The independent synthetic fixture uses four fixed seeds. The normal public V4.1 entry point matches the V4 results and trace, with no special rule. An explicit test-only grant probes the existing core's consumer. Targets and random opportunities are the same in both arms. Compared with an inert control, the recipient's subsequent modeled outgoing damage is 0.899312347942 inside the window and 1 before the window, at exact expiry, and afterward. The other original instance, damage dealt to the recipient, and the buffs-disabled case are unchanged. This is not a finding of 10.1% damage reduction in real reports.
 
-证据来源为已保存的旧报告匿名结果 §196（SHA-256 `4ff59c75fc3da2a2c36f07596ca01f879f22adc7b68f133362eefc248e3c5ba7`）与此前 1.0.328 表静态提取回执（SHA-256 `783bf46a4cabf8b3d65095024fcf9d185f636fdc38e211e65d097ff716cbee6e`）。本次没有解码、打开或重跑任何战报。
+Evidence comes from the previously saved anonymized report results in §196 (SHA-256 `4ff59c75fc3da2a2c36f07596ca01f879f22adc7b68f133362eefc248e3c5ba7`) and the earlier static extraction receipt for the 1.0.328 tables (SHA-256 `783bf46a4cabf8b3d65095024fcf9d185f636fdc38e211e65d097ff716cbee6e`). No reports were decoded, opened, or rerun for this check.
 
-## 最小可证输入
+## Minimum evidence needed
 
-1. **发放者**：独立同版本普通 PvP 对照，固定同 Carlie 构建和原敌方普通实例。要求有序精确子 P1、原地址、正 P2 及该地址有效 P3；独立事件键要有可信关联，不能用时刻或槽位单独桥接。还需一个同资格、有明确拒绝/抑制原因的无授予对照，或可执行的游戏源条件解码。单个缺 P3/省略字段不作阴性。
-2. **生效性**：只对上述原受件作为攻击者，配出同技能与受击对象的一击在已确认窗口内、一击在靠近的干净窗口外；明确暴击、护盾、其他 75150 与同刻顺序，否则仅作 exposure。真实目标和标记寿命不得从模型倒推。
+1. **Grant producer:** Obtain an independent, same-version ordinary PvP control with the same Carlie build and original enemy regular-hero instance. Require an exact ordered child P1, the original address, a positive P2, and a valid P3 at that address. Distinct event keys need a reliable link; neither time nor slot alone is enough. Also require an equally eligible no-grant control with an explicit reason for refusal or suppression, or an executable interpretation of the game's source condition. One missing P3 or omitted field is not a negative control.
+2. **Effect in combat:** Use that original recipient as the attacker. Match two hits using the same skill and target: one inside a confirmed window and one in a nearby clean window outside it. Confirm crit, shielding, competing 75150 effects, and same-clock order. Otherwise classify the hits as exposure only. Do not infer the game's actual target or marker lifetime from the model.
 
-未满足 1 时保持预测不写入；满足 1 不代替 2 的伤害验证。后排无可选目标的回退是另一条缺口，不由本验收决定。
+Do not write a grant in the forecast until 1 is met. Meeting 1 does not replace the damage verification in 2. Fallback when no rear-row target is eligible is a separate gap and is not resolved here.

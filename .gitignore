@@ -3,3 +3,9 @@ site.tar.gz
 node_modules/
 src/.build/
 .wrangler/
+
+# Optional local German upload-guide exports
+/docs/guide/shots.de.json
+/docs/guide/shots/de-*.png
+/docs/guide/upload-guide.de.html
+/docs/guide/upload-guide.de.png

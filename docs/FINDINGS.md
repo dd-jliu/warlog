@@ -981,11 +981,11 @@ node q-tab-names.mjs      # aps_science_tab rows 3 / 14 / 15 / 16
 `warlog/src/dict/effects.js` (generated from `lw_effect_number` plus the game locale) carries
 the localized names, and the three HP effects are already labelled:
 
-| effect | name | zh |
-|---|---|---|
-| `75053` | Tank Hero HP Boost | 坦克英雄生命提升 |
-| `75054` | Missile Hero HP Boost | 导弹英雄生命提升 |
-| `75055` | Aircraft Hero HP Boost | 飞机英雄生命提升 |
+| effect | English label |
+|---|---|
+| `75053` | Tank Hero HP Boost |
+| `75054` | Missile Hero HP Boost |
+| `75055` | Aircraft Hero HP Boost |
 
 The ATK and DEF siblings follow the same order (`75153`/`75154`/`75155` and
 `75253`/`75254`/`75255`), and the dict `seq` runs 1..9 in exactly that order: HP 1-3,
@@ -993,9 +993,9 @@ ATK 4-6, DEF 7-9. Combined with 20.2 the mapping is:
 
 | army_type | type | HP | ATK | DEF |
 |---|---|---|---|---|
-| 1 | Tank / 坦克 | `75053` | `75153` | `75253` |
-| 2 | Missile / 导弹 | `75054` | `75154` | `75254` |
-| 3 | Aircraft / 飞机 | `75055` | `75155` | `75255` |
+| 1 | Tank | `75053` | `75153` | `75253` |
+| 2 | Missile | `75054` | `75154` | `75254` |
+| 3 | Aircraft | `75055` | `75155` | `75255` |
 
 Two independent confirmations on the pool (80 reports, 800 hero-unit rows):
 
@@ -1009,7 +1009,7 @@ Two independent confirmations on the pool (80 reports, 800 hero-unit rows):
 `75957-59` (damage caused by Tank / Missile / Aircraft heroes) is present on every hero
 row regardless of type (277/277/277 for army_type 1), so it is squad-wide, not per-hero.
 
-`50072` / `50073` / `50074` (坦克 / 火炮 / 飞机英雄带兵量) never appear in unit effects in
+`50072` / `50073` / `50074` (Tank Hero March Size / Missile Vehicle Hero March Size / Aircraft Hero March Size) never appear in unit effects in
 this pool, so they could not be used as a third check.
 
 ## 21. Type-specific HP components, the locale, and the accuracy of the locked model
@@ -1051,17 +1051,17 @@ not a real type effect.
 `sim-explore/re/{en,zh_CN,de}.json` is the locale that `tools/dict/build_effects.py` reads.
 It resolves the keys section 20 left open:
 
-| key | en | zh |
-|---|---|---|
-| 211063 | Track Fortification I | 履带强化 I |
-| 211071 | Missile Expansion I | 导弹扩充 I |
-| 211067 | Wingman Tactics I | 僚机战术 I |
-| 210173 | Tank Hero HP Boost | 坦克英雄生命提升 |
-| 210174 | Missile Hero HP Boost | 导弹英雄生命提升 |
-| 210175 | Aircraft Hero HP Boost | 飞机英雄生命提升 |
-| `tech_name_14` | Tank Mastery | 坦克专精 |
-| `tech_name_15` | Missile Mastery | 导弹专精 |
-| `tech_name_16` | Aircraft Mastery | 飞机专精 |
+| key | English label |
+|---|---|
+| 211063 | Track Fortification I |
+| 211071 | Missile Expansion I |
+| 211067 | Wingman Tactics I |
+| 210173 | Tank Hero HP Boost |
+| 210174 | Missile Hero HP Boost |
+| 210175 | Aircraft Hero HP Boost |
+| `tech_name_14` | Tank Mastery |
+| `tech_name_15` | Missile Mastery |
+| `tech_name_16` | Aircraft Mastery |
 
 So the tabs in 20.3 are named as well, and the three science lines are Track Fortification
 (tank), Missile Expansion (missile) and Wingman Tactics (aircraft).
@@ -1075,8 +1075,8 @@ pointing into `career_effect.json` (60 rows). The careers are distinguished by i
 the locale dump, so the careers cannot be named from the data.
 
 The effect descriptions that do resolve show the split the user described: career type 1
-carries repeated `部队攻击和防御 {0}` (Troop's attack and defense) effects across its levels,
-while types 3 and 4 carry `金币增益`, `建造速度`, `研究速度`, `仓库上限`, `农田数目` — economic
+carries repeated troop attack and defense (locale placeholder `{0}`) effects across its levels,
+while types 3 and 4 carry Gold Boost, Construction Speed, Research Speed, Warehouse Capacity, and Farm Count — economic
 and construction only. Type 5 has one combat-looking entry (`10413`, 5%).
 
 **Career buffs do not appear in the report.** Across all 80 reports `sides[].buffs` has
@@ -1141,9 +1141,9 @@ holds the PvP overrides (`pvp_actionType`, `pvp_buff_ID`, `pvp_cast_interval`, .
 | `priority` | cast order | 1: 1333, 2: 917, 3: 253, 4: 81, 5: 34 |
 | `cast_interval` | always empty | 0 rows |
 
-Worked examples: 700105 反装甲火箭弹 is `triggerType` 0, `attack_interval` 9000, `pre_cd` 7000,
-and its description says "CD: 9 s". 502130 超级感应 is `triggerType` 2, 502125 白银装甲 is 3,
-502180 裂盾急攻 is 6 (triggered when a shield breaks).
+Worked examples: 700105 Anti-Armor Rocket is `triggerType` 0, `attack_interval` 9000, `pre_cd` 7000,
+and its description says "CD: 9 s". 502130 Super Sensing is `triggerType` 2, 502125 Silver Armor is 3,
+502180 Shield Breaker is 6 (triggered when a shield breaks).
 
 `attack_interval` is not the whole cadence. For basic attacks the measured gap between two
 casts equals it exactly (502145 1000, 800004 1500, 500645 1600, 500845 1250, 500945 1550,
@@ -1175,7 +1175,7 @@ An action is `{id, order, casterIndex, phase, skillId, targets, effectId, time, 
 76106, 75251.
 
 `property_out_of_battle` ids: 252, 313, 499, 807, 810, 812, 814, 816, 818, 1105, 1108, 1110,
-1112, 1114, 1116, 2378, 2451. 超级感应 ("自身生命值、攻击力、防御力 +20%；技能冷却速度 +10%")
+1112, 1114, 1116, 2378, 2451. Super Sensing ("Own HP, ATK, and DEF +20%; Skill Cooldown Speed +10%")
 is one of these: its +20% never appears in the report at all.
 
 ### 22.5 LOCKED — the passive value formula
@@ -1200,14 +1200,14 @@ aggregates to 1.07536).
 
 | skill | buff | para | time | note |
 |---|---|---|---|---|
-| 500655 钢铁壁垒Ⅱ型 | 500615 | `76051;0.2;0.003` | 14 | |
-| 502155 骑士精神Ⅱ型 | 502115 | `76052;0.1;0.0033` | 14 | |
-| 502155 骑士精神Ⅱ型 | 502119 | `76052;0.15;0` | 14 | |
-| 502155 骑士精神Ⅱ型 | 502120 | `0.025;0;0` | 14 | `additive_type` 3, first field is not an effect id |
-| 800014 主宰装甲 | 800014 | `75974;0.35;0.004` | 13 | |
-| 800014 主宰装甲 | 800050 | `76050;0.04;0.001` | 1 | |
-| 502180 裂盾急攻 | 502121 | `0.025;0;0` | 8 | `additive_type` 3 |
-| 700105 反装甲火箭弹 | 700105 | `76100;0.25;0` | 11 | `is_debuff` 1 |
+| 500655 Ironclad Barrier II | 500615 | `76051;0.2;0.003` | 14 | |
+| 502155 Knight’s Spirit II | 502115 | `76052;0.1;0.0033` | 14 | |
+| 502155 Knight’s Spirit II | 502119 | `76052;0.15;0` | 14 | |
+| 502155 Knight’s Spirit II | 502120 | `0.025;0;0` | 14 | `additive_type` 3, first field is not an effect id |
+| 800014 Overlord’s Armor | 800014 | `75974;0.35;0.004` | 13 | |
+| 800014 Overlord’s Armor | 800050 | `76050;0.04;0.001` | 1 | |
+| 502180 Shield Breaker | 502121 | `0.025;0;0` | 8 | `additive_type` 3 |
+| 700105 Anti-Armor Rocket | 700105 | `76100;0.25;0` | 11 | `is_debuff` 1 |
 
 ### 22.7 Coverage
 
@@ -1432,14 +1432,14 @@ record for that screenshot is about 15%, which is the opposite direction. Not re
 
 ### 26.2 The cooldown was never shortened
 
-501545 定点打击Ⅱ型 casts on 47 cooldown ticks (phase 11) at a spacing of exactly 1350 ms: the
+501545 Targeted Strike II casts on 47 cooldown ticks (phase 11) at a spacing of exactly 1350 ms: the
 first at 1350, the last at 63450, (63450 - 1350) / 46 = 1350.0, and the table declares
-`pre_cd = attack_interval = 1350`. 超级感应 carries 75750 = 0.1 on all ten heroes but only
-shortens a 战技: 501555 declares 10000 ms and is cast every 9090 ms, while every normal attack
+`pre_cd = attack_interval = 1350`. Super Sensing carries 75750 = 0.1 on all ten heroes but only
+shortens a tactic: 501555 declares 10000 ms and is cast every 9090 ms, while every normal attack
 follows the table. The only other cooldown effects in the table are 75650, a battlefield buff
 Account C's five heroes and the gorilla carry (buffId 502124 at 0.06 from 502165 / 502190, and
 501742 at 0.2 from 501765 / 501775) which puts their normal attack cadence at 943 ms = 1000 /
-1.06, and 快速启动 and 指挥：极限重启, neither of which is on the field.
+1.06, and Rapid Start and Command: Ultimate Reset, neither of which is on the field.
 
 ### 26.3 The engine's one hit per cooldown tick is right on the pool average
 
@@ -1487,13 +1487,13 @@ share their trigger's ticks exactly - 501561 and 501562 with 501555's seven tick
 9090-63630, 501961 with 501955's - so scheduling them on their own clock is equivalent in
 cadence. The engine also does not lose casts that fall on the same moment: it draws one cast
 per pass and loops at that moment until every due cast has fired, which the trace confirms.
-501963 贝宝出击 is type 4 but fires at 18180, 36360 and 54540, a fixed cadence, and 502180 and
+501963 Pebble Strike! is type 4 but fires at 18180, 36360 and 54540, a fixed cadence, and 502180 and
 502190 fire every 2000 ms where the table says 1000; `scripts/castinterval.mjs` takes the table
 value unless every report agrees within 2%, so both are deliberate rather than defects.
 
 ### 26.7 In-battle passives are dropped, and their values are static
 
-The 战斗中常驻被动 (triggerType 3) and the 军种强化 (triggerType 2) have no entry in
+The persistent in-battle passive (triggerType 3) and the troop-type enhancement (triggerType 2) have no entry in
 `src/dict/skillmodel.js`, because `scripts/skillmodel.mjs` only records a skill that has a
 phase-1 cast, and `droppedOf` lists them all. Their values are already baked into the unit's
 static effects: effect 76050 is 0.569 / 0.569 / 0.621 / 0.365 / 0.300 on Account A's five heroes
