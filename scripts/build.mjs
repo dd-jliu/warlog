@@ -16,17 +16,19 @@ const p = (...parts) => resolve(root, ...parts)
 await rm(p('src/.build'), { recursive: true, force: true })
 await mkdir(p('src/.build'), { recursive: true })
 
-await build({
-  entryPoints: [p('src/client.js')],
+const buildClient = (entry, output) => build({
+  entryPoints: [p('src', entry)],
   bundle: true,
   format: 'iife',
   platform: 'browser',
   target: ['es2020'],
-  outfile: p('src/.build/client.txt'),
+  outfile: p('src/.build', output + '.txt'),
+  minify: output === 'seeded-sim',
   define: { __WARLOG_STATIC__: String(staticClient), __WARLOG_LIBRARY__: JSON.stringify(worker ? 'server' : '') },
   legalComments: 'none',
   logLevel: 'warning'
 })
+await Promise.all([buildClient('client.js', 'client'), buildClient('seeded-sim.js', 'seeded-sim')])
 
 // The OCR engine files are embedded as base64, so the deployed server stays one self-contained
 // file and the page never asks a CDN for them.

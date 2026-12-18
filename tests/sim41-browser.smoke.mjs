@@ -7,7 +7,7 @@ import { cpSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, rm
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { setTimeout as wait } from 'node:timers/promises'
 
 const wantsScreenshot = process.argv[2] === '--screenshot' && process.argv.length === 3
@@ -20,7 +20,9 @@ const chrome = [
 assert.ok(chrome && existsSync(join(root, 'src/sim41.js')), 'V4.1 source and installed Chrome/Chromium are required')
 const scratch = mkdtempSync(join(tmpdir(), 'warlog-sim41-browser-'))
 const profile = join(scratch, 'chrome')
-const pathAllowlist = new Set(['/', '/progress', '/app.js', '/players', '/model', '/favicon.ico'])
+const labPath = '/lab/seeded-sim', labScript = labPath + '/app.js'
+const pathAllowlist = new Set(['/', '/progress', '/app.js', '/players', '/model', '/favicon.ico', labPath, labScript])
+const labOnly = new Set([labPath, labScript, '/favicon.ico']), labRequests = new Set()
 const localPaths = new Set(), forbiddenLocal = new Set(), appOutside = new Set()
 const canary = 'network-isolation.test'
 let proxyProof = false
@@ -42,6 +44,7 @@ async function stopServer(server) {
 const csp = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'"
 const FIXTURE_MODEL_ID = 'synthetic-fit-v4-smoke'
 const { builtinModel4 } = await import('../src/sim4.js')
+const { makeV41DemoPair, simulate4WithEngine } = await import('../src/sim41.js')
 const fixtureModel = { ...builtinModel4, id: FIXTURE_MODEL_ID }
 const fixtureNames = ['Synthetic cache A', 'Synthetic cache B']
 const heroes = [
@@ -147,12 +150,31 @@ try {
   cpSync(join(root, 'scripts/build.mjs'), join(scratch, 'scripts/build.mjs'))
   cpSync(join(root, 'package.json'), join(scratch, 'package.json'))
   symlinkSync(join(root, 'node_modules'), join(scratch, 'node_modules'), 'dir')
-  const built = spawnSync(process.execPath, ['scripts/build.mjs', '--static'], {
+  const built = spawnSync(process.execPath, ['scripts/build.mjs', '--worker'], {
     cwd: scratch, env: { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: scratch }, encoding: 'utf8', timeout: 35000
   })
   assert.equal(built.status, 0, built.stderr || built.error?.message || 'Isolated build failed')
   const bundle = readFileSync(join(scratch, 'src/.build/client.txt'))
   const template = readFileSync(join(scratch, 'src/page.html'), 'utf8')
+  const worker = (await import(pathToFileURL(join(scratch, 'dist/server/index.js')).href)).default
+  const get = path => worker.fetch(new Request('https://warlog.invalid' + path))
+  const labDocument = await get(labPath)
+  assert.equal(labDocument.status, 200)
+  assert.match(labDocument.headers.get('x-robots-tag'), /noindex/i)
+  assert.match(labDocument.headers.get('content-security-policy'), /connect-src 'none'/)
+  const labHtml = await labDocument.text()
+  assert.match(labHtml, /name="robots" content="noindex, nofollow"/)
+  assert.ok(labHtml.includes(labScript))
+  assert.doesNotMatch(labHtml, /<nav|href=| src="\/app\.js/i)
+  assert.equal((await get(labPath + '/')).status, 404, 'Only the exact direct page route is registered')
+  assert.equal((await worker.fetch(new Request('https://warlog.invalid' + labPath, { method:'POST' }))).status, 405)
+  const labBundle = await get(labScript)
+  assert.equal(labBundle.status, 200)
+  assert.match(labBundle.headers.get('content-type'), /javascript/)
+  assert.doesNotMatch(await labBundle.text(), /warlog\.players|warlog\.reports|["']\/(?:players|reports|model|data)["']|indexedDB|localStorage|sessionStorage/)
+  for (const route of ['/', '/progress', '/squad', '/analysis', '/report', '/app.js']) {
+    assert.ok(!(await (await get(route)).text()).includes(labPath), 'Public route or bundle advertises lab: ' + route)
+  }
   const appTag = /<script src="\/app\.js\?v=\d+"><\/script>/
   assert.ok(appTag.test(template), 'Fixture could not insert empty-library bootstrap before app.js')
   // Exercise the real legacy-cache migration into IndexedDB. The empty mock
@@ -166,7 +188,7 @@ try {
     'localStorage.setItem("warlog.players.v1",' + seededCache + ');localStorage.setItem("warlog.reports.v1",' + seededReports + ');sessionStorage.setItem("sim41.fixture.seeded","1");}</script>' + match)
 
   stage = 'loopback allowlist and deny-only proxy'
-  site = createServer((req, res) => {
+  site = createServer(async (req, res) => {
     const end = (status, type, body) => res.writeHead(status, {
       'Cache-Control': 'no-store', 'Content-Security-Policy': csp,
       'X-Content-Type-Options': 'nosniff', 'Content-Type': type
@@ -179,6 +201,13 @@ try {
       return end(403, 'text/plain', 'Fixture does not serve this route')
     }
     localPaths.add(path)
+    if (path === labPath || path === labScript) {
+      // The public pages below are bootstrapped with synthetic cache data. The
+      // lab is instead served byte-for-byte by the built production Worker.
+      const response = await worker.fetch(new Request(origin + req.url))
+      res.writeHead(response.status, Object.fromEntries(response.headers)).end(Buffer.from(await response.arrayBuffer()))
+      return
+    }
     if (path === '/' || path === '/progress') return end(200, 'text/html; charset=utf-8', html)
     if (path === '/app.js') return end(200, 'application/javascript; charset=utf-8', bundle)
     if (path === '/favicon.ico') return end(204, 'text/plain', '')
@@ -230,10 +259,12 @@ try {
   assert.ok(target, 'Missing clean fixture tab')
   const session = await attach(target.targetId)
   const send = (method, params) => rpc(method, params, session)
+  let labSession = false
   subscribers.add(row => {
     if (row.sessionId !== session || row.method !== 'Network.requestWillBeSent') return
     const url = row.params.request.url
     if (/^https?:/.test(url) && !url.startsWith(origin + '/')) appOutside.add(url)
+    if (labSession && url.startsWith(origin + '/')) labRequests.add(new URL(url).pathname)
   })
   await send('Network.enable', {})
   const evalJs = async expression => {
@@ -293,6 +324,8 @@ try {
   assert.equal(await waitUntil(engine, 'initial Simulator chooser'), 'v4')
   assert.equal(await evalJs('document.querySelector("#simRun").disabled'), true)
   assert.equal(await evalJs('document.querySelector("#simEngineHint").hidden'), true)
+  const noDemo = 'document.querySelector("[data-engine-demo], [data-lab-scenario], [data-seeded-lab], .sim-engine-demo") === null'
+  assert.equal(await evalJs(noDemo), true, 'Ordinary Simulator still advertises a synthetic example')
   await waitUntil(() => localPaths.has('/players') && localPaths.has('/model'), 'local synthetic model and no remote player library')
   // An HTTP request alone does not mean model fetch+JSON handling has finished.
   // Read the model receipt on the real Progress route, then return via its SPA nav.
@@ -302,74 +335,6 @@ try {
   await click('nav a[href="/"]')
   assert.equal(await waitUntil(engine, 'return to Simulator after model load'), 'v4')
   await checkNoOverflow(1280)
-  const trials = []
-  const run = async (version, demo, title) => {
-    stage = version + ' ' + title + ' 1,000-battle demo'
-    await evalJs('(() => { const w=window;w.__engineObserver?.disconnect();w.__testCounts=[];' +
-      'const p=document.querySelector("#simProgress"),b=document.querySelector("#simProgressBar");' +
-      'const o=new MutationObserver(()=>{const n=b.value;if((!p.hidden||n===1000)&&w.__testCounts.at(-1)!==n)w.__testCounts.push(n)});'+
-      'o.observe(p,{attributes:true,attributeFilter:["hidden"]});o.observe(b,{attributes:true,attributeFilter:["value"]});w.__engineObserver=o;return true;})()')
-    await click('[data-engine-demo="' + demo + '"]')
-    const wanted = version === 'v4' ? 'V4 · ' : 'V4.1 Alpha · '
-    const row = await waitUntil(async () => {
-      const item = await result()
-      return item && item.label.startsWith(wanted) && item.label.endsWith('(' + title + ')') &&
-        !item.stale && item.done && item.progress === 1000 && item
-    }, stage, 25000)
-    assert.equal(await engine(), version)
-    assert.equal(row.model, builtinModel4.id, 'Built-in demos must keep their fixed parameter preset despite a mock active fit')
-    assert.equal(row.scopeHidden, version === 'v4')
-    if (version === 'v4.1') {
-      assert.match(row.scope, /opening|first|timing/i)
-      assert.ok(row.scope.includes(title), 'The result scope must name the affected demo hero')
-    }
-    const counts = await evalJs('window.__testCounts')
-    assert.equal(counts.at(-1), 1000, 'Progress did not actually reach 1,000')
-    assert.ok(counts.every((n, k) => !k || n > counts[k - 1]), 'Observed progress did not increase monotonically')
-    trials.push({ version, demo, completed: row.progress, progressUpdates: counts.length, effectiveVersion: row.label.split(' · ')[0], model: row.model })
-  }
-  await run('v4', 'dva', 'DVA')
-  await run('v4', 'mcgregor', 'McGregor')
-  stage = 'stock result stays stock after switching'
-  const stockLabel = (await result()).label
-  await selectValue('#simEngine', 'v4.1')
-  assert.equal(await engine(), 'v4.1')
-  let previous = await result()
-  assert.equal(previous.label, stockLabel)
-  assert.equal(previous.stale, true)
-  assert.equal(await evalJs('document.querySelector("#simEngineHint").hidden'), false)
-  assert.match(await evalJs('document.querySelector("#simEngineHint").textContent'), /V4\.1.*(?:lineup|eligible|selected engine)/i)
-
-  await run('v4.1', 'dva', 'DVA')
-  if (wantsScreenshot) {
-    stage = 'synthetic mobile screenshot'
-    await viewport(390, 844)
-    await selectValue('#language', 'zh')
-    await evalJs('window.scrollTo(0,0); new Promise(resolve=>requestAnimationFrame(()=>resolve(true)))')
-    assert.deepEqual(await evalJs('Array.from(document.querySelectorAll(".sim-picker select"),e=>e.value)'), ['', ''])
-    const shown = await result()
-    assert.ok(shown.label.startsWith('V4.1') && shown.label.endsWith('(DVA)') && shown.done && !shown.stale)
-    await checkNoOverflow(390)
-    const { data } = await send('Page.captureScreenshot', { format: 'png', fromSurface: true, captureBeyondViewport: false })
-    const png = Buffer.from(data, 'base64')
-    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
-    assert.equal(png.readUInt32BE(16), 390)
-    const path = join(mkdtempSync(join(tmpdir(), 'warlog-sim41-shot-')), 'simulator-v41-dva-390.png')
-    writeFileSync(path, png, { mode: 0o600 })
-    console.log(JSON.stringify({ screenshotPath: path, width: 390, height: png.readUInt32BE(20), engine: 'V4.1', fixture: 'synthetic DVA' }))
-    await viewport(1280, 900)
-    await selectValue('#language', 'en')
-  }
-  await run('v4.1', 'mcgregor', 'McGregor')
-  stage = 'experimental result stays historical after switching back'
-  const experimentLabel = (await result()).label
-  await selectValue('#simEngine', 'v4')
-  assert.equal(await engine(), 'v4')
-  previous = await result()
-  assert.equal(previous.label, experimentLabel)
-  assert.equal(previous.stale, true)
-  assert.equal(await evalJs('document.querySelector("#simEngineHint").hidden'), true)
-
   stage = 'choosing two actual cached synthetic players'
   assert.deepEqual(await evalJs('Array.from(document.querySelectorAll(".sim-picker select"),e=>e.value)'), ['', ''])
   for (const [i, name] of fixtureNames.entries()) {
@@ -423,7 +388,7 @@ try {
   await regular('v4')
   const selectedStock = (await result()).label
   assert.equal(await selectValue('#simEngine', 'v4.1'), 'v4.1')
-  previous = await result()
+  const previous = await result()
   assert.equal(previous.label, selectedStock)
   assert.equal(previous.stale, true)
   await regular('v4.1')
@@ -447,6 +412,26 @@ try {
     'ordinary Marshall fixture selected')
   await regular('v4.1', false, true)
   assert.equal(await evalJs('localStorage.getItem("warlog.reports.v1")'), null, 'Original reports migrated to IndexedDB')
+
+  stage = 'normal Simulator preferences survive reload'
+  const preferenceProbe = () => evalJs(`({
+    time:performance.timeOrigin, engine:document.querySelector('#simEngine')?.value,
+    sides:[0,1].map(i=>document.querySelector('#playerSelect'+i)?.value)
+  })`)
+  const selectedPreferences = await preferenceProbe()
+  assert.equal(selectedPreferences.engine, 'v4.1')
+  assert.ok(selectedPreferences.sides.every(Boolean))
+  const reloadPreferences = async (engine, lastTime) => {
+    await send('Page.reload', {})
+    await waitUntil(async () => {
+      const current = await preferenceProbe()
+      return current.time !== lastTime && current.engine === engine &&
+        current.sides.every((value,i) => value === selectedPreferences.sides[i])
+    }, 'saved normal players and engine after reload')
+  }
+  await reloadPreferences('v4.1',selectedPreferences.time)
+  assert.equal(await selectValue('#simEngine','v4'),'v4')
+  await reloadPreferences('v4',(await preferenceProbe()).time)
 
   stage = 'localized Simulator support assumptions'
   await click('details.sim-assumptions summary')
@@ -492,7 +477,107 @@ try {
   }
   await send('Page.navigate', { url: origin + '/progress' })
   await waitUntil(() => evalJs(progress + '?.lang === "de"'), 'direct /progress reload with localization')
+  assert.equal(await evalJs(noDemo), true, 'Progress must not advertise a synthetic example')
   await checkNoOverflow(390)
+  assert.ok(!localPaths.has(labPath) && !localPaths.has(labScript), 'Normal routes must not load lab resources')
+
+  stage = 'direct unlisted lab with browser storage and API tripwires'
+  await send('Page.enable', {})
+  const { identifier:labTripwire } = await send('Page.addScriptToEvaluateOnNewDocument', { source: '(() => {' +
+    'const denied=[];window.__labDenied=denied;for(const name of ["localStorage","sessionStorage","indexedDB","cookieStore","fetch","XMLHttpRequest","Worker"]){' +
+    'Object.defineProperty(window,name,{configurable:true,get(){denied.push(name);throw Error("Lab tried "+name)}});}' +
+    'Object.defineProperty(document,"cookie",{configurable:true,get(){denied.push("cookie:get");throw Error("Lab read cookies")},set(){denied.push("cookie:set");throw Error("Lab wrote cookies")}});' +
+    'document.addEventListener("securitypolicyviolation",e=>denied.push(e.violatedDirective));})()' })
+  await viewport(1280, 900)
+  labSession = true
+  await send('Page.navigate', { url: origin + labPath + '?left=1000000000000000001&report=1000000000000000002' })
+  await waitUntil(() => evalJs('Boolean(document.querySelector("[data-lab-scenario]:not([disabled])"))'), 'direct routed lab ready')
+  assert.deepEqual(await evalJs('window.__labDenied'), [], 'The browser tripwire did not initialize cleanly')
+  assert.equal(await evalJs('document.querySelector("#labEngine").value'), 'v4')
+  assert.equal(await evalJs('document.querySelectorAll("nav,a,#simDock,#playerSelect0,#playerSelect1,input[type=file]").length'), 0)
+  assert.match(await evalJs('document.querySelector("#labPreset").textContent'), /(?:1[.\s,]?)397.*builtin-v4/)
+  assert.equal(await checkNoOverflow(1280), 1280)
+  const resultProbe = '(() => { const x=document.querySelector("#labResult"), counts=window.__labCounts;' +
+    'if(x.hidden || !counts || counts.at(-1)!==1000 || document.querySelector("#labEngine").disabled)return null;' +
+    'return {v:x.dataset.engineVersion,hero:x.dataset.scenario,n:Number(x.dataset.completed),counts,' +
+    'scope:document.querySelector("#labResultScope").textContent, rule:document.querySelector("#labRule").textContent,' +
+    'score:[...document.querySelectorAll("#labScores dd")].map(e=>e.firstChild.nodeValue),' +
+    'outcome:document.querySelector("#labScores").innerHTML+"|"+document.querySelector("#labDetail").innerHTML}; })()'
+  const trials = []
+  const runLab = async (hero, version, lang) => {
+    stage = 'direct lab ' + hero + ' ' + version + ' ' + lang
+    assert.equal(await selectValue('#labLanguage', lang), lang)
+    assert.equal(await selectValue('#labEngine', version), version)
+    await evalJs('(() => {window.__labObserver?.disconnect();const p=document.querySelector("#labProgress");window.__labCounts=[];' +
+      'window.__labObserver=new MutationObserver(()=>{if(window.__labCounts.at(-1)!==p.value)window.__labCounts.push(p.value)});' +
+      'window.__labObserver.observe(p,{attributes:true,attributeFilter:["value"]});return true})()')
+    await click('[data-lab-scenario="' + hero + '"]')
+    const row = await waitUntil(async () => {
+      const current = await evalJs(resultProbe)
+      return current?.v === version && current.hero === hero && current.n === 1000 && current
+    }, stage, 25000)
+    assert.ok(row.counts.length >= 2 && row.counts.every((n, k) => !k || n > row.counts[k-1]), 'Actual progress did not increase monotonically')
+    const pair = makeV41DemoPair({ hero, side:0 })
+    const direct = simulate4WithEngine(...pair, { ...builtinModel4, seed:1397 }, 1000, { engineVersion:version, taken:true, support:true })
+    assert.deepEqual(row.score.slice(0,3), [
+      ...direct.wins.slice(0,2).map(n => new Intl.NumberFormat(lang,{style:'percent',maximumFractionDigits:1}).format(n/1000)),
+      new Intl.NumberFormat(lang).format(direct.wins[2])
+    ], 'Visible outcome must match the native fixed-seed engine run')
+    if (version === 'v4.1') for(const clock of direct.engineExperiment.applied) {
+      const number = n => new Intl.NumberFormat(lang).format(n)
+      assert.ok(row.rule.includes(number(clock.stockFirstMs)) && row.rule.includes(number(clock.firstMs)))
+    }
+    assert.deepEqual(await evalJs('window.__labDenied'), [], 'The lab attempted to use browser storage or a network API')
+    trials.push({ version, hero, locale:lang, completed:row.n, progressUpdates:row.counts.length })
+    return row.outcome
+  }
+  await runLab('dva', 'v4', 'en')
+  assert.equal(await selectValue('#labEngine', 'v4.1'), 'v4.1')
+  assert.equal(await evalJs('document.querySelector("#labResult").dataset.engineVersion'), 'v4')
+  assert.equal(await evalJs('document.querySelector("#labPrevious").hidden'), false)
+  const first = await runLab('dva', 'v4.1', 'en')
+  assert.equal(await runLab('dva', 'v4.1', 'en'), first, 'Same selected engine, pick and seed changed visible outcome bytes')
+  assert.equal(await selectValue('#labEngine', 'v4'), 'v4')
+  assert.equal(await evalJs('document.querySelector("#labResult").dataset.engineVersion'), 'v4.1')
+  assert.equal(await evalJs('document.querySelector("#labPrevious").hidden'), false)
+  await runLab('mcgregor', 'v4', 'en')
+  await viewport(390, 844)
+  await runLab('mcgregor', 'v4.1', 'de')
+
+  stage = 'direct lab three languages at desktop and mobile'
+  const labLocales = []
+  const titles = {en:'Seeded simulator',zh:'固定种子模拟',de:'Simulation mit festem Seed'}
+  const notices = {en:'No player library',zh:'不读取玩家库',de:'Spielerbibliothek'}
+  const screenshots = []
+  for (const [width, height] of [[1280,900],[390,844]]) {
+    await viewport(width, height)
+    for (const [lang, heading] of Object.entries(titles)) {
+      assert.equal(await selectValue('#labLanguage', lang), lang)
+      assert.equal(await evalJs('document.documentElement.lang'), lang)
+      assert.equal(await evalJs('document.querySelector("main h1").textContent'), heading)
+      assert.ok((await evalJs('document.querySelector("[data-lab-text=description]").textContent')).includes(notices[lang]))
+      assert.equal(await evalJs('document.querySelector("#labProgress").value'), 1000)
+      labLocales.push({ lang, width:await checkNoOverflow(width) })
+    }
+    if (wantsScreenshot) {
+      await selectValue('#labLanguage', width === 390 ? 'zh' : 'en')
+      await evalJs('window.scrollTo(0,0);new Promise(resolve=>requestAnimationFrame(()=>resolve(true)))')
+      const { data } = await send('Page.captureScreenshot', { format:'png', fromSurface:true, captureBeyondViewport:false })
+      const png = Buffer.from(data, 'base64')
+      assert.equal(png.readUInt32BE(16), width)
+      const path = join(mkdtempSync(join(tmpdir(), 'warlog-seeded-shot-')), 'seeded-sim-' + width + '.png')
+      writeFileSync(path, png, { mode:0o600 })
+      screenshots.push({ path,width })
+    }
+  }
+  assert.ok(labRequests.has(labPath) && labRequests.has(labScript), 'Chrome did not request the lab route and its own entry')
+  assert.deepEqual([...labRequests].filter(path=>!labOnly.has(path)), [])
+  assert.deepEqual(await evalJs('window.__labDenied'), [])
+  labSession = false
+  await send('Page.removeScriptToEvaluateOnNewDocument', { identifier:labTripwire })
+  await send('Page.navigate', { url: origin + '/' })
+  assert.equal(await waitUntil(engine, 'ordinary page after leaving the lab'), 'v4')
+  assert.equal(await evalJs(noDemo), true)
 
   stage = 'synthetic-only request receipts'
   assert.equal(forbiddenLocal.size, 0, 'The fixture unexpectedly tried a non-allowlisted local route')
@@ -500,7 +585,7 @@ try {
   assert.ok(localPaths.has('/progress'), 'Direct /progress did not load from the loopback fixture')
   console.log(JSON.stringify({ ok: true, browser: product, fixture: 'synthetic demos and migrated cached players; backup excluded; no real reports',
     network: { browserDenyProxyProven: proxyProof, appExternalRequests: appOutside.size, forbiddenLocalRoutes: forbiddenLocal.size },
-    trials, ordinary: acceptedOrdinary, ordinaryAlpha: { version: ordinaryAlpha.effectiveVersion, completed: ordinaryAlpha.completed }, sameSeedDisplayedStats: true, staleChecks: 3, narrowSimulator, locales }))
+    trials, lab:{ deterministicRepeat:true, requests:[...labRequests], locales:labLocales, screenshots }, ordinary: acceptedOrdinary, ordinaryAlpha: { version: ordinaryAlpha.effectiveVersion, completed: ordinaryAlpha.completed }, sameSeedDisplayedStats: true, staleChecks: 3, narrowSimulator, locales }))
   await rpc('Browser.close').catch(() => {})
 } catch (error) {
   console.error(stage + ': ' + error.message)

@@ -1,5 +1,7 @@
 import html from './page.html'
 import js from './.build/client.txt'
+import seededHtml from './seeded-sim.html'
+import seededJs from './.build/seeded-sim.txt'
 import ocrAssets from './.build/ocr-assets.js'
 import { prefix } from './prefix.js'
 import { configured, readLibrary, writeLibrary, cleanPlayers, readState, writeState } from './library.js'
@@ -155,6 +157,15 @@ export default {async fetch(req,env={}){
  if(path==='/reports')return pool(req,env)
  if(path==='/model')return model(req,env)
  if(req.method!=='GET')return new Response(null,{status:405})
+ // A direct-only synthetic lab. Its page never boots the player app or requests data.
+ if(path==='/lab/seeded-sim')return new Response(seededHtml,{headers:{
+  'content-type':'text/html; charset=utf-8','cache-control':'private,no-store','x-robots-tag':'noindex, nofollow',
+  'content-security-policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'x-content-type-options':'nosniff','referrer-policy':'no-referrer'
+ }})
+ if(path==='/lab/seeded-sim/app.js')return new Response(seededJs,{headers:{
+  'content-type':'application/javascript; charset=utf-8','cache-control':'private,no-store','x-robots-tag':'noindex, nofollow','x-content-type-options':'nosniff'
+ }})
  if(path.startsWith('/ocr/'))return ocr(path)
  if(path==='/app.js'||path==='/'||path==='/report'||path==='/analysis'||path==='/squad'||path==='/progress')return new Response(path==='/app.js'?js:html,{headers:{'content-type':path==='/app.js'?'application/javascript; charset=utf-8':'text/html; charset=utf-8','cache-control':'private,no-store'}})
  // The pause, so a browser can offer the manual download instead of asking for a fetch.

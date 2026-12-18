@@ -2,9 +2,10 @@ import { esc, fmt, gameColorText } from './format.js'
 import { read } from './read.js'
 import { scan } from './ocr.js'
 import { pipStyle } from './art.js'
-import { init, playerCard, playerOptions, savedPlayerKey, simPlayerPicker, buffBlock, cdnUrl } from './player-card.js'
+import { init, playerCard, playerOptions, simPlayerPicker, buffBlock, cdnUrl } from './player-card.js'
 import { analysisCopy, analysisPage, comparePanel, detailCompare } from './analysis.js'
 import { language } from './lang.js'
+import { readSimulationSelections, writeSimulationSelection, resolveSimulationSelection, simulatorSnapshotIdentity, simulatorManualPickKey, isSimulatorEngine, readSimulationEngine, writeSimulationEngine } from './sim-selection-memory.js'
 import { backup } from './backup.js'
 import { swapGear } from './gear.js'
 import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
@@ -26,7 +27,7 @@ import { v41AdamTeamDefenseWindowNotes } from './sim41-adam-team-defense-output.
 import { isV41MarshallTacticClock } from './sim41-marshall-tactic-clock.js'
 import { isV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
 import { v41McGregorSelfWindowNotes } from './sim41-mcgregor-self-window-output.js'
-import { makeV41DemoPair, simulate4AsyncWithEngine } from './sim41.js'
+import { simulate4AsyncWithEngine } from './sim41.js'
 import { progressEngineHtml } from './simulator-progress.js'
 import { skillName } from './dict/skillnames.js'
 import { simStats } from './stats.js'
@@ -65,15 +66,16 @@ let modelMetrics=null, modelPending=true
 let timer;export function notice(s){msg.textContent=s;clearTimeout(timer);timer=setTimeout(()=>msg.textContent='',5000)}
 const states=[init(),init()]
 const pendingPicks=[null,null]
+const manuallyChanged=[false,false]
 const canRun=()=>states.every(s=>s.player)&&!pendingPicks.some(Boolean)
 let out=''
 // Preserve the result card while editing the lineup. Only current results belong in the header.
 let last=null,resultStale=false
-let engineVersion='v4'
+let engineVersion=readSimulationEngine()
 const engineCopy={
- zh:{label:'模拟引擎',demo:'固定种子的合成示例',experimental:'实验版',hint:'V4.1 可跑任意阵容。只有符合条件的英雄才使用新规则。',unchanged:'本场未触发实验规则，保留原有技能规则。',applied:'本次试用首攻调整：',adam:'Adam 的专武减伤已排除不符合条件的目标。',sarah:'Sarah 的友方增益仅给空军。',scarlett:'Scarlett 的两项友方增益不再给自己。',williams:'Williams 的钢铁之心增益已跳过非前排英雄。',marshall:'Marshall 的快速启动增益改为给开场攻击最高且无并列的英雄。',assumption:'首攻调整假定已保存的开场效果没有遗漏攻速加成。'},
- en:{label:'Simulation engine',demo:'Synthetic example · fixed seed',experimental:'Experimental',hint:'V4.1 runs any lineup. New rules apply only to eligible heroes.',unchanged:'No experimental rules applied in this run. Existing skill rules were kept.',applied:'Opening attack timing adjusted:',adam:'Adam’s exclusive-weapon protection skipped ineligible recipients.',sarah:'Sarah’s ally buff was restricted to aircraft.',scarlett:'Two Scarlett ally buffs can no longer target herself.',williams:'Williams’s Iron Will skipped recipients outside the front row.',marshall:'Marshall’s Rapid Start targeted the unique highest-attack hero at the opening.',assumption:'The opening timing adjustment assumes the saved effects did not omit an attack-speed bonus.'},
- de:{label:'Simulations-Engine',demo:'Synthetisches Beispiel · fester Seed',experimental:'Experimentell',hint:'V4.1 simuliert jede Aufstellung. Neue Regeln gelten nur für geeignete Helden.',unchanged:'In diesem Lauf griff keine experimentelle Regel. Die bisherigen Fähigkeitsregeln blieben unverändert.',applied:'Zeitpunkt des ersten Angriffs geändert:',adam:'Adams Spezialwaffenschutz wurde nicht auf unzulässige Ziele angewendet.',sarah:'Sarahs Verbündetenbonus wurde auf Lufteinheiten beschränkt.',scarlett:'Zwei Verbündetenboni von Scarlett können nicht mehr sie selbst treffen.',williams:'Williams’ Schutzbonus wurde nicht auf Helden außerhalb der vorderen Reihe angewendet.',marshall:'Marshalls Schnellstart ging an den Helden mit dem eindeutig höchsten Angriff zu Kampfbeginn.',assumption:'Die Anpassung setzt voraus, dass in den gespeicherten Anfangseffekten kein Angriffstempobonus fehlt.'},
+ zh:{label:'模拟引擎',experimental:'实验版',hint:'V4.1 可跑任意阵容。只有符合条件的英雄才使用新规则。',unchanged:'本场未触发实验规则，保留原有技能规则。',applied:'本次试用首攻调整：',adam:'Adam 的专武减伤已排除不符合条件的目标。',sarah:'Sarah 的友方增益仅给空军。',scarlett:'Scarlett 的两项友方增益不再给自己。',williams:'Williams 的钢铁之心增益已跳过非前排英雄。',marshall:'Marshall 的快速启动增益改为给开场攻击最高且无并列的英雄。',assumption:'首攻调整假定已保存的开场效果没有遗漏攻速加成。'},
+ en:{label:'Simulation engine',experimental:'Experimental',hint:'V4.1 runs any lineup. New rules apply only to eligible heroes.',unchanged:'No experimental rules applied in this run. Existing skill rules were kept.',applied:'Opening attack timing adjusted:',adam:'Adam’s exclusive-weapon protection skipped ineligible recipients.',sarah:'Sarah’s ally buff was restricted to aircraft.',scarlett:'Two Scarlett ally buffs can no longer target herself.',williams:'Williams’s Iron Will skipped recipients outside the front row.',marshall:'Marshall’s Rapid Start targeted the unique highest-attack hero at the opening.',assumption:'The opening timing adjustment assumes the saved effects did not omit an attack-speed bonus.'},
+ de:{label:'Simulations-Engine',experimental:'Experimentell',hint:'V4.1 simuliert jede Aufstellung. Neue Regeln gelten nur für geeignete Helden.',unchanged:'In diesem Lauf griff keine experimentelle Regel. Die bisherigen Fähigkeitsregeln blieben unverändert.',applied:'Zeitpunkt des ersten Angriffs geändert:',adam:'Adams Spezialwaffenschutz wurde nicht auf unzulässige Ziele angewendet.',sarah:'Sarahs Verbündetenbonus wurde auf Lufteinheiten beschränkt.',scarlett:'Zwei Verbündetenboni von Scarlett können nicht mehr sie selbst treffen.',williams:'Williams’ Schutzbonus wurde nicht auf Helden außerhalb der vorderen Reihe angewendet.',marshall:'Marshalls Schnellstart ging an den Helden mit dem eindeutig höchsten Angriff zu Kampfbeginn.',assumption:'Die Anpassung setzt voraus, dass in den gespeicherten Anfangseffekten kein Angriffstempobonus fehlt.'},
 }
 const luciusWindowCopy={
  zh:{hero:'卢修斯',window:(level,before)=>`专武 ${level} 级，团队减伤持续时间 ${before} → 8 秒。`},
@@ -86,7 +88,6 @@ function drawEnginePicker(){
  if(!select)return
  const c=engineText()
  document.getElementById('simEngineLabel').textContent=c.label
- document.getElementById('simEngineDemoLabel').textContent=c.demo
  select.options[1].textContent='V4.1 Alpha · '+c.experimental
  select.value=engineVersion
  const hint=document.getElementById('simEngineHint')
@@ -94,9 +95,10 @@ function drawEnginePicker(){
  hint.textContent=c.hint
 }
 function changeEngine(event){
- const next=event.currentTarget.value==='v4.1'?'v4.1':'v4'
- if(next===engineVersion)return
+ const next=event.currentTarget.value
+ if(!isSimulatorEngine(next)||next===engineVersion)return
  engineVersion=next
+ writeSimulationEngine(next)
  activeSimulation=null
  resultStale=!!out
  draw()
@@ -106,7 +108,7 @@ function drawEngineResult(){
  if(!status||!last)return
  const c=engineText()
  const label=last.engineEffective==='v4.1'?'V4.1 Alpha · '+c.experimental:'V4'
- status.querySelector('b').textContent=last.demo?label+' · '+c.demo+' ('+(last.demo==='dva'?'DVA':'McGregor')+')':label
+ status.querySelector('b').textContent=label
  const note=status.querySelector('span')
  note.hidden=last.engineEffective!=='v4.1'
  const lines=[]
@@ -147,9 +149,9 @@ function drawEngineResult(){
 }
 function versusHtml(){
  const [a,b]=states.map(s=>s.player)
- const mid=out&&last&&!last.demo&&!resultStale
+ const mid=out&&last&&!resultStale
   ?`<div class=vmid><div class=vshare><i class=a style="width:${last.wins[0]/10}%"></i><i class=b style="width:${last.wins[1]/10}%"></i></div><div class=vnum>A ${last.wins[0]/10}% · ${last.wins[1]/10}% B</div></div>`
-  :(out&&resultStale&&!last?.demo
+  :(out&&resultStale
    ?'<div class=vmid><div class=vshare style="visibility:hidden"></div><div class=vnum>上次结果</div></div>'
    :'<div class=vmid><span class=vs>VS</span></div>')
  const name=p=>p?`<span translate=no>${esc(p.name)}</span>`:'<span class=sim-unselected>未选玩家</span>'
@@ -247,10 +249,10 @@ const pickerOptions=new WeakMap()
 function drawPlayerOptions(i){
  const sel=document.getElementById('playerSelect'+i)
  if(!sel)return
- const s=states[i],player=pendingPicks[i]?.player??s.player,key=player?.key??''
+ const s=states[i],player=pendingPicks[i]?.player??s.player,key=simulatorManualPickKey(player)
  // A deep link or a cleared library can leave a selected player outside the saved list.
- const rows=player&&!library.some(p=>p.key===key)?[player,...library]:library
- const options=playerOptions(rows,savedPlayerKey,key,s.query,'选择玩家')
+ const rows=player&&key&&!library.some(p=>simulatorManualPickKey(p)===key)?[player,...library]:library
+ const options=playerOptions(rows,simulatorManualPickKey,key,s.query,'选择玩家')
  if(pickerOptions.get(sel)!==options){sel.innerHTML=options;pickerOptions.set(sel,options)}
  if(sel.value!==key)sel.value=key
 }
@@ -355,7 +357,7 @@ async function fillFromReport(player){
 }
 // Keep the refreshed record in the library, so the next visit shows it right away.
 function saveFilled(filled){
- const next=squadSnapshots.map(q=>q.key===filled.key?{...q,...filled}:q)
+ const next=squadSnapshots.map(q=>q.reportId===filled.reportId&&q.side===filled.side?{...q,...filled}:q)
  saveLibrary(next)
 }
 // The squad tab shows one saved player: fill it from its report when it still lacks the data.
@@ -751,11 +753,9 @@ export function draw(){
    // Keep the dock controls mounted while its results, library and stats redraw.
    if(!actions.firstElementChild){actions.innerHTML=`<div class="pair sim-command"><h1>对战模拟</h1><button type=button class=go id=simRun onclick="run()" disabled>模拟 1,000 场</button></div>
    <div class=sim-engine translate=no><label id=simEngineLabel for=simEngine></label><select id=simEngine aria-describedby=simEngineHint><option value=v4>V4</option><option value=v4.1>V4.1</option></select><small id=simEngineHint hidden></small></div>
-   <div class=sim-engine sim-engine-demo translate=no><small id=simEngineDemoLabel></small><button type=button data-engine-demo=dva>DVA</button><button type=button data-engine-demo=mcgregor>McGregor</button></div>
    <div class=sim-pickers>${states.map((_,i)=>simPlayerPicker(i)).join('')}</div>
    <div id=simProgress class=sim-progress hidden><label for=simProgressBar>模拟进度</label><span id=simProgressCount translate=no>0 / 1,000</span><progress id=simProgressBar max=1000 value=0></progress></div>`
     document.getElementById('simEngine').addEventListener('change',changeEngine)
-    actions.querySelectorAll('[data-engine-demo]').forEach(button=>button.addEventListener('click',()=>run(button.dataset.engineDemo)))
    }
    drawEnginePicker()
    states.forEach((s,i)=>{
@@ -792,9 +792,15 @@ export function draw(){
 }
 export async function pickPlayer(i,key){
  if(page!==0||!states[i])return
- if(!key)return show(i,null)
- const player=library.find(q=>q.key===key)??(states[i].player?.key===key?states[i].player:null)
+ if(!key){
+  manuallyChanged[i]=true
+  writeSimulationSelection(i,null)
+  return show(i,null)
+ }
+ const player=library.find(q=>simulatorManualPickKey(q)===key)??(simulatorManualPickKey(states[i].player)===key?states[i].player:null)
  if(!player)return drawPlayerOptions(i)
+ manuallyChanged[i]=true
+ writeSimulationSelection(i,simulatorSnapshotIdentity(player)?player:null)
  const pick={player}
  pendingPicks[i]=pick
  activeSimulation=null
@@ -840,7 +846,6 @@ function paintSimulationProgress(){
  const button=document.getElementById('simRun')
  const progress=document.getElementById('simProgress')
  if(button)button.disabled=!!job||!canRun()
- document.querySelectorAll('[data-engine-demo]').forEach(b=>b.disabled=!!job)
  if(!progress)return
  progress.hidden=!job
  if(job){
@@ -848,27 +853,26 @@ function paintSimulationProgress(){
   document.getElementById('simProgressBar').value=job.count
  }
 }
-export async function run(example){
- const demo=example==='dva'||example==='mcgregor'?example:null
- if(page!==0||(!demo&&!canRun())||activeSimulation?.isCurrent())return
+export async function run(){
+ if(page!==0||!canRun()||activeSimulation?.isCurrent())return
  const selected=states.slice()
  const lineups=selected.map(s=>s.h.slice())
  const requestedEngine=engineVersion
- const runModel={...(demo?builtinModel4:model),seed:demo?1397:(Math.random()*4294967296)>>>0}
+ const runModel={...model,seed:(Math.random()*4294967296)>>>0}
  const job={count:0,isCurrent:()=>activeSimulation===job&&page===0&&engineVersion===requestedEngine&&selected.every((state,i)=>state===states[i]&&state.h.length===lineups[i].length&&state.h.every((h,k)=>h===lineups[i][k]))}
  activeSimulation=job
  paintSimulationProgress()
  let sides,sim
  try{
-  const reports=demo?null:await Promise.all(selected.map(({player:p})=>{
+  const reports=await Promise.all(selected.map(({player:p})=>{
    const missing=p.heroes.some(h=>h.soldiers==null)||(p.drone>0&&!p.droneUnit)||(p.droneUnit&&p.droneUnit.attack==null)||(p.gorilla&&(p.gorilla.soldiers==null||p.gorilla.effects==null))
    const available=cache.has(p.reportId)||backup[p.reportId]||storedReports.some(r=>r.id===p.reportId)
    return missing&&available?ensureReport(p.reportId).catch(()=>null):null
   }))
   if(!job.isCurrent())return
-  sides=demo?makeV41DemoPair({hero:demo,side:0}):selected.map(({player},i)=>restoreSimulationInputs({...player,heroes:lineups[i]},reports[i]))
+  sides=selected.map(({player},i)=>restoreSimulationInputs({...player,heroes:lineups[i]},reports[i]))
   // Reuse already-opened originals only; neither Alpha rule initiates a read.
-  const openedReports=requestedEngine==='v4.1'&&!demo?selected.map(({player},i)=>reports[i]??cache.get(player.reportId)??null):null
+  const openedReports=requestedEngine==='v4.1'?selected.map(({player},i)=>reports[i]??cache.get(player.reportId)??null):null
   sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,1000,{taken:true,support:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,marshallOpenedReports:openedReports}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
   })
@@ -880,7 +884,7 @@ export async function run(example){
   if(activeSimulation===job){activeSimulation=null;paintSimulationProgress()}
  }
  const w=sim.wins
- last={wins:w,seconds:sim.seconds,demo,engineEffective:sim.engineExperiment?.effective??'v4',engineApplied:sim.engineExperiment?.applied??[],adamExcluded:sim.engineRules?.adamExcludedRecipients??0,sarahExcluded:sim.engineRules?.sarahExcludedRecipients??0,scarlettExcluded:sim.engineRules?.scarlettExcludedRecipients??0,williamsExcluded:sim.engineRules?.williamsExcludedRecipients??0,marshallRedirects:sim.engineRules?.marshallRapidStartRedirects??0}
+ last={wins:w,seconds:sim.seconds,engineEffective:sim.engineExperiment?.effective??'v4',engineApplied:sim.engineExperiment?.applied??[],adamExcluded:sim.engineRules?.adamExcludedRecipients??0,sarahExcluded:sim.engineRules?.sarahExcludedRecipients??0,scarlettExcluded:sim.engineRules?.scarlettExcludedRecipients??0,williamsExcluded:sim.engineRules?.williamsExcludedRecipients??0,marshallRedirects:sim.engineRules?.marshallRapidStartRedirects??0}
  resultStale=false
  // Report omissions from the engine's cast list. An unscheduled skill may
  // be passive or a duplicate variant, even when it has a measured entry.
@@ -894,7 +898,7 @@ export async function run(example){
  const lines=list=>list.map((l,i)=>l.length?'AB'[i]+' '+l.join('、'):'').filter(Boolean).join('<br>')
  const skillDetails=partial.map((units,i)=>units.length
   ?'<div><b>'+'AB'[i]+'</b><ul>'+units.join('')+'</ul></div>':'').join('')
- out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>${demo?'':'随机种子 · '}平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span data-sim-model-id translate=no>${esc(runModel.id)}</span></small></div><div class=sim-engine-result data-sim-engine-result translate=no><b></b> <span hidden></span></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#ef4444 ${w[1]/10}%,#2c3a63 0)"><div style="width:${w[0]/10}%"></div></div><p>试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出来自技能时间线，见下方假设。</p></div>`
+ out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span data-sim-model-id translate=no>${esc(runModel.id)}</span></small></div><div class=sim-engine-result data-sim-engine-result translate=no><b></b> <span hidden></span></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#ef4444 ${w[1]/10}%,#2c3a63 0)"><div style="width:${w[0]/10}%"></div></div><p>试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出来自技能时间线，见下方假设。</p></div>`
   +(mute.some(l=>l.length)?`<div class="card"><small>本次模拟未安排以下单位施放技能。<br>${lines(mute)}</small></div>`:'')
   +(skillDetails?'<details class="card"><summary>本次模拟未安排施放的技能</summary>'+skillDetails+'</details>':'')
   +`<div class="card"><div class=pair><b>战斗统计</b><small>1,000 场平均</small></div>${simStats(sides,sim)}</div>`
@@ -963,18 +967,45 @@ navLinks.forEach((a,k)=>a.addEventListener('click',e=>{
 }))
 // The first history entry carries no state, so fall back to the URL it landed on.
 addEventListener('popstate',e=>{activeSimulation=null;pendingPicks.fill(null);page=e.state?e.state.page:pageOf(location.pathname);markNav();out='';if(page===2)openAnalysis();else draw()})
-const params=new URLSearchParams(location.search)
-const ready=page===2?loadDefaultAnalysis():page===0
- ?Promise.all(['left','right'].map(async(key,i)=>{
-  // Only an explicit report link can preselect a player on a fresh page.
-  const id=params.get(key),initial=states[i]
-  if(!id||!backup[id])return
-  await getBin(id)
-  if(page===0&&states[i]===initial&&!pendingPicks[i])states[i]={...init(toPlayer(cache.get(id),params.get(key+'Side')==='attack'?0:1)),query:initial.query}
- })).catch(()=>notice('无法加载预设，请手动上传战报'))
- :Promise.resolve()
+const params=new URLSearchParams(page===0?location.search:"")
+const remembered=readSimulationSelections()
+const initialStates=states.slice()
 const firstLibraryPull=libraryReady.then(pullServer)
-Promise.all([ready,reportsReady,libraryReady]).finally(()=>{draw();firstLibraryPull.then(seed)})
+const ready=page===2?loadDefaultAnalysis():Promise.resolve()
+const seededLibrary=Promise.allSettled([ready,reportsReady,firstLibraryPull]).then(seed)
+const stillUnselected=i=>!manuallyChanged[i]&&!pendingPicks[i]&&states[i]===initialStates[i]
+const restorePlayer=(i,p)=>{
+ if(!p||!stillUnselected(i))return false
+ states[i]={...init(p),query:states[i].query}
+ draw()
+ return true
+}
+async function initializeSimulatorPlayer(key,i){
+ const id=params.get(key)
+ // A valid shared report wins on this side without changing the remembered choice.
+ if(id&&Object.hasOwn(backup,id)){
+  try{
+   await getBin(id)
+   const r=cache.get(id)
+   if(r){
+    restorePlayer(i,toPlayer(r,params.get(key+'Side')==='attack'?0:1))
+    return
+   }
+  }catch{notice('无法加载预设，请手动上传战报')}
+ }
+ if(!remembered[i])return
+ await libraryReady
+ const local=resolveSimulationSelection(remembered[i],squadSnapshots)
+ // A synchronized row may have been deleted remotely. Confirm it against
+ // the refreshed library; a failed refresh leaves the exact cache available.
+ if(!stillUnselected(i)||(local?.cloudSnapshot!==true&&restorePlayer(i,local)))return
+ await firstLibraryPull
+ if(!stillUnselected(i)||restorePlayer(i,resolveSimulationSelection(remembered[i],squadSnapshots))||local?.cloudSnapshot===true)return
+ await seededLibrary
+ restorePlayer(i,resolveSimulationSelection(remembered[i],squadSnapshots))
+}
+Promise.allSettled(['left','right'].map(initializeSimulatorPlayer))
+Promise.all([ready,reportsReady,libraryReady]).finally(draw)
 // A fitted model is data, not code: the page asks for it, so a new model needs no redeploy. Only
 // a v4 model is taken; the pool still holds the v3 fits.
 fetch('/model').then(r=>r.ok?r.json():null).then(d=>{

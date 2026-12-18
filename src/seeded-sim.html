@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Warlog · Seeded simulator</title>
+<style>
+:root{color-scheme:dark;--ground:#0e192e;--panel:#131f37;--rule:#3a4c6b;--text:#edf3ff;--muted:#b8c5dd;--focus:#bfdaff;--action:#b9d8ff;--action-ink:#172944;font:16px/1.5 system-ui,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--text)}
+[hidden]{display:none!important}
+main,header>div{max-width:928px;margin:auto;padding-inline:clamp(16px,4vw,36px)}
+header{border-bottom:1px solid var(--rule)}
+header>div,.section-head,.input-group,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header>div{padding-block:10px}
+header strong{font:italic 700 1.15rem Arial,sans-serif;letter-spacing:-.03em}
+header strong span{color:var(--action);margin-inline-end:6px}
+header label,.muted,th,#labStatus{color:var(--muted)}
+main{padding-block:24px 40px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.45rem,4vw,1.9rem);line-height:1.2}
+h2{font-size:1.05rem}
+.intro p{margin-block:8px 18px;max-width:67ch}
+.panel{padding:16px;border:1px solid var(--rule);border-radius:11px;background:var(--panel);margin-block:12px;min-width:0}
+.input-group{justify-content:flex-start}
+select,button{min-height:44px;max-width:100%;font:inherit;color:var(--text);border:1px solid var(--rule);border-radius:7px;background:var(--panel);padding:6px 12px}
+button{color:var(--action-ink);background:var(--action);font-weight:650;cursor:pointer}
+button:disabled,select:disabled{opacity:.65;cursor:default}
+button:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+#labEngine{max-width:100%}
+.actions{justify-content:flex-start;margin-block:12px}
+.lab-progress{margin-block:8px}
+progress{display:block;width:100%;height:12px;accent-color:var(--action)}
+#labProgressCount,.scores,td{font-variant-numeric:tabular-nums}
+#labStatus,.muted{font-size:.875rem}
+#labStatus:empty{display:none}
+.scores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0;gap:16px}
+.scores div{border-top:1px solid var(--rule);padding-block:6px;min-width:0}
+.scores dt{color:var(--muted);font-size:.8rem}
+.scores dd{margin:0;font-size:1.5rem;font-weight:650}
+.scores small{display:block;font-size:.75rem;color:var(--muted);font-weight:400}
+.detail-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px;margin-block-start:14px}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+caption{text-align:left;font-weight:650;font-size:.92rem;padding-block:6px}
+th,td{text-align:end;padding:5px;border-bottom:1px solid var(--rule)}
+th:first-child{text-align:start}
+thead th{font-weight:400}
+tbody th{font-weight:500;color:var(--text)}
+#labRule{border-inline-start:2px solid var(--action);padding-inline-start:10px;margin-block:8px;font-size:.9rem}
+@media(max-width:620px){.scores{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px}.detail-tables{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div><strong><span>///</span>WARLOG</strong><label class="input-group"><span data-lab-text="language">Language</span><select id="labLanguage"><option value="zh">中文</option><option value="en" selected>EN</option><option value="de">DE</option></select></label></div></header>
+<main data-seeded-lab>
+  <div class="intro"><h1 data-lab-text="title">Seeded simulator</h1><p class="muted" data-lab-text="description"></p></div>
+  <section class="panel" aria-labelledby="labSetup">
+    <div class="section-head"><h2 id="labSetup" data-lab-text="setup"></h2><p class="muted" id="labPreset"></p></div>
+    <div class="actions">
+      <label class="input-group"><span data-lab-text="engine"></span><select id="labEngine"><option value="v4">V4</option><option value="v4.1">V4.1 Alpha</option></select></label>
+      <button type="button" data-lab-scenario="dva" data-lab-text="runDva" disabled></button>
+      <button type="button" data-lab-scenario="mcgregor" data-lab-text="runMcGregor" disabled></button>
+    </div>
+    <div class="lab-progress" id="labProgressWrap" hidden>
+      <div class="section-head"><label for="labProgress" data-lab-text="progress"></label><span id="labProgressCount" aria-hidden="true"></span></div>
+      <progress id="labProgress" value="0" max="1000"></progress>
+    </div>
+    <p id="labStatus" role="status"></p>
+  </section>
+  <section class="panel" id="labResult" aria-labelledby="labResultTitle" hidden>
+    <div class="section-head"><h2 id="labResultTitle"></h2><p class="muted" id="labResultScope"></p></div>
+    <p id="labRule"></p>
+    <p class="muted" id="labPrevious" data-lab-text="previous" hidden></p>
+    <dl id="labScores" class="scores"></dl>
+    <div class="detail-tables" id="labDetail"></div>
+  </section>
+  <noscript><p>此示例需要 JavaScript。 JavaScript is required for this example. Dieses Beispiel benötigt JavaScript.</p></noscript>
+</main>
+<script src="/lab/seeded-sim/app.js" defer></script>
+</body>
+</html>
