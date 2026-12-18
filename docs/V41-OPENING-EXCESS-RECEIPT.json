@@ -1,0 +1,326 @@
+{
+  "case": "exposed-ordinary-control-A",
+  "inputs": "initial-projection-only sealed-results-not-opened",
+  "windowMs": [
+    5000,
+    10000
+  ],
+  "fixedFit": "fit-202612172339",
+  "seeds": [
+    1397,
+    2137,
+    3929,
+    7907
+  ],
+  "sourceVersionExactOpeningTraceParity": {
+    "latest": "e7b8d9e",
+    "earlier": "1386353",
+    "saved": 4,
+    "cached": 4
+  },
+  "observed": {
+    "grossM": 7.812,
+    "hitCount": 38,
+    "matchedFirstDvaGrossM": 2.144,
+    "matchedFirstDvaHitCount": 5,
+    "knownRemainderGrossM": 5.668,
+    "knownRemainderHits": 33,
+    "timesMs": {
+      "DVA": 9986,
+      "Schuyler": 10487,
+      "Swift": 10234,
+      "SarahEnemy": 10530
+    },
+    "openingTesla": {
+      "typedMarker": 501810,
+      "explicitEmpty": true,
+      "strictlyEarlierObservedAdd": true
+    }
+  },
+  "arms": {
+    "stock-V4": {
+      "version": "V4@1386353",
+      "meanGrossM": 23.276,
+      "meanHits": 55.5,
+      "excessGrossM": 15.464,
+      "excessHits": 17.5,
+      "amounts": {
+        "DVA": {
+          "hitCount": 5,
+          "grossM": 4.858
+        },
+        "Schuyler": {
+          "hitCount": 3,
+          "grossM": 3.009
+        },
+        "Swift": {
+          "hitCount": 2.25,
+          "grossM": 3.415
+        },
+        "Sarah-enemy": {
+          "hitCount": 5,
+          "grossM": 1.344
+        },
+        "Tesla": {
+          "hitCount": 3,
+          "grossM": 3.583
+        }
+      },
+      "unattributedModeled": {
+        "grossM": 7.068,
+        "hits": 37.25
+      },
+      "buckets": {
+        "linkedAfterWindow": {
+          "grossExcessM": 7.767,
+          "hitsExcess": 10.25
+        },
+        "explicitEmptyCast": {
+          "grossExcessM": 3.583,
+          "hitsExcess": 3
+        },
+        "sameDvaRecipients": {
+          "grossExcessM": 2.714,
+          "hitsExcess": 0
+        },
+        "everythingElseUnattributed": {
+          "grossExcessM": 1.4,
+          "hitsExcess": 4.25
+        }
+      },
+      "targetComparison": {
+        "schuylerOrderedRaw": [
+          3,
+          4,
+          5
+        ],
+        "schuylerModeledOrders": [
+          [
+            4,
+            3,
+            5
+          ],
+          [
+            4,
+            5,
+            3
+          ],
+          [
+            5,
+            4,
+            2
+          ],
+          [
+            4,
+            5,
+            3
+          ]
+        ],
+        "schuylerEqualRegularSets": 3,
+        "schuylerEqualRegularOrders": 0,
+        "schuylerRegularRecipientIntersection": 11,
+        "schuylerPositiveGorillaSubstitutionDraws": 0,
+        "dvaOriginalFiveSetMatches": 4,
+        "duplicateSameTargetWithinAnyDispatch": 0
+      }
+    },
+    "recent-saved": {
+      "version": "Alpha@e7b8d9e",
+      "meanGrossM": 24.575,
+      "meanHits": 57.25,
+      "excessGrossM": 16.763,
+      "excessHits": 19.25,
+      "amounts": {
+        "DVA": {
+          "hitCount": 5,
+          "grossM": 4.187
+        },
+        "Schuyler": {
+          "hitCount": 2.75,
+          "grossM": 3.882
+        },
+        "Swift": {
+          "hitCount": 2.5,
+          "grossM": 3.714
+        },
+        "Sarah-enemy": {
+          "hitCount": 5,
+          "grossM": 1.232
+        },
+        "Tesla": {
+          "hitCount": 3,
+          "grossM": 4.728
+        }
+      },
+      "unattributedModeled": {
+        "grossM": 6.832,
+        "hits": 39
+      },
+      "buckets": {
+        "linkedAfterWindow": {
+          "grossExcessM": 8.828,
+          "hitsExcess": 10.25
+        },
+        "explicitEmptyCast": {
+          "grossExcessM": 4.728,
+          "hitsExcess": 3
+        },
+        "sameDvaRecipients": {
+          "grossExcessM": 2.043,
+          "hitsExcess": 0
+        },
+        "everythingElseUnattributed": {
+          "grossExcessM": 1.164,
+          "hitsExcess": 6
+        }
+      },
+      "targetComparison": {
+        "schuylerOrderedRaw": [
+          3,
+          4,
+          5
+        ],
+        "schuylerModeledOrders": [
+          [
+            3,
+            5,
+            4
+          ],
+          [
+            5,
+            4,
+            3
+          ],
+          [
+            5,
+            4,
+            3
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "schuylerEqualRegularSets": 3,
+        "schuylerEqualRegularOrders": 0,
+        "schuylerRegularRecipientIntersection": 11,
+        "schuylerPositiveGorillaSubstitutionDraws": 1,
+        "dvaOriginalFiveSetMatches": 4,
+        "duplicateSameTargetWithinAnyDispatch": 0
+      }
+    },
+    "recent-cached": {
+      "version": "Alpha@e7b8d9e",
+      "meanGrossM": 23.103,
+      "meanHits": 57.25,
+      "excessGrossM": 15.291,
+      "excessHits": 19.25,
+      "amounts": {
+        "DVA": {
+          "hitCount": 5,
+          "grossM": 4.287
+        },
+        "Schuyler": {
+          "hitCount": 3,
+          "grossM": 3.825
+        },
+        "Swift": {
+          "hitCount": 2.5,
+          "grossM": 3.351
+        },
+        "Sarah-enemy": {
+          "hitCount": 5,
+          "grossM": 1.196
+        },
+        "Tesla": {
+          "hitCount": 3,
+          "grossM": 3.834
+        }
+      },
+      "unattributedModeled": {
+        "grossM": 6.611,
+        "hits": 38.75
+      },
+      "buckets": {
+        "linkedAfterWindow": {
+          "grossExcessM": 8.371,
+          "hitsExcess": 10.5
+        },
+        "explicitEmptyCast": {
+          "grossExcessM": 3.834,
+          "hitsExcess": 3
+        },
+        "sameDvaRecipients": {
+          "grossExcessM": 2.143,
+          "hitsExcess": 0
+        },
+        "everythingElseUnattributed": {
+          "grossExcessM": 0.943,
+          "hitsExcess": 5.75
+        }
+      },
+      "targetComparison": {
+        "schuylerOrderedRaw": [
+          3,
+          4,
+          5
+        ],
+        "schuylerModeledOrders": [
+          [
+            4,
+            3,
+            5
+          ],
+          [
+            3,
+            4,
+            5
+          ],
+          [
+            5,
+            3,
+            4
+          ],
+          [
+            4,
+            5,
+            3
+          ]
+        ],
+        "schuylerEqualRegularSets": 4,
+        "schuylerEqualRegularOrders": 1,
+        "schuylerRegularRecipientIntersection": 12,
+        "schuylerPositiveGorillaSubstitutionDraws": 0,
+        "dvaOriginalFiveSetMatches": 4,
+        "duplicateSameTargetWithinAnyDispatch": 0
+      }
+    }
+  },
+  "producerAudit": {
+    "version": "e7b8d9e",
+    "markerId": 501810,
+    "learnedEntries": 252,
+    "learnedWriters": [],
+    "learned501860": {
+      "casts": 4,
+      "firstCastMs": 9089,
+      "intervalMs": null,
+      "hasPositiveRatio": false,
+      "hasBuff": false,
+      "hasShield": false,
+      "historicalSingletonDeclarations": 4
+    },
+    "learned501855HasExactStatusWriter": false,
+    "learned501810ItselfIsSkillRow": false,
+    "carriedStartsEmpty": true,
+    "soleRuntimeWriteUsesCompiledBuff": true,
+    "markerIsReadAsDynamicDamageEffect": false,
+    "anyDedicatedRuntimeProducerOrConsumer": [],
+    "reason": "no model-owned recipient-specific producer; no typed order/lifetime/consumer rule",
+    "startingCarryContains501860": true,
+    "anyModeledNote501860": false,
+    "focalHasScheduled501860": false,
+    "focalModeled501855Writes501810": false,
+    "anyLoadedWriter501810": false
+  }
+}

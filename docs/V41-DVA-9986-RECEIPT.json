@@ -1,0 +1,218 @@
+{
+  "version": "1386353",
+  "experiment": "observation-injected-single-case-timing-check",
+  "earlierDocumentationCase": "opened-control A",
+  "observedPrefix": {
+    "clockMs": 9986,
+    "openingIssueMs": 9090,
+    "grossWindowM": 7.812,
+    "hitsWindow": 38
+  },
+  "stopBefore": 10000,
+  "noOutcomeReadOrSimulatedAfterPrefix": true,
+  "fitModel": "fit-202612172339",
+  "outputs": {
+    "saved-alpha": {
+      "base": {
+        "hits": 57.25,
+        "grossM": 24.575,
+        "nativeIssueCount": 130,
+        "meanHp10": 85.658
+      },
+      "shadow": {
+        "hits": 57.25,
+        "grossM": 24.575,
+        "nativeIssueCount": 130,
+        "meanHp10": 85.844
+      },
+      "excessGrossMVsObserved": 16.763,
+      "avgGrossMRescheduled": 4.187,
+      "avgAbsorbedByShieldsKAtIssue": 1959.5,
+      "avgAbsorbedByShieldsKAtArrival": 560.431,
+      "avgOpposingRegularHpShiftAtAnchorK": 213.492,
+      "samples": [
+        {
+          "seed": 1397,
+          "locked": [
+            1,
+            2,
+            3,
+            5,
+            4
+          ],
+          "retainedImmediateSupportSlots": [
+            6
+          ],
+          "liveAtLanding": 5,
+          "sameNative": true,
+          "otherNativeGrossOrRecipientChanges": 0,
+          "firstIssueMs": 9090,
+          "paidMs": 9986,
+          "lastBeforeMs": 9750,
+          "nextScheduledMs": 10000
+        },
+        {
+          "seed": 2137,
+          "locked": [
+            5,
+            2,
+            3,
+            1,
+            4
+          ],
+          "retainedImmediateSupportSlots": [
+            6
+          ],
+          "liveAtLanding": 5,
+          "sameNative": true,
+          "otherNativeGrossOrRecipientChanges": 0,
+          "firstIssueMs": 9090,
+          "paidMs": 9986,
+          "lastBeforeMs": 9750,
+          "nextScheduledMs": 10000
+        },
+        {
+          "seed": 3929,
+          "locked": [
+            2,
+            1,
+            3,
+            5,
+            4
+          ],
+          "retainedImmediateSupportSlots": [
+            6
+          ],
+          "liveAtLanding": 5,
+          "sameNative": true,
+          "otherNativeGrossOrRecipientChanges": 0,
+          "firstIssueMs": 9090,
+          "paidMs": 9986,
+          "lastBeforeMs": 9750,
+          "nextScheduledMs": 10000
+        },
+        {
+          "seed": 7907,
+          "locked": [
+            4,
+            2,
+            3,
+            1,
+            5
+          ],
+          "retainedImmediateSupportSlots": [
+            6
+          ],
+          "liveAtLanding": 5,
+          "sameNative": true,
+          "otherNativeGrossOrRecipientChanges": 0,
+          "firstIssueMs": 9090,
+          "paidMs": 9986,
+          "lastBeforeMs": 9750,
+          "nextScheduledMs": 10000
+        }
+      ]
+    },
+    "cached-alpha": {
+      "base": {
+        "hits": 57.25,
+        "grossM": 23.103,
+        "nativeIssueCount": 130,
+        "meanHp10": 86.413
+      },
+      "shadow": {
+        "hits": 57.25,
+        "grossM": 23.103,
+        "nativeIssueCount": 130,
+        "meanHp10": 86.607
+      },
+      "excessGrossMVsObserved": 15.291,
+      "avgGrossMRescheduled": 4.287,
+      "avgAbsorbedByShieldsKAtIssue": 1439.215,
+      "avgAbsorbedByShieldsKAtArrival": 856.722,
+      "avgOpposingRegularHpShiftAtAnchorK": 226.413,
+      "samples": [
+        {
+          "seed": 1397,
+          "locked": [
+            1,
+            5,
+            4,
+            2,
+            3
+          ],
+          "retainedImmediateSupportSlots": [
+            6
+          ],
+          "liveAtLanding": 5,
+          "sameNative": true,
+          "otherNativeGrossOrRecipientChanges": 0,
+          "firstIssueMs": 9090,
+          "paidMs": 9986,
+          "lastBeforeMs": 9750,
+          "nextScheduledMs": 10000
+        },
+        {
+          "seed": 2137,
+          "locked": [
+            3,
+            2,
+            4,
+            5,
+            1
+          ],
+          "retainedImmediateSupportSlots": [
+            6
+          ],
+          "liveAtLanding": 5,
+          "sameNative": true,
+          "otherNativeGrossOrRecipientChanges": 0,
+          "firstIssueMs": 9090,
+          "paidMs": 9986,
+          "lastBeforeMs": 9750,
+          "nextScheduledMs": 10000
+        },
+        {
+          "seed": 3929,
+          "locked": [
+            2,
+            3,
+            5,
+            4,
+            1
+          ],
+          "retainedImmediateSupportSlots": [
+            6
+          ],
+          "liveAtLanding": 5,
+          "sameNative": true,
+          "otherNativeGrossOrRecipientChanges": 0,
+          "firstIssueMs": 9090,
+          "paidMs": 9986,
+          "lastBeforeMs": 9750,
+          "nextScheduledMs": 10000
+        },
+        {
+          "seed": 7907,
+          "locked": [
+            1,
+            5,
+            4,
+            3,
+            2
+          ],
+          "retainedImmediateSupportSlots": [
+            6
+          ],
+          "liveAtLanding": 5,
+          "sameNative": true,
+          "otherNativeGrossOrRecipientChanges": 0,
+          "firstIssueMs": 9090,
+          "paidMs": 9986,
+          "lastBeforeMs": 9750,
+          "nextScheduledMs": 10000
+        }
+      ]
+    }
+  }
+}
