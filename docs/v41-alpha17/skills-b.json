@@ -495,8 +495,8 @@
           501015
         ],
         "scope": "Base tactic retained at EW1–29: existing 5010150 aggregate tactic",
-        "reason": "V4 uses 9090/9090 ms and immediately draws up to 5 targets by weight. The old matrix has releases in 12 reports and positive chains in 10. Source p14/n5 does not establish that all five living targets are hit, that Gorilla is eligible, or that impacts are simultaneous.",
-        "next": "Compare enemy positions and living units, including Gorilla, with the same opening speed. Keep declared recipient count and positive P2 separate, and preserve the distinction between source 10000 ms and observed 9090 ms."
+        "reason": "V4 uses 9090/9090 ms and immediately draws up to five targets by weight. An exact opening mode 8 cast selected and hit four regular heroes plus the original Gorilla in one ordered P2 frame. Mode 9 includes both selection and omission of an opening-positive Gorilla. This establishes that Gorilla can be hit, not a guaranteed recipient, a predictive selector, or the real arrival clock. See V41-STETMANN-BASE-TACTIC-SCOPE.md.",
+        "next": "Keep the current weighted cap. Before changing selection, verify original recipient choice on another independent ordinary-PvP lineup with known starting eligibility. Verify packet arrival separately; do not make Gorilla mandatory or use an archived fixed offset."
       },
       {
         "status": "missing",
