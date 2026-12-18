@@ -214,13 +214,22 @@
     "groupId": 501962,
     "assessment": [
       {
+        "status": "implemented",
+        "variantIds": [
+          501962
+        ],
+        "scope": "Verified existing opening totals without a separate Aircraft Specialist cast",
+        "reason": "Exact Carlie EW20 501962 is a three-stat opening property. Mixed-squad synthetic inputs confirm that both engines use the supplied final HP, attack and defense without allocating or adding another +7.5% from the carry.",
+        "next": "Preserve the supplied totals. Do not schedule another event or grant a property based on the displayed name."
+      },
+      {
         "status": "needs-evidence",
         "variantIds": [
           501962
         ],
-        "scope": "EW20 Aircraft Specialist static source fields: +0.075 on three properties",
-        "reason": "§82 has 13 carries without exact actions. The same opening fields appear at lower weapon levels, so they do not prove a separate application.",
-        "next": "Verify only the troop types and properties already included in the opening configuration. Without evidence, do not add a periodic event or apply the bonus twice."
+        "scope": "Exact EW20 teammate eligibility and attribution of Aircraft Specialist to opening totals",
+        "reason": "The skill row and locale indicate Aircraft, but exact Carlie PvP selector 5019620 uses troop code 1 rather than the skill row's 3. The 13 accepted old carries do not isolate any teammate's stat contribution.",
+        "next": "Compare the same non-Carlie Aircraft and non-Aircraft teammates in an independent EW19/EW20 pair. Hold mode and other input sources fixed; retain explicit opening HP, final attack and defense, and source reasons when available."
       }
     ]
   },

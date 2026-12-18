@@ -69,7 +69,7 @@ test('manifest facts stay unchanged outside presentation and translated assessme
    variants:g.variants.map(({names,...variant})=>variant),
    assessment:g.assessment.map(({scope,reason,next,...entry})=>entry)}))}
  assert.equal(createHash('sha256').update(JSON.stringify(facts)).digest('hex'),
-   '2354b020543d743cdeb8b895d21ed82a058bd5eb10aa210a6d6e7aabc33f517f')
+   '4adfcd8e4bd0f6a57126c57e3b76be8c45b3b92741fc6d29396130f2eb618d91')
 })
 
 test('generated documents use English display names and no Han-script prose',()=>{
@@ -165,4 +165,15 @@ test('Schuyler Antimatter Armor records verified opening inputs but no active EW
  assert.ok(g.variants.every(v=>!v.v4.payload&&!v.alphaBasicEstimate))
  const weapon=p.groups.find(g=>g.heroId===50018&&g.groupId===501840)
  assert.ok(weapon.assessment.some(x=>x.status==='missing'&&x.variantIds.includes(501845)))
+})
+
+test('Carlie Aircraft Specialist records verified opening inputs but unresolved PvP eligibility',()=>{
+ const p=buildAlpha17Plan(sh)
+ const g=p.groups.find(g=>g.heroId===50019&&g.groupId===501962)
+ assert.deepEqual(g.assessment.map(x=>[x.origin,x.status,x.variantIds]),[
+   ['review','implemented',[501962]],['review','needs-evidence',[501962]]
+ ])
+ assert.match(g.assessment[0].scope,/without a separate Aircraft Specialist cast/)
+ assert.match(g.assessment[1].reason,/selector 5019620 uses troop code 1/)
+ assert.ok(g.variants.every(v=>!v.v4.payload&&!v.alphaBasicEstimate))
 })
