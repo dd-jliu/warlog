@@ -1,0 +1,16 @@
+# Swift and Tesla offensive targeting
+
+Source: pinned APK 1.0.328 extracted Lua skill/effect/projectile tables. Local EN/ZH/DE client strings agree; their exact client release is not independently established. This note does not ship a targeting rule.
+
+| Family | Exact variant / source | Existing model |
+|---|---|---|
+| Swift 50015 Targeted Strike II | 501540–501545, effect=skill×10, physical projectile 501531, PvP position 0 / other 2, one source cast count, Burn 501520. Exact description key hero_equip_skill_desc_501540 describes the enemy unit with lowest current HP percentage, not lowest absolute HP. | 501545 uses a weighted draw of one target, including some Gorilla weight, not percentage selection. The stock generic lowest-HP rule sorts absolute HP, so is not reusable. Lower stars have source rows but no measured schedule. |
+| Swift tactic | 501550–501555, effect=skill×10, position 14 / other 0, projectile 501532. Tooltip describes three random targets. | Distinct timing and damage grouping; do not copy this AoE into Targeted Strike II. |
+| Tesla 50016 Electric Grid Lockdown II | 501650–501655, effect=skill×10, energy projectile 501627, PvP position 10 / other 0, one source cast count, marker 501640. Key hero_equip_skill_desc_501650_new describes three enemy back-row units and Inductive Current. | 501655 draws three weighted targets without replacement, from all weighted front/rear/Gorilla candidates; no target rule. Lower stars have source rows but no measured schedule. |
+| Tesla adjacent variants | Base 501610–501615 also has rear source posture but separate projectile IDs and no 501640 here. EW30 501660–501665 and 501670–501675 each carry separate self markers 501641/501642, without a direct projectile on those rows. | Do not transfer a direct rear policy into the marker, stack, stun, or extra-target branch. |
+
+Swift's normal projectile points to death-rattle child 501533, configured with raw damage 50, collision limit -1 and base type 2. Existing FINDINGS §26.3 summarizes extra and repeated targets, including the primary, but neither proves a geometric footprint, a fixed number of packets, or how the child maps to positive impacts. For a useful primary witness, capture ordered pre-dispatch current HP and both opening/max denominators for exact eligible original targets, with different winners under current/start and current/max, and separately retain P1 vs child P2. Handle ties and Gorilla eligibility as unknown unless explicitly attested.
+
+Tesla's existing permissive §38.2 reconstruction has 49/49 exact rear sets when slots 3/4/5 were all alive, and all 81 nonempty casts captured the living rear subset under that arithmetic; front and Gorilla fallback were both observed. No order law, summon eligibility, or general fallback assignment is provided. Since the engine assigns crit and spread draws per target in draw order, equal draw counts alone do not authenticate the mapping. Do not force numeric order or switch the payout normalization. A narrow runtime shadow could only proceed after validating ordered original P1 addresses against strict lifetime and same-clock authority, preserving draw ownership where target membership changes. Present code tests an offline set envelope only using synthetic supplied eligibility.
+
+This is an evidence note only: no runtime or Fit change.
