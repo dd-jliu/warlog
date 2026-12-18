@@ -1,0 +1,653 @@
+{
+  "version": "1.0.328",
+  "dependencies": {
+    "lw_equip": "0773705733d25685be4793bf02c5e82e3e7d74fc45baedbbec71ff1ba7c5e4a0",
+    "lw_equip_attribute": "641fe25efe00ce844f4a4e62e617b00ef390b29856e07e0fc0ac9378d1f95f4a",
+    "lw_equip_upgrade": "2786d490a64cb049791395d529f580a278d3974cc53999b14fde884bfc7c0444",
+    "lw_equip_promote": "cabf5fc8fa9446cfde473c16953bc31fa15ac02e92cc6222d98765a98f7360b2"
+  },
+  "items": [
+    {
+      "item": 110300,
+      "quality": 2,
+      "army": 0,
+      "level": {
+        "min": 0,
+        "max": 0
+      },
+      "promotionBaseline": null,
+      "levelMilestones": {},
+      "promotionMilestones": {},
+      "conversion": null
+    },
+    {
+      "item": 120300,
+      "quality": 2,
+      "army": 0,
+      "level": {
+        "min": 0,
+        "max": 0
+      },
+      "promotionBaseline": null,
+      "levelMilestones": {},
+      "promotionMilestones": {},
+      "conversion": null
+    },
+    {
+      "item": 130300,
+      "quality": 2,
+      "army": 0,
+      "level": {
+        "min": 0,
+        "max": 0
+      },
+      "promotionBaseline": null,
+      "levelMilestones": {},
+      "promotionMilestones": {},
+      "conversion": null
+    },
+    {
+      "item": 210300,
+      "quality": 3,
+      "army": 0,
+      "level": {
+        "min": 0,
+        "max": 15
+      },
+      "promotionBaseline": null,
+      "levelMilestones": {},
+      "promotionMilestones": {},
+      "conversion": null
+    },
+    {
+      "item": 220300,
+      "quality": 3,
+      "army": 0,
+      "level": {
+        "min": 0,
+        "max": 15
+      },
+      "promotionBaseline": null,
+      "levelMilestones": {},
+      "promotionMilestones": {},
+      "conversion": null
+    },
+    {
+      "item": 230300,
+      "quality": 3,
+      "army": 0,
+      "level": {
+        "min": 0,
+        "max": 15
+      },
+      "promotionBaseline": null,
+      "levelMilestones": {},
+      "promotionMilestones": {},
+      "conversion": null
+    },
+    {
+      "item": 310300,
+      "quality": 4,
+      "army": 0,
+      "level": {
+        "min": 0,
+        "max": 30
+      },
+      "promotionBaseline": null,
+      "levelMilestones": {
+        "10": {
+          "75953": 0.02
+        },
+        "20": {
+          "75953": 0.02
+        },
+        "30": {
+          "75953": 0.02
+        }
+      },
+      "promotionMilestones": {},
+      "conversion": null
+    },
+    {
+      "item": 311300,
+      "quality": 4,
+      "army": 1,
+      "level": {
+        "min": 0,
+        "max": 30
+      },
+      "promotionBaseline": null,
+      "levelMilestones": {
+        "10": {
+          "75953": 0.02
+        },
+        "20": {
+          "75953": 0.02
+        },
+        "30": {
+          "75953": 0.02
+        }
+      },
+      "promotionMilestones": {
+        "10": {
+          "75953": 0.02
+        }
+      },
+      "conversion": null
+    },
+    {
+      "item": 320300,
+      "quality": 4,
+      "army": 0,
+      "level": {
+        "min": 0,
+        "max": 30
+      },
+      "promotionBaseline": null,
+      "levelMilestones": {
+        "10": {
+          "75953": 0.02
+        },
+        "20": {
+          "75953": 0.02
+        },
+        "30": {
+          "75953": 0.02
+        }
+      },
+      "promotionMilestones": {},
+      "conversion": null
+    },
+    {
+      "item": 321300,
+      "quality": 4,
+      "army": 2,
+      "level": {
+        "min": 0,
+        "max": 30
+      },
+      "promotionBaseline": null,
+      "levelMilestones": {
+        "10": {
+          "75953": 0.02
+        },
+        "20": {
+          "75953": 0.02
+        },
+        "30": {
+          "75953": 0.02
+        }
+      },
+      "promotionMilestones": {
+        "10": {
+          "75953": 0.02
+        }
+      },
+      "conversion": null
+    },
+    {
+      "item": 330300,
+      "quality": 4,
+      "army": 0,
+      "level": {
+        "min": 0,
+        "max": 30
+      },
+      "promotionBaseline": null,
+      "levelMilestones": {
+        "10": {
+          "75953": 0.02
+        },
+        "20": {
+          "75953": 0.02
+        },
+        "30": {
+          "75953": 0.02
+        }
+      },
+      "promotionMilestones": {},
+      "conversion": null
+    },
+    {
+      "item": 331300,
+      "quality": 4,
+      "army": 3,
+      "level": {
+        "min": 0,
+        "max": 30
+      },
+      "promotionBaseline": null,
+      "levelMilestones": {
+        "10": {
+          "75953": 0.02
+        },
+        "20": {
+          "75953": 0.02
+        },
+        "30": {
+          "75953": 0.02
+        }
+      },
+      "promotionMilestones": {
+        "10": {
+          "75953": 0.02
+        }
+      },
+      "conversion": null
+    },
+    {
+      "item": 410300,
+      "quality": 5,
+      "army": 0,
+      "level": {
+        "min": 0,
+        "max": 40
+      },
+      "promotionBaseline": {
+        "min": 1,
+        "max": 25
+      },
+      "levelMilestones": {
+        "10": {
+          "50008": 250
+        },
+        "20": {
+          "76057": 0.02
+        },
+        "30": {
+          "50008": 250
+        },
+        "40": {
+          "76057": 0.02
+        }
+      },
+      "promotionMilestones": {
+        "5": {
+          "50008": 750
+        },
+        "10": {
+          "76057": 0.04
+        },
+        "15": {
+          "50008": 750
+        },
+        "20": {
+          "76057": 0.04
+        },
+        "25": {
+          "50152": 0.05
+        }
+      },
+      "conversion": {
+        "promotion": 25,
+        "item": 510300
+      }
+    },
+    {
+      "item": 411300,
+      "quality": 5,
+      "army": 1,
+      "level": {
+        "min": 0,
+        "max": 40
+      },
+      "promotionBaseline": {
+        "min": 1,
+        "max": 25
+      },
+      "levelMilestones": {
+        "10": {
+          "50008": 250
+        },
+        "20": {
+          "76057": 0.02
+        },
+        "30": {
+          "50008": 250
+        },
+        "40": {
+          "76057": 0.02
+        }
+      },
+      "promotionMilestones": {
+        "5": {
+          "50008": 750
+        },
+        "10": {
+          "76057": 0.04
+        },
+        "15": {
+          "50008": 750
+        },
+        "20": {
+          "76057": 0.04
+        },
+        "25": {
+          "50152": 0.05
+        }
+      },
+      "conversion": null
+    },
+    {
+      "item": 420300,
+      "quality": 5,
+      "army": 0,
+      "level": {
+        "min": 0,
+        "max": 40
+      },
+      "promotionBaseline": {
+        "min": 1,
+        "max": 25
+      },
+      "levelMilestones": {
+        "10": {
+          "50008": 250
+        },
+        "20": {
+          "76057": 0.02
+        },
+        "30": {
+          "50008": 250
+        },
+        "40": {
+          "76057": 0.02
+        }
+      },
+      "promotionMilestones": {
+        "5": {
+          "50008": 750
+        },
+        "10": {
+          "76057": 0.04
+        },
+        "15": {
+          "50008": 750
+        },
+        "20": {
+          "76057": 0.04
+        },
+        "25": {
+          "50152": 0.05
+        }
+      },
+      "conversion": {
+        "promotion": 25,
+        "item": 510300
+      }
+    },
+    {
+      "item": 421300,
+      "quality": 5,
+      "army": 2,
+      "level": {
+        "min": 0,
+        "max": 40
+      },
+      "promotionBaseline": {
+        "min": 1,
+        "max": 25
+      },
+      "levelMilestones": {
+        "10": {
+          "50008": 250
+        },
+        "20": {
+          "76057": 0.02
+        },
+        "30": {
+          "50008": 250
+        },
+        "40": {
+          "76057": 0.02
+        }
+      },
+      "promotionMilestones": {
+        "5": {
+          "50008": 750
+        },
+        "10": {
+          "76057": 0.04
+        },
+        "15": {
+          "50008": 750
+        },
+        "20": {
+          "76057": 0.04
+        },
+        "25": {
+          "50152": 0.05
+        }
+      },
+      "conversion": null
+    },
+    {
+      "item": 430300,
+      "quality": 5,
+      "army": 0,
+      "level": {
+        "min": 0,
+        "max": 40
+      },
+      "promotionBaseline": {
+        "min": 1,
+        "max": 25
+      },
+      "levelMilestones": {
+        "10": {
+          "50008": 250
+        },
+        "20": {
+          "76057": 0.02
+        },
+        "30": {
+          "50008": 250
+        },
+        "40": {
+          "76057": 0.02
+        }
+      },
+      "promotionMilestones": {
+        "5": {
+          "50008": 750
+        },
+        "10": {
+          "76057": 0.04
+        },
+        "15": {
+          "50008": 750
+        },
+        "20": {
+          "76057": 0.04
+        },
+        "25": {
+          "50152": 0.05
+        }
+      },
+      "conversion": {
+        "promotion": 25,
+        "item": 510300
+      }
+    },
+    {
+      "item": 431300,
+      "quality": 5,
+      "army": 3,
+      "level": {
+        "min": 0,
+        "max": 40
+      },
+      "promotionBaseline": {
+        "min": 1,
+        "max": 25
+      },
+      "levelMilestones": {
+        "10": {
+          "50008": 250
+        },
+        "20": {
+          "76057": 0.02
+        },
+        "30": {
+          "50008": 250
+        },
+        "40": {
+          "76057": 0.02
+        }
+      },
+      "promotionMilestones": {
+        "5": {
+          "50008": 750
+        },
+        "10": {
+          "76057": 0.04
+        },
+        "15": {
+          "50008": 750
+        },
+        "20": {
+          "76057": 0.04
+        },
+        "25": {
+          "50152": 0.05
+        }
+      },
+      "conversion": null
+    },
+    {
+      "item": 510300,
+      "quality": 6,
+      "army": 0,
+      "level": {
+        "min": 0,
+        "max": 40
+      },
+      "promotionBaseline": {
+        "min": 1,
+        "max": 25
+      },
+      "levelMilestones": {
+        "10": {
+          "50011": 0.025
+        },
+        "20": {
+          "50011": 0.025
+        },
+        "30": {
+          "50011": 0.025
+        },
+        "40": {
+          "50011": 0.025
+        }
+      },
+      "promotionMilestones": {
+        "5": {
+          "50008": 750
+        },
+        "10": {
+          "76057": 0.04
+        },
+        "15": {
+          "50008": 750
+        },
+        "20": {
+          "76057": 0.04
+        },
+        "25": {
+          "50152": 0.05
+        }
+      },
+      "conversion": null
+    },
+    {
+      "item": 520300,
+      "quality": 6,
+      "army": 2,
+      "level": {
+        "min": 0,
+        "max": 40
+      },
+      "promotionBaseline": {
+        "min": 1,
+        "max": 25
+      },
+      "levelMilestones": {
+        "10": {
+          "50011": 0.025
+        },
+        "20": {
+          "50011": 0.025
+        },
+        "30": {
+          "50011": 0.025
+        },
+        "40": {
+          "50011": 0.025
+        }
+      },
+      "promotionMilestones": {
+        "5": {
+          "50008": 750
+        },
+        "10": {
+          "76057": 0.04
+        },
+        "15": {
+          "50008": 750
+        },
+        "20": {
+          "76057": 0.04
+        },
+        "25": {
+          "50152": 0.05
+        }
+      },
+      "conversion": null
+    },
+    {
+      "item": 530300,
+      "quality": 6,
+      "army": 3,
+      "level": {
+        "min": 0,
+        "max": 40
+      },
+      "promotionBaseline": {
+        "min": 1,
+        "max": 25
+      },
+      "levelMilestones": {
+        "10": {
+          "50011": 0.025
+        },
+        "20": {
+          "50011": 0.025
+        },
+        "30": {
+          "50011": 0.025
+        },
+        "40": {
+          "50011": 0.025
+        }
+      },
+      "promotionMilestones": {
+        "5": {
+          "50008": 750
+        },
+        "10": {
+          "76057": 0.04
+        },
+        "15": {
+          "50008": 750
+        },
+        "20": {
+          "76057": 0.04
+        },
+        "25": {
+          "50152": 0.05
+        }
+      },
+      "conversion": null
+    }
+  ]
+}

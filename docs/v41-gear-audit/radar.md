@@ -1,0 +1,19 @@
+# Radar source and runtime audit
+
+Source: Last War APK 1.0.328 extracted Lua tables lw_equip, lw_equip_attribute, lw_equip_upgrade and lw_equip_promote. The companion [matrix](radar.json) records exact file hashes, every referenced level/promotion row, and semantic effect milestones. It omits raw source tables and intermediate numeric base stats. This is config evidence, not proof of game effect aggregation. Runtime tests reference Warlog 4a2e06b.
+
+| Quality | Exact IDs | Levels / caps | Item-local milestones |
+|---|---|---|---|
+| 2 | 110400, 120400, 130400 | One level-zero attribute row; upgrade cap table has no quality-2 match | None in the slot-4 item table |
+| 3 | 210400, 220400, 230400 | 0–15 | None |
+| 4 | 310400, 320400, 330400 | 0–30 | Level 10/20/30 each 76053 .02; no promotion milestone listed |
+| 4 | 311400, 321400, 331400 | 0–30 | Same level rows; source additionally lists promotion code 10 → 76053 .02, without a corresponding full promotion base sequence |
+| 5 | 410400, 420400, 430400 | 0–40; 25 authored promotion-base rows | Level 10/30 DEF 50010 +100 each; level 20/40 ENERGY 76059 .10 each. Promotion 5/15 DEF 50010 +300 each, 10/20 ENERGY 76059 .20 each, 25 incoming CRIT DAMAGE 50154 .30. Source replacement tuple [25,510400] |
+| 5 | 411400, 421400, 431400 | Same authored boundaries | Same milestones, no source replacement tuple |
+| 6 | 510400, 520400, 530400 | 0–40; 25 authored promotion-base rows | Level 10/20/30/40 ENERGY 76059 .10 each; the same five promotion milestones as quality 5; no further target tuple |
+
+The independent generic promotion table has input levels 0–25; this is not blanket evidence all item IDs accept every input. An absent item milestone is not an explicit applied zero. The source lists unlock level and army type separately; quality aliases, red item identity, item level, promotion code, and troop type must not be inferred from each other. No separate awakening column in these tables. Level progression and promotion each reach a nominal .40 in listed ENERGY increments for quality 6; the repeated values are distinct keys, not evidence that the game stacks the two progressions or that both remain on replacement. Exact promotion code 25 resolves 20018→50154 .30, explicitly not incoming crit chance 50153. Neither .40 nor .30 is a proved absolute in-game damage reduction. Effects describe defensive bearer stats; no timed proc is specified by these attribute rows.
+
+Current V4/V4.1 use final bearer fields: 76059 routes to ENERGY only (unknown damage type uses the current midpoint policy), through a generic fitted exponent .059034682 rather than a direct multiplier. Incoming 50154 gives modeled crit-damage share 1−.2749×value, so a lone .30 produces .91753 and does not change crit chance. Incoming 50153, independently, uses a 1.133×value point cut before the engine's chance clamp. Same-slot swaps move only gear metadata and generic fitted level/promote/tier; final HP/DEF/resistance/crit fields stay with the original bearer. The current top-tier counter only checks item IDs prefixed 51, so aliases 520400 and 530400 are not counted by that proxy. Do not repair by blindly changing the fitted proxy or adding these rows on top of final stats. A swapped-stat model needs authoritative final fields for the changed loadout, or a separately verified same-bearer old/new item decomposition.
+
+Reproduce the portable checks with `node --test tests/v41-radar-gear-audit.node.mjs` from the repository root. To audit the source extraction separately, use the four pinned Lua files, follow the slot-4 item references through their extension tables, and compare the current matrix. Tests isolate resistance type, crit chance vs damage, exact source milestones and swap/no-op provenance. No report inputs, Fit, runtime edits, or release.

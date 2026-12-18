@@ -37,3 +37,9 @@ Rarity, game tier, level, promotion, and awakening are separate columns. A lane 
 2. Engineer records reproducible narrow synthetic checks only for source-backed lookup and currently modeled readers. A synthetic match to a proposed formula verifies software, not the underlying game rule.
 3. Admit an isolated candidate only where identity, upgrade boundary, observable effect, application direction and old/new stat provenance are established. Require one positive fixture and matched no-op/negative that would fail on wrong type, double application or wrong recipient. Refuse eligibility if proof does not distinguish an item effect from the existing derived stat/fitted adjustment.
 4. Before release, require reproducible source-to-runtime traces, scope-safe data/engine regression, and independent authorized gameplay evidence if claiming accuracy, interaction, or win-rate improvement. No production changes, build publication, Fit or deployment in the audit phase; report incomplete grids and exact blockers rather than upgrading inferred status.
+
+## Source audit results
+
+- [Gun](V41-GEAR-GUN-AUDIT.md), [Armor](v41-gear-audit/armor.md), [Chip](V41-GEAR-CHIP-AUDIT.md), and [Radar](v41-gear-audit/radar.md) each inventory 21 exact item IDs.
+- The red radar P25 effect is incoming critical **damage** reduction, not incoming critical chance. The red chip P25 mitigation is conditional on the wearer countering the attacker.
+- [Typed-resistance controls](v41-gear-audit/typed-resistance.md) distinguish fitted static resistance from the tooltip magnitude. [Saved loadout diagnostics](V41-TANK-FRONTLINE-GEAR-DIAGNOSTIC.md) establish that cosmetic gear swaps do not rebuild final combat attributes.
