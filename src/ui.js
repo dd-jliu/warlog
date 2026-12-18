@@ -31,6 +31,7 @@ import { simulate4AsyncWithEngine } from './sim41.js'
 import { progressEngineHtml } from './simulator-progress.js'
 import { skillName } from './dict/skillnames.js'
 import { simStats } from './stats.js'
+import { simulationSideSummary, simulationSideSummaryHtml } from './sim-side-summary.js'
 import { battleTimeMs, compareSquadPower, mergeSquadSnapshots, orderSquadTimeline, squadIdentity, squadTimeline } from './squad-history.js'
 import { battleDate, bindGrowthTips, growthMarkers, squadProgressHtml } from './squad-progress.js'
 // The player library lives on the host: the page reads /players on load and writes it back after
@@ -148,13 +149,13 @@ function drawEngineResult(){
  note.textContent=lines.join(' ')||c.unchanged
 }
 function versusHtml(){
- const [a,b]=states.map(s=>s.player)
+ const [a,b]=states
  const mid=out&&last&&!resultStale
   ?`<div class=vmid><div class=vshare><i class=a style="width:${last.wins[0]/10}%"></i><i class=b style="width:${last.wins[1]/10}%"></i></div><div class=vnum>A ${last.wins[0]/10}% · ${last.wins[1]/10}% B</div></div>`
   :(out&&resultStale
    ?'<div class=vmid><div class=vshare style="visibility:hidden"></div><div class=vnum>上次结果</div></div>'
    :'<div class=vmid><span class=vs>VS</span></div>')
- const name=p=>p?`<span translate=no>${esc(p.name)}</span>`:'<span class=sim-unselected>未选玩家</span>'
+ const name=({player:p,h})=>p?`<span class=sim-side-id><span class=sim-side-name translate=no title="${esc(p.name)}">${esc(p.name)}</span>${simulationSideSummaryHtml(simulationSideSummary(p,h))}</span>`:'<span class="sim-unselected sim-side-name">未选玩家</span>'
  return `<div class=vwrap><div class="vside a"><small>A</small>${name(a)}</div>${mid}<div class="vside b">${name(b)}<small>B</small></div></div>`
 }
 let uploadChain=Promise.resolve()
@@ -857,6 +858,7 @@ export async function run(){
  if(page!==0||!canRun()||activeSimulation?.isCurrent())return
  const selected=states.slice()
  const lineups=selected.map(s=>s.h.slice())
+ const summaries=selected.map(({player},i)=>simulationSideSummary(player,lineups[i]))
  const requestedEngine=engineVersion
  const runModel={...model,seed:(Math.random()*4294967296)>>>0}
  const job={count:0,isCurrent:()=>activeSimulation===job&&page===0&&engineVersion===requestedEngine&&selected.every((state,i)=>state===states[i]&&state.h.length===lineups[i].length&&state.h.every((h,k)=>h===lineups[i][k]))}
@@ -901,7 +903,7 @@ export async function run(){
  out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span data-sim-model-id translate=no>${esc(runModel.id)}</span></small></div><div class=sim-engine-result data-sim-engine-result translate=no><b></b> <span hidden></span></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#ef4444 ${w[1]/10}%,#2c3a63 0)"><div style="width:${w[0]/10}%"></div></div><p>试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出来自技能时间线，见下方假设。</p></div>`
   +(mute.some(l=>l.length)?`<div class="card"><small>本次模拟未安排以下单位施放技能。<br>${lines(mute)}</small></div>`:'')
   +(skillDetails?'<details class="card"><summary>本次模拟未安排施放的技能</summary>'+skillDetails+'</details>':'')
-  +`<div class="card"><div class=pair><b>战斗统计</b><small>1,000 场平均</small></div>${simStats(sides,sim)}</div>`
+  +`<div class="card"><div class=pair><b>战斗统计</b><small>1,000 场平均</small></div>${simStats(sides,sim,summaries)}</div>`
  draw();window.scrollTo(0,0)
 }
 // Saved players come from the host. They were read once on load only, so the page also refreshes

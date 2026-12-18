@@ -7,6 +7,7 @@ import { esc } from './format.js'
 import { face, droneFace } from './art.js'
 import { gorillaHp } from './sim4.js'
 import { isOrdinaryReportAnalysis } from './report-analysis-mode.js'
+import { simulationSideSummaryHtml } from './sim-side-summary.js'
 import { soldierSettlement } from './soldier-settlement.js'
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
@@ -126,14 +127,20 @@ const recordedTroopFields = (report, language) => {
 // A side without a drone, as a simulated fight has, shows no drone band at all. The troops keep
 // the whole width; damage and damage taken sit side by side under them, so the panel is half as
 // tall and can be read in one look.
-const statsHtml = (sides, note, drawTroops = unitsLine) => {
+const statsHtml = (sides, note, drawTroops = unitsLine, summaries = null) => {
   const drone = sides.some(s => s.drone)
   const column = (band, pick, kind, sub) => '<div class=gs-col>'
     + '<div class=gs-band>' + band + '</div>' + lines(sides, pick, kind)
     + (drone ? '<div class=gs-sub>' + sub + '</div>' + droneLine(sides, pick, kind) : '')
     + '</div>'
-  return '<div class=gs>'
-    + '<div class=gs-head>' + sides.map((s, j) => '<span class="' + (j ? 'b' : 'a') + '">' + (j ? '防守方' : '进攻方') + ' · <span translate=no>' + esc(s.name) + '</span></span>').join('') + '</div>'
+  return '<div class=gs' + (summaries ? ' data-sim-stats' : '') + '>'
+    + '<div class=gs-head' + (summaries ? ' data-sim-side-head' : '') + '>' + sides.map((s, j) => {
+      const role = j ? '防守方' : '进攻方'
+      const side = j ? 'b' : 'a'
+      return summaries
+        ? '<div class="' + side + ' sim-side-id"><div class=sim-stats-name><span>' + role + '</span> · <span class=sim-side-name translate=no title="' + esc(s.name) + '">' + esc(s.name) + '</span></div>' + simulationSideSummaryHtml(summaries[j]) + '</div>'
+        : '<span class="' + side + '">' + role + ' · <span translate=no>' + esc(s.name) + '</span></span>'
+    }).join('') + '</div>'
     + '<div class=gs-band>兵力</div>' + drawTroops(sides)
     + '<div class=gs-two>'
     + column('输出', r => r.damage, 'd', '无人机等价输出')
@@ -164,7 +171,7 @@ export function statsPanel(a, report, language = 'zh') {
 // is what the engine replays and less than the equivalent damage a report totals for it, and it
 // takes none, because the engine has no hit points for it. A hit a shield took still counts as
 // damage taken, the way the report counts it.
-export function simStats(sides, sim) {
+export function simStats(sides, sim, summaries = null) {
   const model = sides.map((p, j) => ({
     name: p.name,
     units: null,
@@ -174,5 +181,5 @@ export function simStats(sides, sim) {
     ],
     drone: p.droneUnit ? { name: '无人机', label: '无人机', face: droneFace(p.droneUnit.level, p.droneSkin), level: p.droneUnit.level, damage: sim.damageSupport ? sim.damageSupport[j] : null, injured: null } : null
   }))
-  return statsHtml(model, '模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模')
+  return statsHtml(model, '模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模', unitsLine, summaries)
 }
