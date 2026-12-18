@@ -1,0 +1,248 @@
+{
+  "version": "a7daf4a",
+  "syntheticOnly": true,
+  "trainingInputAdmission": "existing game rows not certified; no migration or fit",
+  "roundtrip": {
+    "source": "synthetic binary → current decoder → stored deidentified JSON → actual CSV parser function",
+    "actionOrder": [
+      1,
+      3,
+      4,
+      8,
+      null
+    ],
+    "critPropertyPresent": [
+      false,
+      true,
+      true
+    ],
+    "critStates": [
+      "omitted",
+      "explicit-zero",
+      "explicit-one"
+    ],
+    "markerRemoveAndEncodedEnd": [
+      [
+        false,
+        "1800"
+      ],
+      [
+        true,
+        "1800"
+      ]
+    ],
+    "gameResolutionOrderCertifiedForExistingRows": false,
+    "historicalDataInspected": false
+  },
+  "oldProjectionControls": {
+    "sameMsLegacyUsesLaterOverwrite": 0.1,
+    "legacyFlattenAfterStrictPriorFilter": 0.6,
+    "orderedFixtureEarlierWriters": [
+      0.28,
+      0.6
+    ],
+    "expiryWhenWireFieldIsIndependentlyCertifiedAbsolute": {
+      "applicationMs": 1000,
+      "encodedAbsoluteEndMs": 1800,
+      "legacyAddsApplicationTimeMs": 2800,
+      "probeMs": 2100,
+      "legacyAdmitsAtProbe": true,
+      "orderedActiveTargetWriters": 0
+    }
+  },
+  "clone": {
+    "kind": "abstain",
+    "reason": "not-an-attested-synthetic-witness"
+  },
+  "featureExample": {
+    "kind": "synthetic-ordered-P2-feature",
+    "crit": "explicit-zero",
+    "skillId": 91015,
+    "effectId": 910150,
+    "damageType": "energy",
+    "actor": "original-attacker",
+    "target": "original-recipient",
+    "release": {
+      "ms": 900,
+      "order": 1,
+      "sourceIndex": 0
+    },
+    "impact": {
+      "ms": 1000,
+      "order": 7,
+      "sourceIndex": 4
+    },
+    "state": {
+      "kind": "certified-synthetic-prefix",
+      "actorWriters": [
+        {
+          "markerId": 91904,
+          "markerInstance": "actor-attack",
+          "source": "original-attacker",
+          "target": "original-attacker",
+          "sourceSkillId": 91004,
+          "sourceEffectId": 910040,
+          "applied": {
+            "ms": 930,
+            "order": 2,
+            "sourceIndex": 1
+          },
+          "endMs": 1200,
+          "effects": [
+            {
+              "effectId": 75952,
+              "value": 0.1
+            }
+          ]
+        }
+      ],
+      "targetWriters": [
+        {
+          "markerId": 734025,
+          "markerInstance": "base-reduction",
+          "source": "other-original-ally",
+          "target": "original-recipient",
+          "sourceSkillId": 91005,
+          "sourceEffectId": 910050,
+          "applied": {
+            "ms": 950,
+            "order": 4,
+            "sourceIndex": 2
+          },
+          "endMs": 1400,
+          "effects": [
+            {
+              "effectId": 75251,
+              "value": 0.28
+            }
+          ]
+        },
+        {
+          "markerId": 734125,
+          "markerInstance": "extra-reduction",
+          "source": "other-original-ally",
+          "target": "original-recipient",
+          "sourceSkillId": 91005,
+          "sourceEffectId": 910050,
+          "applied": {
+            "ms": 1000,
+            "order": 5,
+            "sourceIndex": 3
+          },
+          "endMs": 1400,
+          "effects": [
+            {
+              "effectId": 75251,
+              "value": 0.6
+            }
+          ]
+        }
+      ],
+      "multipleWriterKeys": [
+        "original-recipient/75251"
+      ],
+      "excludedAfterImpact": [
+        "late-weak-reduction:add"
+      ],
+      "removedBeforeImpact": [],
+      "expiredBeforeImpact": [],
+      "effectiveStacking": "not-inferred"
+    },
+    "explicitNoncritWithVerifiedState": true,
+    "explicitCritWithVerifiedState": false
+  },
+  "critCases": {
+    "zero": {
+      "crit": "explicit-zero",
+      "explicitNoncrit": true,
+      "explicitCrit": false
+    },
+    "absent": {
+      "crit": "omitted",
+      "explicitNoncrit": false,
+      "explicitCrit": false
+    },
+    "one": {
+      "crit": "explicit-one",
+      "explicitNoncrit": false,
+      "explicitCrit": true
+    },
+    "null-crit": {
+      "crit": "unverified-value",
+      "explicitNoncrit": false,
+      "explicitCrit": false
+    },
+    "boolean-crit": {
+      "crit": "unverified-value",
+      "explicitNoncrit": false,
+      "explicitCrit": false
+    },
+    "unknown-int-crit": {
+      "crit": "unverified-value",
+      "explicitNoncrit": false,
+      "explicitCrit": false
+    }
+  },
+  "lifecycle": {
+    "remove-before": {
+      "targetWriters": [
+        "base-reduction"
+      ],
+      "removedBefore": [
+        "extra-reduction"
+      ],
+      "expiredBefore": [],
+      "excludedAfter": [
+        "late-weak-reduction:add"
+      ]
+    },
+    "remove-after": {
+      "targetWriters": [
+        "base-reduction",
+        "extra-reduction"
+      ],
+      "removedBefore": [],
+      "expiredBefore": [],
+      "excludedAfter": [
+        "extra-reduction:remove",
+        "late-weak-reduction:add"
+      ]
+    },
+    "equal-expiry": {
+      "targetWriters": [
+        "extra-reduction"
+      ],
+      "removedBefore": [],
+      "expiredBefore": [
+        "base-reduction"
+      ],
+      "excludedAfter": [
+        "late-weak-reduction:add"
+      ]
+    },
+    "absolute-end": {
+      "targetWriters": [],
+      "removedBefore": [],
+      "expiredBefore": [
+        "base-reduction",
+        "extra-reduction"
+      ],
+      "excludedAfter": [
+        "late-weak-reduction:add"
+      ]
+    }
+  },
+  "refusals": {
+    "same-ordinal": "unverified-ordered-marker-versus-impact",
+    "file-order-conflict": "unverified-ordered-marker-versus-impact",
+    "missing-order": "unverified-ordered-marker-versus-impact",
+    "incomplete": "incomplete-marker-evidence",
+    "unverified-opening": "incomplete-marker-evidence",
+    "unverified-removal": "unverified-marker-removal",
+    "unknown-end": "unverified-marker-lifetime-or-effect",
+    "wrong-source": "unverified-marker-source",
+    "changed-branch": "unverified-exact-release-before-impact",
+    "periodic": "not-one-exact-original-positive-P2-hit",
+    "repeat-target": "not-one-exact-original-positive-P2-hit"
+  }
+}
