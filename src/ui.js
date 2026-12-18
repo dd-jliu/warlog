@@ -9,7 +9,9 @@ import { backup } from './backup.js'
 import { swapGear } from './gear.js'
 import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
-import { simulate4Async, builtinModel4, isV4, loadoutOf, droppedOf } from './sim4.js'
+import { builtinModel4, isV4, loadoutOf, droppedOf } from './sim4.js'
+import { makeV41DemoPair, simulate4AsyncWithEngine } from './sim41.js'
+import { progressEngineHtml } from './simulator-progress.js'
 import { skillName } from './dict/skillnames.js'
 import { simStats } from './stats.js'
 import { battleTimeMs, compareSquadPower, mergeSquadSnapshots, orderSquadTimeline, squadIdentity, squadTimeline } from './squad-history.js'
@@ -51,11 +53,57 @@ const canRun=()=>states.every(s=>s.player)&&!pendingPicks.some(Boolean)
 let out=''
 // Preserve the result card while editing the lineup. Only current results belong in the header.
 let last=null,resultStale=false
+let engineVersion='v4'
+const engineCopy={
+ zh:{label:'模拟引擎',demo:'固定种子的合成示例',experimental:'实验版',hint:'V4.1 可跑任意阵容。只有符合条件的英雄才使用新规则。',unchanged:'本场未触发实验规则，保留原有技能规则。',applied:'本次试用首攻调整：',adam:'Adam 的专武减伤已排除不符合条件的目标。',sarah:'Sarah 的友方增益仅给空军。',scarlett:'Scarlett 的两项友方增益不再给自己。',assumption:'首攻调整假定已保存的开场效果没有遗漏攻速加成。'},
+ en:{label:'Simulation engine',demo:'Synthetic example · fixed seed',experimental:'Experimental',hint:'V4.1 runs any lineup. New rules apply only to eligible heroes.',unchanged:'No experimental rules applied in this run. Existing skill rules were kept.',applied:'Opening attack timing adjusted:',adam:'Adam’s exclusive-weapon protection skipped ineligible recipients.',sarah:'Sarah’s ally buff was restricted to aircraft.',scarlett:'Two Scarlett ally buffs can no longer target herself.',assumption:'The opening timing adjustment assumes the saved effects did not omit an attack-speed bonus.'},
+ de:{label:'Simulations-Engine',demo:'Synthetisches Beispiel · fester Seed',experimental:'Experimentell',hint:'V4.1 simuliert jede Aufstellung. Neue Regeln gelten nur für geeignete Helden.',unchanged:'In diesem Lauf griff keine experimentelle Regel. Die bisherigen Fähigkeitsregeln blieben unverändert.',applied:'Zeitpunkt des ersten Angriffs geändert:',adam:'Adams Spezialwaffenschutz wurde nicht auf unzulässige Ziele angewendet.',sarah:'Sarahs Verbündetenbonus wurde auf Lufteinheiten beschränkt.',scarlett:'Zwei Verbündetenboni von Scarlett können nicht mehr sie selbst treffen.',assumption:'Die Anpassung setzt voraus, dass in den gespeicherten Anfangseffekten kein Angriffstempobonus fehlt.'},
+}
+const engineText=()=>engineCopy[language]??engineCopy.en
+function drawEnginePicker(){
+ const select=document.getElementById('simEngine')
+ if(!select)return
+ const c=engineText()
+ document.getElementById('simEngineLabel').textContent=c.label
+ document.getElementById('simEngineDemoLabel').textContent=c.demo
+ select.options[1].textContent='V4.1 Alpha · '+c.experimental
+ select.value=engineVersion
+ const hint=document.getElementById('simEngineHint')
+ hint.hidden=engineVersion!=='v4.1'
+ hint.textContent=c.hint
+}
+function changeEngine(event){
+ const next=event.currentTarget.value==='v4.1'?'v4.1':'v4'
+ if(next===engineVersion)return
+ engineVersion=next
+ activeSimulation=null
+ resultStale=!!out
+ draw()
+}
+function drawEngineResult(){
+ const status=main.querySelector('[data-sim-engine-result]')
+ if(!status||!last)return
+ const c=engineText()
+ const label=last.engineEffective==='v4.1'?'V4.1 Alpha · '+c.experimental:'V4'
+ status.querySelector('b').textContent=last.demo?label+' · '+c.demo+' ('+(last.demo==='dva'?'DVA':'McGregor')+')':label
+ const note=status.querySelector('span')
+ note.hidden=last.engineEffective!=='v4.1'
+ const lines=[]
+ if(last.engineApplied.length)lines.push(c.applied+' '+last.engineApplied.map(x=>{
+  const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
+  return 'AB'[x.side]+' '+hero
+ }).join(', ')+'.')
+ if(last.adamExcluded>0)lines.push(c.adam)
+ if(last.sarahExcluded>0)lines.push(c.sarah)
+ if(last.scarlettExcluded>0)lines.push(c.scarlett)
+ if(last.engineApplied.some(x=>x.basis==='assumed-no-opening-75650'||x.evidence==='saved-opening-assumption'||x.evidence==='opening-speed-assumption'))lines.push(c.assumption)
+ note.textContent=lines.join(' ')||c.unchanged
+}
 function versusHtml(){
  const [a,b]=states.map(s=>s.player)
- const mid=out&&last&&!resultStale
+ const mid=out&&last&&!last.demo&&!resultStale
   ?`<div class=vmid><div class=vshare><i class=a style="width:${last.wins[0]/10}%"></i><i class=b style="width:${last.wins[1]/10}%"></i></div><div class=vnum>A ${last.wins[0]/10}% · ${last.wins[1]/10}% B</div></div>`
-  :(out&&resultStale
+  :(out&&resultStale&&!last?.demo
    ?'<div class=vmid><div class=vshare style="visibility:hidden"></div><div class=vnum>上次结果</div></div>'
    :'<div class=vmid><span class=vs>VS</span></div>')
  const name=p=>p?`<span translate=no>${esc(p.name)}</span>`:'<span class=sim-unselected>未选玩家</span>'
@@ -576,6 +624,7 @@ function modelProgress(){
 function progressHtml(){
  const sec=(h,items)=>'<section class="card"><h2>'+h+'</h2><ul class=notes>'+items.map(t=>'<li>'+t+'</li>').join('')+'</ul></section>'
  return '<div class="pair title"><div><h1>模拟器进展</h1><p>V4 根据真实战报估算阵容、技能和装备变化对战斗的影响。</p></div></div><div class=report>'
+  +progressEngineHtml(language)
   +sec('已上线',[
    'A/B 玩家选择和模拟进度固定在顶部，运行 1,000 场时可查看实时进度。',
    '带猩猩的阵容在玩家名称后的阵容缩写前显示 G；英雄仍按站位排序。',
@@ -654,9 +703,15 @@ export function draw(){
   if(page!==0)actions.replaceChildren()
   else{
    // Keep the dock controls mounted while its results, library and stats redraw.
-   if(!actions.firstElementChild)actions.innerHTML=`<div class="pair sim-command"><h1>对战模拟</h1><button type=button class=go id=simRun onclick="run()" disabled>模拟 1,000 场</button></div>
+   if(!actions.firstElementChild){actions.innerHTML=`<div class="pair sim-command"><h1>对战模拟</h1><button type=button class=go id=simRun onclick="run()" disabled>模拟 1,000 场</button></div>
+   <div class=sim-engine translate=no><label id=simEngineLabel for=simEngine></label><select id=simEngine aria-describedby=simEngineHint><option value=v4>V4</option><option value=v4.1>V4.1</option></select><small id=simEngineHint hidden></small></div>
+   <div class=sim-engine sim-engine-demo translate=no><small id=simEngineDemoLabel></small><button type=button data-engine-demo=dva>DVA</button><button type=button data-engine-demo=mcgregor>McGregor</button></div>
    <div class=sim-pickers>${states.map((_,i)=>simPlayerPicker(i)).join('')}</div>
    <div id=simProgress class=sim-progress hidden><label for=simProgressBar>模拟进度</label><span id=simProgressCount translate=no>0 / 1,000</span><progress id=simProgressBar max=1000 value=0></progress></div>`
+    document.getElementById('simEngine').addEventListener('change',changeEngine)
+    actions.querySelectorAll('[data-engine-demo]').forEach(button=>button.addEventListener('click',()=>run(button.dataset.engineDemo)))
+   }
+   drawEnginePicker()
    states.forEach((s,i)=>{
     const input=document.getElementById('playerSearch'+i)
     if(input.value!==s.query)input.value=s.query
@@ -687,6 +742,7 @@ export function draw(){
  ${buffs?`<section class=card>${buffs}</section>`:''}
  <details class=sim-assumptions${assumptionsOpen?' open':''}><summary>试算假设与限制</summary><p>每个英雄按样本池里实测的间隔，释放它携带且被样本池见过该英雄释放的技能；一次命中造成 战报里的英雄攻击 × 该技能实测的伤害/攻击 比值，再按模型的浮动比例随机变化，并按该英雄战报里的暴击率与暴击伤害暴击。目标按技能选：能解释九成以上施法的规则直接重演，其余按实测的站位权重抽取，猩猩按实测比例分摊命中。战前生命直接取战报里的值；战报没有下发生命值的英雄按 0 处理。兵种克制：坦克受到导弹的伤害减少 20%，导弹受到飞机的伤害减少 20%，飞机受到坦克的伤害减少 20%，其余组合不减伤。增益效果按实测重演：一次施法把它带的增益发给实测落点的单位，命中按施法者与目标当时的增益状态相对该技能实测时的状态缩放；暴击类增益与控制未重演；护盾按实测重演：一次施法把护盾发给实测落点的己方单位，命中先扣护盾再扣生命；命中再乘上承伤刻度：按目标抗性包、双方战力比与目标装备拟合的倍率，把技能表预测值校到战报实际值（实测只解释刻度方差的 16%，新战报里约四成单位落在 0.8–1.25 倍之间）；猩猩带战报里的生命与士兵入场，只承伤、不施放技能；无人机只重演它发出的增益，不重演它的伤害；样本池里没有的技能不释放；只施放一次的技能按实测时刻施放一次。胜负按剩余兵力判：单位剩余士兵按剩余生命比例折算，一方士兵全灭即判负。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。</p></details>
  <p>仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
+ drawEngineResult()
 }
 export async function pickPlayer(i,key){
  if(page!==0||!states[i])return
@@ -738,6 +794,7 @@ function paintSimulationProgress(){
  const button=document.getElementById('simRun')
  const progress=document.getElementById('simProgress')
  if(button)button.disabled=!!job||!canRun()
+ document.querySelectorAll('[data-engine-demo]').forEach(b=>b.disabled=!!job)
  if(!progress)return
  progress.hidden=!job
  if(job){
@@ -745,24 +802,26 @@ function paintSimulationProgress(){
   document.getElementById('simProgressBar').value=job.count
  }
 }
-export async function run(){
- if(page!==0||!canRun()||activeSimulation?.isCurrent())return
+export async function run(example){
+ const demo=example==='dva'||example==='mcgregor'?example:null
+ if(page!==0||(!demo&&!canRun())||activeSimulation?.isCurrent())return
  const selected=states.slice()
  const lineups=selected.map(s=>s.h.slice())
- const runModel={...model,seed:(Math.random()*4294967296)>>>0}
- const job={count:0,isCurrent:()=>activeSimulation===job&&page===0&&selected.every((state,i)=>state===states[i]&&state.h.length===lineups[i].length&&state.h.every((h,k)=>h===lineups[i][k]))}
+ const requestedEngine=engineVersion
+ const runModel={...(demo?builtinModel4:model),seed:demo?1397:(Math.random()*4294967296)>>>0}
+ const job={count:0,isCurrent:()=>activeSimulation===job&&page===0&&engineVersion===requestedEngine&&selected.every((state,i)=>state===states[i]&&state.h.length===lineups[i].length&&state.h.every((h,k)=>h===lineups[i][k]))}
  activeSimulation=job
  paintSimulationProgress()
  let sides,sim
  try{
-  const reports=await Promise.all(selected.map(({player:p})=>{
+  const reports=demo?null:await Promise.all(selected.map(({player:p})=>{
    const missing=p.heroes.some(h=>h.soldiers==null)||(p.drone>0&&!p.droneUnit)||(p.droneUnit&&p.droneUnit.attack==null)||(p.gorilla&&(p.gorilla.soldiers==null||p.gorilla.effects==null))
    const available=cache.has(p.reportId)||backup[p.reportId]||storedReports.some(r=>r.id===p.reportId)
    return missing&&available?ensureReport(p.reportId).catch(()=>null):null
   }))
   if(!job.isCurrent())return
-  sides=selected.map(({player},i)=>restoreSimulationInputs({...player,heroes:lineups[i]},reports[i]))
-  sim=await simulate4Async(sides[0],sides[1],runModel,1000,{taken:true,support:true},{
+  sides=demo?makeV41DemoPair({hero:demo,side:0}):selected.map(({player},i)=>restoreSimulationInputs({...player,heroes:lineups[i]},reports[i]))
+  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,1000,{taken:true,support:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
   })
   if(!sim||!job.isCurrent())return
@@ -773,7 +832,7 @@ export async function run(){
   if(activeSimulation===job){activeSimulation=null;paintSimulationProgress()}
  }
  const w=sim.wins
- last={wins:w,seconds:sim.seconds}
+ last={wins:w,seconds:sim.seconds,demo,engineEffective:sim.engineExperiment?.effective??'v4',engineApplied:sim.engineExperiment?.applied??[],adamExcluded:sim.engineRules?.adamExcludedRecipients??0,sarahExcluded:sim.engineRules?.sarahExcludedRecipients??0,scarlettExcluded:sim.engineRules?.scarlettExcludedRecipients??0}
  resultStale=false
  // Report omissions from the engine's cast list. An unscheduled skill may
  // be passive or a duplicate variant, even when it has a measured entry.
@@ -788,7 +847,7 @@ export async function run(){
  const lines=list=>list.map((l,i)=>l.length?'AB'[i]+' '+l.join('、'):'').filter(Boolean).join('<br>')
  const skillDetails=partial.map((units,i)=>units.length
   ?'<div><b>'+'AB'[i]+'</b><ul>'+units.join('')+'</ul></div>':'').join('')
- out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span translate=no>${esc(runModel.id)}</span></small></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#ef4444 ${w[1]/10}%,#2c3a63 0)"><div style="width:${w[0]/10}%"></div></div><p>试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出来自技能时间线，见下方假设。</p></div>`
+ out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>${demo?'':'随机种子 · '}平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span data-sim-model-id translate=no>${esc(runModel.id)}</span></small></div><div class=sim-engine-result data-sim-engine-result translate=no><b></b> <span hidden></span></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#ef4444 ${w[1]/10}%,#2c3a63 0)"><div style="width:${w[0]/10}%"></div></div><p>试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出来自技能时间线，见下方假设。</p></div>`
   +(mute.some(l=>l.length)?`<div class="card"><small>本次模拟未安排以下单位施放技能。<br>${lines(mute)}</small></div>`:'')
   +(skillDetails?'<details class="card"><summary>本次模拟未安排施放的技能</summary>'+skillDetails+'</details>':'')
   +`<div class="card"><div class=pair><b>战斗统计</b><small>1,000 场平均</small></div>${simStats(sides,sim)}</div>`

@@ -1,0 +1,61 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { progressEngineHtml } from '../src/simulator-progress.js'
+
+const expected = {
+  zh: {
+    title: 'V4.1 Alpha 开发进度',
+    version: 'V4 是默认版；V4.1 Alpha 是实验版，两版共用 Fit 模型参数',
+    history: '历史评估仅对应 V4',
+    stages: [
+      ['目标', '对照两版引擎', '实战依据'],
+      ['已完成', '已接入 5 项', 'DVA 和 McGregor 的首次普攻', 'Adam 专武的增益目标修正', 'Sarah 对空军友军的增益', 'Scarlett 的两项友军增益不加给自己', '任意阵容按所选引擎运行', '引擎和模型数据版本分别显示', '不完整的开场记录，会标明是假设'],
+      ['开发中', '17 位英雄、718 个技能变体', '不代表全部已支持', '沿用旧规则', '未知', '独立 PvP 整战验证尚未完成', 'Alpha 不保证预测准确'],
+      ['计划', '同一模型和随机种子逐条做 A/B', '首攻、开局生命、伤害、时长和胜负', '独立验证通过后才考虑改默认版']
+    ]
+  },
+  en: {
+    title: 'V4.1 Alpha progress',
+    version: 'V4 is the default. V4.1 Alpha is experimental; both use the same Fit model parameters',
+    history: 'historical evaluation below applies only to V4',
+    stages: [
+      ['Goal', 'Compare both engines', 'supported by battle evidence'],
+      ['Completed', 'Five changes are in', 'DVA and McGregor’s first basic attacks', 'Adam’s exclusive weapon buff', 'Sarah’s buff for Aircraft allies', 'Scarlett ally buffs that no longer apply to herself', 'Any lineup uses the selected engine', 'show engine and model data versions separately', 'incomplete opening records are marked as assumptions'],
+      ['In development', '17 heroes and 718 skill variants', 'does not mean they are all supported', 'use the old rules', 'remain unknown', 'Independent full-battle PvP validation is pending', 'prediction accuracy is not established'],
+      ['Plan', 'A/B test one rule at a time with the same model and random seeds', 'first basic attacks, starting HP, damage, battle length and outcomes', 'consider changing the default only after independent validation']
+    ]
+  },
+  de: {
+    title: 'V4.1 Alpha: Entwicklungsstand',
+    version: 'V4 ist der Standard. V4.1 Alpha ist experimentell; beide verwenden dieselben Fit-Modellparameter',
+    history: 'Auswertung unten gilt nur für V4',
+    stages: [
+      ['Ziel', 'Beide Engines vergleichen', 'anhand von Kampfberichten prüfen'],
+      ['Fertig', 'Fünf Änderungen sind enthalten', 'erste normale Angriff von DVA und McGregor', 'korrigierte Ziele für den Buff von Adams exklusiver Waffe', 'Sarahs Buff für Luftwaffen-Verbündete', 'zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken', 'Jede Aufstellung nutzt die gewählte Engine', 'Engine- und Modelldatenversion werden getrennt angezeigt', 'unvollständiger Startdaten sind als Annahmen gekennzeichnet'],
+      ['In Arbeit', '17 Helden und 718 Fertigkeitsvarianten', 'nicht alle sind bereits unterstützt', 'gelten die alten Regeln', 'Mechaniken ohne Belege bleiben offen', 'Unabhängige PvP-Tests über ganze Kämpfe stehen noch aus', 'Vorhersagegenauigkeit der Alpha ist nicht bestätigt'],
+      ['Plan', 'einzeln im A/B-Test mit demselben Modell und denselben Zufalls-Startwerten', 'Ersten normalen Angriff, Start-LP, Schaden, Kampfdauer und Ausgang', 'den Standard erst nach unabhängiger Bestätigung ändern']
+    ]
+  }
+}
+
+test('Progress explains Alpha scope, five changes, limits, and the V4-only evaluation in all languages', () => {
+  for (const [locale, c] of Object.entries(expected)) {
+    const html = progressEngineHtml(locale)
+    assert.match(html, new RegExp(`lang="${locale}" translate="no" aria-labelledby="progress-engine-versions-title"`))
+    assert.ok(html.includes(`<h2 id="progress-engine-versions-title">${c.title}</h2>`))
+    assert.ok(html.includes(c.version))
+    assert.ok(html.includes(c.history))
+    const rows = [...html.matchAll(/<li data-progress-stage="([^"]+)"><h3>([^<]+)<\/h3><div>([^<]+)<\/div><\/li>/g)]
+    assert.deepEqual(rows.map(row => row[1]), ['goal', 'done', 'developing', 'plan'])
+    c.stages.forEach(([label, ...details], i) => {
+      assert.equal(rows[i][2], label)
+      for (const text of details) assert.ok(rows[i][3].includes(text), `Missing ${locale} copy in ${label}: ${text}`)
+    })
+  }
+})
+
+test('unknown language uses English without inserting user-supplied markup', () => {
+  for (const locale of [undefined, 'fr', 'constructor', '<img src=x>']) {
+    assert.equal(progressEngineHtml(locale), progressEngineHtml('en'))
+  }
+})

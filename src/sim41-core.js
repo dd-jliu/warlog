@@ -1,0 +1,405 @@
+// Isolated V4.1 local-demo scheduler. Keep the archived V4 source byte-
+// identical. This body is the stock scheduler at e5b68085, with one optional
+// prepared-lineup seam before dispatch. sim41.js is the only application caller.
+import { builtinModel4, lineUp4, supportOf, GORILLA_SLOT } from './sim4.js'
+import { pickTarget } from './targetrules.js'
+import { allowsAdamEwRecipient, isAdamEwSpikeWrite } from './sim41-adam-scope.js'
+import { excludesScarlettAllyWrite } from './v41-scarlett-ally-scope.js'
+import { allowsSarahAircraftRecipient, isSarahAircraftAllyWrite } from './sim41-sarah-scope.js'
+import { DEALT_STATE_EXPONENT, TAKEN_STATE_EXPONENT, dealtModifier, stateScale, takenModifier } from './buffmodel.js'
+import { critChanceCut, critDamageShare } from './critmodel.js'
+import { counterOver } from './counterstate.js'
+import { baseLogScale, damageTypeOf, scaleOf } from './scalemodel.js'
+import { counterOf, heroFactor } from './sim.js'
+
+const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+const staticDealtOf = (me, foe) => {
+  const boost = 1 + num(me.boost)
+  const counters = !!(me.army && foe.army && counterOf(foe.army, me.army, { counter: 1 }) < 1)
+  return counters ? boost * (1 + num(me.counterBoost)) : boost
+}
+
+// Monte Carlo over the skill timeline: win counts, average duration and average damage per hero.
+export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
+  return simulateBatches(a, b, m, runs, opts, 0).next().value
+}
+
+// Keep one simulation and one random stream, letting the page paint between batches.
+export async function simulate4Async(a, b, m = builtinModel4, runs = 1000, opts = {}, {
+  onProgress = () => {}, isCurrent = () => true,
+  pause = () => new Promise(resolve => setTimeout(resolve, 0))
+} = {}) {
+  const batches = simulateBatches(a, b, m, runs, opts, 8)
+  try {
+    await pause()
+    let lastPaint = performance.now()
+    while (isCurrent()) {
+      const step = batches.next()
+      if (step.done) {
+        onProgress(runs)
+        return step.value
+      }
+      if (performance.now() - lastPaint < 12) continue
+      onProgress(step.value)
+      await pause()
+      lastPaint = performance.now()
+    }
+    return null
+  } finally {
+    batches.return()
+  }
+}
+
+function* simulateBatches(a, b, m, runs, opts, batchSize) {
+  const base = opts.demoLineups ?? [lineUp4(a), lineUp4(b)]
+  // Everything on the field, heroes first: the Gorilla can be hit, the drone only casts.
+  const heroes = [base[0].length, base[1].length]
+  const units = [supportOf(a), supportOf(b)].map((sup, j) => [...base[j], ...sup])
+  const n = Math.max(base[0].length, base[1].length)
+  const slots = Array.from({ length: n }, (_, k) => k)
+  const rate = m.rate > 0 ? m.rate : 1
+  const spread = num(m.spread)
+  const cap = (m.cap > 0 ? m.cap : 180) * 1000
+  const useBuffs = num(m.buffs) !== 0
+  const useShields = m.shields !== 0
+  const useDrone = m.drone !== 0
+  // The scale turns on the power of both sides, so a record that carries none is left unscaled.
+  const power = [num(a?.power), num(b?.power)]
+  const useScale = m.scale !== 0 && power[0] > 0 && power[1] > 0
+  // The part of the scale that does not move during a fight, worked out once per pair of units. A
+  // side brings at most seven units, so the key of a pair stays small.
+  const scaleCache = useScale ? new Map() : null
+  const baseScale = (aj, ak, foeSide, k) => {
+    const key = ((aj * 16 + ak) * 16 + foeSide) * 16 + k
+    let v = scaleCache.get(key)
+    if (v === undefined) {
+      v = baseLogScale(units[foeSide][k], damageTypeOf(units[aj][ak].id), power[foeSide], power[aj])
+      scaleCache.set(key, v)
+    }
+    return v
+  }
+  let seed = (m.seed || 1) >>> 0
+  const rand = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
+  let adamExcludedRecipients = 0
+  let sarahExcludedRecipients = 0
+  let scarlettExcludedRecipients = 0
+  const wins = [0, 0, 0]
+  const dealt = [base[0].map(() => 0), base[1].map(() => 0)]
+  // What the drone of each side dealt, kept apart from the hero rows: a report counts a hero's
+  // share of its side's damage over the heroes alone.
+  const dealtSupport = [0, 0]
+  // What every hero took, including the part of a hit that goes past its last hit point. Off
+  // unless it is asked for, so a plain call keeps the shape it returned before.
+  const wantTaken = !!opts.taken
+  const taken = wantTaken ? [base[0].map(() => 0), base[1].map(() => 0)] : null
+  // What the Gorilla of each side took, kept apart from the hero rows.
+  const takenSupport = wantTaken ? [0, 0] : null
+  // The troops each side still has at the end of a run, averaged over the runs. Off unless asked
+  // for, so a plain call keeps the shape it returned before.
+  const wantTroops = !!opts.troops
+  const troopsSum = wantTroops ? [0, 0] : null
+  const hasTroops = [0, 1].map(j => units[j].some(u => num(u.soldiers) > 0))
+  let seconds = 0
+
+  // Recording is off unless it is asked for, so a plain call stays as cheap and as shaped as
+  // before. `trace` keeps the cast list of the first run; `bucketMs` averages every run into
+  // buckets of the timeline, and a bucket only counts the runs that reached it.
+  const wantTrace = !!opts.trace
+  const bucketMs = opts.bucketMs > 0 ? Math.floor(opts.bucketMs) : 0
+  const nb = bucketMs ? Math.ceil(cap / bucketMs) + 1 : 0
+  const hpSum = bucketMs ? [0, 1].map(() => Array.from({ length: nb }, () => new Array(n).fill(0))) : null
+  const dmgSum = bucketMs ? [new Array(nb).fill(0), new Array(nb).fill(0)] : null
+  const castSum = bucketMs ? [new Array(nb).fill(0), new Array(nb).fill(0)] : null
+  const aliveSum = bucketMs ? [new Array(nb).fill(0), new Array(nb).fill(0)] : null
+  const samples = bucketMs ? new Array(nb).fill(0) : null
+  let trace = null
+
+  for (let run = 0; run < runs; run++) {
+    const hp = units.map(s => s.map(u => u.hp))
+    const next = units.map(s => s.map(u => u.skills.map(sk => sk.at ?? sk.every)))
+    // The buffs each unit carries: buff id -> the moment it runs out and what it changes. A second
+    // application of the same buff replaces the first.
+    const carried = units.map(s => s.map(() => new Map()))
+    // The shields each unit carries: what is left of every grant, and when it runs out.
+    const shields = units.map(s => s.map(() => []))
+    const shieldOf = (j, k, at) => {
+      const list = shields[j][k]
+      let sum = 0
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i].until <= at) list.splice(i, 1)
+        else sum += list[i].left
+      }
+      return sum
+    }
+    // A hit eats the oldest grant first; the share the shields took is returned.
+    const absorb = (j, k, amount) => {
+      let left = amount
+      for (const grant of shields[j][k]) {
+        if (left <= 0) break
+        const take = Math.min(grant.left, left)
+        grant.left -= take
+        left -= take
+      }
+      return amount - left
+    }
+    // A side is out when it has no troops left. A unit's soldiers fall with its hit points, so the
+    // troops a side still has are its units' soldiers scaled by the share of hit points each has
+    // left. A record that carries no soldier counts falls back on having no unit left alive.
+    const troopsOf = j => units[j].reduce((s, u, k) => s + (num(u.soldiers) > 0 && u.hp > 0 ? num(u.soldiers) * Math.min(1, Math.max(0, hp[j][k]) / u.hp) : 0), 0)
+    const outOf = j => (hasTroops[j] ? !(troopsOf(j) > 1e-9) : !units[j].some((u, k) => u.target !== false && hp[j][k] > 0))
+    let t = cap
+    // A bucket the fight has left behind is settled with the state it ended in.
+    let lastBucket = 0
+    const settle = x => {
+      samples[x]++
+      for (const j of [0, 1]) {
+        let alive = 0
+        for (const k of slots) {
+          const left = Math.max(0, num(hp[j][k]))
+          hpSum[j][x][k] += left
+          if (left > 0) alive++
+        }
+        aliveSum[j][x] += alive
+      }
+    }
+    // The effects a unit carries at a moment; a buff that has run out is dropped on the way.
+    const liveEffects = (j, k, at) => {
+      const list = carried[j][k]
+      const out = new Map()
+      for (const [id, buff] of list) {
+        if (buff.until <= at) { list.delete(id); continue }
+        for (const [effectId, value] of buff.effects) out.set(effectId, value)
+      }
+      return out
+    }
+    const events = wantTrace && run === 0 ? [] : null
+    for (;;) {
+      if (outOf(0) || outOf(1)) break
+      // The next cast anywhere in the fight.
+      let at = Infinity
+      for (const j of [0, 1]) {
+        for (let k = 0; k < units[j].length; k++) {
+          if (!(hp[j][k] > 0)) continue
+          for (const time of next[j][k]) if (time < at) at = time
+        }
+      }
+      if (!(at <= cap)) break
+      // Every cast that falls on that moment is a candidate and one of them is drawn, so a mirror
+      // match is not decided by which side the loop reads first.
+      let aj = -1, ak = -1, as = -1, seen = 0
+      for (const j of [0, 1]) {
+        for (let k = 0; k < units[j].length; k++) {
+          if (!(hp[j][k] > 0)) continue
+          const times = next[j][k]
+          for (let s = 0; s < times.length; s++) {
+            if (times[s] !== at) continue
+            seen++
+            if (rand() * seen < 1) { aj = j; ak = k; as = s }
+          }
+        }
+      }
+      if (aj < 0) break
+      t = at
+      const me = units[aj][ak]
+      const sk = me.skills[as]
+      next[aj][ak][as] = at + sk.every
+
+      let bucket = -1
+      if (bucketMs) {
+        bucket = Math.min(Math.floor(at / bucketMs), nb - 1)
+        for (let x = lastBucket; x < bucket; x++) settle(x)
+        lastBucket = bucket
+        castSum[aj][bucket]++
+      }
+      const note = hits => {
+        if (!events) return
+        events.push({
+          t: at,
+          side: aj,
+          slot: me.slot,
+          heroId: me.id,
+          skillId: sk.id,
+          hits,
+          hp: [hp[0].map(v => Math.max(0, num(v))), hp[1].map(v => Math.max(0, num(v)))]
+        })
+      }
+
+      const foeSide = 1 - aj
+      // Everything on the other side that can be hit: the five heroes and the Gorilla.
+      const live = units[foeSide].map((u, k) => k).filter(k => units[foeSide][k].target !== false && hp[foeSide][k] > 0)
+      const heroLive = live.filter(k => k < heroes[foeSide])
+      const hits = []
+      // A hero hits whenever its skill has a ratio; the drone only when the model lets it and the
+      // record carries an attack for it, so a record without one fights exactly as it did before.
+      if ((ak < heroes[aj] || (useDrone && me.attack > 0)) && sk.ratio > 0 && sk.enemyCount > 0 && live.length) {
+        const ctx = { alive: heroLive.map(k => k + 1), attack: {}, hp: {} }
+        for (const k of heroLive) {
+          ctx.attack[k + 1] = units[foeSide][k].attack
+          ctx.hp[k + 1] = hp[foeSide][k]
+        }
+        let targets = []
+        // A rule only orders the hero slots, so a skill that also lands on the Gorilla draws its
+        // targets from the measured weights instead.
+        if (sk.rule && sk.enemyCount === 1 && !(sk.gorilla > 0 && live.length > heroLive.length)) {
+          const pick = pickTarget(sk.rule, me.slot, ctx)
+          if (pick !== undefined) targets = [pick - 1]
+        }
+        if (!targets.length) {
+          // Otherwise the target is drawn from the slots the log shows this skill hitting.
+          const pool = live
+            .map(k => ({ k, w: (units[foeSide][k].slot === GORILLA_SLOT ? sk.gorilla : sk.slots[k + 1]) || 0 }))
+            .filter(p => p.w > 0)
+          for (let n = 0; n < sk.enemyCount && pool.length; n++) {
+            const total = pool.reduce((x, p) => x + p.w, 0)
+            if (!(total > 0)) break
+            let r = rand() * total
+            let i = 0
+            while (i < pool.length - 1 && (r -= pool[i].w) > 0) i++
+            targets.push(pool[i].k)
+            pool.splice(i, 1)
+          }
+        }
+
+        // What the caster carries and what the target carries, against the state the ratio was
+        // measured in.
+        const dealtScale = useBuffs ? stateScale(dealtModifier(liveEffects(aj, ak, at)), sk.state.dealt, DEALT_STATE_EXPONENT) : 1
+        for (const k of targets) {
+          const foe = units[foeSide][k]
+          const live = useBuffs ? liveEffects(foeSide, k, at) : null
+          // A crit is the engine's own - the ratio was measured on hits that were not critical -
+          // so what the target does to one is never already inside it.
+          // The caster's own rate, less the points the target takes off it; a target can never
+          // take the chance below nothing.
+          const critChance = Math.max(0, me.critRate - critChanceCut(foe.critTaken) - critChanceCut(live))
+          const critDamage = me.critMult * critDamageShare(foe.critTaken) * critDamageShare(live)
+          const crit = rand() < critChance ? critDamage : 1
+          const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
+          const takenScale = useBuffs ? stateScale(takenModifier(live), sk.state.taken, TAKEN_STATE_EXPONENT) : 1
+          // The counter and the caster's own boosts, against the state the ratio was measured in.
+          const counter = counterOver(me.army, foe.army, m, sk.state.countered)
+          const statics = staticDealtOf(me, foe) / sk.state.staticDealt
+          // What the target brings to the fight.
+          const scale = useScale ? scaleOf(baseScale(aj, ak, foeSide, k)) : 1
+          const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counter * statics * dealtScale * takenScale * scale
+          // A shield takes what it can of the hit; only the rest reaches the hit points. The hit
+          // itself still counts as damage dealt and taken, as the report counts it.
+          const absorbed = useShields ? absorb(foeSide, k, Math.min(shieldOf(foeSide, k, at), dmg)) : 0
+          hp[foeSide][k] -= dmg - absorbed
+          if (ak < heroes[aj]) dealt[aj][ak] += dmg
+          else dealtSupport[aj] += dmg
+          if (wantTaken) { if (k < heroes[foeSide]) taken[foeSide][k] += dmg; else takenSupport[foeSide] += dmg }
+          if (bucketMs) dmgSum[aj][bucket] += dmg
+          hits.push({ slot: foe.slot, damage: dmg, crit: crit > 1, absorbed, hpAfter: Math.max(0, hp[foeSide][k]) })
+        }
+      }
+
+      if (useBuffs && sk.buffs.length) {
+        // The cast hands its buffs to the units the log shows them land on: the caster's own side,
+        // the caster itself included, or the enemy side.
+        for (const buff of sk.buffs) {
+          const side = buff.onEnemy ? foeSide : aj
+          const pool = slots
+            .filter(k => hp[side][k] > 0)
+            .map(k => ({ k, w: (buff.slots.get(k + 1) || 0) + (!buff.onEnemy && k === ak ? buff.selfWeight : 0) }))
+            .filter(p => p.w > 0)
+          for (let n = 0; n < buff.count && pool.length; n++) {
+            const total = pool.reduce((x, p) => x + p.w, 0)
+            let r = rand() * total
+            let i = 0
+            while (i < pool.length - 1 && (r -= pool[i].w) > 0) i++
+            const { k } = pool[i]
+            const target = units[side][k]
+            const regular = k < heroes[side]
+            const adamEwSpike = isAdamEwSpikeWrite(me.id, sk.id, buff.id, buff.onEnemy)
+            const sarahAircraft = isSarahAircraftAllyWrite(me.id, sk.id, buff.id, buff.onEnemy)
+            if (adamEwSpike && !allowsAdamEwRecipient(regular, target.slot, target.army)) {
+              // Keep original RNG/pool depletion; refuse only this ineligible write.
+              adamExcludedRecipients++
+            } else if (sarahAircraft && !allowsSarahAircraftRecipient(regular, target.army)) {
+              sarahExcludedRecipients++
+            } else if (me.id === 50026 && excludesScarlettAllyWrite({
+              pvp:true, heroId:me.id, skillId:sk.id, effectId:sk.id===502615?5026150:sk.id===502625?5026250:null,
+              markerId:buff.id, onEnemy:buff.onEnemy, casterRegular:ak<heroes[aj], recipientRegular:regular,
+              casterSlot:me.slot, recipientSlot:target.slot
+            })) {
+              scarlettExcludedRecipients++
+            } else {
+              carried[side][k].set(buff.id, { until: at + buff.every, effects: buff.effects })
+            }
+            pool.splice(i, 1)
+          }
+        }
+      }
+      if (useShields && sk.shield) {
+        // The cast hands its shield to the units of its own side the log shows it land on, split
+        // the way the log splits it. A caster with an attack gives what the log measured per point
+        // of attack; the drone has none and gives the measured amount.
+        const amount = sk.shield.perAttack != null && me.attack > 0 ? sk.shield.perAttack * me.attack : sk.shield.perCast
+        const pool = units[aj]
+          .map((u, k) => ({ k, w: u.target !== false && hp[aj][k] > 0 ? sk.shield.slots.get(u.slot) || 0 : 0 }))
+          .filter(p => p.w > 0)
+        const total = pool.reduce((x, p) => x + p.w, 0)
+        for (const p of pool) {
+          // A second application from the same skill replaces the first, as a buff does.
+          const list = shields[aj][p.k]
+          for (let i = list.length - 1; i >= 0; i--) if (list[i].skill === sk.id) list.splice(i, 1)
+          list.push({ skill: sk.id, until: at + sk.shield.every, left: (amount * p.w) / total })
+        }
+      }
+      note(hits)
+    }
+
+    if (bucketMs) {
+      const end = Math.min(Math.min(Math.floor(t / bucketMs), nb - 1) + 1, nb)
+      for (let x = lastBucket; x < end; x++) settle(x)
+    }
+    if (events) trace = events
+
+    // A fight that runs out of time is decided the way the game decides it: by the troops each
+    // side still has. Only a fight that ends with both sides level stays a draw, and a record
+    // that carries no soldier counts has nothing to decide by.
+    const [x, y] = [0, 1].map(j => !outOf(j))
+    if (x !== y) wins[x ? 0 : 1]++
+    else if (!x) wins[2]++
+    else {
+      const [ta, tb] = [troopsOf(0), troopsOf(1)]
+      wins[ta === tb ? 2 : ta > tb ? 0 : 1]++
+    }
+    seconds += t / 1000
+    if (wantTroops) for (const j of [0, 1]) troopsSum[j] += troopsOf(j)
+    if (batchSize && (run + 1) % batchSize === 0 && run + 1 < runs) yield run + 1
+  }
+
+  const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
+  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0) result.engineRules = {
+    ...(adamExcludedRecipients > 0 ? { adamExcludedRecipients } : {}),
+    ...(sarahExcludedRecipients > 0 ? { sarahExcludedRecipients } : {}),
+    ...(scarlettExcludedRecipients > 0 ? { scarlettExcludedRecipients } : {})
+  }
+  if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
+  if (wantTaken) {
+    result.taken = taken.map(s => s.map(v => v / runs))
+    result.takenSupport = takenSupport.map(v => v / runs)
+  }
+  if (wantTroops) {
+    result.troops = troopsSum.map(v => v / runs)
+    result.troopsStart = units.map(s => s.reduce((n, u) => n + num(u.soldiers), 0))
+  }
+  if (trace) result.trace = trace
+  if (bucketMs) {
+    const buckets = []
+    for (let b = 0; b < nb; b++) {
+      if (!samples[b]) continue
+      buckets.push({
+        t: b * bucketMs,
+        samples: samples[b],
+        hp: [hpSum[0][b].map(v => v / samples[b]), hpSum[1][b].map(v => v / samples[b])],
+        damage: [dmgSum[0][b] / samples[b], dmgSum[1][b] / samples[b]],
+        casts: [castSum[0][b] / samples[b], castSum[1][b] / samples[b]],
+        alive: [aliveSum[0][b] / samples[b], aliveSum[1][b] / samples[b]]
+      })
+    }
+    result.series = { bucketMs, buckets }
+  }
+  return result
+}

@@ -1,0 +1,52 @@
+import { esc } from './format.js'
+
+const stages = ['goal', 'done', 'developing', 'plan']
+
+const copy = {
+  zh: {
+    title: 'V4.1 Alpha 开发进度',
+    version: 'V4 是默认版；V4.1 Alpha 是实验版，两版共用 Fit 模型参数。',
+    stages: [
+      ['目标', '对照两版引擎，检验有实战依据的英雄机制。'],
+      ['已完成', '已接入 5 项：DVA 和 McGregor 的首次普攻、Adam 专武的增益目标修正、Sarah 对空军友军的增益、Scarlett 的两项友军增益不加给自己。任意阵容按所选引擎运行，引擎和模型数据版本分别显示；首攻若依据不完整的开场记录，会标明是假设。'],
+      ['开发中', '首批审核覆盖 17 位英雄、718 个技能变体，不代表全部已支持。未满足条件的机制沿用旧规则，尚无证据的仍标为未知。独立 PvP 整战验证尚未完成，Alpha 不保证预测准确。'],
+      ['计划', '用同一模型和随机种子逐条做 A/B，核对首攻、开局生命、伤害、时长和胜负。逐条验证更多规则；独立验证通过后才考虑改默认版。']
+    ],
+    history: '下方历史评估仅对应 V4。'
+  },
+  en: {
+    title: 'V4.1 Alpha progress',
+    version: 'V4 is the default. V4.1 Alpha is experimental; both use the same Fit model parameters.',
+    stages: [
+      ['Goal', 'Compare both engines and test hero mechanics supported by battle evidence.'],
+      ['Completed', 'Five changes are in: DVA and McGregor’s first basic attacks, corrected targets for Adam’s exclusive weapon buff, Sarah’s buff for Aircraft allies, and two Scarlett ally buffs that no longer apply to herself. Any lineup uses the selected engine; results show engine and model data versions separately. First-attack changes based on incomplete opening records are marked as assumptions.'],
+      ['In development', 'The first review covers 17 heroes and 718 skill variants; that does not mean they are all supported. Mechanics that do not meet the conditions use the old rules; those without evidence remain unknown. Independent full-battle PvP validation is pending, so Alpha prediction accuracy is not established.'],
+      ['Plan', 'A/B test one rule at a time with the same model and random seeds. Compare first basic attacks, starting HP, damage, battle length and outcomes. Validate more rules one at a time; consider changing the default only after independent validation.']
+    ],
+    history: 'The historical evaluation below applies only to V4.'
+  },
+  de: {
+    title: 'V4.1 Alpha: Entwicklungsstand',
+    version: 'V4 ist der Standard. V4.1 Alpha ist experimentell; beide verwenden dieselben Fit-Modellparameter.',
+    stages: [
+      ['Ziel', 'Beide Engines vergleichen und Heldenmechaniken anhand von Kampfberichten prüfen.'],
+      ['Fertig', 'Fünf Änderungen sind enthalten: der erste normale Angriff von DVA und McGregor, korrigierte Ziele für den Buff von Adams exklusiver Waffe, Sarahs Buff für Luftwaffen-Verbündete und zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken. Jede Aufstellung nutzt die gewählte Engine; Engine- und Modelldatenversion werden getrennt angezeigt. Änderungen am ersten Angriff auf Basis unvollständiger Startdaten sind als Annahmen gekennzeichnet.'],
+      ['In Arbeit', 'Die erste Prüfung umfasst 17 Helden und 718 Fertigkeitsvarianten; nicht alle sind bereits unterstützt. Sind die Bedingungen nicht erfüllt, gelten die alten Regeln. Mechaniken ohne Belege bleiben offen. Unabhängige PvP-Tests über ganze Kämpfe stehen noch aus; die Vorhersagegenauigkeit der Alpha ist nicht bestätigt.'],
+      ['Plan', 'Regeln einzeln im A/B-Test mit demselben Modell und denselben Zufalls-Startwerten prüfen. Ersten normalen Angriff, Start-LP, Schaden, Kampfdauer und Ausgang vergleichen. Weitere Regeln einzeln prüfen; den Standard erst nach unabhängiger Bestätigung ändern.']
+    ],
+    history: 'Die bisherige Auswertung unten gilt nur für V4.'
+  }
+}
+
+export function progressEngineHtml(language) {
+  const locale = language === 'zh' || language === 'de' ? language : 'en'
+  const c = copy[locale]
+  return `<section class="card" id="progress-engine-versions" lang="${locale}" translate="no" aria-labelledby="progress-engine-versions-title">
+    <h2 id="progress-engine-versions-title">${esc(c.title)}</h2>
+    <div>${esc(c.version)}</div>
+    <ul class="notes">
+      ${c.stages.map(([label, detail], index) => `<li data-progress-stage="${stages[index]}"><h3>${esc(label)}</h3><div>${esc(detail)}</div></li>`).join('\n      ')}
+    </ul>
+    <div>${esc(c.history)}</div>
+  </section>`
+}

@@ -1,0 +1,161 @@
+// Narrow V4.1 local experiment. Stored players never qualify on carries
+// alone. Use a fixed synthetic pair or a host-provided opened report, with
+// a separate opt-in for the latter's opening-state assumptions.
+import { heroSkills } from './dict/heroskills.js'
+import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
+import { heroesOf } from './sim.js'
+import { castIntervalOf } from './castinterval.js'
+import { skillOf } from './skillmodel.js'
+import { lineUp4, simulate4, simulate4Async } from './sim4.js'
+import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-core.js'
+import { openedClockCandidates } from './sim41-opened-report.js'
+import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
+
+const admitted = new WeakMap()
+const demoMembers = new WeakSet()
+const settings = Object.freeze({
+  dva: Object.freeze({ heroId: 50017, skillId: 501755, stockFirstMs: 675, firstMs: 1650, repeatMs: 1350 }),
+  mcgregor: Object.freeze({ heroId: 50013, skillId: 501345, stockFirstMs: 1000, firstMs: 1350, repeatMs: 1350 })
+})
+
+function freeze(o) {
+  if (o && typeof o === 'object') {
+    for (const value of Object.values(o)) freeze(value)
+    Object.freeze(o)
+  }
+  return o
+}
+
+const loadout = (ids, level) => ids.map((skillId, k) => ({ skillId, skillLv: level, slot: k + 1 }))
+function dvaSides() {
+  const carries = [[50017, 501755], [50009, 500945], [50019, 501905], [50013, 501305], [50020, 502005]]
+  return [0, 1].map(side => ({
+    name: side === 0 ? 'DVA A' : 'DVA B', power: 9200000,
+    heroes: carries.map(([id, skillId]) => ({ id, hp: 7000000, soldiers: 500, gear: [],
+      skills: loadout([skillId], 30), effects: [{ effectId: 50015, value: 15000 }] }))
+  }))
+}
+
+function mcgregorSides(side, slot) {
+  const ids = [[50017, 50006, 50009, 50022, 50021], [50007, 50015, 50020, 50016, 50014]]
+  const controls = [[501755, 500645, 0, 0, 0], [500705, 0, 0, 0, 0]]
+  const hp = 50000000
+  return ids.map((row, j) => ({
+    name: j === 0 ? 'McGregor A' : 'McGregor B', power: 1234567 + j * 1000,
+    heroes: row.map((id, k) => {
+      const focal = j === side && k + 1 === slot
+      const extra = focal ? [501345, 501355, 501360] : controls[j][k] ? [controls[j][k]] : []
+      return {
+        id: focal ? 50013 : id, hp, gear: [],
+        ...(extra.length ? { skills: loadout(extra, 34) } : {}),
+        effects: [{ effectId: 50015, value: focal ? 90000 : 2000 }], soldiers: 450
+      }
+    }),
+    gorilla: j === 0 ? { id: 1000000, hp, maxHp: hp, skills: [], effects: [], soldiers: 200 } : null,
+    ...(j === 0 ? { droneUnit: { id: 1000, skills: loadout([700105], 34), attack: 5000 } } : {})
+  }))
+}
+
+/** The pair is an immutable built-in synthetic preset, not a way to attest
+ * an imported report. Recreate it in the same realm as the simulator; copying,
+ * swapping or mixing the pair cannot arm the experiment. */
+export function makeV41DemoPair({ hero = 'dva', side = 0 } = {}) {
+  if (!Object.hasOwn(settings, hero) || (side !== 0 && side !== 1)) throw Error('Unsupported V4.1 synthetic preset')
+  const slot = hero === 'dva' ? 1 : side === 0 ? 4 : 3
+  const pair = freeze(hero === 'dva' ? dvaSides() : mcgregorSides(side, slot))
+  admitted.set(pair[0], { pair, hero, side, slot, weaponLevel: hero === 'mcgregor' ? 20 : null })
+  for (const roster of pair) demoMembers.add(roster)
+  return pair
+}
+
+const unchangedClocks = reason => ({ meta: { requested: 'v4.1', effective: 'v4.1', reason, applied: [] } })
+
+function candidateSource(start, hero, weaponLevel) {
+  const scope = settings[hero]
+  const catalog = heroSkills[scope.heroId]?.skills ?? []
+  const normal = catalog.filter(s => s.na === 1 && (s.tt == null || s.tt === 0) &&
+    (s.pv == null || s.pv === 0) && Number.isSafeInteger(s.iv) && s.iv > 0)
+  const source = normal.filter(s => s.id === scope.skillId)
+  if (start?.id !== scope.heroId || !(start.hp > 0) ||
+      !Array.isArray(start.effects) || !start.effects.length || !Array.isArray(start.skills) ||
+      start.effects.some(e => !Number.isSafeInteger(e?.effectId) || e.effectId <= 0 ||
+        e.effectId === 75650 || !Number.isFinite(e.value)) ||
+      new Set(start.effects.map(e => e.effectId)).size !== start.effects.length ||
+      source.length !== 1 || source[0].cd !== scope.firstMs || source[0].iv !== scope.repeatMs) return null
+  const carried = start.skills.filter(s => normal.some(n => n.id === s?.skillId))
+  if (carried.length !== 1 || carried[0].skillId !== scope.skillId ||
+      !Number.isSafeInteger(carried[0].skillLv) || carried[0].skillLv < 1 ||
+      !Number.isSafeInteger(carried[0].slot) || carried[0].slot < 0 ||
+      start.skills.filter(s => s?.slot === carried[0].slot).length !== 1) return null
+  if (hero === 'mcgregor') {
+    const measured = skillOf(scope.skillId), interval = castIntervalOf(scope.skillId)
+    if (!Number.isSafeInteger(weaponLevel) || weaponLevel < 1 || weaponLevel >= 30 ||
+        start.skills.some(s => !catalog.some(d => d.id === s?.skillId)) ||
+        source[0].g !== 501340 || source[0].at !== 1 ||
+        measured?.heroes?.length !== 1 || measured.heroes[0] !== scope.heroId ||
+        measured.firstCastMs !== scope.firstMs || measured.intervalMs !== scope.stockFirstMs ||
+        interval?.ms !== scope.repeatMs || interval.from !== 'table') return null
+  }
+  return scope
+}
+
+function experimentFor(a, b, opts) {
+  const pair = [a, b], demo = admitted.get(a)
+  const candidates = demo && demo.pair[1] === b ? [demo] :
+    opts.allowOpeningSpeedAssumption === true ? openedClockCandidates(pair, opts.openedReports) : []
+  const isDemo = demo && demo.pair[1] === b
+  const mixedDemo = !isDemo && (demoMembers.has(a) || demoMembers.has(b))
+  if (mixedDemo) return unchangedClocks('unverified-opening-provenance')
+  const qualified = candidates.flatMap(entry => {
+    const { hero, side, slot, weaponLevel } = entry
+    const scope = candidateSource(pair[side].heroes[slot - 1], hero, weaponLevel)
+    return scope ? [{ ...entry, scope }] : []
+  })
+  const lineups = pair.map(lineUp4), applied = []
+  if (!isDemo) for(const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit,i) => {
+      const trial = applyV41DvaFirstNormal(raw[i], unit)
+      if (trial.applied) applied.push({ side, slot:unit.slot, ...trial.applied })
+      return trial.unit
+    })
+  }
+  if (!isDemo) for(const entry of mcgregorV41ClockChanges(pair,lineups,opts)) {
+    const {side,slot,skillId,firstMs}=entry
+    const unit=lineups[side][slot-1]
+    lineups[side][slot-1]={...unit,skills:unit.skills.map(sk=>sk.id===skillId?{...sk,at:firstMs}:sk)}
+    applied.push(entry)
+  }
+  for (const { hero, side, slot, weaponLevel, evidence, mode, scope } of qualified) {
+    const focus = lineups[side][slot - 1], exact = focus.skills.filter(s => s.id === scope.skillId)
+    if (focus.slot !== slot || focus.id !== scope.heroId || exact.length !== 1 ||
+        exact[0].at !== scope.stockFirstMs || exact[0].every !== scope.repeatMs) continue
+    focus.skills = focus.skills.map(s => s !== exact[0] ? s : ({ ...s, at: scope.firstMs }))
+    applied.push({ side, slot, ...scope, ...(evidence ? {
+      evidence, mode, ...(hero === 'mcgregor' ? { weaponLevel } : {})
+    } : {}) })
+  }
+  if (!applied.length) return unchangedClocks(candidates.length ? 'stock-clock-drift' : 'unverified-opening-provenance')
+  return { lineups, meta: { requested: 'v4.1', effective: 'v4.1', reason: null, applied } }
+}
+
+function trialOptions(opts, lineups) {
+  const { openedReports, allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
+  return { ...usable, demoLineups: lineups }
+}
+
+export function simulate4WithEngine(a, b, model, runs, opts) {
+  if (opts?.engineVersion !== 'v4.1') return simulate4(a, b, model, runs, opts)
+  const { lineups, meta } = experimentFor(a, b, opts)
+  // Engine selection is independent of per-actor rule admission. Always
+  // call the V4.1 scheduler and overwrite any caller-supplied lineup seam.
+  const result = runTrial(a, b, model, runs, trialOptions(opts, lineups))
+  return { ...result, engineExperiment: meta }
+}
+
+export function simulate4AsyncWithEngine(a, b, model, runs, opts, asyncOpts) {
+  if (opts?.engineVersion !== 'v4.1') return simulate4Async(a, b, model, runs, opts, asyncOpts)
+  const { lineups, meta } = experimentFor(a, b, opts)
+  const result = runTrialAsync(a, b, model, runs, trialOptions(opts, lineups), asyncOpts)
+  return result.then(value => value === null ? null : ({ ...value, engineExperiment: meta }))
+}
