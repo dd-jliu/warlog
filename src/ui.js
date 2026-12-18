@@ -11,6 +11,7 @@ import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, sa
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { builtinModel4, isV4 } from './sim4.js'
 import { isV41BasicStarAddition, v41BasicStarNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
+import { isV41LuciusTeamMarkerWindow } from './sim41-lucius-team-window.js'
 import { makeV41DemoPair, simulate4AsyncWithEngine } from './sim41.js'
 import { progressEngineHtml } from './simulator-progress.js'
 import { skillName } from './dict/skillnames.js'
@@ -60,6 +61,11 @@ const engineCopy={
  en:{label:'Simulation engine',demo:'Synthetic example · fixed seed',experimental:'Experimental',hint:'V4.1 runs any lineup. New rules apply only to eligible heroes.',unchanged:'No experimental rules applied in this run. Existing skill rules were kept.',applied:'Opening attack timing adjusted:',adam:'Adam’s exclusive-weapon protection skipped ineligible recipients.',sarah:'Sarah’s ally buff was restricted to aircraft.',scarlett:'Two Scarlett ally buffs can no longer target herself.',assumption:'The opening timing adjustment assumes the saved effects did not omit an attack-speed bonus.'},
  de:{label:'Simulations-Engine',demo:'Synthetisches Beispiel · fester Seed',experimental:'Experimentell',hint:'V4.1 simuliert jede Aufstellung. Neue Regeln gelten nur für geeignete Helden.',unchanged:'In diesem Lauf griff keine experimentelle Regel. Die bisherigen Fähigkeitsregeln blieben unverändert.',applied:'Zeitpunkt des ersten Angriffs geändert:',adam:'Adams Spezialwaffenschutz wurde nicht auf unzulässige Ziele angewendet.',sarah:'Sarahs Verbündetenbonus wurde auf Lufteinheiten beschränkt.',scarlett:'Zwei Verbündetenboni von Scarlett können nicht mehr sie selbst treffen.',assumption:'Die Anpassung setzt voraus, dass in den gespeicherten Anfangseffekten kein Angriffstempobonus fehlt.'},
 }
+const luciusWindowCopy={
+ zh:{hero:'卢修斯',window:(level,before)=>`专武 ${level} 级，团队减伤持续时间 ${before} → 8 秒。`},
+ en:{hero:'Lucius',window:(level,before)=>`Exclusive weapon Lv. ${level}: team damage-reduction duration ${before} → 8 seconds.`},
+ de:{hero:'Lucius',window:(level,before)=>`Spezialwaffe Stufe ${level}: Dauer der Schadensreduktion fürs Team ${before} → 8 Sekunden.`},
+}
 const engineText=()=>engineCopy[language]??engineCopy.en
 function drawEnginePicker(){
  const select=document.getElementById('simEngine')
@@ -90,12 +96,21 @@ function drawEngineResult(){
  const note=status.querySelector('span')
  note.hidden=last.engineEffective!=='v4.1'
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x))
+ const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41LuciusTeamMarkerWindow(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
  }).join(', ')+'.')
  lines.push(...v41BasicStarNotes(last.engineApplied,language,skillName))
+ const luciusWindows=last.engineApplied.filter(isV41LuciusTeamMarkerWindow)
+ if(luciusWindows.length){
+  const locale=Object.hasOwn(luciusWindowCopy,language)?language:'en', copy=luciusWindowCopy[locale]
+  const number=new Intl.NumberFormat(locale,{maximumFractionDigits:3})
+  for(const row of luciusWindows){
+   const before=[...new Set(row.changes.map(x=>x.fromMs))].sort((a,b)=>a-b).map(ms=>number.format(ms/1000))
+   lines.push('AB'[row.side]+' '+copy.hero+' · '+skillName(row.skillId,locale)+(locale==='zh'?'：':': ')+copy.window(row.weapon,before.join('–')))
+  }
+ }
  if(last.adamExcluded>0)lines.push(c.adam)
  if(last.sarahExcluded>0)lines.push(c.sarah)
  if(last.scarlettExcluded>0)lines.push(c.scarlett)

@@ -4,10 +4,11 @@
 import { heroSkills } from './dict/heroskills.js'
 import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
 import { applyV41BasicStar } from './sim41-basic-star-rules.js'
+import { applyV41LuciusTeamMarkerWindows } from './sim41-lucius-team-window.js'
 import { heroesOf } from './sim.js'
 import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
-import { lineUp4, simulate4, simulate4Async } from './sim4.js'
+import { builtinModel4, lineUp4, simulate4, simulate4Async } from './sim4.js'
 import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-core.js'
 import { openedClockCandidates } from './sim41-opened-report.js'
 import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
@@ -100,7 +101,7 @@ function candidateSource(start, hero, weaponLevel) {
   return scope
 }
 
-function experimentFor(a, b, opts) {
+function experimentFor(a, b, opts, model = builtinModel4) {
   const pair = [a, b], demo = admitted.get(a)
   const candidates = demo && demo.pair[1] === b ? [demo] :
     opts.allowOpeningSpeedAssumption === true ? openedClockCandidates(pair, opts.openedReports) : []
@@ -113,6 +114,7 @@ function experimentFor(a, b, opts) {
     return scope ? [{ ...entry, scope }] : []
   })
   const lineups = pair.map(lineUp4), applied = []
+  const useBuffs = typeof model?.buffs === 'number' && Number.isFinite(model.buffs) && model.buffs !== 0
   if (!isDemo) for(const [side, roster] of pair.entries()) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit,i) => {
@@ -123,7 +125,9 @@ function experimentFor(a, b, opts) {
       const star = applyV41BasicStar(raw[i], trial.unit)
       if (star.applied) applied.push({ side, slot:unit.slot, ...star.applied,
         kind:'basic-star-addition', evidence:'skill-table-estimate', reportVerified:false, sourceVersion:'1.0.328' })
-      return star.unit
+      const team = useBuffs ? applyV41LuciusTeamMarkerWindows(raw[i], star.unit) : null
+      if (team?.applied) applied.push({ side, slot:unit.slot, ...team.applied })
+      return team?.unit ?? star.unit
     })
   }
   if (!isDemo) for(const entry of mcgregorV41ClockChanges(pair,lineups,opts)) {
@@ -152,7 +156,7 @@ function trialOptions(opts, lineups) {
 
 export function simulate4WithEngine(a, b, model, runs, opts) {
   if (opts?.engineVersion !== 'v4.1') return simulate4(a, b, model, runs, opts)
-  const { lineups, meta } = experimentFor(a, b, opts)
+  const { lineups, meta } = experimentFor(a, b, opts, model)
   // Engine selection is independent of per-actor rule admission. Always
   // call the V4.1 scheduler and overwrite any caller-supplied lineup seam.
   const result = runTrial(a, b, model, runs, trialOptions(opts, lineups))
@@ -161,7 +165,7 @@ export function simulate4WithEngine(a, b, model, runs, opts) {
 
 export function simulate4AsyncWithEngine(a, b, model, runs, opts, asyncOpts) {
   if (opts?.engineVersion !== 'v4.1') return simulate4Async(a, b, model, runs, opts, asyncOpts)
-  const { lineups, meta } = experimentFor(a, b, opts)
+  const { lineups, meta } = experimentFor(a, b, opts, model)
   const result = runTrialAsync(a, b, model, runs, trialOptions(opts, lineups), asyncOpts)
   return result.then(value => value === null ? null : ({ ...value, engineExperiment: meta }))
 }

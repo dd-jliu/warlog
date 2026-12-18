@@ -7,9 +7,10 @@ const copy = {
     title: 'V4.1 Alpha 开发进度',
     version: 'V4 是默认版；V4.1 Alpha 是实验版，两版共用 Fit 模型参数。',
     tableBasic: 'V4.1 Alpha 已接入 33 个原先未安排的星级普攻变体。这些是技能表推算，旧 67 份战报的验证未覆盖这 33 项，不代表实战确认。',
+    luciusWindow: '卢修斯已接入：专武等级和技能匹配时，把「骑士精神Ⅱ型」的两项团队减伤持续时间缩短为 8 秒。独立的 3 秒裂盾急攻不在这次改动内。',
     stages: [
       ['目标', '对照两版引擎，检验有实战依据的英雄机制。'],
-      ['已完成', '已接入 5 项：DVA 和 McGregor 的首次普攻、Adam 专武的增益目标修正、Sarah 对空军友军的增益、Scarlett 的两项友军增益不加给自己。任意阵容按所选引擎运行，引擎和模型数据版本分别显示；首攻若依据不完整的开场记录，会标明是假设。'],
+      ['已完成', '已接入：DVA 和 McGregor 的首次普攻、Adam 专武的增益目标修正、Sarah 对空军友军的增益、Scarlett 的两项友军增益不加给自己。任意阵容按所选引擎运行，引擎和模型数据版本分别显示；首攻若依据不完整的开场记录，会标明是假设。'],
       ['开发中', '首批审核覆盖 17 位英雄、718 个技能变体，不代表全部已支持。未满足条件的机制沿用旧规则，尚无证据的仍标为未知。独立 PvP 整战验证尚未完成，Alpha 不保证预测准确。'],
       ['计划', '用同一模型和随机种子逐条做 A/B，核对首攻、开局生命、伤害、时长和胜负。逐条验证更多规则；独立验证通过后才考虑改默认版。']
     ],
@@ -19,9 +20,10 @@ const copy = {
     title: 'V4.1 Alpha progress',
     version: 'V4 is the default. V4.1 Alpha is experimental; both use the same Fit model parameters.',
     tableBasic: 'V4.1 Alpha now schedules 33 previously unscheduled basic-attack star variants. They are estimates from skill tables and were not covered by the earlier 67-report check.',
+    luciusWindow: 'Lucius is in: with the matching exclusive-weapon level and skill, two team damage-reduction effects from Knight’s Spirit II now last 8 seconds. The separate 3-second Shield Breaker is unchanged.',
     stages: [
       ['Goal', 'Compare both engines and test hero mechanics supported by battle evidence.'],
-      ['Completed', 'Five changes are in: DVA and McGregor’s first basic attacks, corrected targets for Adam’s exclusive weapon buff, Sarah’s buff for Aircraft allies, and two Scarlett ally buffs that no longer apply to herself. Any lineup uses the selected engine; results show engine and model data versions separately. First-attack changes based on incomplete opening records are marked as assumptions.'],
+      ['Completed', 'Included so far: DVA and McGregor’s first basic attacks, corrected targets for Adam’s exclusive weapon buff, Sarah’s buff for Aircraft allies, and two Scarlett ally buffs that no longer apply to herself. Any lineup uses the selected engine; results show engine and model data versions separately. First-attack changes based on incomplete opening records are marked as assumptions.'],
       ['In development', 'The first review covers 17 heroes and 718 skill variants; that does not mean they are all supported. Mechanics that do not meet the conditions use the old rules; those without evidence remain unknown. Independent full-battle PvP validation is pending, so Alpha prediction accuracy is not established.'],
       ['Plan', 'A/B test one rule at a time with the same model and random seeds. Compare first basic attacks, starting HP, damage, battle length and outcomes. Validate more rules one at a time; consider changing the default only after independent validation.']
     ],
@@ -31,9 +33,10 @@ const copy = {
     title: 'V4.1 Alpha: Entwicklungsstand',
     version: 'V4 ist der Standard. V4.1 Alpha ist experimentell; beide verwenden dieselben Fit-Modellparameter.',
     tableBasic: 'V4.1 Alpha plant 33 bisher nicht eingeplante Sternstufen-Varianten von Standardangriffen ein. Sie sind aus Fertigkeitstabellen geschätzt. Die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.',
+    luciusWindow: 'Lucius ist integriert: Bei passender Spezialwaffenstufe und Fertigkeit halten zwei Effekte zur Team-Schadensreduktion von Ritterlichkeit II jetzt 8 Sekunden. Der separate Schildbrecher mit 3 Sekunden bleibt unverändert.',
     stages: [
       ['Ziel', 'Beide Engines vergleichen und Heldenmechaniken anhand von Kampfberichten prüfen.'],
-      ['Fertig', 'Fünf Änderungen sind enthalten: der erste normale Angriff von DVA und McGregor, korrigierte Ziele für den Buff von Adams exklusiver Waffe, Sarahs Buff für Luftwaffen-Verbündete und zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken. Jede Aufstellung nutzt die gewählte Engine; Engine- und Modelldatenversion werden getrennt angezeigt. Änderungen am ersten Angriff auf Basis unvollständiger Startdaten sind als Annahmen gekennzeichnet.'],
+      ['Fertig', 'Bereits enthalten: der erste normale Angriff von DVA und McGregor, korrigierte Ziele für den Buff von Adams exklusiver Waffe, Sarahs Buff für Luftwaffen-Verbündete und zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken. Jede Aufstellung nutzt die gewählte Engine; Engine- und Modelldatenversion werden getrennt angezeigt. Änderungen am ersten Angriff auf Basis unvollständiger Startdaten sind als Annahmen gekennzeichnet.'],
       ['In Arbeit', 'Die erste Prüfung umfasst 17 Helden und 718 Fertigkeitsvarianten; nicht alle sind bereits unterstützt. Sind die Bedingungen nicht erfüllt, gelten die alten Regeln. Mechaniken ohne Belege bleiben offen. Unabhängige PvP-Tests über ganze Kämpfe stehen noch aus; die Vorhersagegenauigkeit der Alpha ist nicht bestätigt.'],
       ['Plan', 'Regeln einzeln im A/B-Test mit demselben Modell und denselben Zufalls-Startwerten prüfen. Ersten normalen Angriff, Start-LP, Schaden, Kampfdauer und Ausgang vergleichen. Weitere Regeln einzeln prüfen; den Standard erst nach unabhängiger Bestätigung ändern.']
     ],
@@ -51,6 +54,7 @@ export function progressEngineHtml(language) {
       ${c.stages.map(([label, detail], index) => `<li data-progress-stage="${stages[index]}"><h3>${esc(label)}</h3><div>${esc(detail)}</div></li>`).join('\n      ')}
     </ul>
     <p data-progress-basic-star>${esc(c.tableBasic)}</p>
+    <p data-progress-lucius-window>${esc(c.luciusWindow)}</p>
     <div>${esc(c.history)}</div>
   </section>`
 }
