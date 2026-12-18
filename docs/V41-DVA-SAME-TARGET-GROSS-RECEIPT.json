@@ -1,0 +1,230 @@
+{
+  "scope": "synthetic native factor trace plus prior anonymized comparison; no raw events",
+  "version": "c60cd50",
+  "sourcePins": {
+    "sim41-core.js": "df59bb5d6b15c5a2a183a1a2cfc1a44623994d173a15f60f2d091bb32cbf0090",
+    "sim4.js": "e5b6808569e962e5a3d048145de028b72bb5ef92f6df4a44c81fe8a64ac7cff3",
+    "critmodel.js": "1beebc7f644e14cd7dc2919bfc54b798d4825de515c8250b8038bd556d800c77",
+    "buffmodel.js": "aa67cf58c0d836ea150fd81d9196c49f96cbc9b26a78400afb207a64aa8e8803",
+    "scalemodel.js": "949709db0502b561161faeff6f8345730d2e56dd67cbb19bb7b22af5b132226c",
+    "dict/skillmodel.js": "0e01d3698b4bd514675d7422ebfeeb3a6996aae81935ea5f1c8f290fe91fc4ff"
+  },
+  "knownCohort": {
+    "previousObservedFiveM": 2.144,
+    "previousRawFlagBothNamedTargetsExplicit": true,
+    "previousStrictStockRatios": {
+      "high": [
+        3.38,
+        3.71
+      ],
+      "low": [
+        0.94,
+        1.27
+      ]
+    },
+    "modelOnly": {
+      "stock-V4": {
+        "madeCritRowsByNamedTarget": {
+          "2": 2,
+          "5": 4
+        },
+        "meanSameFiveM": 4.858
+      },
+      "recent-saved": {
+        "madeCritRowsByNamedTarget": {
+          "2": 2,
+          "5": 3
+        },
+        "meanSameFiveM": 4.187
+      },
+      "recent-cached": {
+        "madeCritRowsByNamedTarget": {
+          "2": 4,
+          "5": 1
+        },
+        "meanSameFiveM": 4.287
+      }
+    },
+    "uniformCorrectionIntervals": {
+      "high": [
+        0.269542,
+        0.295858
+      ],
+      "low": [
+        0.787402,
+        1.06383
+      ]
+    }
+  },
+  "compiled501765": {
+    "hits": 736,
+    "critFlagged": 472,
+    "cohortRows": 264,
+    "ratioMedian": 2.5989,
+    "meanState": {
+      "n": 264,
+      "dealt": 1.2554,
+      "taken": 0.4112
+    },
+    "static": [
+      264,
+      1.2981
+    ],
+    "counter": {
+      "hits": 264,
+      "countered": 0.0758
+    },
+    "damageType": 1
+  },
+  "historicalGeneratorCounterexamples": {
+    "afterHitIncludedInTrainer": 0.6,
+    "strictlyPriorAtSameStamp": 0.28,
+    "laterRefreshOfEarlierMarkerStillCollapsedTo": 0.6,
+    "observedStateComparedOnlyByMs": true,
+    "markerRemovalNotStoredInApplications": true,
+    "baseCohortIncludesOmittedCrit": true,
+    "baseCohortIncludesExplicitZero": true,
+    "positiveFlagExcluded": true
+  },
+  "synthetic": {
+    "fullOutputParity": 4,
+    "allFiveNative": true,
+    "powerAndGearIdentical": true,
+    "explicitDefCutNeutral": true,
+    "sameMsNativeOrderControl": [
+      {
+        "seed": 1397,
+        "grantBeforeHit": false,
+        "value": 0.6,
+        "order": [
+          501765,
+          91001
+        ]
+      },
+      {
+        "seed": 2137,
+        "grantBeforeHit": true,
+        "value": 0.1,
+        "order": [
+          91001,
+          501765
+        ]
+      },
+      {
+        "seed": 3929,
+        "grantBeforeHit": true,
+        "value": 0.1,
+        "order": [
+          91001,
+          501765
+        ]
+      },
+      {
+        "seed": 7907,
+        "grantBeforeHit": false,
+        "value": 0.6,
+        "order": [
+          501765,
+          91001
+        ]
+      }
+    ],
+    "twoImmutableTargetProfiles": {
+      "high": {
+        "gross": 3926148.155,
+        "targetScale": 5.828376,
+        "stateFactor": 1.079788,
+        "critFactor": 1.78008,
+        "staticCritReduction": 0.4,
+        "shield": 0
+      },
+      "lowGross": 4712193.899,
+      "highWriters": [
+        {
+          "marker": 734025,
+          "until": 20001,
+          "effects": [
+            [
+              75251,
+              0.28
+            ]
+          ]
+        },
+        {
+          "marker": 734125,
+          "until": 20001,
+          "effects": [
+            [
+              75251,
+              0.6
+            ]
+          ]
+        },
+        {
+          "marker": 502272,
+          "until": 22000,
+          "effects": [
+            [
+              75251,
+              0.1
+            ]
+          ]
+        },
+        {
+          "marker": 91902,
+          "until": 22800,
+          "effects": [
+            [
+              76052,
+              0
+            ]
+          ]
+        },
+        {
+          "marker": 91903,
+          "until": 22800,
+          "effects": [
+            [
+              50154,
+              0
+            ]
+          ]
+        }
+      ],
+      "highEffectiveLive": [
+        [
+          75251,
+          0.1
+        ],
+        [
+          76052,
+          0
+        ],
+        [
+          50154,
+          0
+        ]
+      ],
+      "highStaticEnergy": 0.4,
+      "lowStaticEnergy": 0.4,
+      "critTargetReductionField": 0.4
+    },
+    "relativeToSamePacket": {
+      "collapseStrongestKnownWriter": 0.923605,
+      "productOfThreeKnownWriters": 0.885157,
+      "duplicateLiveCrit50154WithSameStartingId": 0.89004,
+      "staticGeneralReduction57To30": 1.226743,
+      "additionalStaticPhysicalResistance": 1,
+      "removedStaticEnergyResistance": 1.030616,
+      "physicalOrEnergyTemporaryAtEqualValue": 1,
+      "addedCurrentDynamicPhysicalOrEnergy": 0.977297,
+      "grossWithOrWithoutShield": 1,
+      "matchedNonTypedNumeratorAndDenominatorExample": 1
+    },
+    "critFlagCanMaskOutcome": {
+      "rolled": true,
+      "traceFlag": false,
+      "multiplier": 0.89004
+    }
+  }
+}
