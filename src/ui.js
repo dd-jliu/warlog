@@ -15,6 +15,10 @@ import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety
 import { isV41LuciusTeamMarkerWindow } from './sim41-lucius-team-window.js'
 import { isV41FionaTacticCadence } from './sim41-fiona-tactic-clock.js'
 import { v41FionaTacticCadenceNotes } from './sim41-fiona-tactic-output.js'
+import { isV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
+import { v41SarahAllyWindowNotes } from './sim41-sarah-ally-output.js'
+import { isV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
+import { v41McGregorSelfWindowNotes } from './sim41-mcgregor-self-window-output.js'
 import { makeV41DemoPair, simulate4AsyncWithEngine } from './sim41.js'
 import { progressEngineHtml } from './simulator-progress.js'
 import { skillName } from './dict/skillnames.js'
@@ -99,7 +103,7 @@ function drawEngineResult(){
  const note=status.querySelector('span')
  note.hidden=last.engineEffective!=='v4.1'
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41FionaTacticCadence(x))
+ const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
@@ -107,6 +111,8 @@ function drawEngineResult(){
  lines.push(...v41BasicStarNotes(last.engineApplied,language,skillName))
  lines.push(...v41KimberlyTriggerNotes(last.engineApplied,language))
  lines.push(...v41FionaTacticCadenceNotes(last.engineApplied,language))
+ lines.push(...v41SarahAllyWindowNotes(last.engineApplied,language))
+ lines.push(...v41McGregorSelfWindowNotes(last.engineApplied,language))
  const luciusWindows=last.engineApplied.filter(isV41LuciusTeamMarkerWindow)
  if(luciusWindows.length){
   const locale=Object.hasOwn(luciusWindowCopy,language)?language:'en', copy=luciusWindowCopy[locale]

@@ -6,6 +6,7 @@ import { marshallRapidStartSides } from './v41-marshall-rapid-start.js'
 import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
 import { applyV41BasicStar } from './sim41-basic-star-rules.js'
 import { applyV41LuciusTeamMarkerWindows } from './sim41-lucius-team-window.js'
+import { applyV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
 import { applyV41FionaTacticCadence } from './sim41-fiona-tactic-clock.js'
 import { heroesOf } from './sim.js'
 import { castIntervalOf } from './castinterval.js'
@@ -15,6 +16,7 @@ import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-
 import { openedClockCandidates, openedKimberlyTriggerScopes } from './sim41-opened-report.js'
 import { applyV41KimberlyTriggerSafety } from './sim41-kimberly-trigger-safety.js'
 import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
+import { applyV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -132,7 +134,11 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       if (team?.applied) applied.push({ side, slot:unit.slot, ...team.applied })
       const fiona = applyV41FionaTacticCadence(raw[i], team?.unit ?? star.unit)
       if (fiona.applied) applied.push({ side, slot:unit.slot, ...fiona.applied })
-      return fiona.unit
+      const sarah = useBuffs ? applyV41SarahAllyWindow(raw[i], fiona.unit) : null
+      if (sarah?.applied) applied.push({ side, slot:unit.slot, ...sarah.applied })
+      const pursuit = useBuffs ? applyV41McGregorSelfWindow(raw[i], sarah?.unit ?? fiona.unit) : null
+      if (pursuit?.applied) applied.push({ side, slot:unit.slot, ...pursuit.applied })
+      return pursuit?.unit ?? sarah?.unit ?? fiona.unit
     })
   }
   if (!isDemo) for(const entry of mcgregorV41ClockChanges(pair,lineups,opts)) {

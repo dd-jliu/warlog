@@ -74,3 +74,16 @@ test('Progress lists the three conditional Alpha rules in all languages', () => 
     }
   }
 })
+
+
+test('Progress specifies Sarah’s grant-only 10-second duration in all supported languages', () => {
+  for (const [locale, text] of [
+    ['zh','生效后持续 10 秒；不改变谁获得增益或她的战技伤害'],
+    ['en','lasts 10 seconds after it is applied. Who receives it and her tactic damage are unchanged.'],
+    ['de','nach der Anwendung 10 Sekunden. Empfänger und Taktikschaden bleiben unverändert.']
+  ]) {
+    const row=progressEngineHtml(locale).match(/<p data-progress-sarah-aircraft-window>([^<]+)<\/p>/)
+    assert.ok(row,locale)
+    assert.ok(row[1].includes(text), locale)
+  }
+})
