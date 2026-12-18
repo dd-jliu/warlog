@@ -189,10 +189,10 @@
         ]
       },
       {
-        "status": "missing",
+        "status": "needs-evidence",
         "scope": "同家族未调度星级",
-        "reason": "其余星无已知 native dispatch。",
-        "next": "有控同星命中样本或单列技能表估算后再审查。",
+        "reason": "五个未调度低星共享精确 PvP effect 5007000–5007050 和 projectile 500701；所有 12 个基础/专武星级均被同族替代审查拒绝（projectile-extra）。500701 配置关联子 projectile 25612，后者含独立 damage=100、碰撞上限 -1 和伤害次数 1；不能由视觉文件名判定为纯表现，也不能由共享 effect ID 认定技能重复。",
+        "next": "先核对 25612 的 PvP 运行时是否可产生独立 payout/死亡触发，或取得同一原携带下有序同键 P1/P2 与已认证的子项观测对照。基础与专武携带参数分开；已有 500705/500745 保持，绝不靠全局规则放开 projectile-extra。",
         "variantIds": [
           500700,
           500701,
@@ -269,10 +269,10 @@
         ]
       },
       {
-        "status": "missing",
+        "status": "needs-evidence",
         "scope": "同家族未调度星级",
-        "reason": "其余星无已知 native dispatch。",
-        "next": "有控同星命中样本或单列技能表估算后再审查。",
+        "reason": "五个未调度低星共享精确 PvP effect 5007000–5007050 和 projectile 500701；所有 12 个基础/专武星级均被同族替代审查拒绝（projectile-extra）。500701 配置关联子 projectile 25612，后者含独立 damage=100、碰撞上限 -1 和伤害次数 1；不能由视觉文件名判定为纯表现，也不能由共享 effect ID 认定技能重复。",
+        "next": "先核对 25612 的 PvP 运行时是否可产生独立 payout/死亡触发，或取得同一原携带下有序同键 P1/P2 与已认证的子项观测对照。基础与专武携带参数分开；已有 500705/500745 保持，绝不靠全局规则放开 projectile-extra。",
         "variantIds": [
           500740,
           500741,

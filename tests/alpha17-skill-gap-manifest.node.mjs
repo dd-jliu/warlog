@@ -76,3 +76,17 @@ test('round trip all specialist-owned groups and the checked-in JSON and readabl
  assert.equal(doc,serializeAlpha17Queue(p))
  assert.equal(doc.split('\n').filter(l=>/^\| \d+ ·/.test(l)).length,p.counts.groups)
 })
+
+test('Williams low-star base and weapon stays unmodeled until the exact child projectile semantics are proven',()=>{
+ const groups=buildAlpha17Plan(sh).groups
+ for(const [family,last] of [[500700,500705],[500740,500745]]){
+   const g=groups.find(row=>row.heroId===50007&&row.groupId===family)
+   const low=Array.from({length:5},(_,i)=>family+i)
+   const blocker=g.assessment.find(a=>a.origin==='review'&&a.status==='needs-evidence'&&a.variantIds?.join()===low.join())
+   assert.ok(blocker, 'missing exact lower-star queue for '+family)
+   assert.match(blocker.reason,/500701.*25612.*damage=100/)
+   assert.match(blocker.next,/不.*放开 projectile-extra/)
+   assert.ok(g.variants.filter(v=>low.includes(v.skillId)).every(v=>!v.alphaBasicEstimate&&!v.v4.payload))
+   assert.equal(g.variants.find(v=>v.skillId===last).v4.payload,'modeled')
+ }
+})
