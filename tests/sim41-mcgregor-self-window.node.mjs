@@ -68,6 +68,22 @@ test('the real native scheduler keeps the marker at +7999 ms, expires it at +800
  assert.deepEqual(foeHits(next.stock),foeHits(next.candidate))
 })
 
+test('same-clock self regrant preserves one active marker in the modeled scheduler',()=>{
+ const {stock,candidate}=fixture({at:16543,every:1,cap:16.545})
+ assert.deepEqual(ownWrites(stock),[8272,16544])
+ assert.deepEqual(ownWrites(candidate),[8272,16544])
+ const prior=foeHits(stock)
+ const shadow=foeHits(candidate)
+ assert.deepEqual(shadow.map(([t,slot])=>[t,slot]),[[16543,1],[16544,1],[16545,1]])
+ assert.equal(prior[0][2],prior[1][2])
+ assert.ok(shadow[0][2]>prior[0][2])
+ // At the tie the existing scheduler dispatches the side-0 self grant first.
+ // This is a simulator regression, not evidence about real-server tie priority.
+ assert.deepEqual(shadow.slice(1),prior.slice(1))
+ const tie=candidate.trace.filter(e=>e.t===16544).map(e=>[e.side,e.skillId])
+ assert.deepEqual(tie,[[0,501362],[1,501845]])
+})
+
 test('unrelated regular Fiona retains exact public Alpha and is never the self-marker recipient',()=>{
  const another=fixture({target:2})
  assert.deepEqual(foeHits(another.candidate).map(x=>x[1]),[2,2])
