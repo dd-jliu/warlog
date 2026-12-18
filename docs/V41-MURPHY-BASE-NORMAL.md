@@ -1,0 +1,28 @@
+# Murphy: base Cannon Fire is not the measured weapon normal
+
+The exact no-weapon rank-five `500605` belongs to group `500600`.
+The measured weapon normal `500645` belongs to group `500640`.
+Both compact definitions list 1,600 ms first and repeat clocks and
+`dr=3.7`, but only `500645` carries the additional compact damage
+parameter `dp=[[2.4679,0.0814]]`. Those shared clock fields do not
+establish equivalent impact damage, target selection, or eligibility.
+
+On a synthetic regular Murphy with only the exact carried skill, stock
+`loadoutOf` and the Alpha basic-star helper leave `500605` unscheduled.
+The helper has no measured same-group donor. The separate `500645`
+control schedules 1,600/1,600 ms with a measured damage-to-attack ratio
+of 1.2207 (729 samples in the bundled model). The unmeasured weapon
+rank `500644` remains unscheduled too.
+
+There is no timing-only forecast entry in the existing basic-star
+helper: it copies the donor's targeting template and requires a
+positive damage ratio, so adding a normal through this path would
+schedule damage on eligible targets. A zero-damage placeholder in
+the simulator is still a scheduled event and can alter cast counts
+and same-clock tie draws. Neither is appropriate for release.
+Keep 1,600 ms as a source clock for offline checking only.
+
+To validate the branch, use an exact no-EW regular Murphy carrying
+`500605` in ordinary PvP. Require ordered P11 and exact P1 linked to
+a positive P2 on the original target. A second ordered release can
+test recurrence. Do not copy the weapon normal's damage or targets.
