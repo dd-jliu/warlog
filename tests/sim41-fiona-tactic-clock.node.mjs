@@ -87,7 +87,7 @@ test('missing, zero, duplicate, malformed and different speeds and competing tac
  const s=unit(f())
  s.skills.find(x=>x.id===501415).every=9500
  assert.equal(fix(f(),s).applied,null)
- assert.ok(fix(f({weapon:9})).applied)
+ assert.ok(fix(f({weapon:9,skills:[c(501445),c(501415,2)]})).applied)
  assert.ok(fix(f({weapon:undefined})).applied)
  // The attack-speed field never substitutes for the explicit tactic-speed field.
  assert.ok(fix(f({effects:[...speed(.1),{effectId:75650,value:.4}]})).applied)

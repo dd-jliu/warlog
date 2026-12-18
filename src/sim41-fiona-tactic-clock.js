@@ -8,6 +8,7 @@ import { skillOf } from './skillmodel.js'
 const HERO=50014, SKILL=501415, EFFECT=5014150, SPEED=75750
 const FIRST=9090, OLD_EVERY=10000, EVERY=9090
 const KIND='fiona-tactic-recurrence'
+const BASE_NORMAL=501400, EW_NORMAL=501440, EW20_SPECIALIST=501470
 const catalog=new Map((heroSkills[HERO]?.skills??[]).map(r=>[r.id,r]))
 const tactics=new Set([501410,501450,501460])
 const isTactic=id=>tactics.has(catalog.get(id)?.g)
@@ -32,6 +33,16 @@ export function applyV41FionaTacticCadence(rawHero,unit) {
       !Number.isSafeInteger(slot)||slot<0||carries.filter(q=>own(q,'slot')===slot).length!==1||
       (weapon!=null&&(!Number.isSafeInteger(weapon)||weapon<0||weapon>=10)))
     return skip(unit,'unverified-base-fiona-tactic')
+
+  // Pinned 1.0.328: no EW has 501400, every EW swaps it for
+  // 501440, and 501470 only exists on EW20+ (after 501410 is
+  // replaced). Decline contradictions, not absent EW or unproved
+  // preview/child IDs. Never fill in equipment or another skill.
+  const groups=carries.map(c=>catalog.get(own(c,'skillId')).g)
+  const normals=groups.filter(g=>g===BASE_NORMAL||g===EW_NORMAL)
+  if (groups.includes(EW20_SPECIALIST)||normals.length>1||
+      (weapon!=null&&normals.length===1&&normals[0]!==(weapon===0?BASE_NORMAL:EW_NORMAL)))
+    return skip(unit,'incompatible-source-fiona-carry')
 
   // Use only the selected hero's start snapshot. Ordinary gear swaps do
   // not grant this stat in the pinned equipment tables. A missing,
