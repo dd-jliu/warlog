@@ -1,0 +1,257 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {builtinModel4,lineUp4} from '../src/sim4.js'
+import {simulate4} from '../src/sim41-core.js'
+import {readFile} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+import {compareSwiftShieldOrder} from '../scripts/audit-v41-swift-interval-order.mjs'
+
+const SWIFT=50015, LUC=50021, TACTIC=501555, LUC_SHIELD=502155, RELEASE=9090
+const sideTown=[50006,50009,LUC,50007,50008]
+const sideSwift=[50013,50016,50014,SWIFT,50017]
+const SWIFT_SLOT=4, LUC_SLOT=3, FLY_LO=10031, FLY_HI=10209, GRANT=9461, FOLLOW=10340, CAP=10450
+const seedDefault=1397
+
+const sourceUrl=new URL('../src/sim41-core.js',import.meta.url)
+const nativeCore=await readFile(sourceUrl)
+assert.equal(createHash('sha256').update(nativeCore).digest('hex'),
+  'df59bb5d6b15c5a2a183a1a2cfc1a44623994d173a15f60f2d091bb32cbf0090','native core drift; review fixture transform before running')
+let core=nativeCore.toString('utf8')
+function replaceOnce(anchor,replacement) {
+  assert.equal(core.split(anchor).length,2,'native audit insertion point must be unique')
+  core=core.replace(anchor,replacement)
+}
+replaceOnce('    let t = cap','    let t = cap\n    const syntheticSwiftPending = []')
+replaceOnce('      if (!(at <= cap)) break',
+'      if (syntheticSwiftPending.length) {\n'+
+'        const impact = opts.syntheticSwiftImpact;\n'+
+'        if (impact === at || impact >= cap) throw Error("synthetic pending equal priority/cutoff");\n'+
+'        if (impact < at) {\n'+
+'          if (syntheticSwiftPending.length!==3) throw Error("incomplete synthetic Swift direct packet");\n'+
+'          const hits = [];\n'+
+'          for(const p of syntheticSwiftPending) {\n'+
+'            if (!(hp[p.aj][p.ak]>0) || !(hp[p.foeSide][p.k]>p.dmg)) throw Error("synthetic pending death");\n'+
+'            const used = useShields ? absorb(p.foeSide,p.k,Math.min(shieldOf(p.foeSide,p.k,impact),p.dmg)) : 0;\n'+
+'            hp[p.foeSide][p.k] -= p.dmg - used;\n'+
+'            dealt[p.aj][p.ak] += p.dmg;\n'+
+'            if (wantTaken) taken[p.foeSide][p.k] += p.dmg;\n'+
+'            hits.push({slot:units[p.foeSide][p.k].slot,damage:p.dmg,crit:p.crit,absorbed:used,hpAfter:hp[p.foeSide][p.k]});\n'+
+'          }\n'+
+'          const p=syntheticSwiftPending[0];\n'+
+'          events?.push({t:impact,side:p.aj,slot:units[p.aj][p.ak].slot,heroId:50015,skillId:501555,phase:"synthetic-frozen-payout",hits});\n'+
+'          syntheticSwiftPending.length=0; t=impact; continue;\n'+
+'        }\n'+
+'      }\n'+
+'      if (!(at <= cap)) break')
+replaceOnce('          const absorbed = useShields ? absorb(foeSide, k, Math.min(shieldOf(foeSide, k, at), dmg)) : 0',
+'          if (opts.syntheticSwiftImpact!=null && me.id===50015 && sk.id===501555 && at===9090) {\n'+
+'            if (bucketMs || sk.buffs.length || sk.shield || !(hp[foeSide][k]>dmg)) throw Error("nonisolated Swift synthetic payment");\n'+
+'            syntheticSwiftPending.push({aj,ak,foeSide,k,dmg,crit:crit>1});\n'+
+'            continue;\n'+
+'          }\n'+
+'          const absorbed = useShields ? absorb(foeSide, k, Math.min(shieldOf(foeSide, k, at), dmg)) : 0')
+replaceOnce('  if (trace) result.trace = trace','  if (trace) result.trace = trace\n  if (opts.syntheticClockQA) result.syntheticFinalRng = seed')
+core=core.replace(/from '(\.[^']+)'/g,(_match,path)=>'from '+JSON.stringify(new URL(path,sourceUrl).href))
+const nativeCopy=await import('data:text/javascript;base64,'+Buffer.from(core).toString('base64'))
+
+const hero=id=>({id,hp:50000000,soldiers:500,gear:[],skills:[],weapon:30,
+  effects:[{effectId:50015,value:id===LUC?2000:85000},{effectId:50011,value:.32},{effectId:50012,value:2.1}]})
+function fixture({swiftSide=0,seed=seedDefault}={}) {
+  const swiftRoster={heroes:sideSwift.map(hero)}, townRoster={heroes:sideTown.map(hero)}
+  swiftRoster.heroes[SWIFT_SLOT-1].skills=[{skillId:TACTIC,skillLv:40,slot:2}]
+  swiftRoster.heroes[1].skills=[{skillId:501645,skillLv:40,slot:1}]
+  townRoster.heroes[LUC_SLOT-1].skills=[{skillId:LUC_SHIELD,skillLv:40,slot:2}]
+  const pair=swiftSide===0?[swiftRoster,townRoster]:[townRoster,swiftRoster]
+  const targetSide=1-swiftSide
+  const lines=pair.map(lineUp4)
+  const swift=lines[swiftSide][SWIFT_SLOT-1], luc=lines[targetSide][LUC_SLOT-1]
+  const follow=lines[swiftSide][1].skills[0]
+  assert.equal(follow.id,501645)
+  assert.deepEqual(swift.skills.map(s=>[s.id,s.at,s.every,s.enemyCount,s.ratio,s.buffs.length,s.shield]),
+    [[TACTIC,RELEASE,RELEASE,3,3.2037,0,null]])
+  assert(luc.skills[0].buffs.length>0&&luc.skills[0].shield)
+  // Artificial isolate: retain the exact compiled shield payout math, but
+  // remove Lucius's other effects and supply a synthetic shield-only clock.
+  // This is NOT a statement about how real Lucius targets or grants.
+  const coat={...luc.skills[0],at:GRANT,every:90000,buffs:[]}
+  const ledger=lines[targetSide].map(r=>({side:targetSide,slot:r.slot,heroId:r.id,type:1,original:true,hp:r.hp,shield:0}))
+  const split=ledger.map(r=>({slot:r.slot,heroId:r.heroId,w:coat.shield.slots.get(r.slot)}))
+  const sum=split.reduce((n,r)=>n+r.w,0)
+  const amounts=split.map(({slot,heroId,w})=>({slot,heroId,amount:coat.shield.perAttack*luc.attack*w/sum}))
+  const model={...builtinModel4,seed,cap:CAP/1000,buffs:1,shields:1,scale:0}
+  const readyAt=clock=>{
+    const cloned=lines.map(r=>r.map(x=>({...x})))
+    cloned[swiftSide][SWIFT_SLOT-1].skills=[{...swift.skills[0],at:clock}]
+    cloned[swiftSide][1].skills=[{...follow,at:FOLLOW,every:90000}]
+    cloned[targetSide][LUC_SLOT-1].skills=[coat]
+    return { trace:true,demoLineups:cloned }
+  }
+  const compile=sim=>{
+    const hit=sim.trace.filter(a=>a.heroId===SWIFT&&a.skillId===TACTIC&&a.hits.length)
+    assert.equal(hit.length,1)
+    const shield=sim.trace.filter(a=>a.heroId===LUC&&a.skillId===LUC_SHIELD)
+    assert.equal(shield.length,1)
+    assert.equal(shield[0].t,GRANT)
+    assert.deepEqual(shield[0].hits,[])
+    return hit[0]
+  }
+  const original=simulate4(...pair,model,1,readyAt(RELEASE))
+  const immediate=compile(original)
+  assert.equal(immediate.t,RELEASE)
+  const token='unique-synthetic-lucius-shield'
+  const rails=Object.fromEntries(['sideA','sideB','pending','expiry'].map(k=>[k,{knownThrough:FOLLOW,events:[]}]))
+  rails[targetSide?'sideB':'sideA'].events.push({token,at:GRANT,kind:'pure-shield-grant'})
+  rails[swiftSide?'sideB':'sideA'].events.push({token:'synthetic-later-native-tesla',at:FOLLOW,kind:'later-action'})
+  const context={
+    packet:{basis:'synthetic-native-direct-only',mode:8,skill:TACTIC,effect:5015550,issueAt:RELEASE,buffs:0,grantsShield:false,
+      actor:{side:swiftSide,heroId:SWIFT,slot:SWIFT_SLOT,type:1,original:true,weapon:30,hp:swift.hp},
+      hits:immediate.hits.map(({slot,damage,crit})=>({slot,gross:damage,crit,heroId:ledger.find(r=>r.slot===slot).heroId}))},
+    window:{basis:'independent-synthetic-flight-window',earliest:FLY_LO,latest:FLY_HI},
+    cutoff:CAP,ledger,
+    grant:{origin:'synthetic-native-pure-shield',targetSide,casterSide:targetSide,casterSlot:LUC_SLOT,
+      token,at:GRANT,expires:GRANT+coat.shield.every,damage:0,buffs:0,targetRuleDependsOnHp:false,amounts},
+    rails
+  }
+  const options=at=>({...readyAt(RELEASE),syntheticClockQA:true,...(at==null?{}:{syntheticSwiftImpact:at})})
+  const payout=answer=>({hit:compile(answer),seed:answer.syntheticFinalRng,trace:answer.trace})
+  return {context,immediate,originalTrace:original.trace,
+    native:at=>payout(nativeCopy.simulate4(...pair,model,1,options(at))),
+    asyncNative:async at=>payout(await nativeCopy.simulate4Async(...pair,model,1,options(at),{pause:async()=>{}})),
+    reschedule:at=>compile(simulate4(...pair,model,1,readyAt(at)))}
+}
+
+const same = (a,b) => assert(Math.abs(a-b)<1e-6,String(a)+' != '+String(b))
+const compareNative = (projection,observed) => {
+  assert.deepEqual(projection.map(x=>x.slot),observed.hits.map(h=>h.slot))
+  projection.forEach((x,i)=>{
+    const hit=observed.hits[i]
+    same(x.gross,hit.damage)
+    same(x.deferred.absorbed,hit.absorbed)
+    same(x.deferred.hp,hit.hpAfter)
+    assert.equal(x.crit,hit.crit)
+  })
+}
+
+test('modeled three-recipient atomic packet reorders shield spending and HP, with no change in gross/crit or owner choice',t=>{
+  let laterShared=0,laterSeparate=0
+  for(const swiftSide of [0,1]) for(const seed of [1397,2137,3929,7907]){
+    const f=fixture({swiftSide,seed})
+    const comparison=compareSwiftShieldOrder(f.context)
+    assert.equal(comparison.admitted,true)
+    assert.equal(comparison.predictedArrival,null)
+    assert.deepEqual(comparison.independentWindow,[FLY_LO,FLY_HI])
+    assert.equal(comparison.recipients.length,3)
+    for(const [i,x] of comparison.recipients.entries()) {
+      same(x.immediate.hp,f.immediate.hits[i].hpAfter)
+      same(x.immediate.absorbed,f.immediate.hits[i].absorbed)
+      same((x.hpAtIssue-x.deferred.hp)+x.deferred.absorbed,x.gross)
+      same(x.deferred.shield+x.deferred.absorbed,x.granted)
+      same(x.immediate.hp+x.immediate.shield,x.deferred.hp+x.deferred.shield)
+      assert(x.deferred.hp>x.immediate.hp&&x.deferred.shield<x.immediate.shield)
+    }
+    const stock=f.native(),a=f.native(FLY_LO),b=f.native(FLY_HI)
+    assert.deepEqual(stock.trace,f.originalTrace,'the entire off trace must match the unmodified engine')
+    assert.equal(a.seed,stock.seed)
+    assert.equal(b.seed,stock.seed)
+    for (const [actual,at] of [[a,FLY_LO],[b,FLY_HI]]) {
+      assert.deepEqual(actual.trace.map(x=>[x.t,x.hits.length]),[[RELEASE,0],[GRANT,0],[at,3],[FOLLOW,1]])
+      compareNative(comparison.recipients,actual.hit)
+      const later=x=>{
+        const f=x.trace.find(f=>f.heroId===50016&&f.skillId===501645)
+        assert(f?.t===FOLLOW && f.hits.length===1)
+        return f.hits[0]
+      }
+      const baseline=later(stock), held=later(actual)
+      assert.deepEqual([held.slot,held.crit,held.damage],[baseline.slot,baseline.crit,baseline.damage])
+      const r=f.context.ledger.find(x=>x.slot===held.slot)
+      const granted=f.context.grant.amounts.find(x=>x.slot===held.slot).amount
+      const hitRow=comparison.recipients.find(x=>x.slot===held.slot)
+      const baselinePrior=hitRow?.immediate??{hp:r.hp,shield:granted}
+      const heldPrior=hitRow?.deferred??{hp:r.hp,shield:granted}
+      for(const [prior,spent] of [[baselinePrior,baseline],[heldPrior,held]]) {
+        same(spent.absorbed,Math.min(prior.shield,spent.damage))
+        same((prior.hp-spent.hpAfter)+spent.absorbed,spent.damage)
+      }
+      if(hitRow) {
+        laterShared++
+        assert(held.absorbed<baseline.absorbed,'positive earlier shield consumption changes this later debit only')
+      } else {
+        laterSeparate++
+        assert.deepEqual(held,baseline)
+      }
+    }
+    if (swiftSide===0&&seed===1397)
+      t.diagnostic('Synthetic HP retained / shield spent across 3 frozen targets: '+comparison.recipients.reduce((s,x)=>s+x.deferred.absorbed,0).toFixed(3))
+  }
+  assert(laterShared>0&&laterSeparate>0)
+  t.diagnostic('Later native matched target/crit/gross draws: '+laterShared+' shared-target and '+laterSeparate+' separate-target endpoint comparisons')
+})
+
+test('rescheduling the issue is not replaying a frozen packet and can change the draws',()=>{
+  const f=fixture()
+  assert.notDeepEqual(f.reschedule(FLY_LO).hits.map(x=>x.slot),f.immediate.hits.map(x=>x.slot))
+  assert.throws(()=>f.native(GRANT),/synthetic pending equal priority/)
+})
+
+test('async native counterfactual agrees at both fixture bounds',async()=>{
+  const f=fixture()
+  for(const t of [FLY_LO,FLY_HI]) assert.deepEqual(await f.asyncNative(t),f.native(t))
+})
+
+test('empirical window, source config, malformed bounds, unqualified carry and incomplete group all abstain',()=>{
+  const base=fixture().context
+  for(const x of [
+    {...base,window:{basis:'observed-historical-lag-envelope',earliest:9986,latest:10325}},
+    {...base,window:{basis:'game-visual-model',earliest:FLY_LO,latest:FLY_HI}},
+    {...base,window:{...base.window,earliest:RELEASE}},
+    {...base,window:{...base.window,earliest:FLY_HI+1}},
+    {...base,cutoff:FLY_HI},
+    {...base,packet:{...base.packet,mode:24}},
+    {...base,packet:{...base.packet,skill:501545,effect:5015450}},
+    {...base,packet:{...base.packet,buffs:1}},
+    {...base,packet:{...base.packet,hits:base.packet.hits.slice(0,2)}},
+    {...base,packet:{...base.packet,actor:{...base.packet.actor,weapon:9}}},
+    {...base,packet:{...base.packet,actor:{...base.packet.actor,hp:0}}}
+  ]){
+    const r=compareSwiftShieldOrder(x)
+    assert.equal(r.admitted,false)
+    assert.equal(r.predictedArrival,null)
+    assert.deepEqual(r.recipients,[])
+  }
+})
+
+test('whole-window event inventory refuses pending impacts, source or target death, consumption, expiry and equal clocks',()=>{
+  const base=fixture().context
+  const events=[
+    ['pending','competing-projectile',FLY_LO-1],['pending','shield-debit',FLY_LO+1],
+    ['pending','competing-projectile',FLY_HI],['sideA','source-death',FLY_LO-1],
+    ['sideB','target-death',GRANT],['sideB','shield-grant',FLY_LO],
+    ['sideA','native-same-clock',RELEASE],['expiry','shield-expiry',FLY_HI]
+  ]
+  for(const [rail,kind,at] of events){
+    const x=structuredClone(base)
+    x.rails[rail].events.push({at,kind,token:'other'})
+    assert.equal(compareSwiftShieldOrder(x).reason,'competing-event-or-same-clock-ambiguity')
+  }
+  const duplicate=structuredClone(base)
+  duplicate.rails.sideB.events.push({...duplicate.rails.sideB.events[0]})
+  assert.equal(compareSwiftShieldOrder(duplicate).reason,'shield-event-not-unique-on-native-rail')
+  assert.equal(compareSwiftShieldOrder({...base,grant:{...base.grant,expires:FLY_HI}}).admitted,false)
+  assert.equal(compareSwiftShieldOrder({...base,rails:{...base.rails,pending:{knownThrough:FLY_HI-1,events:[]}}}).admitted,false)
+})
+
+test('unproven shield, depletion/reused targets or other grant effects cannot borrow the quiet settlement',()=>{
+  const base=fixture().context, first=base.packet.hits[0].slot
+  const mutate=(field,value)=>base.ledger.map(x=>x.slot===first?{...x,[field]:value}:x)
+  for(const x of [
+    {...base,ledger:mutate('hp',base.packet.hits[0].gross)},
+    {...base,ledger:mutate('hp',0)},
+    {...base,ledger:mutate('shield',null)},
+    {...base,ledger:mutate('shield',1)},
+    {...base,ledger:mutate('heroId',50026)},
+    {...base,grant:{...base.grant,at:FLY_LO}},
+    {...base,grant:{...base.grant,buffs:1}},
+    {...base,grant:{...base.grant,targetRuleDependsOnHp:true}},
+    {...base,grant:{...base.grant,amounts:base.grant.amounts.filter(x=>!base.packet.hits.some(y=>y.slot===x.slot))}}
+  ]) assert.equal(compareSwiftShieldOrder(x).admitted,false)
+})
