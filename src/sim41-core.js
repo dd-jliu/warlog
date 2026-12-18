@@ -5,6 +5,7 @@ import { builtinModel4, lineUp4, supportOf, GORILLA_SLOT } from './sim4.js'
 import { pickTarget } from './targetrules.js'
 import { allowsAdamEwRecipient, isAdamEwSpikeWrite } from './sim41-adam-scope.js'
 import { excludesScarlettAllyWrite } from './v41-scarlett-ally-scope.js'
+import { excludesWilliamsFrontWrite } from './v41-williams-front-scope.js'
 import { allowsSarahAircraftRecipient, isSarahAircraftAllyWrite } from './sim41-sarah-scope.js'
 import { DEALT_STATE_EXPONENT, TAKEN_STATE_EXPONENT, dealtModifier, stateScale, takenModifier } from './buffmodel.js'
 import { critChanceCut, critDamageShare } from './critmodel.js'
@@ -83,6 +84,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   let adamExcludedRecipients = 0
   let sarahExcludedRecipients = 0
   let scarlettExcludedRecipients = 0
+  let williamsExcludedRecipients = 0
   const wins = [0, 0, 0]
   const dealt = [base[0].map(() => 0), base[1].map(() => 0)]
   // What the drone of each side dealt, kept apart from the hero rows: a report counts a hero's
@@ -323,6 +325,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
               casterSlot:me.slot, recipientSlot:target.slot
             })) {
               scarlettExcludedRecipients++
+            } else if (excludesWilliamsFrontWrite({
+              heroId: me.id, skillId: sk.id, markerId: buff.id, onEnemy: buff.onEnemy,
+              recipientRegular: regular, recipientSlot: target.slot
+            })) {
+              williamsExcludedRecipients++
             } else {
               carried[side][k].set(buff.id, { until: at + buff.every, effects: buff.effects })
             }
@@ -371,10 +378,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   }
 
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
-  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0) result.engineRules = {
+  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || williamsExcludedRecipients > 0) result.engineRules = {
     ...(adamExcludedRecipients > 0 ? { adamExcludedRecipients } : {}),
     ...(sarahExcludedRecipients > 0 ? { sarahExcludedRecipients } : {}),
-    ...(scarlettExcludedRecipients > 0 ? { scarlettExcludedRecipients } : {})
+    ...(scarlettExcludedRecipients > 0 ? { scarlettExcludedRecipients } : {}),
+    ...(williamsExcludedRecipients > 0 ? { williamsExcludedRecipients } : {})
   }
   if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
   if (wantTaken) {

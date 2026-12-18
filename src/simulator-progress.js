@@ -7,6 +7,7 @@ const copy = {
     title: 'V4.1 Alpha 开发进度',
     version: 'V4 是默认版；V4.1 Alpha 是实验版，两版共用 Fit 模型参数。',
     tableBasic: 'V4.1 Alpha 已接入 33 个原先未安排的星级普攻变体。这些是技能表推算，旧 67 份战报的验证未覆盖这 33 项，不代表实战确认。',
+    williams: 'Williams 的钢铁之心只保留抽中的前排英雄；不补选，其他团队增益不变。',
     luciusWindow: '卢修斯已接入：专武等级和技能匹配时，把「骑士精神Ⅱ型」的两项团队减伤持续时间缩短为 8 秒。独立的 3 秒裂盾急攻不在这次改动内。',
     stages: [
       ['目标', '对照两版引擎，检验有实战依据的英雄机制。'],
@@ -20,6 +21,7 @@ const copy = {
     title: 'V4.1 Alpha progress',
     version: 'V4 is the default. V4.1 Alpha is experimental; both use the same Fit model parameters.',
     tableBasic: 'V4.1 Alpha now schedules 33 previously unscheduled basic-attack star variants. They are estimates from skill tables and were not covered by the earlier 67-report check.',
+    williams: 'Williams’s Iron Will now retains only drawn front-row heroes. No replacement is drawn, and his other team buffs are unchanged.',
     luciusWindow: 'Lucius is in: with the matching exclusive-weapon level and skill, two team damage-reduction effects from Knight’s Spirit II now last 8 seconds. The separate 3-second Shield Breaker is unchanged.',
     stages: [
       ['Goal', 'Compare both engines and test hero mechanics supported by battle evidence.'],
@@ -33,6 +35,7 @@ const copy = {
     title: 'V4.1 Alpha: Entwicklungsstand',
     version: 'V4 ist der Standard. V4.1 Alpha ist experimentell; beide verwenden dieselben Fit-Modellparameter.',
     tableBasic: 'V4.1 Alpha plant 33 bisher nicht eingeplante Sternstufen-Varianten von Standardangriffen ein. Sie sind aus Fertigkeitstabellen geschätzt. Die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.',
+    williams: 'Williams’ Schutzbonus bleibt nur bei ausgelosten Helden der vorderen Reihe. Es wird kein Ersatz ausgelost; seine anderen Teamboni bleiben unverändert.',
     luciusWindow: 'Lucius ist integriert: Bei passender Spezialwaffenstufe und Fertigkeit halten zwei Effekte zur Team-Schadensreduktion von Ritterlichkeit II jetzt 8 Sekunden. Der separate Schildbrecher mit 3 Sekunden bleibt unverändert.',
     stages: [
       ['Ziel', 'Beide Engines vergleichen und Heldenmechaniken anhand von Kampfberichten prüfen.'],
@@ -55,6 +58,7 @@ export function progressEngineHtml(language) {
     </ul>
     <p data-progress-basic-star>${esc(c.tableBasic)}</p>
     <p data-progress-lucius-window>${esc(c.luciusWindow)}</p>
+    <p data-progress-williams-front>${esc(c.williams)}</p>
     <div>${esc(c.history)}</div>
   </section>`
 }

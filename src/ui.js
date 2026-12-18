@@ -57,9 +57,9 @@ let out=''
 let last=null,resultStale=false
 let engineVersion='v4'
 const engineCopy={
- zh:{label:'模拟引擎',demo:'固定种子的合成示例',experimental:'实验版',hint:'V4.1 可跑任意阵容。只有符合条件的英雄才使用新规则。',unchanged:'本场未触发实验规则，保留原有技能规则。',applied:'本次试用首攻调整：',adam:'Adam 的专武减伤已排除不符合条件的目标。',sarah:'Sarah 的友方增益仅给空军。',scarlett:'Scarlett 的两项友方增益不再给自己。',assumption:'首攻调整假定已保存的开场效果没有遗漏攻速加成。'},
- en:{label:'Simulation engine',demo:'Synthetic example · fixed seed',experimental:'Experimental',hint:'V4.1 runs any lineup. New rules apply only to eligible heroes.',unchanged:'No experimental rules applied in this run. Existing skill rules were kept.',applied:'Opening attack timing adjusted:',adam:'Adam’s exclusive-weapon protection skipped ineligible recipients.',sarah:'Sarah’s ally buff was restricted to aircraft.',scarlett:'Two Scarlett ally buffs can no longer target herself.',assumption:'The opening timing adjustment assumes the saved effects did not omit an attack-speed bonus.'},
- de:{label:'Simulations-Engine',demo:'Synthetisches Beispiel · fester Seed',experimental:'Experimentell',hint:'V4.1 simuliert jede Aufstellung. Neue Regeln gelten nur für geeignete Helden.',unchanged:'In diesem Lauf griff keine experimentelle Regel. Die bisherigen Fähigkeitsregeln blieben unverändert.',applied:'Zeitpunkt des ersten Angriffs geändert:',adam:'Adams Spezialwaffenschutz wurde nicht auf unzulässige Ziele angewendet.',sarah:'Sarahs Verbündetenbonus wurde auf Lufteinheiten beschränkt.',scarlett:'Zwei Verbündetenboni von Scarlett können nicht mehr sie selbst treffen.',assumption:'Die Anpassung setzt voraus, dass in den gespeicherten Anfangseffekten kein Angriffstempobonus fehlt.'},
+ zh:{label:'模拟引擎',demo:'固定种子的合成示例',experimental:'实验版',hint:'V4.1 可跑任意阵容。只有符合条件的英雄才使用新规则。',unchanged:'本场未触发实验规则，保留原有技能规则。',applied:'本次试用首攻调整：',adam:'Adam 的专武减伤已排除不符合条件的目标。',sarah:'Sarah 的友方增益仅给空军。',scarlett:'Scarlett 的两项友方增益不再给自己。',williams:'Williams 的钢铁之心增益已跳过非前排英雄。',assumption:'首攻调整假定已保存的开场效果没有遗漏攻速加成。'},
+ en:{label:'Simulation engine',demo:'Synthetic example · fixed seed',experimental:'Experimental',hint:'V4.1 runs any lineup. New rules apply only to eligible heroes.',unchanged:'No experimental rules applied in this run. Existing skill rules were kept.',applied:'Opening attack timing adjusted:',adam:'Adam’s exclusive-weapon protection skipped ineligible recipients.',sarah:'Sarah’s ally buff was restricted to aircraft.',scarlett:'Two Scarlett ally buffs can no longer target herself.',williams:'Williams’s Iron Will skipped recipients outside the front row.',assumption:'The opening timing adjustment assumes the saved effects did not omit an attack-speed bonus.'},
+ de:{label:'Simulations-Engine',demo:'Synthetisches Beispiel · fester Seed',experimental:'Experimentell',hint:'V4.1 simuliert jede Aufstellung. Neue Regeln gelten nur für geeignete Helden.',unchanged:'In diesem Lauf griff keine experimentelle Regel. Die bisherigen Fähigkeitsregeln blieben unverändert.',applied:'Zeitpunkt des ersten Angriffs geändert:',adam:'Adams Spezialwaffenschutz wurde nicht auf unzulässige Ziele angewendet.',sarah:'Sarahs Verbündetenbonus wurde auf Lufteinheiten beschränkt.',scarlett:'Zwei Verbündetenboni von Scarlett können nicht mehr sie selbst treffen.',williams:'Williams’ Schutzbonus wurde nicht auf Helden außerhalb der vorderen Reihe angewendet.',assumption:'Die Anpassung setzt voraus, dass in den gespeicherten Anfangseffekten kein Angriffstempobonus fehlt.'},
 }
 const luciusWindowCopy={
  zh:{hero:'卢修斯',window:(level,before)=>`专武 ${level} 级，团队减伤持续时间 ${before} → 8 秒。`},
@@ -114,6 +114,7 @@ function drawEngineResult(){
  if(last.adamExcluded>0)lines.push(c.adam)
  if(last.sarahExcluded>0)lines.push(c.sarah)
  if(last.scarlettExcluded>0)lines.push(c.scarlett)
+ if(last.williamsExcluded>0)lines.push(c.williams)
  if(last.engineApplied.some(x=>x.basis==='assumed-no-opening-75650'||x.evidence==='saved-opening-assumption'||x.evidence==='opening-speed-assumption'))lines.push(c.assumption)
  note.textContent=lines.join(' ')||c.unchanged
 }
@@ -850,7 +851,7 @@ export async function run(example){
   if(activeSimulation===job){activeSimulation=null;paintSimulationProgress()}
  }
  const w=sim.wins
- last={wins:w,seconds:sim.seconds,demo,engineEffective:sim.engineExperiment?.effective??'v4',engineApplied:sim.engineExperiment?.applied??[],adamExcluded:sim.engineRules?.adamExcludedRecipients??0,sarahExcluded:sim.engineRules?.sarahExcludedRecipients??0,scarlettExcluded:sim.engineRules?.scarlettExcludedRecipients??0}
+ last={wins:w,seconds:sim.seconds,demo,engineEffective:sim.engineExperiment?.effective??'v4',engineApplied:sim.engineExperiment?.applied??[],adamExcluded:sim.engineRules?.adamExcludedRecipients??0,sarahExcluded:sim.engineRules?.sarahExcludedRecipients??0,scarlettExcluded:sim.engineRules?.scarlettExcludedRecipients??0,williamsExcluded:sim.engineRules?.williamsExcludedRecipients??0}
  resultStale=false
  // Report omissions from the engine's cast list. An unscheduled skill may
  // be passive or a duplicate variant, even when it has a measured entry.
