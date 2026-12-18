@@ -810,6 +810,20 @@
     "groupId": 502730,
     "assessment": [
       {
+        "status": "implemented",
+        "variantIds": [
+          502730,
+          502731,
+          502732,
+          502733,
+          502734,
+          502735
+        ],
+        "scope": "Verified opening-property inputs only; no separate Super Sensing cast or second stat application",
+        "reason": "All six exact variants reference out-of-battle property pool 499 and no PvP effect. The synthetic wire/import and engine round trip preserves actual opening HP, final attack/defense, and explicit starting effects without adding the source percentages again.",
+        "next": "Preserve the reported opening totals. Do not add a 90-second dispatch or reinterpret absent, missing, or duplicated speed as an explicit zero."
+      },
+      {
         "status": "needs-evidence",
         "variantIds": [
           502730,
@@ -819,9 +833,9 @@
           502734,
           502735
         ],
-        "scope": "Super Sensing deployed properties and skill haste",
-        "reason": "A lone carry has no independent timer. The opening 75750 may already be reflected, so measured clocks must not be reduced again.",
-        "next": "Verify opening aggregation and exact same-family controls with different speeds."
+        "scope": "General Sarah tactic cooldown behavior under a different explicit opening speed",
+        "reason": "All 29 accepted old exact tactic carries have +10% 75750. Their observed timing cannot distinguish fixed 9090 ms from source-base scaling. The current model already compiles 9090 ms first and repeat.",
+        "next": "Keep current clocks until an independent matched ordinary-PvP carry has a different explicit 75750. Compare first phase-11 and uncensored repeats separately from effect arrival."
       }
     ]
   }
