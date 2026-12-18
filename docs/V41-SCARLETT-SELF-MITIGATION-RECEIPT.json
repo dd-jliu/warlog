@@ -1,0 +1,46 @@
+{
+  "manifestSha256": "6fb09a545f191505f2a57b04d971085fb4ba77ecb182a36e9d833ad0e972109b",
+  "source": {
+    "heroId": 50026,
+    "skillId": 502615,
+    "effectId": 5026150,
+    "markerId": 502615,
+    "stat": 76050
+  },
+  "checked": 67,
+  "mode": 8,
+  "ordinaryReports": 15,
+  "ownerReports": 1,
+  "qualifiedReports": 1,
+  "scoringReports": 1,
+  "knownLineupGroups": 1,
+  "owners": 1,
+  "qualifiedOwners": 1,
+  "acceptedOwners": 1,
+  "eligibleP1": 4,
+  "candidateP3": 4,
+  "paired": 4,
+  "absolute9000": 4,
+  "relative9000": 0,
+  "absolute27180": 0,
+  "relative27180": 1,
+  "pairedTimes": {
+    "9090/9090/18090": 1,
+    "18180/18180/27180": 1,
+    "27270/27270/36270": 1,
+    "36360/36360/45360": 1
+  },
+  "deltaMs": {
+    "9000": 4
+  },
+  "p1ToP3Ms": {
+    "0": 4
+  },
+  "rawEnd": {
+    "18090": 1,
+    "27180": 1,
+    "36270": 1,
+    "45360": 1
+  },
+  "excluded": {}
+}
