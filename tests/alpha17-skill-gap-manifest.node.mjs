@@ -69,7 +69,7 @@ test('manifest facts stay unchanged outside presentation and translated assessme
    variants:g.variants.map(({names,...variant})=>variant),
    assessment:g.assessment.map(({scope,reason,next,...entry})=>entry)}))}
  assert.equal(createHash('sha256').update(JSON.stringify(facts)).digest('hex'),
-   'e2386d75f43a13e86ea2365fabc8995224d1675a09412a9410a8a280dfca54f5')
+   '2354b020543d743cdeb8b895d21ed82a058bd5eb10aa210a6d6e7aabc33f517f')
 })
 
 test('generated documents use English display names and no Han-script prose',()=>{
@@ -151,4 +151,18 @@ test('Adam Spike Armor separates the verified opening total from unresolved posi
  assert.match(g.assessment[0].scope,/without a second base Spike Armor grant/)
  assert.match(g.assessment[1].scope,/front-row position change/)
  assert.ok(g.variants.every(v=>!v.v4.payload&&!v.alphaBasicEstimate))
+})
+
+test('Schuyler Antimatter Armor records verified opening inputs but no active EW Disruption producer',()=>{
+ const p=buildAlpha17Plan(sh)
+ const g=p.groups.find(g=>g.heroId===50018&&g.groupId===501820)
+ const ids=[501820,501821,501822,501823,501824,501825]
+ assert.deepEqual(g.assessment.map(x=>[x.origin,x.status,x.variantIds]),[
+   ['review','implemented',ids],['review','needs-evidence',ids]
+ ])
+ assert.match(g.assessment[0].scope,/without reapplying Antimatter Armor/)
+ assert.match(g.assessment[1].scope,/Independent attribution/)
+ assert.ok(g.variants.every(v=>!v.v4.payload&&!v.alphaBasicEstimate))
+ const weapon=p.groups.find(g=>g.heroId===50018&&g.groupId===501840)
+ assert.ok(weapon.assessment.some(x=>x.status==='missing'&&x.variantIds.includes(501845)))
 })

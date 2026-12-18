@@ -864,6 +864,20 @@
     "groupId": 501820,
     "assessment": [
       {
+        "status": "implemented",
+        "variantIds": [
+          501820,
+          501821,
+          501822,
+          501823,
+          501824,
+          501825
+        ],
+        "scope": "Verified use of the supplied final attack without reapplying Antimatter Armor",
+        "reason": "All six exact source effects are self-directed type-3 opening properties. Both engines consume supplied 50015 once. Exact carry and raw 75150 controls add no attack, cast, or buff; the separate 5018450 type-25 marker remains unmodeled.",
+        "next": "Preserve the supplied final attack and do not infer a 50015 value from the passive or copy the 501820 marker into the opening property."
+      },
+      {
         "status": "needs-evidence",
         "variantIds": [
           501820,
@@ -873,9 +887,9 @@
           501824,
           501825
         ],
-        "scope": "Antimatter Armor: static actor property 75150 versus same-ID marker 501820 from the Exclusive Weapon basic attack",
-        "reason": "Source ActionType3 targets self. V4 reads attack properties before gear selection. A subsequent marker sharing the ID does not merge the two effects.",
-        "next": "Hold the opening properties fixed when comparing base star tier and weapon. Track the static property and 5018450 P3 separately."
+        "scope": "Independent attribution of the Antimatter Armor contribution to opening attack",
+        "reason": "The skill table describes a source property, but a saved 50015 total does not isolate its share. No controlled old summary varies only the passive level.",
+        "next": "Compare the same exact rank at two different levels, holding mode, gear, troops and lineup fixed. Retain the original explicit 50015 and the source reason for 75150 where available."
       }
     ]
   },
