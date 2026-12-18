@@ -11,9 +11,13 @@ The [earlier exposed comparison](./V41-1386353-EXPOSED-COMPARISON.md)
 provides the previously observed window and exact event witnesses.
 The observer used only case A's already authorized starting projection,
 never its original action payloads, result, terminal HP, or a new
-report. The reference totals and exact named releases are already
-documented in FINDINGS §§251.66, 251.68, 251.70, 251.72, 251.74–76 and
-the opening scorecard. No attempt was made to shift any timestamp.
+report. The reference totals and exact named releases below are
+also recorded in the team's archived opening scorecard and working
+findings §§251.66, 251.68, 251.70, 251.72, 251.74–76. Those working
+notes are not included in this repository patch. The named clocks,
+target order, measured totals and limitations used here are copied
+into this document and its anonymous receipt; no validation depends
+on readers opening a report. No attempt was made to shift any timestamp.
 
 Compare [5.000, 10.000) seconds, ordinary hero→opposing ordinary hero
 positive gross damage before shields; one native first-run trace per

@@ -15,8 +15,11 @@ option when the original report is not open in the cache. "Cached" uses the
 actual Alpha option when the matching original prebattle report is open.
 Only the two prior-authorized prebattle projections were parsed, with replay
 details, account/user identities, game outcomes and terminal HP excluded.
-The references below are from the existing OPENING OFFLINE SCORECARD and
-FINDINGS §§32.2, 251.66–75; no new evidence fields or schema changes.
+The reference values are from the team's archived opening scorecard and
+working findings §§32.2 and 251.66–75. Those working notes are not
+included in this repository. The values used here are provided below and
+in the [anonymous receipt](./V41-1386353-EXPOSED-RECEIPT.json). No new
+evidence fields or schema changes were used.
 
 | Report suffix / comparison | Existing recorded reference | V4 | Current Alpha, saved | Current Alpha, cached |
 |---|---:|---:|---:|---:|
