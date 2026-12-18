@@ -374,6 +374,20 @@
     "groupId": 502220,
     "assessment": [
       {
+        "status": "implemented",
+        "variantIds": [
+          502220,
+          502221,
+          502222,
+          502223,
+          502224,
+          502225
+        ],
+        "scope": "Verified use of the supplied opening 76050 total without a second base Spike Armor grant",
+        "reason": "All six base effect rows are opening type 3. Actual V4 and V4.1 preserve the supplied total; adding the carry alone does not emit an event or change damage. The separate exclusive-weapon 502225 marker and 502272 can still act dynamically.",
+        "next": "Keep the reported total intact. Do not synthesize a missing component or append it as another active effect."
+      },
+      {
         "status": "needs-evidence",
         "variantIds": [
           502220,
@@ -383,9 +397,9 @@
           502224,
           502225
         ],
-        "scope": "Base Spike Armor: static front-row mitigation",
-        "reason": "Source 5022250 is a type 3 property. In combat, 5022250, carry 502225, and a dynamic marker with the same ID are distinct.",
-        "next": "Check whether base 76050 is already present in personal opening effects. Verify changes in front-row scope without writing an extra effect."
+        "scope": "Base Spike Armor contribution after a front-row position change",
+        "reason": "The accepted opening 76050 observation is a combined unit total, not a Spike Armor source breakdown. The saved forecast retains that total on the same actor when positions change.",
+        "next": "Compare the same exact base carry and recipient in two independently observed ordinary PvP lineups, swapping that recipient between front and rear while holding other opening attributes fixed. Keep the explicit opening 76050 and source reason when present."
       }
     ]
   },

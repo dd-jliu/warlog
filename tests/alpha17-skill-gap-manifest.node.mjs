@@ -69,7 +69,7 @@ test('manifest facts stay unchanged outside presentation and translated assessme
    variants:g.variants.map(({names,...variant})=>variant),
    assessment:g.assessment.map(({scope,reason,next,...entry})=>entry)}))}
  assert.equal(createHash('sha256').update(JSON.stringify(facts)).digest('hex'),
-   '61c73f849b2590e6daaf2ee6d1e2438999ab1730e16f2195e1c5370cefd3e7b4')
+   'e2386d75f43a13e86ea2365fabc8995224d1675a09412a9410a8a280dfca54f5')
 })
 
 test('generated documents use English display names and no Han-script prose',()=>{
@@ -138,5 +138,17 @@ test('Sarah Super Sensing preserves opening inputs without certifying general ha
  ])
  assert.match(g.assessment[0].scope,/opening-property inputs only/)
  assert.match(g.assessment[1].scope,/different explicit opening speed/)
+ assert.ok(g.variants.every(v=>!v.v4.payload&&!v.alphaBasicEstimate))
+})
+
+test('Adam Spike Armor separates the verified opening total from unresolved position attribution',()=>{
+ const p=buildAlpha17Plan(sh)
+ const g=p.groups.find(g=>g.heroId===50022&&g.groupId===502220)
+ const ids=[502220,502221,502222,502223,502224,502225]
+ assert.deepEqual(g.assessment.map(x=>[x.origin,x.status,x.variantIds]),[
+   ['review','implemented',ids],['review','needs-evidence',ids]
+ ])
+ assert.match(g.assessment[0].scope,/without a second base Spike Armor grant/)
+ assert.match(g.assessment[1].scope,/front-row position change/)
  assert.ok(g.variants.every(v=>!v.v4.payload&&!v.alphaBasicEstimate))
 })
