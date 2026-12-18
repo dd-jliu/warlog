@@ -528,7 +528,7 @@ function analysisHtml(){
  }
  const players=[0,1].map(k=>init(toPlayer(r,k)))
  return title+picker
-  +'<section class="card analysis-content">'+analysisPage(r,analysisSide,language)+(second?'<details class="analysis-extra" data-analysis-keep="comparison" open><summary id="analysisComparison" translate="no">'+esc(c.comparison)+'</summary>'+comparePanel(r,second)+'</details>':'')+'</section>'
+  +'<section class="card analysis-content">'+analysisPage(r,analysisSide,language)+(second?'<details class="analysis-extra" data-analysis-keep="comparison" open><summary id="analysisComparison" translate="no">'+esc(c.comparison)+'</summary>'+comparePanel(r,second,language)+'</details>':'')+'</section>'
   +'<details class="card analysis-extra" data-analysis-keep="lineups"><summary id="analysisLineups" translate="no">'+esc(c.lineups)+'</summary><div class="grid">'+players.map((s,i)=>playerCard({state:s,index:i,mode:'analysis',lang:language})).join('')+'</div></details>'
   +'<details class="card analysis-extra" data-analysis-keep="buffs"><summary id="analysisBuffs" translate="no">'+esc(c.buffs)+'</summary>'+detailCompare(r,language)+'</details>'
 }

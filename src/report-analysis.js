@@ -1,5 +1,6 @@
 // Read-only player observations from one decoded report. Independent of simulation,
 // fit and the legacy damage tables. A missing field is never a measured zero.
+import { isOrdinaryReportAnalysis } from './report-analysis-mode.js'
 import { analysisTurningEvidence } from './report-turning-adapter.mjs'
 const uint = n => Number.isSafeInteger(n) && n >= 0
 const positive = n => Number.isFinite(n) && n > 0
@@ -235,11 +236,11 @@ function nextTest(report, pressure) {
   return {hero:pressure.hero, caster:pressure.caster, skillId:pressure.skillId}
 }
 
-export function reportOverview(report, preferredSide=0) {
+export function reportOverview(report, preferredSide=0, { allowDirectional=true }={}) {
   const r=rosterFor(report), teams=teamsFor(report,r), side=preferredSide===1 ? 1 : 0
   const nonPvp=report.version!==8 || report.sides?.length!==2 ||
     report.sides.some(s=>s?.npc===true || positive(s?.monster))
-  const limited=nonPvp ? 'unsupported' : report.droppedActions ? 'truncated' : !report.actions?.length ? 'noActions' : null
+  const limited=nonPvp ? 'unsupported' : !isOrdinaryReportAnalysis(report) ? 'modeUnverified' : report.droppedActions ? 'truncated' : !report.actions?.length ? 'noActions' : null
   if(limited) return {teams, side, limited, points:[], pivots:[], suggestion:null, timeline:[], lastOrderedAt:null}
   const f=frames(report,r), contacts=strictContacts(f), grants=verifiedGrants(f,report)
   for (const t of teams) for (const h of t.heroes) {
@@ -249,7 +250,7 @@ export function reportOverview(report, preferredSide=0) {
     })
   }
   const points=turningPoints(f,contacts,teams,side), timeline=timelineFor(contacts)
-  return {teams, side, limited:timeline.length?null:'noActions', points, pivots:analysisTurningEvidence(report,side),
+  return {teams, side, limited:timeline.length?null:'noActions', points, pivots:analysisTurningEvidence(report,side,{allowDirectional}),
     suggestion:nextTest(report,points.find(p=>p.kind==='pressure')), timeline,
     lastOrderedAt:timeline.length && f.confirmedEnd>=0 ? f.confirmedEnd : null}
 }

@@ -231,7 +231,7 @@ function momentumView(c) {
       before:(c.favorsSide===0?w.before.share0Bp:10000-w.before.share0Bp)/10000,
       after:(c.favorsSide===0?w.after.share0Bp:10000-w.after.share0Bp)/10000}))}
 }
-export function analysisTurningEvidence(report, preferredSide=0) {
+export function analysisTurningEvidence(report, preferredSide=0, { allowDirectional=true }={}) {
   const perspective=preferredSide===1?1:0
   const projection=projectReportTurningPoints(report), result=scoreTurningPoints(projection)
   // Ordinary multi-target releases remain observations. They are never
@@ -240,7 +240,7 @@ export function analysisTurningEvidence(report, preferredSide=0) {
   const possible=result.possiblePivots.filter(x=>x.anchor.kind!=='multi-target-contact').map(momentumView)
   const activity=mainActivity(report,projection,result,perspective)
   const chosen=[]
-  for(const event of [...sustained,...activity,...possible]){
+  for(const event of allowDirectional?[...sustained,...activity,...possible]:activity){
     if(chosen.every(x=>Math.abs(x.timeMs-event.timeMs)>=ACTIVITY_HORIZONS[0]))chosen.push(event)
     if(chosen.length===2)break
   }

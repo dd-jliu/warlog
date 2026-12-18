@@ -14,6 +14,9 @@
 .gs-band{text-align:center;font-weight:700;padding:6px 0;margin:12px 0 6px;border-radius:8px;color:#24344d;background:linear-gradient(to right,#e6eefb,#fbe8e4)}
 .gs-sub{text-align:center;font-weight:700;font-size:13px;margin:10px 0 4px;color:#24344d}
 .gs-units{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gs-report-troops .gs-u{grid-template-columns:repeat(4,minmax(0,1fr));overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.gs-report-troops .gs-troop-wide{grid-column:1/-1;text-align:start;font-size:12px}
+@media(max-width:600px){.gs-units.gs-report-troops{grid-template-columns:1fr}}
 .gs-u{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;padding:8px 6px;border-radius:10px}
 .gs-u.a{background:#e6eefb}.gs-u.b{background:#fbe8e4}
 .gs-u small{display:block;font-size:11px}.gs-u b{font-size:17px}
@@ -243,6 +246,10 @@ details{border-top-color:#2c3a63}summary{color:#c7d2ee}
 .analysis-moment h3{font-size:16px;margin-block-end:3px;overflow-wrap:anywhere}
 .analysis-moment p{font-size:14px;max-width:76ch;overflow-wrap:anywhere}
 .analysis-time{color:var(--analysis-data);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.analysis-activity-facts{margin:8px 0 10px;display:grid;gap:4px;font-size:13px}
+.analysis-activity-facts div{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:baseline;gap:8px;max-width:29rem}
+.analysis-activity-facts dt{color:#bdc9e2;overflow-wrap:anywhere}
+.analysis-activity-facts dd{margin:0;color:#eff4ff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .analysis-proof{border:0;padding:0;margin-block-start:2px}
 .analysis-proof p{padding:0 0 5px}
 .analysis-proof summary,.analysis-raw>summary,.analysis-extra>summary{min-height:44px;color:#e4edff;padding:11px 0}

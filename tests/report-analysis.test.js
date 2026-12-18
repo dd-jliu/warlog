@@ -10,9 +10,9 @@ const launch=(id,order,time,casterIndex,skillId,effectId,...slots)=>row(1,id,ord
 const settle=(id,order,time,casterIndex,skillId,effectId,...slots)=>row(2,id,order,time,casterIndex,skillId,effectId,slots.map(index=>({index,damage:100})))
 function report(){
   const units=Array.from({length:10},(_,i)=>unit(i+1,i===1?60:10,i*3))
-  const sides=[0,1].map(side=>({armyStartPower:side?110:100,name:side?'Endline':'Frontline',
+  const sides=[0,1].map(side=>({npc:false,monster:0,armyStartPower:side?110:100,name:side?'Endline':'Frontline',
      soldiers:100,lost:side?100:55,heroes:units.slice(side*5,side*5+5).map(hero)}))
-  return {id:'synthetic',version:8,duration:24,droppedActions:0,fightResult:1,sides,units,actions:[
+  return {id:'synthetic',version:8,type:8,duration:24,droppedActions:0,fightResult:1,sides,units,actions:[
     launch(1,1,1000,2,500955,5009550,6),settle(1,2,1250,2,500955,5009550,6),
     launch(2,3,2000,6,501855,5018550,2,3),settle(2,4,2490,6,501855,5018550,2,3),
     launch(3,5,2750,7,501375,5013750,2),settle(3,6,3100,7,501375,5013750,2),

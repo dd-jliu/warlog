@@ -9,6 +9,8 @@ import { buffChart } from './buffs.js'
 import { iconImage } from './art.js'
 import { scienceName, scienceIcon } from './lookup.js'
 import { statsPanel } from './stats.js'
+import { reportDisplayVerdict } from './report-display-verdict.js'
+import { isOrdinaryReportAnalysis } from './report-analysis-mode.js'
 import { reportOverview } from './report-analysis.js'
 import { skillUsageForReport } from './report-skill-usage.js'
 
@@ -40,7 +42,6 @@ const sideSum = (a, j) => {
   const s = a.sides[j]
   return '<div class="gs-sum ' + (j ? 'b' : 'a') + '">总输出 ' + fmt(s.damage)
     + ' · 支援单位输出占比 ' + pct(share(s.supportDamage, s.damage))
-    + ' · 兵力剩余 ' + fmt(s.remaining) + ' / ' + fmt(s.soldiers)
     + ' · 暴击率 ' + pct(s.critRate) + '</div>'
 }
 
@@ -96,19 +97,23 @@ const mirrorBlock = (a, j) => {
 }
 
 // Why the fight went the way it did: the verdict, the observations and the advice for one side.
-const analysisTop = (a, side, language, showLegacyHeader = true) => {
-  const head = a.winner == null
-    ? '时长 ' + a.duration.toFixed(1) + ' 秒 · 胜负未判定'
-    : '时长 ' + a.duration.toFixed(1) + ' 秒 · ' + (a.winner ? '防守方' : '进攻方') + ' <span translate=no>' + esc(a.sides[a.winner].name) + '</span> 获胜'
-  const notes = a.notes.length ? '<ul class=notes>' + a.notes.map(n => '<li>' + noteText(n, a) + '</li>').join('') + '</ul>' : ''
+const analysisTop = (a, side, language, verdict, showLegacyHeader = true) => {
+  const c=analysisCopy(language), winner=verdict.winner
+  const head = winner===null ? c.undecided : c.win((winner===0?c.attack:c.defense)+' · '+a.sides[winner].name)
+  const observations=a.notes.filter(n=>n.kind!=='undecided')
+  const notes = observations.length ? '<ul class=notes>' + observations.map(n => '<li>' + noteText(n, a) + '</li>').join('') + '</ul>' : ''
   const stray = a.stray.damage > 0 ? '<div class=asum>未归属伤害 (召唤物) ' + fmt(a.stray.damage) + '</div>' : ''
-  return (showLegacyHeader ? '<div class=pair><b>战报分析</b><small>' + head + '</small></div>' : '')
+  return (showLegacyHeader ? '<div class=pair translate="no"><b>'+esc(c.title)+'</b><small>' + esc(head) + '</small></div>' : '')
     + evidenceBlock(a, side, language)
     + (notes || stray ? '<details><summary>其他观察</summary>' + notes + stray + '</details>' : '')
 }
 
 export function analysisPanel(report, side = 0, language = 'en') {
-  return analysisTop(analyze(report), side, language)
+  if (!isOrdinaryReportAnalysis(report)) {
+    const c=analysisCopy(language)
+    return '<p data-analysis-mode-unverified translate="no">'+esc(c.modeWinner)+' '+esc(c.modeUnverified)+'</p>'
+  }
+  return analysisTop(analyze(report), side, language, reportDisplayVerdict(report))
 }
 
 // Attribute rows for the two-column table. dir says which side is ahead: 1 the higher
@@ -124,8 +129,7 @@ const SIDE_ROWS = [
   ['weapon', '专武等级', 1],
   ['drone', '无人机等级', 1],
   ['chip', '芯片总等级', 1],
-  ['soldiers', '兵力', 1],
-  ['remaining', '兵力剩余', 1],
+  // Troops at entry and survivors appear once, in the report's settlement panel.
   ['damage', '总输出', 1],
   ['injured', '承伤', -1],
   ['critRate', '暴击率', 1],
@@ -276,11 +280,13 @@ export const analysisCopy = language => ({
     attack:'Attacker', defense:'Defender', uploaded:'Uploaded reports', samples:'Built-in samples',
     remove:'Remove this report', loading:'Loading this report…', failed:'This report could not be opened.',
     retry:'Try again', empty:'Choose an uploaded report or import a battle report first.', upload:'Import a report',
-    result:'Battle result', win:n=>n+' won', undecided:'Winner not recorded', duration:'Last verified action',
+    result:'Battle result', win:n=>n+' won', undecided:'Winner not confirmed', resultWin:'Win', resultLoss:'Loss', resultUnknown:'Not confirmed', activityOnly:'Recorded activity', modeWinner:'Winner not confirmed for this battle mode.', modeCompare:'Outcome and turning-point comparisons aren’t verified for one or both battle modes.', modeUnverified:'Turning points aren’t verified for this battle mode. Recorded values are still available.', duration:'Last verified action',
     moments:'Turning points', momentsNote:'These are changes supported by the report, not a verdict on why the battle was won.',
     otherEvents:'Other recorded key events', activityPivot:'Key change', possiblePivot:'Possible turning point', sustainedPivot:'Sustained change in recorded damage share',
     activityTitle:(hero,own)=>'No further action was recorded for '+hero+', '+(own?'your selected side’s':'the opposing side’s')+' top damage dealer',
-    activitySummary:(share,release,hit,retaliation)=>'Damage share among the five heroes: '+share+'. Last verified action: '+release+'; last verified incoming hit: '+hit+(retaliation?' (a recorded retaliation)':'')+'.',
+    activitySummary:share=>'Damage share among the five heroes: '+share+'.',
+    activityRelease:'Last confirmed skill release', activityReceived:'Last confirmed hit taken',
+    activityRetaliation:' (counterattack)', activityDefeat:'Defeat', activityDefeatUnknown:'Not confirmed',
     activityCoverage:(seconds,n)=>'There were '+n+' verified actions in the preceding '+seconds+' seconds and none by this hero in the following '+seconds+' seconds. Other heroes on both sides kept acting.',
     activityLimit:'The verified damage on both sides does not establish a sustained shift. The hit does not establish that the hero was defeated.',
     activityLimitWithShift:'The hit does not establish that the hero was defeated or explain the change in damage.',
@@ -320,11 +326,13 @@ export const analysisCopy = language => ({
     attack:'进攻方', defense:'防守方', uploaded:'已上传战报', samples:'内置样本',
     remove:'删除这份战报', loading:'正在读取战报…', failed:'这份战报无法打开。',
     retry:'重试', empty:'请选择已上传的战报，或先导入一份战报。', upload:'导入战报',
-    result:'战斗结果', win:n=>n+' 获胜', undecided:'战报未确认胜负', duration:'最后一条已核对的动作',
+    result:'战斗结果', win:n=>n+' 获胜', undecided:'战报未确认胜负', resultWin:'胜', resultLoss:'负', resultUnknown:'未确认', activityOnly:'已记录的出手情况', modeWinner:'此模式的胜负尚未确认。', modeCompare:'其中一份或两份战报的模式尚不支持胜负和转折对比。', modeUnverified:'此模式的战局转折尚未验证，仍可查看战报记录的数值。', duration:'最后一条已核对的动作',
     moments:'战局转折', momentsNote:'这些变化有战报证据支持，不等于找到了输赢的原因。',
     otherEvents:'其他记录到的关键事件', activityPivot:'关键变化', possiblePivot:'可能的转折', sustainedPivot:'已核对的伤害占比持续变化',
     activityTitle:(hero,own)=>(own?'本方':'对方')+'主输出 '+hero+' 此后未再有出手记录',
-    activitySummary:(share,release,hit,retaliation)=>'占五名英雄输出的 '+share+'。最后一次核对到出手：'+release+'；最后一次核对到被命中：'+hit+(retaliation?'（反击记录）':'')+'。',
+    activitySummary:share=>'占五名英雄输出的 '+share+'。',
+    activityRelease:'最后确认施放技能', activityReceived:'最后确认受到命中',
+    activityRetaliation:'（反击）', activityDefeat:'是否阵亡', activityDefeatUnknown:'未确认',
     activityCoverage:(seconds,n)=>'此前 '+seconds+' 秒记录到这名英雄出手 '+n+' 次，此后 '+seconds+' 秒未再记录到出手；双方其他英雄仍在交战。',
     activityLimit:'双方已核对的直接伤害没有显示出持续倒向某一方。这个命中也不能证明该英雄因此倒下。',
     activityLimitWithShift:'这个命中不能证明该英雄因此倒下，也不能解释伤害变化的原因。',
@@ -364,11 +372,13 @@ export const analysisCopy = language => ({
     attack:'Angreifer', defense:'Verteidiger', uploaded:'Hochgeladene Berichte', samples:'Enthaltene Beispiele',
     remove:'Diesen Bericht löschen', loading:'Bericht wird geladen …', failed:'Dieser Bericht lässt sich nicht öffnen.',
     retry:'Erneut versuchen', empty:'Wähle einen hochgeladenen Bericht oder importiere zuerst einen Kampfbericht.', upload:'Bericht importieren',
-    result:'Kampfergebnis', win:n=>n+' hat gewonnen', undecided:'Kein Sieger bestätigt', duration:'Letzte bestätigte Aktion',
+    result:'Kampfergebnis', win:n=>n+' hat gewonnen', undecided:'Kein Sieger bestätigt', resultWin:'Sieg', resultLoss:'Niederlage', resultUnknown:'Nicht bestätigt', activityOnly:'Erfasste Aktivität', modeWinner:'Für diesen Kampfmodus ist kein Sieger bestätigt.', modeCompare:'Für mindestens einen der Kampfmodi sind Ergebnis- und Wendepunktvergleiche nicht bestätigt.', modeUnverified:'Für diesen Kampfmodus sind keine Wendepunkte bestätigt. Erfasste Werte bleiben sichtbar.', duration:'Letzte bestätigte Aktion',
     moments:'Wendepunkte', momentsNote:'Der Bericht stützt diese Veränderungen, erklärt damit aber nicht Sieg oder Niederlage.',
     otherEvents:'Weitere erfasste Schlüsselmomente', activityPivot:'Wichtige Veränderung', possiblePivot:'Möglicher Wendepunkt', sustainedPivot:'Anhaltende Änderung des erfassten Schadensanteils',
     activityTitle:(hero,own)=>'Für '+hero+', '+(own?'den stärksten Schadensverursacher der gewählten Seite':'den stärksten gegnerischen Schadensverursacher')+', ist danach keine Aktion erfasst',
-    activitySummary:(share,release,hit,retaliation)=>'Anteil am Schaden der fünf Helden: '+share+'. Letzter bestätigter Einsatz: '+release+'; letzter bestätigter erlittener Treffer: '+hit+(retaliation?' (ein erfasster Gegenangriff)':'')+'.',
+    activitySummary:share=>'Anteil am Schaden der fünf Helden: '+share+'.',
+    activityRelease:'Letzter bestätigter Fähigkeitseinsatz', activityReceived:'Letzter bestätigter erlittener Treffer',
+    activityRetaliation:' (Gegenangriff)', activityDefeat:'Ausgeschieden', activityDefeatUnknown:'Nicht bestätigt',
     activityCoverage:(seconds,n)=>'In den '+seconds+' Sekunden davor sind '+n+' Einsätze dieses Helden erfasst, in den '+seconds+' Sekunden danach keiner. Andere Helden beider Seiten blieben aktiv.',
     activityLimit:'Die bestätigten Treffer belegen keine anhaltende Verschiebung zwischen den Seiten. Der Treffer beweist nicht, dass dieser Held ausgeschieden ist.',
     activityLimitWithShift:'Der Treffer beweist weder, dass der Held ausgeschieden ist, noch erklärt er die Änderung des Schadens.',
@@ -420,32 +430,42 @@ const heroName=(a,index,c)=>a.teams.flatMap(t=>t.heroes).find(h=>h.index===index
 const namedTeam=(t,c)=>sideLabel(c,t.side)+(t.name?' · '+t.name:'')
 const headings=(id, text)=>'<h2 id="'+id+'">'+esc(text)+'</h2>'
 
-function overviewHtml(report,a,preferredSide,language){
-  const view=reportOverview(report,preferredSide), c=analysisCopy(language)
+function activityFacts(x,c){
+  if (x.kind!=='hero-activity'||![x.releaseMs,x.timeMs].every(ms=>Number.isSafeInteger(ms)&&ms>=0)
+      || x.releaseMs>x.timeMs) return ''
+  // The turning adapter confirms release and contact, not a defeat marker.
+  // Terminal HP, including 0, cannot put a defeat on this timeline.
+  const row=(field,label,value)=>'<div data-analysis-fact="'+field+'"><dt>'+esc(label)+'</dt><dd>'+value+'</dd></div>'
+  return '<dl class="analysis-activity-facts">'+row('release',c.activityRelease,timeStamp(x.releaseMs))
+    +row('received',c.activityReceived,timeStamp(x.timeMs)+(x.contactProvenance==='retaliation'?esc(c.activityRetaliation):''))
+    +row('defeat',c.activityDefeat,esc(c.activityDefeatUnknown))+'</dl>'
+}
+
+function overviewHtml(report,preferredSide,language,verdict){
+  const view=reportOverview(report,preferredSide,{allowDirectional:verdict.winner!==null}), c=analysisCopy(language)
   const amount=numberIn(language,{maximumFractionDigits:0}), ratio=numberIn(language,{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1})
   const list=new Intl.ListFormat(analysisLocales[language] ?? 'en',{style:'short',type:'conjunction'})
   const name=index=>heroName(view,index,c)
-  // Prefer an encoded attacker win, then the existing conclusion only when both sides'
-  // starting and lost soldier counts were actually recorded (never zero-fill for verdict).
-  const winner=report.fightResult===1?0:report.sides?.every(s=>[s?.soldiers,s?.lost].every(n=>Number.isFinite(n)&&n>=0))?a.winner:null
-  const winnerText=winner==null?c.undecided:c.win(namedTeam(view.teams[winner],c))
+  const ordinary=verdict.reason!=='mode', winner=verdict.winner, confirmed=winner!==null
+  const winnerText=!ordinary?c.modeWinner:!confirmed?c.undecided:c.win(namedTeam(view.teams[winner],c))
   const last=view.lastOrderedAt===null?null:timeStamp(view.lastOrderedAt)
-  const result='<div class="analysis-verdict"><p>'+esc(c.result)+': <strong>'+esc(winnerText)+'</strong></p>'
+  const result='<div class="analysis-verdict" data-analysis-verdict="'+(ordinary?'verified-mode':'unverified-mode')+'"><p>'+esc(c.result)+': <strong>'+esc(winnerText)+'</strong></p>'
     + (last?'<p>'+esc(c.duration)+': <b>'+last+'</b></p>':'')+'</div>'
-  const pivots=view.pivots.map((x,i)=>{
-    const label=x.kind==='hero-activity'?c.activityPivot:x.status==='sustained-observed-shift'?c.sustainedPivot:c.possiblePivot
+  const pivots=view.pivots.filter(x=>confirmed||x.kind==='hero-activity').map((x,i)=>{
+    const label=!confirmed?c.activityOnly:x.kind==='hero-activity'?c.activityPivot:x.status==='sustained-observed-shift'?c.sustainedPivot:c.possiblePivot
     const activity=x.kind==='hero-activity'
     const title=activity?c.activityTitle(name(x.hero),x.side===view.side):c.shiftTitle(sideLabel(c,x.favorsSide))
-    const line=activity?c.activitySummary(ratio.format(x.share),timeCode(x.releaseMs),timeCode(x.timeMs),x.contactProvenance==='retaliation'):
+    const line=activity?c.activitySummary(ratio.format(x.share)):
       x.windows.map(w=>c.shiftWindow(w.span/1000,ratio.format(w.before),ratio.format(w.after))).join(' ')
     const proof=activity?c.activityCoverage(x.windows.at(-1).span/1000,x.windows.at(-1).before):
       c.shiftScope+(x.limits.length?' '+c.shiftLimit:'')
-    const caveat=activity?(x.teamShiftSupported?c.activityLimitWithShift:c.activityLimit):''
+    const caveat=activity?(confirmed&&x.teamShiftSupported?c.activityLimitWithShift:c.activityLimit):''
     const earlier=activity&&x.related?c.activityGorilla(timeCode(x.related.releaseMs),
       x.related.receivedMs===null?'':timeCode(x.related.receivedMs)):''
-    return '<li data-analysis-turning-point class="analysis-moment"><div class="analysis-time">'+timeStamp(x.timeMs)+'</div><div>'
+    const marker=confirmed?'data-analysis-turning-point':'data-analysis-observed-activity'
+    return '<li '+marker+' class="analysis-moment"><div class="analysis-time">'+timeStamp(x.timeMs)+'</div><div>'
       +'<small class="analysis-explainer">'+esc(label)+'</small><h3>'+esc(title)+'</h3><p>'+esc(line)+'</p>'
-      +(caveat?'<p>'+esc(caveat)+'</p>':'')+'<details class="analysis-proof" data-analysis-keep="pivot-proof-'+i
+      +activityFacts(x,c)+(caveat?'<p>'+esc(caveat)+'</p>':'')+'<details class="analysis-proof" data-analysis-keep="pivot-proof-'+i
       +'"><summary id="analysisPivotProof'+i+'">'+esc(c.raw)+'</summary><p>'+esc(proof)+'</p>'
       +(earlier?'<p>'+esc(earlier)+'</p>':'')+'</details></div></li>'
   }).join('')
@@ -480,19 +500,19 @@ function overviewHtml(report,a,preferredSide,language){
   const supportNote=view.teams.some(t=>t.heroes.some(h=>h.support.length))?'<p>'+esc(c.supportLimit)+'</p>':''
   const html='<div class="analysis-overview" data-analysis-overview translate="no">'+result
     +'<section class="analysis-moments" aria-labelledby="analysisMoments">'+headings('analysisMoments',c.moments)+'<p class="analysis-explainer">'
-    +esc(view.limited?c[view.limited]:pivots?c.momentsNote:c.noPoints)+'</p>'+(pivots?'<ol>'+pivots+'</ol>':'')+'</section>'
+    +esc(view.limited?c[view.limited]:!confirmed?c.undecided:pivots?c.momentsNote:c.noPoints)+'</p>'+(pivots?'<ol>'+pivots+'</ol>':'')+'</section>'
     +(observations?'<section class="analysis-moments" aria-labelledby="analysisKeyEvents">'+headings('analysisKeyEvents',c.otherEvents)
       +'<ol>'+observations+'</ol></section>':'')
-    +'<section class="analysis-next" aria-labelledby="analysisNext">'+headings('analysisNext',c.test)+suggestion+'</section>'
+    +(confirmed?'<section class="analysis-next" aria-labelledby="analysisNext">'+headings('analysisNext',c.test)+suggestion+'</section>':'')
     +'<section class="analysis-contributions" aria-labelledby="analysisContributions">'+headings('analysisContributions',c.team)
     +'<p>'+esc(c.scope)+'</p><div class="analysis-teams">'+view.teams.map(team).join('')+'</div>'+supportNote+'</section></div>'
   return {html, timeline:view.timeline}
 }
 
-function detailedTimeline(timeline, c, language) {
+function detailedTimeline(timeline, c, language, ordinary = true) {
   const num=numberIn(language,{maximumFractionDigits:0})
   return '<section class="analysis-timeline" data-analysis-timeline translate="no" aria-labelledby="analysisTimeline">'
-    +'<h3 id="analysisTimeline">'+esc(c.timeline)+'</h3><p>'+esc(timeline.length?c.timelineDesc:c.noTimeline)+'</p>'
+    +'<h3 id="analysisTimeline">'+esc(c.timeline)+'</h3><p>'+esc(!ordinary?c.modeUnverified:timeline.length?c.timelineDesc:c.noTimeline)+'</p>'
     +(timeline.length?'<table><thead><tr><th scope="col">'+esc(c.time)+'</th><th scope="col">'+esc(c.attack)+'</th><th scope="col">'+esc(c.defense)
       +'</th></tr></thead><tbody>'+timeline.map(x=>'<tr><th scope="row">'+roundToWholeSeconds(x.start)+'–'+roundToWholeSeconds(x.start+5000)
         +'</th>'+x.hits.map(n=>'<td>'+num.format(n)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'')+'</section>'
@@ -500,17 +520,21 @@ function detailedTimeline(timeline, c, language) {
 
 // The current report remains the source for both the player view and raw disclosure.
 export function analysisPage(report, side = 0, language = 'en') {
-  const a = analyze(report), c=analysisCopy(language)
-  const view=overviewHtml(report,a,side,language)
+  const a = analyze(report), c=analysisCopy(language), verdict=reportDisplayVerdict(report)
+  const view=overviewHtml(report,side,language,verdict)
   return view.html + '<details class="analysis-raw" data-analysis-raw data-analysis-keep="raw"><summary id="analysisRaw" translate="no">'+esc(c.raw)+'</summary>'
-    + detailedTimeline(view.timeline,c,language) + analysisTop(a,side,language,false) + statsPanel(a)
+    + detailedTimeline(view.timeline,c,language,isOrdinaryReportAnalysis(report))
+    + (isOrdinaryReportAnalysis(report) ? analysisTop(a,side,language,verdict,false) : '') + statsPanel(a,report,language)
     + '<div class=gs-sums>' + sideSum(a,0) + sideSum(a,1) + '</div>'
     + mirrorBlock(a,side) + sideCompare(a) + castPanel(report,language) + '</details>'
 }
 
-const resultText = r => (r === 'win' ? '胜' : r === 'lose' ? '负' : '未判定')
+const comparisonResult = (r, verdict, name) => {
+  const matching=r.sides.map((s,i)=>s.name===name?i:null).filter(i=>i!==null)
+  return verdict.winner===null||matching.length!==1?'Unknown':matching[0]===verdict.winner?'Win':'Loss'
+}
 
-const pairBlock = p => {
+const pairBlock = (p, outcomes, c) => {
   const rows = p.rows.map(r => {
     const big = RATES.includes(r.key) ? Math.abs(r.diff) >= 0.05 : Math.abs(r.diff) >= Math.max(1, Math.abs(r.a) * 0.1)
     return '<div>' + r.label + '</div><div>' + metric(r.key, r.a) + '</div><div>' + metric(r.key, r.b) + '</div><div' + (big ? ' style="font-weight:600"' : '') + '>' + delta(r.key, r.diff) + '</div>'
@@ -518,14 +542,18 @@ const pairBlock = p => {
   const heroes = p.heroes
     .filter(h => Math.abs((h.b.share ?? 0) - (h.a.share ?? 0)) >= 0.05 || h.a.control !== h.b.control)
     .map(h => '<li>' + esc(h.name) + ' 输出占比 ' + pct(h.a.share) + ' → ' + pct(h.b.share) + ' · 暴击率 ' + pct(h.a.critRate) + ' → ' + pct(h.b.critRate) + ' · 被控 ' + h.a.control + ' → ' + h.b.control + '</li>')
-  return '<h4 class=ah><span translate=no>' + esc(p.name) + '</span> · A: ' + resultText(p.resultA) + ' → B: ' + resultText(p.resultB) + '</h4>'
+  return '<h4 class=ah><span translate=no>' + esc(p.name) + '</span> · A: ' + '<span data-comparison-result-a="'+outcomes[0].toLowerCase()+'" translate="no">'+esc(c['result'+outcomes[0]])+'</span> → B: <span data-comparison-result-b="'+outcomes[1].toLowerCase()+'" translate="no">'+esc(c['result'+outcomes[1]])+'</span>' + '</h4>'
     + '<div class="atable c4"><div class=h>指标</div><div class=h>A</div><div class=h>B</div><div class=h>变化</div>' + rows + '</div>'
     + (heroes.length ? '<ul class=notes>' + heroes.join('') + '</ul>' : '')
 }
 
-export function comparePanel(ra, rb) {
+export function comparePanel(ra, rb, language = 'en') {
+  if (![ra,rb].every(isOrdinaryReportAnalysis)) {
+    return '<p data-analysis-compare-unverified translate="no">'+esc(analysisCopy(language).modeCompare)+'</p>'
+  }
   const c = compareReports(ra, rb)
   const head = '<div class=pair><b>战报对比</b><small>A · <span translate=no>' + esc(ra.id.slice(-6)) + '</span> · ' + ra.duration.toFixed(1) + ' 秒 / B · <span translate=no>' + esc(rb.id.slice(-6)) + '</span> · ' + rb.duration.toFixed(1) + ' 秒</small></div>'
   if (!c.pairs.length) return head + '<small>两份战报里没有同名玩家，无法按玩家对比。</small>'
-  return head + c.pairs.map(pairBlock).join('') + '<small>变化 = B 减 A；只列出两份战报里同名的玩家与英雄。</small>'
+  const va=reportDisplayVerdict(ra), vb=reportDisplayVerdict(rb), copy=analysisCopy(language)
+  return head + c.pairs.map(p=>pairBlock(p,[comparisonResult(ra,va,p.name),comparisonResult(rb,vb,p.name)],copy)).join('') + '<small>变化 = B 减 A；只列出两份战报里同名的玩家与英雄。</small>'
 }

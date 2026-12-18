@@ -39,14 +39,14 @@ describe('statistics panel', () => {
   })
 
   it('draws every unit of both sides and the drone, once for damage and once for damage taken', () => {
-    const html = statsPanel(a)
-    for (const label of ['阵亡', '住院', '受伤', '存活', '输出', '承伤', '无人机等价输出', '无人机等价承伤']) expect(html).toContain(label)
+    const html = statsPanel(a, report)
+    for (const label of ['阵亡', '住院', '轻伤', '存活', '输出', '承伤', '无人机等价输出', '无人机等价承伤']) expect(html).toContain(label)
     const rows = Math.max(...a.sides.map(s => s.heroes.length + s.support.filter(u => u.unitType === 4).length))
     expect(html.match(/gs-cell/g).length).toBe((rows + 1) * 2 * 2)
   })
 
   it('puts both sides on one scale, so the biggest bar is full and none is longer', () => {
-    const html = statsPanel(a)
+    const html = statsPanel(a, report)
     expect(html).toContain('width:100.0%')
     for (const m of html.matchAll(/width:([\d.]+)%/g)) expect(Number(m[1])).toBeLessThanOrEqual(100)
   })

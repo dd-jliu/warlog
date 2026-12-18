@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { projectReportTurningPoints, reportTurningPoints, analysisTurningEvidence } from '../src/report-turning-adapter.mjs'
-import { analysisCopy } from '../src/analysis.js'
+import { reportDisplayVerdict } from '../src/report-display-verdict.js'
+import { analysisCopy, analysisPage, analysisPanel, comparePanel } from '../src/analysis.js'
 
 const anchor=20000
 function PvP(){
@@ -29,7 +30,7 @@ function PvP(){
     targets:[{index:1,damage:55555555}]}
   actions.push(periodic,{id:++serial,phase:1,casterIndex:1,skillId:66001,effectId:166001,
     order:12,targets:[{index:7}]})
-  return {r:{version:8,duration:44,droppedActions:0,sides,actions,units},late,ret,periodic}
+  return {r:{version:8,type:8,duration:44,droppedActions:0,sides,actions,units},late,ret,periodic}
 }
 const actorShift=(r,side=1)=>analysisTurningEvidence(r,side).find(p=>p.kind==='hero-activity')
 const altered=(r,action)=>({...r,actions:[...r.actions,action]})
@@ -116,7 +117,113 @@ test('translations distinguish a possible hero change from sustained pressure an
     assert.equal(new Set(groups).size,5)
     assert.ok(c.activityTitle('Sample hero',false).includes('Sample hero'))
     assert.notEqual(c.activityTitle('Sample hero',false),c.activityTitle('Sample hero',true))
-    assert.ok(c.activitySummary('34.7%','0:19.780','0:20.000',true).includes('0:20.000'))
+    assert.ok(c.activitySummary('34.7%').includes('34.7%'))
+  }
+})
+test('the localized timeline prints exact release and received clocks, never inferring defeat from terminal HP zero',()=>{
+  const {r,ret}=PvP()
+  r.sides[0].heroes[0].name='Sample DVA'
+  for(const lang of ['en','zh','de']){
+    const c=analysisCopy(lang), html=analysisPage(r,1,lang)
+    assert.ok(html.includes('Sample DVA'))
+    assert.ok(html.includes('data-analysis-fact="release"><dt>'+c.activityRelease+'</dt><dd><time datetime="PT19.78S">0:19.780</time>'))
+    assert.ok(html.includes('data-analysis-fact="received"><dt>'+c.activityReceived+'</dt><dd><time datetime="PT20S">0:20.000</time>'+c.activityRetaliation))
+    assert.ok(html.includes('data-analysis-fact="defeat"><dt>'+c.activityDefeat+'</dt><dd>'+c.activityDefeatUnknown+'</dd>'))
+    assert.ok(!analysisPage(without(r,ret),1,lang).includes('data-analysis-fact='))
+    assert.ok(!analysisPage({...r,droppedActions:1},1,lang).includes('data-analysis-fact='))
   }
 })
 function uint(n){return Number.isSafeInteger(n)&&n>=0}
+
+test('only explicit ordinary PvP can render a winner, pivot, recommendation or comparison conclusion in zh/en/de',()=>{
+ const {r:fixture}=PvP()
+ const make=(type,fightResult,droppedActions=0)=>({...fixture,id:'synthetic-mode',type,fightResult,droppedActions,
+  sides:fixture.sides.map((s,i)=>({...s,name:'Mode side '+i,soldiers:100,lost:i?100:10,
+    soldierCount:i?0:90,lostDetail:[{soldierId:3014,dead:0,injured:i?100:10,lost:i?100:10,total:100}]}))})
+ for(const language of ['zh','en','de']){
+  const c=analysisCopy(language)
+  for(const flag of [1,undefined]){
+   const ordinary=make(8,flag)
+   const baseline=analysisPage(ordinary,1,language)
+   assert(baseline.includes('data-analysis-verdict="verified-mode"'))
+   assert(baseline.includes(c.win(c.attack+' · Mode side 0')))
+   assert(baseline.includes('data-analysis-turning-point'))
+   assert(baseline.includes('data-troop-settlement'))
+   assert(!comparePanel(ordinary,ordinary,language).includes('data-analysis-compare-unverified'))
+   const truncatedOrdinary=analysisPage(make(8,flag,2),1,language)
+   assert(truncatedOrdinary.includes(c.truncated))
+   assert(!truncatedOrdinary.includes('data-analysis-turning-point'))
+   for(const type of [24,undefined,999]){
+    for(const d of [0,2]){
+     const other=make(type,flag,d)
+     const html=analysisPage(other,1,language)
+     assert(html.includes('data-analysis-verdict="unverified-mode"'))
+     assert(html.includes(c.modeWinner)&&html.includes(c.modeUnverified))
+     assert(!html.includes(c.win(c.attack+' · Mode side 0')))
+     assert(!/data-analysis-(turning-point|key-event|suggestion)|id="analysisNext"/.test(html))
+     assert(!/data-troop-settlement|data-troop-kind|data-troop-state="derived"/.test(html))
+     assert(html.includes('data-troop-raw-field="dead" data-troop-raw-state="observed"'))
+     assert(html.includes('data-troop-raw-field="soldierCount" data-troop-raw-state="observed"'))
+     assert(html.includes('data-troop-raw-field="wounded" data-troop-raw-state="unknown"'))
+     assert(html.includes('data-analysis-raw') && html.includes('data-analysis-team'))
+     assert(analysisPanel(other,1,language).includes(c.modeWinner))
+     for(const [a,b] of [[ordinary,other],[other,ordinary],[other,other]]){
+      const compare=comparePanel(a,b,language)
+      assert(compare.includes(c.modeCompare))
+      assert(!/A: |B: |胜|获胜|→/.test(compare.replace(c.modeCompare,'')))
+     }
+    }
+   }
+  }
+ }
+})
+
+test('one ordinary PvP display verdict checks encoded result against settlement and never treats uncertainty as draw',()=>{
+ const {r:fixture}=PvP()
+ const make=(a,b,flag)=>({...fixture,id:'synthetic-verdict',fightResult:flag,sides:fixture.sides.map((s,i)=>({
+  ...s,name:'Verdict side '+i,...(i?b:a)
+ }))})
+ const side=(lost,reported)=>({soldiers:100,lost,
+  ...(reported===undefined?{}:{soldierCount:reported}),
+  lostDetail:[{soldierId:3014,total:100,lost,dead:lost,injured:0,wounded:0}]})
+ const a=side(10,90), b=side(100,0), x=side(100,30), v=side(100), y=side(10,90)
+ const scenarios=[
+  [make(a,b,1),0,'encoded'],
+  [make(a,v),0,'settlement'],
+  [make(v,y),1,'settlement'],
+  [make({},{},1),0,'encoded'],
+  [make(v,y,1),null,'encoded-settlement-conflict'],
+  [make(a,x,1),null,'settlement-conflict'],
+  [make(a,x),null,'settlement-conflict'],
+  [make(a,b,2),null,'unrecognized-result'],
+  [make(a,{}),null,'settlement-insufficient'],
+  [make({soldiers:100,lost:20},{soldiers:100,lost:100}),null,'settlement-insufficient'],
+  [make(a,y),null,'settlement-insufficient'],
+  [make(v,v),null,'settlement-insufficient'],
+ ]
+ for(const [r,winner,reason] of scenarios)assert.deepEqual(reportDisplayVerdict(r),{winner,reason})
+ const contrast=r=>({...r,actions:r.actions.map(a=>a.phase===2&&a.casterIndex>=6&&a.time>20000
+  ? {...a,targets:a.targets.map(t=>({...t,damage:t.damage*10}))}:a)})
+ const ordinary=contrast(make(a,b,1)), conflict=contrast(make(a,x,1))
+ assert(analysisTurningEvidence(ordinary,1).some(x=>x.kind==='momentum'))
+ for(const l of ['zh','en','de']){
+  const c=analysisCopy(l), old=analysisPage(ordinary,1,l)
+  assert(old.includes(c.win(c.attack+' · Verdict side 0')))
+  assert(old.includes(c.shiftTitle(c.defense)))
+  for(const [r,winner] of scenarios){
+   const transformed=contrast(r), html=analysisPage(transformed,1,l), legacy=analysisPanel(transformed,1,l)
+   if(winner===null){
+    assert(html.includes(c.undecided));assert(legacy.includes(c.undecided))
+    assert(!html.includes(c.shiftTitle(c.defense))&&!html.includes(c.shiftTitle(c.attack)))
+    assert(!html.includes('data-analysis-turning-point')&&!html.includes('data-analysis-suggestion'))
+    assert(html.includes('data-analysis-observed-activity'));assert(html.includes('data-analysis-fact="defeat"'))
+    assert(html.includes(c.activityDefeatUnknown)&&html.includes('data-troop-settlement'))
+    assert(!html.includes('双方都还有兵力'))
+    const left=comparePanel(transformed,ordinary,l), right=comparePanel(ordinary,transformed,l)
+    assert(left.includes('data-comparison-result-a="unknown"')&&right.includes('data-comparison-result-b="unknown"'))
+    assert(left.includes(c.resultUnknown)&&right.includes(c.resultUnknown))
+   }else assert(html.includes(c.win((winner===0?c.attack:c.defense)+' · Verdict side '+winner)))
+  }
+  assert(analysisPage(conflict,1,l).includes('data-troop-state="conflict"'))
+ }
+})
