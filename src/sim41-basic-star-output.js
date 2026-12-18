@@ -2,6 +2,7 @@
 // explicit and join omitted skills by side + slot + hero, never by ID alone.
 import { heroes } from './dict/heroes.js'
 import { loadoutOf } from './sim4.js'
+import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
 
 const text = {
   zh: { scheduled:'已安排星级普攻', evidence:'依据技能表推算，未经实战战报确认' },
@@ -26,8 +27,24 @@ export function v41BasicStarNotes(applied, lang = 'en', skillName = () => '') {
   })
 }
 
+const kimberlyTriggerText = {
+  zh: '移除了未证实的专武固定计时，不模拟真实触发。',
+  en: 'Removed an unsupported periodic exclusive-weapon cast. The actual trigger is not simulated.',
+  de: 'Nicht belegten periodischen Spezialwaffeneinsatz entfernt. Der tatsächliche Auslöser wird nicht simuliert.'
+}
+export function v41KimberlyTriggerNotes(applied, lang = 'en') {
+  const copy = kimberlyTriggerText[lang] ?? kimberlyTriggerText.en
+  return (applied ?? []).filter(isV41KimberlyTriggerSuppression).map(row => {
+    const names = heroes[row.heroId]
+    const actor = names?.[lang] || names?.name || '#' + row.heroId
+    return 'AB'[row.side] + ' ' + actor + ': ' + copy
+  })
+}
+
 export function simulationScheduleStatus(sides, experiment) {
-  const additions = experiment?.effective === 'v4.1' ? (experiment.applied ?? []).filter(isV41BasicStarAddition) : []
+  const active = experiment?.effective === 'v4.1' ? experiment.applied ?? [] : []
+  const additions = active.filter(isV41BasicStarAddition)
+  const suppressions = active.filter(isV41KimberlyTriggerSuppression)
   return sides.map((roster, side) => {
     const regular = Array.isArray(roster) ? roster : roster?.heroes ?? []
     const entries = regular.map((unit, k) => ({ unit, slot: k + 1 }))
@@ -38,6 +55,10 @@ export function simulationScheduleStatus(sides, experiment) {
       for (const added of additions) {
         if (added.side === side && added.slot === slot && added.heroId === unit.id && carried.has(added.skillId))
           loaded.add(added.skillId)
+      }
+      for (const skipped of suppressions) {
+        if (skipped.side === side && skipped.slot === slot && skipped.heroId === unit.id && carried.has(skipped.skillId))
+          loaded.delete(skipped.skillId)
       }
       return { unit, slot, scheduled: loaded.size > 0, omitted: [...carried].filter(id => !loaded.has(id)) }
     })

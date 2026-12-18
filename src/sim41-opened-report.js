@@ -60,3 +60,36 @@ export function openedClockCandidates(sides, openedReports) {
   }
   return rows
 }
+
+
+// Prove the original regular EW30 carry on each independently selected side.
+// A supported gear or position swap does not change the original actor's
+// identity, exact carry or weapon stage. Keep current gear for the engine.
+export function openedKimberlyTriggerScopes(sides, openedReports) {
+  if (!Array.isArray(openedReports) || openedReports.length !== 2) return []
+  const rows = []
+  for (const [side, input] of sides.entries()) {
+    const report = openedReports[side]
+    if (!typedReport(report, input)) continue
+    const originals = report.sides[input.side].heroes
+    const sourceById = new Map(originals.map((hero, k) => [hero?.id, { hero, index: input.side * 5 + k + 1 }]))
+    const selectedIds = new Set(input.heroes.map(h => h?.id))
+    if (sourceById.size !== 5 || selectedIds.size !== 5 ||
+        [...selectedIds].some(id => !Number.isSafeInteger(id) || id <= 0 || !sourceById.has(id))) continue
+    for (const [k, start] of input.heroes.entries()) {
+      if (start.id !== 50009 || start.weapon !== 30 || !Number.isSafeInteger(start.hp) || start.hp <= 0) continue
+      const { hero, index } = sourceById.get(start.id)
+      const owners = report.units.filter(u => u?.index === index)
+      const u = owners[0]
+      if (owners.length !== 1 || u.unitType !== 1 || u.heroId !== start.id || u.summonId !== 0 ||
+          u.weapon !== 30 || hero.weapon !== 30 || hero.unitIndex !== index ||
+          u.hp !== start.hp || hero.hp !== start.hp ||
+          !sameRows(start.skills, hero.skills, skillFields) ||
+          !sameRows(start.skills, u.skills, skillFields) ||
+          !sameRows(start.effects, hero.effects, effectFields) ||
+          !sameRows(start.effects, u.effects, effectFields)) continue
+      rows.push({ side, slot: k + 1, mode: report.type, originalRegular: true, weaponLevel: u.weapon })
+    }
+  }
+  return rows
+}

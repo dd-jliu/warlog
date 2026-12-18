@@ -22,3 +22,9 @@ The Alpha tracks 17 gold configurations (15 regular gold heroes plus golden Sara
 | Ally-scope and remaining skills | Adam, Sarah, Scarlett | Verify supported scope restrictions and remaining skill variants, including stacked effects. |
 
 Add or revise one observed rule at a time and compare against existing PvP reports. Do not tune against a single fight or treat repeated runs of one fight as independent evidence. Default-on is a separate release decision.
+
+### Marshall Rapid Start
+
+V4.1 targets the unique highest opening attack for the existing Rapid Start marker only when the original ordinary-PvP squad matches an already available local report. Active modeled buffs, ties, missing inputs, or equipment/position edits preserve the old target. The original draw, timing and value are unchanged. V4 and Fit are untouched.
+
+The compiled buff has no wire effect ID. The 1.0.328 PvP table has exactly one row that writes marker 500825 (effect 5008250, sourced from the 500825 skill family entry). The Alpha guard verifies the actual native 50008/500825/500825 marker and its sole 76050 effect, not a synthetic runtime effect ID. Cached players without a matching already opened report stay on the original target logic; the rule does not fetch reports.

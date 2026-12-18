@@ -2,15 +2,18 @@
 // alone. Use a fixed synthetic pair or a host-provided opened report, with
 // a separate opt-in for the latter's opening-state assumptions.
 import { heroSkills } from './dict/heroskills.js'
+import { marshallRapidStartSides } from './v41-marshall-rapid-start.js'
 import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
 import { applyV41BasicStar } from './sim41-basic-star-rules.js'
 import { applyV41LuciusTeamMarkerWindows } from './sim41-lucius-team-window.js'
+import { applyV41FionaTacticCadence } from './sim41-fiona-tactic-clock.js'
 import { heroesOf } from './sim.js'
 import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
 import { builtinModel4, lineUp4, simulate4, simulate4Async } from './sim4.js'
 import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-core.js'
-import { openedClockCandidates } from './sim41-opened-report.js'
+import { openedClockCandidates, openedKimberlyTriggerScopes } from './sim41-opened-report.js'
+import { applyV41KimberlyTriggerSafety } from './sim41-kimberly-trigger-safety.js'
 import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
 
 const admitted = new WeakMap()
@@ -127,7 +130,9 @@ function experimentFor(a, b, opts, model = builtinModel4) {
         kind:'basic-star-addition', evidence:'skill-table-estimate', reportVerified:false, sourceVersion:'1.0.328' })
       const team = useBuffs ? applyV41LuciusTeamMarkerWindows(raw[i], star.unit) : null
       if (team?.applied) applied.push({ side, slot:unit.slot, ...team.applied })
-      return team?.unit ?? star.unit
+      const fiona = applyV41FionaTacticCadence(raw[i], team?.unit ?? star.unit)
+      if (fiona.applied) applied.push({ side, slot:unit.slot, ...fiona.applied })
+      return fiona.unit
     })
   }
   if (!isDemo) for(const entry of mcgregorV41ClockChanges(pair,lineups,opts)) {
@@ -135,6 +140,14 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const unit=lineups[side][slot-1]
     lineups[side][slot-1]={...unit,skills:unit.skills.map(sk=>sk.id===skillId?{...sk,at:firstMs}:sk)}
     applied.push(entry)
+  }
+  if (!isDemo) for (const entry of openedKimberlyTriggerScopes(pair, opts.openedReports)) {
+    const { side, slot, mode, weaponLevel } = entry
+    const result = applyV41KimberlyTriggerSafety(heroesOf(pair[side])[slot - 1], lineups[side][slot - 1], entry)
+    if (!result.applied) continue
+    lineups[side][slot - 1] = result.unit
+    applied.push({ side, slot, mode, weaponLevel, ...result.applied, kind: 'kimberly-inert-trigger-suppression',
+      evidence: 'opened-exact-carry' })
   }
   for (const { hero, side, slot, weaponLevel, evidence, mode, scope } of qualified) {
     const focus = lineups[side][slot - 1], exact = focus.skills.filter(s => s.id === scope.skillId)
@@ -149,9 +162,9 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   return { lineups, meta: { requested: 'v4.1', effective: 'v4.1', reason: null, applied } }
 }
 
-function trialOptions(opts, lineups) {
-  const { openedReports, allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
-  return { ...usable, demoLineups: lineups }
+function trialOptions(opts, lineups, sides) {
+  const { openedReports, marshallOpenedReports, allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
+  return { ...usable, demoLineups: lineups, marshallSides: marshallRapidStartSides(sides, marshallOpenedReports, lineups ?? sides.map(lineUp4)) }
 }
 
 export function simulate4WithEngine(a, b, model, runs, opts) {
@@ -159,13 +172,13 @@ export function simulate4WithEngine(a, b, model, runs, opts) {
   const { lineups, meta } = experimentFor(a, b, opts, model)
   // Engine selection is independent of per-actor rule admission. Always
   // call the V4.1 scheduler and overwrite any caller-supplied lineup seam.
-  const result = runTrial(a, b, model, runs, trialOptions(opts, lineups))
+  const result = runTrial(a, b, model, runs, trialOptions(opts, lineups, [a, b]))
   return { ...result, engineExperiment: meta }
 }
 
 export function simulate4AsyncWithEngine(a, b, model, runs, opts, asyncOpts) {
   if (opts?.engineVersion !== 'v4.1') return simulate4Async(a, b, model, runs, opts, asyncOpts)
   const { lineups, meta } = experimentFor(a, b, opts, model)
-  const result = runTrialAsync(a, b, model, runs, trialOptions(opts, lineups), asyncOpts)
+  const result = runTrialAsync(a, b, model, runs, trialOptions(opts, lineups, [a, b]), asyncOpts)
   return result.then(value => value === null ? null : ({ ...value, engineExperiment: meta }))
 }

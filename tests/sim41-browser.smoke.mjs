@@ -64,6 +64,27 @@ const alphaFixtureName = 'Synthetic Alpha DVA'
 fixtures.push({ ...fixtures[0], name: alphaFixtureName, reportId: '1000000000000000003',
   heroes: fixtures[0].heroes.map(hero => ({ ...hero, effects: hero.effects.filter(e => e.effectId !== 75650) }))
 })
+// Minimal synthetic ordinary report, through the real reader and local library migration.
+const { read } = await import('../src/read.js')
+const { toPlayer } = await import('../src/players.js')
+const v = x => { let n=BigInt(x);const out=[];do{const b=Number(n&127n);n>>=7n;out.push(b|(n?128:0))}while(n);return Buffer.from(out) }
+const u = (i,x) => Buffer.concat([v(i*8),v(x)])
+const l = (i,...a) => {const b=Buffer.concat(a);return Buffer.concat([v(i*8+2),v(b.length),b])}
+const f = (i,x) => {const b=Buffer.alloc(4);b.writeFloatLE(x);return Buffer.concat([v(i*8+5),b])}
+const marshalName = 'Synthetic cached Marshall', marshalId = '1000000000000000004'
+const marshalBin = Buffer.concat([u(1,marshalId),u(2,8),u(20,8),
+  ...[marshalName,'Synthetic wire defender'].map(name=>l(6,l(1,l(2,Buffer.from(name)),u(4,98765)),u(6,8100000),u(14,2500))),
+  ...[[50008,50017,50019,50021,50006],[50016,50007,50019,50017,50018]].flat().map((id,k)=>{
+    const abilities=k===0?[500825,500845]:k===5?[501645]:[]
+    return l(8,u(1,id),u(2,150),u(3,k+1),u(7,1500000),u(9,1500000),u(13,500),u(16,1),l(24,u(1,7),l(2,u(6,500))),
+      ...abilities.map((skill,j)=>l(5,u(1,skill),u(2,30),u(3,j+1))),
+      l(6,u(1,50015),f(2,k===3?49000:20000+k*1000)))
+  })])
+const marshalReport = read(marshalBin)
+assert.equal(marshalReport.id, marshalId)
+const marshalPlayer = toPlayer(marshalReport,0)
+for(const hero of marshalPlayer.heroes)delete hero.soldiers // existing UI restoration loads the cached original
+fixtures.push(marshalPlayer)
 const api = key => JSON.stringify(key === '/players'
   ? { v: 1, mode: 'rows', players: [] }
   : { v: 1, model: fixtureModel, id: FIXTURE_MODEL_ID, metrics: null })
@@ -137,11 +158,12 @@ try {
   // Exercise the real legacy-cache migration into IndexedDB. The empty mock
   // server library in rows mode does not delete these browser-only squads.
   const seededCache = JSON.stringify(JSON.stringify({ v: 1, players: fixtures }))
+  const seededReports = JSON.stringify(JSON.stringify({reports:[{ id:marshalId,side:0,at:1,bin:marshalBin.toString('base64') }]}))
   const html = template.replace(appTag, match =>
     '<script>localStorage.setItem("warlog.players.seeded","1");' +
     'if(!localStorage.getItem("warLang"))localStorage.setItem("warLang","en");' +
     'if(!sessionStorage.getItem("sim41.fixture.seeded")){' +
-    'localStorage.setItem("warlog.players.v1",' + seededCache + ');sessionStorage.setItem("sim41.fixture.seeded","1");}</script>' + match)
+    'localStorage.setItem("warlog.players.v1",' + seededCache + ');localStorage.setItem("warlog.reports.v1",' + seededReports + ');sessionStorage.setItem("sim41.fixture.seeded","1");}</script>' + match)
 
   stage = 'loopback allowlist and deny-only proxy'
   site = createServer((req, res) => {
@@ -353,7 +375,7 @@ try {
   assert.equal(await evalJs('document.querySelector("#simRun").disabled'), false)
   assert.equal(await evalJs('localStorage.getItem("warlog.players.v1")'), null, 'The fixture should have migrated into the real cache')
   const ordinary = []
-  const regular = async (version, expectDva = false) => {
+  const regular = async (version, expectDva = false, expectMarshall = false) => {
     stage = version + ' selected cached players 1,000-battle run'
     // Mock only the trusted click's initial seed draw. CDP returns after the
     // real handler starts; restore immediately, before reading any result.
@@ -375,6 +397,8 @@ try {
         assert.match(row.label, /^V4\.1 Alpha(?: · |$)/i)
         assert.match(row.scope, /(?:timing|first|opening).*DVA/i)
         assert.match(row.scope, /assum.*(?:attack.speed|speed bonus)/i, 'Missing the saved-opening-speed assumption')
+      } else if (expectMarshall) {
+        assert.match(row.scope, /Marshall.*Rapid Start.*highest.attack/i)
       } else {
         assert.match(row.scope, /(?:no.*(?:rules?|changes?).*(?:applied|changed)|nothing changed)/i,
           'An ordinary V4.1 result with explicit speed must say no experiment changed this run')
@@ -406,6 +430,15 @@ try {
     'ordinary Alpha fixture selected')
   await regular('v4.1', true)
   const ordinaryAlpha = ordinary.at(-1)
+
+  stage = 'ordinary Marshall from original IndexedDB BIN'
+  const marshalOption = await waitUntil(() => evalJs('Array.from(document.querySelector("#playerSelect0").options)' +
+    '.find(o=>o.textContent.startsWith(' + JSON.stringify(marshalName + ' #') + '))?.value'), 'ordinary Marshall cached fixture')
+  assert.equal(await selectValue('#playerSelect0', marshalOption), marshalOption)
+  await waitUntil(() => evalJs('document.querySelector("#versus .vside").textContent.includes(' + JSON.stringify(marshalName) + ')'),
+    'ordinary Marshall fixture selected')
+  await regular('v4.1', false, true)
+  assert.equal(await evalJs('localStorage.getItem("warlog.reports.v1")'), null, 'Original reports migrated to IndexedDB')
 
   stage = 'narrow Simulator and Progress'
   await viewport(390, 844)

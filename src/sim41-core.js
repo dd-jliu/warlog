@@ -3,6 +3,7 @@
 // prepared-lineup seam before dispatch. sim41.js is the only application caller.
 import { builtinModel4, lineUp4, supportOf, GORILLA_SLOT } from './sim4.js'
 import { pickTarget } from './targetrules.js'
+import { marshallRapidStartRecipient } from './v41-marshall-rapid-start.js'
 import { allowsAdamEwRecipient, isAdamEwSpikeWrite } from './sim41-adam-scope.js'
 import { excludesScarlettAllyWrite } from './v41-scarlett-ally-scope.js'
 import { excludesWilliamsFrontWrite } from './v41-williams-front-scope.js'
@@ -85,6 +86,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   let sarahExcludedRecipients = 0
   let scarlettExcludedRecipients = 0
   let williamsExcludedRecipients = 0
+  let marshallRapidStartRedirects = 0
   const wins = [0, 0, 0]
   const dealt = [base[0].map(() => 0), base[1].map(() => 0)]
   // What the drone of each side dealt, kept apart from the hero rows: a report counts a hero's
@@ -331,7 +333,20 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
             })) {
               williamsExcludedRecipients++
             } else {
-              carried[side][k].set(buff.id, { until: at + buff.every, effects: buff.effects })
+              // Keep the existing random draw. Current model ATTACK equals its
+              // explicit starting ATTACK only in this fully matched, no-active-buff prefix.
+              const selected = opts.marshallSides?.[side] === true && me.id === 50008 &&
+                sk.id === 500825 && buff.id === 500825 ? marshallRapidStartRecipient({
+                  mode: 8, openingRankVerified: true, at, heroId: me.id, casterRegular: ak < heroes[aj],
+                  skillId: sk.id, markerId: buff.id, markerEffects: buff.effects, onEnemy: buff.onEnemy,
+                  count: buff.count, incumbentIndex: k,
+                  originals: units[side].slice(0, heroes[side]).map((u, j) => ({
+                    index: j, slot: u.slot, regular: true, attack: u.attack, hp: hp[side][j],
+                    rankUnchanged: ![...carried[side][j].values()].some(b => b.until > at)
+                  }))
+                }, true) : k
+              if (selected !== k) marshallRapidStartRedirects++
+              carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })
             }
             pool.splice(i, 1)
           }
@@ -378,11 +393,12 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   }
 
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
-  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || williamsExcludedRecipients > 0) result.engineRules = {
+  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || williamsExcludedRecipients > 0 || marshallRapidStartRedirects > 0) result.engineRules = {
     ...(adamExcludedRecipients > 0 ? { adamExcludedRecipients } : {}),
     ...(sarahExcludedRecipients > 0 ? { sarahExcludedRecipients } : {}),
     ...(scarlettExcludedRecipients > 0 ? { scarlettExcludedRecipients } : {}),
-    ...(williamsExcludedRecipients > 0 ? { williamsExcludedRecipients } : {})
+    ...(williamsExcludedRecipients > 0 ? { williamsExcludedRecipients } : {}),
+    ...(marshallRapidStartRedirects > 0 ? { marshallRapidStartRedirects } : {})
   }
   if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
   if (wantTaken) {

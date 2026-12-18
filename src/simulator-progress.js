@@ -4,6 +4,9 @@ const stages = ['goal', 'done', 'developing', 'plan']
 
 const copy = {
   zh: {
+    fiona: 'Fiona 的原版战技在开局明确有 +10% 战技加速时，后续约每 9.09 秒释放；第一次不变。',
+    kimberly: 'Kimberly 专武 30 级只在原普通 PvP 记录匹配时取消无证据的周期施放；还不模拟真实触发。',
+    marshall: 'Marshall 的快速启动仅在原普通 PvP 阵容匹配、开局攻击最高者唯一时调整目标；无战报、换装备或换站位时沿用原规则。',
     title: 'V4.1 Alpha 开发进度',
     version: 'V4 是默认版；V4.1 Alpha 是实验版，两版共用 Fit 模型参数。',
     tableBasic: 'V4.1 Alpha 已接入 33 个原先未安排的星级普攻变体。这些是技能表推算，旧 67 份战报的验证未覆盖这 33 项，不代表实战确认。',
@@ -18,6 +21,9 @@ const copy = {
     history: '下方历史评估仅对应 V4。'
   },
   en: {
+    fiona: 'Fiona’s base tactic repeats about every 9.09 seconds only with an explicit +10% opening tactic-speed bonus. Its first cast is unchanged.',
+    kimberly: 'With matching original ordinary PvP evidence, Kimberly’s level-30 exclusive weapon no longer schedules an unsupported periodic cast. Its real trigger is not simulated.',
+    marshall: 'Marshall’s Rapid Start uses the unique highest opening attack only for a matching original ordinary PvP lineup. Missing reports or gear or position edits keep the old rule.',
     title: 'V4.1 Alpha progress',
     version: 'V4 is the default. V4.1 Alpha is experimental; both use the same Fit model parameters.',
     tableBasic: 'V4.1 Alpha now schedules 33 previously unscheduled basic-attack star variants. They are estimates from skill tables and were not covered by the earlier 67-report check.',
@@ -32,6 +38,9 @@ const copy = {
     history: 'The historical evaluation below applies only to V4.'
   },
   de: {
+    fiona: 'Fionas Basistaktik wiederholt sich nur mit ausdrücklich belegten +10 % Taktiktempo zu Beginn ungefähr alle 9,09 Sekunden. Der erste Einsatz bleibt gleich.',
+    kimberly: 'Bei passendem Originalbericht aus normalem PvP wird bei Kimberlys Spezialwaffe der Stufe 30 keine unbelegte periodische Auslösung mehr eingeplant. Der tatsächliche Auslöser wird noch nicht simuliert.',
+    marshall: 'Marshalls Schnellstart nutzt den eindeutig höchsten Startangriff nur bei passender Originalaufstellung eines normalen PvP-Kampfs. Fehlt der Bericht oder wurden Ausrüstung oder Position geändert, bleibt die alte Regel.',
     title: 'V4.1 Alpha: Entwicklungsstand',
     version: 'V4 ist der Standard. V4.1 Alpha ist experimentell; beide verwenden dieselben Fit-Modellparameter.',
     tableBasic: 'V4.1 Alpha plant 33 bisher nicht eingeplante Sternstufen-Varianten von Standardangriffen ein. Sie sind aus Fertigkeitstabellen geschätzt. Die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.',
@@ -59,6 +68,9 @@ export function progressEngineHtml(language) {
     <p data-progress-basic-star>${esc(c.tableBasic)}</p>
     <p data-progress-lucius-window>${esc(c.luciusWindow)}</p>
     <p data-progress-williams-front>${esc(c.williams)}</p>
+    <p data-progress-marshall-rapid-start>${esc(c.marshall)}</p>
+    <p data-progress-fiona-tactic-cadence>${esc(c.fiona)}</p>
+    <p data-progress-kimberly-periodic>${esc(c.kimberly)}</p>
     <div>${esc(c.history)}</div>
   </section>`
 }
