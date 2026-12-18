@@ -13,12 +13,12 @@ The [Gold-17 selector inventory](V41-GOLD17-BASIC-TARGET-MAP.md) measures curren
 Record exact skill/effect family, targeting phase, allowed recipient units, priority, reselect/fallback, target order, independent secondary packets and relevant status at selection and impact. Keep team support, counterattacks, preselected projectile arrivals and direct offensive targeting distinct. Do not derive the cast target simply from the last damage recipient.
 
 - [Swift and Tesla](V41-SWIFT-TESLA-TARGETING.md): validate lowest current HP percentage separately from splash geometry, and rear priority separately from empty-rear fallback and target order.
-- Tank lane: Kimberly, Murphy, Williams, Marshall.
-- Aircraft lane: Carlie, Schuyler, Morrison, DVA, Lucius, Gold Sarah.
-- Missile lane: Swift, Tesla, Fiona, Adam, McGregor.
+- [Tank lane](V41-TANK-ACTIVE-TARGETING.md): Kimberly, Murphy, Williams, Marshall.
+- [Schuyler](V41-SCHUYLER-BLAST-FRENZY-TARGETS.md): start count, star unlocks, and target selection are separate.
+- [Carlie, Fiona, and Morrison](V41-CARLIE-FIONA-MORRISON-TARGETS.md): all-recipient controls, separate effects, and packet-order gaps.
 - [DVA and Stetmann](V41-DVA-STETMANN-ACTIVE-TARGETS.md): exact exclusive branches and missing effects.
 - [Adam, Lucius, McGregor and Gold Sarah](V41-SUPPORT-AND-TAUNT-TARGETING.md): keep ally support, counters and taunt separate.
-- Gold Scarlett is a separate active-target row in the pinned catalog. Do not copy a rule from Gold Sarah.
+- [Gold Scarlett](V41-SCARLETT-ACTIVE-TARGETS.md): co-recipient selection for an adjacent ally's shield and reduction.
 
 ## Admission
 

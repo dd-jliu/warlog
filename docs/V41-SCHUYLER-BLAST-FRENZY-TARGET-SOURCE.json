@@ -1,0 +1,99 @@
+{
+  "baseDescription": {
+    "initialCount": 1,
+    "key": "1501810",
+    "preferredRow": "rear"
+  },
+  "baseGroupId": 501810,
+  "heroId": 50018,
+  "nameKey": "2501810",
+  "pins": {
+    "enLocaleSha256": "cea34a24d1fd0e70c3e6cdf604181bc53aa55df39733169886cb37add2f9072d",
+    "lw_hero_skill": {
+      "luaSha256": "8dfe281cbd63960bd9635f9d1ffa76716a18c2ca90ce84076f4539d44f3152f5",
+      "schemaSha256": "22520e880d214eb5bed34c03ca697d2e51de22e9010a9eded84e7406c94010b4"
+    },
+    "lw_hero_skill_effect_pvp": {
+      "luaSha256": "5043a8953061a3d9b1c6f1121a9373af0a86a416cf963b36dfdbb4cf673d0a1a",
+      "schemaSha256": "a2e6e61dc26b3a789bd0e5b583904fadad85f8e419a2b1b85f4806f1a51aba50"
+    },
+    "zhLocaleSha256": "81e8eb73e59719b50fe8679e9165c072ee661e58a7ca4bd9221a907a45477b1b"
+  },
+  "scope": "Static named description keys and exact PvP counts; not a verified target policy or playback.",
+  "sourceVersion": "1.0.328",
+  "starMilestones": [
+    {
+      "addedTargets": 1,
+      "displayKey": "1501811",
+      "star": 2
+    },
+    {
+      "addedTargets": 1,
+      "displayKey": "1501811",
+      "star": 4
+    }
+  ],
+  "variants": [
+    {
+      "configuredCasts": 1,
+      "effectId": 5018100,
+      "levelCap": 1,
+      "positionCode": 10,
+      "positionCount": 1,
+      "skillId": 501810,
+      "star": 0
+    },
+    {
+      "configuredCasts": 1,
+      "effectId": 5018110,
+      "levelCap": 1,
+      "positionCode": 10,
+      "positionCount": 1,
+      "skillId": 501811,
+      "star": 1
+    },
+    {
+      "configuredCasts": 1,
+      "effectId": 5018120,
+      "levelCap": 5,
+      "positionCode": 10,
+      "positionCount": 2,
+      "skillId": 501812,
+      "star": 2
+    },
+    {
+      "configuredCasts": 1,
+      "effectId": 5018130,
+      "levelCap": 10,
+      "positionCode": 10,
+      "positionCount": 2,
+      "skillId": 501813,
+      "star": 3
+    },
+    {
+      "configuredCasts": 1,
+      "effectId": 5018140,
+      "levelCap": 20,
+      "positionCode": 10,
+      "positionCount": 3,
+      "skillId": 501814,
+      "star": 4
+    },
+    {
+      "configuredCasts": 1,
+      "effectId": 5018150,
+      "levelCap": 30,
+      "positionCode": 10,
+      "positionCount": 3,
+      "skillId": 501815,
+      "star": 5
+    }
+  ],
+  "weaponControl": {
+    "effectId": 5018550,
+    "placeholderCount": 3,
+    "positionCode": 10,
+    "positionCount": 3,
+    "skillId": 501855
+  }
+}

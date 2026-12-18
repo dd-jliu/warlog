@@ -25,8 +25,8 @@ V4 and Alpha reproduce both rows. The active/quiet factor is
 hit, not observed game damage or a claim that the nominal 15% applies
 literally. The native cast compiles `502115 → 76052=.2287` and
 `502119 → 76052=.15`; existing effective-ID overwrite leaves .15 in this
-particular control. No game stacking rule follows. Both the unqualified
-physical hit and the energy positive control change, even with no static
+particular control. No game stacking rule follows. Both the entirely physical
+control hit and the energy positive control change, even with no static
 gear effects present.
 
 ## Why this is not static gear resistance
@@ -55,6 +55,27 @@ type-neutral reference. Changing physical **only in the numerator** moves
 a synthetic .85/.85 cancellation from 1 to 1.0160543635; a synthetic
 half-active legacy mean of .925 still gives 1.0076694921. Typed physical
 live/mean both 1 and energy both .85 each retain cancellation.
+
+## An exact PvP type source exists, separate from the report's aggregate
+
+The decoded `TargetHit` and `FightAction` schemas have no direct packet
+category. A `FightAction.effectId` can link an otherwise qualified impact
+to exact game configuration. The existing `herotype.mjs` instead buckets
+a hero by settlement `physicalDamage`/`magicDamage`; it is not an
+impact-level label. In the 1.0.328 tables, resolving
+`lw_hero_skill.effect_pvp` through its `vExt` yields:
+
+| Skill | Exact linked effect | PvP action kind | PvP damage type |
+|---|---:|---:|---|
+| Murphy normal 500645 | 5006450 | 1 | 0 physical |
+| Tesla normal 501645 | 5016450 | 1 | 1 energy |
+| DVA tactic 501765 | 5017650 | 1 | 1 energy |
+| Lucius tactic 502155 | 5021550 | 2 | 0, not a damage label |
+
+This supports a narrow admission path, not historical coverage. Require a
+version-matched exact skill/effect join, positive direct impact and direct
+action kind; refuse missing, copied or conflicting effect IDs. Do not
+interpret a buff's zero or a skill's presentation type as a packet class.
 
 A later detached comparison should preserve source/recipient identity,
 same-millisecond ordering, removal and expiry, retain distinct writers,
