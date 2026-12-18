@@ -87,3 +87,19 @@ test('Progress specifies Sarah’s grant-only 10-second duration in all supporte
     assert.ok(row[1].includes(text), locale)
   }
 })
+
+
+test('Progress specifies all three conditional support lifetimes without changing recipients or shield amount', () => {
+  for (const [locale, text] of [
+    ['zh','护盾生效后持续 9 秒；护盾量、目标和减伤不变'],
+    ['en','shield lasts 9 seconds after it is applied. Shield amount, recipients and damage reduction are unchanged.'],
+    ['de','nach der Anwendung 9 Sekunden. Schildstärke, Empfänger und Schadensreduktion bleiben unverändert.']
+  ]) {
+    const html=progressEngineHtml(locale)
+    const row=html.match(/<p data-progress-scarlett-shield-window>([^<]+)<\/p>/)
+    assert.ok(row,locale)
+    assert.ok(row[1].includes(text), locale)
+    assert.ok(html.includes('data-progress-sarah-aircraft-window'), locale)
+    assert.ok(html.includes('data-progress-mcgregor-self-window'), locale)
+  }
+})

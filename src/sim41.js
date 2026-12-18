@@ -17,6 +17,7 @@ import { openedClockCandidates, openedKimberlyTriggerScopes } from './sim41-open
 import { applyV41KimberlyTriggerSafety } from './sim41-kimberly-trigger-safety.js'
 import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
 import { applyV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
+import { applyV41ScarlettShieldWindow } from './sim41-scarlett-shield-window.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -138,7 +139,10 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       if (sarah?.applied) applied.push({ side, slot:unit.slot, ...sarah.applied })
       const pursuit = useBuffs ? applyV41McGregorSelfWindow(raw[i], sarah?.unit ?? fiona.unit) : null
       if (pursuit?.applied) applied.push({ side, slot:unit.slot, ...pursuit.applied })
-      return pursuit?.unit ?? sarah?.unit ?? fiona.unit
+      const support = pursuit?.unit ?? sarah?.unit ?? fiona.unit
+      const scarlett = model?.shields !== 0 ? applyV41ScarlettShieldWindow(raw[i], support) : null
+      if (scarlett?.applied) applied.push({ side, slot:unit.slot, ...scarlett.applied })
+      return scarlett?.unit ?? support
     })
   }
   if (!isDemo) for(const entry of mcgregorV41ClockChanges(pair,lineups,opts)) {
