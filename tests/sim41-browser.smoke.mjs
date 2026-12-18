@@ -271,6 +271,14 @@ try {
     de: { stages: [/Modell|Mechanik|Verhalten/i, /Aufstellung|Engine|Regel/i, /Prüfung|Belege|Nachweis/i, /A\/B|vergleich|prüf/i],
       history: /Auswertung|historisch/i, v4Only: /nur/i }
   }
+  const supportCopy = {
+    zh: { heading: '部分支持与已知限制', drone: /已支持的无人机技能伤害和增益/, untargetable: /无人机不会被选为攻击目标/,
+      progressGorilla: /猩猩带兵入场、可以承伤，但还不会造成伤害/, simulatorGorilla: /猩猩带战报里的生命与士兵入场，只承伤、不施放技能/ },
+    en: { heading: 'Partial support and known limits', drone: /damage and buffs from supported drone skills/, untargetable: /the drone cannot be targeted/,
+      progressGorilla: /The Gorilla brings troops and can take damage, but does not deal damage/, simulatorGorilla: /the Gorilla .* only takes damage, it casts nothing/ },
+    de: { heading: 'Teilweise unterstützt und bekannte Grenzen', drone: /Schaden und Buffs unterstützter Drohnenfähigkeiten/, untargetable: /die Drohne kann nicht als Ziel gewählt werden/,
+      progressGorilla: /Der Gorilla bringt Truppen mit und kann Schaden nehmen, teilt in der Simulation aber keinen Schaden aus/, simulatorGorilla: /der Gorilla .* nimmt nur Schaden, er setzt keine Fähigkeit ein/ }
+  }
   const checkNoOverflow = async width => {
     await evalJs('new Promise(resolve=>requestAnimationFrame(()=>resolve(true)))')
     const size = await evalJs('({viewport:document.documentElement.clientWidth, document:document.documentElement.scrollWidth, body:document.body.scrollWidth})')
@@ -440,6 +448,17 @@ try {
   await regular('v4.1', false, true)
   assert.equal(await evalJs('localStorage.getItem("warlog.reports.v1")'), null, 'Original reports migrated to IndexedDB')
 
+  stage = 'localized Simulator support assumptions'
+  await click('details.sim-assumptions summary')
+  for (const [lang, expected] of Object.entries(supportCopy)) {
+    assert.equal(await selectValue('#language', lang), lang)
+    const assumptions = await evalJs('document.querySelector("details.sim-assumptions[open] > p")?.textContent')
+    assert.match(assumptions, expected.drone, 'Simulator drone damage: ' + lang)
+    assert.match(assumptions, expected.untargetable, 'Simulator drone targeting: ' + lang)
+    assert.match(assumptions, expected.simulatorGorilla, 'Simulator Gorilla damage: ' + lang)
+  }
+  assert.equal(await selectValue('#language', 'en'), 'en')
+  await click('details.sim-assumptions summary')
   stage = 'narrow Simulator and Progress'
   await viewport(390, 844)
   const narrowSimulator = await checkNoOverflow(390)
@@ -460,6 +479,15 @@ try {
     assert.match(row.history, expected.history)
     assert.match(row.history, expected.v4Only)
     assert.match(row.history, /V4(?!\.1)/)
+    const expectedSupport = supportCopy[lang]
+    const notes = await evalJs('(() => { const header = [...document.querySelectorAll("main section.card > h2")]' +
+      '.find(el => el.textContent === ' + JSON.stringify(expectedSupport.heading) + ');' +
+      'return header && [...header.parentElement.querySelectorAll("li")].map(el => el.textContent); })()')
+    assert.ok(notes, 'Progress retains the known limits section: ' + lang)
+    const supportNotes = notes.filter(text => expectedSupport.drone.test(text))
+    assert.equal(supportNotes.length, 1, 'Progress drone damage: ' + lang)
+    assert.match(supportNotes[0], expectedSupport.untargetable, 'Progress drone targeting: ' + lang)
+    assert.match(supportNotes[0], expectedSupport.progressGorilla, 'Progress Gorilla damage: ' + lang)
     locales.push({ lang, documentWidth: await checkNoOverflow(390) })
   }
   await send('Page.navigate', { url: origin + '/progress' })
