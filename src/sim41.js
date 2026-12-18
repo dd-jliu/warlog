@@ -2,6 +2,7 @@
 // alone. Use a fixed synthetic pair or a host-provided opened report, with
 // a separate opt-in for the latter's opening-state assumptions.
 import { heroSkills } from './dict/heroskills.js'
+import { applyV41MarshallTacticClock, noModeledTacticSpeedChanges } from './sim41-marshall-tactic-clock.js'
 import { marshallRapidStartSides } from './v41-marshall-rapid-start.js'
 import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
 import { applyV41BasicStar } from './sim41-basic-star-rules.js'
@@ -11,7 +12,7 @@ import { applyV41FionaTacticCadence } from './sim41-fiona-tactic-clock.js'
 import { heroesOf } from './sim.js'
 import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
-import { builtinModel4, lineUp4, simulate4, simulate4Async } from './sim4.js'
+import { builtinModel4, lineUp4, supportOf, simulate4, simulate4Async } from './sim4.js'
 import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-core.js'
 import { openedClockCandidates, openedKimberlyTriggerScopes } from './sim41-opened-report.js'
 import { applyV41KimberlyTriggerSafety } from './sim41-kimberly-trigger-safety.js'
@@ -170,6 +171,20 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     applied.push({ side, slot, ...scope, ...(evidence ? {
       evidence, mode, ...(hero === 'mcgregor' ? { weaponLevel } : {})
     } : {}) })
+  }
+  if (!isDemo) {
+    const ordinary = marshallRapidStartSides(pair, opts.marshallOpenedReports, lineups)
+    if (ordinary.some(Boolean) && noModeledTacticSpeedChanges([...lineups, ...pair.map(supportOf)])) {
+      for (const [side, roster] of pair.entries()) {
+        if (!ordinary[side]) continue
+        const raw = heroesOf(roster)
+        lineups[side] = lineups[side].map((unit, i) => {
+          const trial = applyV41MarshallTacticClock(raw[i], unit, { originalOrdinary: true, stableTacticSpeed: true })
+          if (trial.applied) applied.push({ side, slot: unit.slot, ...trial.applied })
+          return trial.unit
+        })
+      }
+    }
   }
   if (!applied.length) return unchangedClocks(candidates.length ? 'stock-clock-drift' : 'unverified-opening-provenance')
   return { lineups, meta: { requested: 'v4.1', effective: 'v4.1', reason: null, applied } }

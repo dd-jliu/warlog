@@ -4,6 +4,7 @@ const stages = ['goal', 'done', 'developing', 'plan']
 
 const copy = {
   zh: {
+    marshallCadence: 'Marshall 的 500855 战技：仅在原普通 PvP 阵容匹配、没有模拟中的动态冷却加成，且原战报明确记录开局冷却速度 +41.2% 或 +42% 时调整。首次释放和之后的间隔分别为 8.498 秒或 8.450 秒。500815 不变。',
     adamTeamDefense: 'Adam 专武的团队防御增益持续时间按已核对的技能等级计算。尖刺护甲和反击触发不变。',
     scarlettWindow: '金色 Scarlett 的战技护盾生效后持续 9 秒；护盾量、目标和减伤不变。',
     sarahWindow: '金色 Sarah 的空军友军攻击增益在生效后持续 10 秒；不改变谁获得增益或她的战技伤害。',
@@ -25,6 +26,7 @@ const copy = {
     history: '下方历史评估仅对应 V4。'
   },
   en: {
+    marshallCadence: 'Marshall’s 500855 tactic changes only for a matching original ordinary PvP lineup with no modeled cooldown-speed changes and explicit opening cooldown speed of +41.2% or +42%. First use and subsequent intervals are 8.498 s or 8.450 s, respectively. 500815 is unchanged.',
     adamTeamDefense: 'The duration of Adam’s exclusive-weapon team defense buff now uses verified skill levels. Spike Armor and counterattack triggers are unchanged.',
     scarlettWindow: 'Gold Scarlett’s tactic shield lasts 9 seconds after it is applied. Shield amount, recipients and damage reduction are unchanged.',
     sarahWindow: 'Gold Sarah’s Aircraft ally attack buff lasts 10 seconds after it is applied. Who receives it and her tactic damage are unchanged.',
@@ -46,6 +48,7 @@ const copy = {
     history: 'The historical evaluation below applies only to V4.'
   },
   de: {
+    marshallCadence: 'Marshalls Taktik 500855 ändert sich nur bei passender Originalaufstellung eines normalen PvP-Kampfs, ohne simulierte Änderungen des Abklingtempos und mit ausdrücklich erfasstem Start-Abklingtempo von +41,2 % oder +42 %. Erster Einsatz und Folgeintervalle liegen bei 8,498 s bzw. 8,450 s. 500815 bleibt unverändert.',
     adamTeamDefense: 'Die Dauer von Adams Team-Verteidigungsbonus mit Spezialwaffe richtet sich nach den geprüften Fertigkeitsstufen. Stachelpanzer und Konterauslösung bleiben unverändert.',
     scarlettWindow: 'Der Taktikschild der goldenen Scarlett hält nach der Anwendung 9 Sekunden. Schildstärke, Empfänger und Schadensreduktion bleiben unverändert.',
     sarahWindow: 'Der Angriffsbonus der goldenen Sarah für Luftwaffen-Verbündete hält nach der Anwendung 10 Sekunden. Empfänger und Taktikschaden bleiben unverändert.',
@@ -82,6 +85,7 @@ export function progressEngineHtml(language) {
     <p data-progress-mcgregor-self-window>${esc(c.mcgregorSelfWindow)}</p>
     <p data-progress-williams-front>${esc(c.williams)}</p>
     <p data-progress-marshall-rapid-start>${esc(c.marshall)}</p>
+    <p data-progress-marshall-500855-cadence>${esc(c.marshallCadence)}</p>
     <p data-progress-adam-team-defense-window>${esc(c.adamTeamDefense)}</p>
     <p data-progress-scarlett-shield-window>${esc(c.scarlettWindow)}</p>
     <p data-progress-sarah-aircraft-window>${esc(c.sarahWindow)}</p>

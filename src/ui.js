@@ -21,6 +21,7 @@ import { isV41ScarlettShieldWindow } from './sim41-scarlett-shield-window.js'
 import { v41ScarlettShieldWindowNotes } from './sim41-scarlett-shield-output.js'
 import { isV41AdamTeamDefenseWindow } from './sim41-adam-team-defense-window.js'
 import { v41AdamTeamDefenseWindowNotes } from './sim41-adam-team-defense-output.js'
+import { isV41MarshallTacticClock } from './sim41-marshall-tactic-clock.js'
 import { isV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
 import { v41McGregorSelfWindowNotes } from './sim41-mcgregor-self-window-output.js'
 import { makeV41DemoPair, simulate4AsyncWithEngine } from './sim41.js'
@@ -107,11 +108,16 @@ function drawEngineResult(){
  const note=status.querySelector('span')
  note.hidden=last.engineEffective!=='v4.1'
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x))
+ const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
  }).join(', ')+'.')
+ const marshallCadence=last.engineApplied.filter(isV41MarshallTacticClock)
+ for(const x of marshallCadence){
+  const sec=new Intl.NumberFormat(language,{maximumFractionDigits:3}).format(x.clockMs/1000)
+  lines.push(language==='zh'?`Marshall 的已核对战技从 ${sec} 秒开始，每 ${sec} 秒一次。`:language==='de'?`Marshalls geprüfte Taktik startet nach ${sec} s und wiederholt sich alle ${sec} s.`:`Marshall’s verified tactic begins at ${sec} s and repeats every ${sec} s.`)
+ }
  lines.push(...v41BasicStarNotes(last.engineApplied,language,skillName))
  lines.push(...v41KimberlyTriggerNotes(last.engineApplied,language))
  lines.push(...v41FionaTacticCadenceNotes(last.engineApplied,language))
