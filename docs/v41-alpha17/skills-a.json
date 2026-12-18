@@ -1,0 +1,795 @@
+[
+  {
+    "heroId": 50006,
+    "groupId": 500600,
+    "assessment": [
+      {
+        "status": "missing",
+        "scope": "基础普攻各星",
+        "reason": "源表 1600ms；已上线 V4 与 Alpha 均未调度该家族。专武 500645 的正例不证明基础各星。",
+        "next": "先找明确非专武、同星级 500600–605 的有序 P11/P1→P2；率先核对最高星。"
+      }
+    ]
+  },
+  {
+    "heroId": 50006,
+    "groupId": 500610,
+    "assessment": [
+      {
+        "status": "missing",
+        "scope": "基础战技 Ironclad Barrier",
+        "reason": "基础族没有 native；不能复制专武 500655 的目标或全队生效。技能/标记同号 500615 不可合并。",
+        "next": "基础准确携带和有序 P1/P3、原队友及生效数值。"
+      }
+    ]
+  },
+  {
+    "heroId": 50006,
+    "groupId": 500620,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "源静态类型3；非独立主动释放",
+        "reason": "V4/Alpha 无事件；战前属性可能已经合入。",
+        "next": "独立相同配置的技能等级差分和效果字段，避免重复加值。"
+      }
+    ]
+  },
+  {
+    "heroId": 50006,
+    "groupId": 500630,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "源静态类型2；非独立主动释放",
+        "reason": "V4/Alpha 无事件；不能从未记录的 P1 推断无静态加成。",
+        "next": "核对源属性与战前实值并做配对。"
+      }
+    ]
+  },
+  {
+    "heroId": 50006,
+    "groupId": 500640,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "专武普攻仅 500645",
+        "reason": "V4 已调度 1600ms 的实测普通伤害路径；该家族与同数字盾标记分开。",
+        "next": "同星精确 P1/P2 测落点和选敌；不宣称整段伤害已校准。",
+        "variantIds": [
+          500645
+        ]
+      },
+      {
+        "status": "missing",
+        "scope": "其余星级",
+        "reason": "500645 不能替代其余技能 ID；已发布 Alpha 未给 Murphy 表推。",
+        "next": "逐星优先确认常用轻度专武变体。",
+        "variantIds": [
+          500640,
+          500641,
+          500642,
+          500643,
+          500644
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50006,
+    "groupId": 500650,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "专武战技 500655→5006550→500615/76051 已有模型",
+        "reason": "9090ms 战技和普通盟友减伤已有；名义游戏 +8000ms、原 Gorilla 授予、活体遗漏均有旧证据。Alpha 没替换。",
+        "next": "保留原行为：整场已知短时长候选不通过，不重跑；等待真实应用目标子集与同口径伤害校准。",
+        "variantIds": [
+          500655
+        ]
+      },
+      {
+        "status": "needs-evidence",
+        "scope": "其余专武星级与范围",
+        "reason": "其余星未执行；不能套用 500655 应用数量或等级值。",
+        "next": "同眼可识别的 P3 exact 星级、原目标、正数值。",
+        "variantIds": [
+          500650,
+          500651,
+          500652,
+          500653,
+          500654
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50006,
+    "groupId": 500660,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "专武独立子盾 500640",
+        "reason": "V4 有 nominal schedule，但空写/无盾额。旧 §62.1 有确切 P3 标记，正扣盾对照与其他盾重叠。",
+        "next": "只收同原身份、独立有符号盾量、无竞争源的 P3；不猜持续时限、盾量、刷新/优先。"
+      }
+    ]
+  },
+  {
+    "heroId": 50006,
+    "groupId": 500661,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "专武独立子盾 500640",
+        "reason": "V4 有 nominal schedule，但空写/无盾额。旧 §62.1 有确切 P3 标记，正扣盾对照与其他盾重叠。",
+        "next": "只收同原身份、独立有符号盾量、无竞争源的 P3；不猜持续时限、盾量、刷新/优先。"
+      }
+    ]
+  },
+  {
+    "heroId": 50006,
+    "groupId": 500662,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "专武独立子盾 500641",
+        "reason": "V4 有 nominal schedule，但空写/无盾额。旧 §62.1 有确切 P3 标记，正扣盾对照与其他盾重叠。",
+        "next": "只收同原身份、独立有符号盾量、无竞争源的 P3；不猜持续时限、盾量、刷新/优先。"
+      }
+    ]
+  },
+  {
+    "heroId": 50006,
+    "groupId": 500663,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "专武独立子盾 500641",
+        "reason": "V4 有 nominal schedule，但空写/无盾额。旧 §62.1 有确切 P3 标记，正扣盾对照与其他盾重叠。",
+        "next": "只收同原身份、独立有符号盾量、无竞争源的 P3；不猜持续时限、盾量、刷新/优先。"
+      }
+    ]
+  },
+  {
+    "heroId": 50006,
+    "groupId": 500664,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "专武独立静态项",
+        "reason": "无 native 独立事件；不能从升级或盾标记推断静态二次加成。",
+        "next": "是否已包含在战前字段，使用配对输入证实。"
+      }
+    ]
+  },
+  {
+    "heroId": 50006,
+    "groupId": 500699,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "触发类别6的特殊普攻条目",
+        "reason": "没有标准 native normal；不能把触发子项当作重复主动技能或显示别名。",
+        "next": "找同一事件键与父技能的关系，否则保留来源条目。"
+      }
+    ]
+  },
+  {
+    "heroId": 50007,
+    "groupId": 500700,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "常规实测最高星普攻",
+        "reason": "V4 1350ms 及正伤害已执行；Alpha 保持。",
+        "next": "继续保留旧模型，独立检验目标、到达和逐击伤害。",
+        "variantIds": [
+          500705
+        ]
+      },
+      {
+        "status": "missing",
+        "scope": "同家族未调度星级",
+        "reason": "其余星无已知 native dispatch。",
+        "next": "有控同星命中样本或单列技能表估算后再审查。",
+        "variantIds": [
+          500700,
+          500701,
+          500702,
+          500703,
+          500704
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50007,
+    "groupId": 500710,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "基础战技 500715→同号防御标记",
+        "reason": "V4 有 9090/10000ms 及 75251 旧模型；Alpha 前排修正不覆盖基础分支。",
+        "next": "区分作用群、真实重复周期与等级数值，不能借武器分支。",
+        "variantIds": [
+          500715
+        ]
+      },
+      {
+        "status": "missing",
+        "scope": "基础其他星级",
+        "reason": "无 native 观测条目。",
+        "next": "找同星 P3 的所赋对象和量。",
+        "variantIds": [
+          500710,
+          500711,
+          500712,
+          500713,
+          500714
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50007,
+    "groupId": 500720,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "源静态/被动家族",
+        "reason": "无独立模拟事件，不等于缺一份明确前置属性。",
+        "next": "对齐载入字段与 source 独立等级差，证明没计入时才补。"
+      }
+    ]
+  },
+  {
+    "heroId": 50007,
+    "groupId": 500730,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "源静态/被动家族",
+        "reason": "无独立模拟事件，不等于缺一份明确前置属性。",
+        "next": "对齐载入字段与 source 独立等级差，证明没计入时才补。"
+      }
+    ]
+  },
+  {
+    "heroId": 50007,
+    "groupId": 500740,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "常规实测最高星普攻",
+        "reason": "V4 1350ms 及正伤害已执行；Alpha 保持。",
+        "next": "继续保留旧模型，独立检验目标、到达和逐击伤害。",
+        "variantIds": [
+          500745
+        ]
+      },
+      {
+        "status": "missing",
+        "scope": "同家族未调度星级",
+        "reason": "其余星无已知 native dispatch。",
+        "next": "有控同星命中样本或单列技能表估算后再审查。",
+        "variantIds": [
+          500740,
+          500741,
+          500742,
+          500743,
+          500744
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50007,
+    "groupId": 500750,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "专武 500755→5007100→500710 Iron Will",
+        "reason": "V4 有军阵防御；Alpha 只保留原抽中的前排 1/2，不补抽。",
+        "next": "将实际前排覆盖数量、确切时长、重复/刷新规则分开。",
+        "variantIds": [
+          500755
+        ]
+      },
+      {
+        "status": "needs-evidence",
+        "scope": "其余星级",
+        "reason": "前排修正只适用确切 500755；无观测不可套用。",
+        "next": "已证纯前排 effect 的同星 P3 和非前排负例。",
+        "variantIds": [
+          500750,
+          500751,
+          500752,
+          500753,
+          500754
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50007,
+    "groupId": 500760,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "源静态/被动家族",
+        "reason": "无独立模拟事件，不等于缺一份明确前置属性。",
+        "next": "对齐载入字段与 source 独立等级差，证明没计入时才补。"
+      }
+    ]
+  },
+  {
+    "heroId": 50007,
+    "groupId": 500770,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "末段专武 500775 的队伍防御/敌侧 500790",
+        "reason": "V4 原 500750/500790 两类写入；Alpha 500755 不覆盖。",
+        "next": "先分开盟友和敌方的实际 P3 接收者/等级/窗口，不扩大范围。",
+        "variantIds": [
+          500775
+        ]
+      },
+      {
+        "status": "missing",
+        "scope": "其他末段星级",
+        "reason": "其余星没有 native。",
+        "next": "受控 EW30 各星对照和目标证据。",
+        "variantIds": [
+          500770,
+          500771,
+          500772,
+          500773,
+          500774
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50007,
+    "groupId": 500780,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "Overwhelm/5007800/500780 反击独立标记",
+        "reason": "native 有 2700ms 空调度，未生成 P3 effect；§51 证实普通时钟和已发在途不应取消，不能证明触发。",
+        "next": "需要模型自身可证的精确触发与目标；收到观察标记仅分类，不停钟。"
+      }
+    ]
+  },
+  {
+    "heroId": 50007,
+    "groupId": 500790,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "独立触发的 500790 与 500775 的同号标记",
+        "reason": "native 独立行无调度；不能拿战技已有同号写入作独立触发证据。",
+        "next": "确认 parent/child key 和概率条件。"
+      }
+    ]
+  },
+  {
+    "heroId": 50007,
+    "groupId": 500799,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "特殊普攻触发6",
+        "reason": "无对应 regular 调度，不能作为普通重复攻击。",
+        "next": "正负源触发和真实同键收尾。"
+      }
+    ]
+  },
+  {
+    "heroId": 50008,
+    "groupId": 500800,
+    "assessment": [
+      {
+        "status": "missing",
+        "scope": "Marshall 基础普攻",
+        "reason": "源 1250ms；当前无 native，不能等同于专武 500845。",
+        "next": "基线同星 P11/P1/P2，分清旧版与当前携带。"
+      }
+    ]
+  },
+  {
+    "heroId": 50008,
+    "groupId": 500810,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "基础战技 500815 两个独立团队标记",
+        "reason": "V4 500815 与 5008105 已建模；均不是 Rapid Start。",
+        "next": "单独验证显示冷却速度 75750 对 schedule 的作用，保持标记及概率。",
+        "variantIds": [
+          500815
+        ]
+      },
+      {
+        "status": "missing",
+        "scope": "其余基础战技星级",
+        "reason": "无 native。",
+        "next": "确认同星独立 P3 角色、等级和时长。",
+        "variantIds": [
+          500810,
+          500811,
+          500812,
+          500813,
+          500814
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50008,
+    "groupId": 500820,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "500825 Rapid Start 一次现有 264ms SET",
+        "reason": "V4 有加给盟友的原权重；Alpha 在原普通阵容、唯一且可证最高攻击时改目标，保留原抽样与效果。",
+        "next": "并列、未开报告、动态排名或换装换位都保留旧规则；等待可证动态有效攻击口径。",
+        "variantIds": [
+          500825
+        ]
+      },
+      {
+        "status": "needs-evidence",
+        "scope": "其余 Rapid Start 星级",
+        "reason": "其余星无 native；不能复制 500825 的实测 264ms 或数值。",
+        "next": "确认各星独立时钟/金额，再考虑源表 rank-only。",
+        "variantIds": [
+          500820,
+          500821,
+          500822,
+          500823,
+          500824
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50008,
+    "groupId": 500830,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "超感等源静态增益",
+        "reason": "无独立释放；已记录的 75750 不应再加 (§115)，同号 500832 在其他分支是标记。",
+        "next": "拆分静态载入与标记写入，用前置字段证明。"
+      }
+    ]
+  },
+  {
+    "heroId": 50008,
+    "groupId": 500840,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "专武实测 500845 普攻",
+        "reason": "V4 有 1250ms 和实测正伤害。",
+        "next": "已开对照用于逐击，不从此补其他星。",
+        "variantIds": [
+          500845
+        ]
+      },
+      {
+        "status": "missing",
+        "scope": "其余专武普攻星级",
+        "reason": "无当前 native。",
+        "next": "获取同星 exact 伤害；如仅技能表估算要单独标注。",
+        "variantIds": [
+          500840,
+          500841,
+          500842,
+          500843,
+          500844
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50008,
+    "groupId": 500850,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "500855 主战技现有团队 500815/5008105",
+        "reason": "V4 有 8474ms 与团队增益；同号 500831 来源旁支未 native，非最高攻击全队。",
+        "next": "保留两现有写入；用 exact 75750 配对验证其 12s 源冷却折算，而不改变额外 500831。",
+        "variantIds": [
+          500855
+        ]
+      },
+      {
+        "status": "needs-evidence",
+        "scope": "500855 的 500831 单目标旁支",
+        "reason": "日志中存在，不等于 native 因果选择器；不把最高攻击规则套给两个团队标记。",
+        "next": "要求同键且可证原目标与 effect 资格。",
+        "variantIds": [
+          500855
+        ]
+      },
+      {
+        "status": "missing",
+        "scope": "其余专武战技星级",
+        "reason": "当前无 native。",
+        "next": "同星带署名、收支明细的 P3。",
+        "variantIds": [
+          500850,
+          500851,
+          500852,
+          500853,
+          500854
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50008,
+    "groupId": 500860,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "专武静态条目",
+        "reason": "无独立 native，向战前 effect 归类前保持未知。",
+        "next": "明确加载属性，避免双计。"
+      }
+    ]
+  },
+  {
+    "heroId": 50008,
+    "groupId": 500861,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "EW30 独立重置 5008610",
+        "reason": "native 定时无实际重置；旧 §174 有自然机会后额外一次，不证明 timer producer。",
+        "next": "仅当模型能提供同原盟友已承诺的重复计时和独立未来 SET 时才接。"
+      }
+    ]
+  },
+  {
+    "heroId": 50008,
+    "groupId": 500862,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "EW30 两个独立 marker 500832、5008320",
+        "reason": "native 同次写两 marker；旧证据是各一项的两个 action keys +3000ms。现成 helper 未接。",
+        "next": "需要单一模型拥有写入与同目标授权，不能先改时长再把两个写入认同。"
+      }
+    ]
+  },
+  {
+    "heroId": 50008,
+    "groupId": 500899,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "特殊普攻触发6",
+        "reason": "无普通 native 投影，不当显示重复。",
+        "next": "核查源独立 producer。"
+      }
+    ]
+  },
+  {
+    "heroId": 50013,
+    "groupId": 501300,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "基础已观测 501304/501305 普攻",
+        "reason": "V4 实测两个正常伤害条目，Alpha 保持。",
+        "next": "保持局部时序对照，不把它们当武器 501345。",
+        "variantIds": [
+          501304,
+          501305
+        ]
+      },
+      {
+        "status": "estimate-only",
+        "scope": "基础其余星级 Alpha 表推",
+        "reason": "501300–501303 通过同组模板，非旧战报实测。",
+        "next": "配对 exact 星级验证时钟、目标、伤害，再提升状态。",
+        "variantIds": [
+          501300,
+          501301,
+          501302,
+          501303
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50013,
+    "groupId": 501310,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "基础战技 501314/501315 现有旧写入",
+        "reason": "已经有 stock 调度和标记，但不能证明完整嘲讽/范围。",
+        "next": "对齐持续时间和目标身份；保留认可的例外。",
+        "variantIds": [
+          501314,
+          501315
+        ]
+      },
+      {
+        "status": "needs-evidence",
+        "scope": "其余基础战技星级",
+        "reason": "无 native 模拟；不借同号标记或邻星施放。",
+        "next": "获取同星明确 P1/P3。",
+        "variantIds": [
+          501310,
+          501311,
+          501312,
+          501313
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50013,
+    "groupId": 501320,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "静态 HP/同号状态命名空间",
+        "reason": "V4 直接消费战前 HP；不可再叠一份未经证实的静态加成。",
+        "next": "用不同等级且同兵/装备的开局属性证明是否已折算。"
+      }
+    ]
+  },
+  {
+    "heroId": 50013,
+    "groupId": 501330,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "静态超感与同号敌侧嘲讽区分",
+        "reason": "源被动不产生 runtime cast；名称同号不证明 taunt。",
+        "next": "以 exact namespace+原携带检查战前属性。"
+      }
+    ]
+  },
+  {
+    "heroId": 50013,
+    "groupId": 501340,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "501345 原专武常规普攻",
+        "reason": "V4 原 1000/1350；Alpha 针对明确正 EW1–29 改首次 1350，后续 1350 不变，开局假设明示。",
+        "next": "保持方式；未见速度或冲突环境不扩。",
+        "variantIds": [
+          501345
+        ]
+      },
+      {
+        "status": "needs-evidence",
+        "scope": "其他专武普攻星级",
+        "reason": "未建模；501345 修正不纳入同组其他星。",
+        "next": "查同星明确 carry 及 P11/P1。",
+        "variantIds": [
+          501340,
+          501341,
+          501342,
+          501343,
+          501344
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50013,
+    "groupId": 501350,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "501355 战技现有 501315/501330 标记",
+        "reason": "V4 已有 nominal 9090 模型；Alpha 未加强制选敌。",
+        "next": "用同模式同原目标、活体时序能分开正反例后再改目标。",
+        "variantIds": [
+          501355
+        ]
+      },
+      {
+        "status": "needs-evidence",
+        "scope": "同家族其余专武战技",
+        "reason": "无 active；不能移植 501355 嘲讽。",
+        "next": "精确星级 P3 目标与移除/过期证明。",
+        "variantIds": [
+          501350,
+          501351,
+          501352,
+          501353,
+          501354
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50013,
+    "groupId": 501360,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "EW20 加载静态属性",
+        "reason": "旧有 33 carry、无确切动作；可能早已并入战前。",
+        "next": "比较同装备兵数及不同 EW20 实际效果，不单独 casts。"
+      }
+    ]
+  },
+  {
+    "heroId": 50013,
+    "groupId": 501361,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "EW30 自用 501331/501332 开窗",
+        "reason": "V4 8272ms 的定时 501332 写入；旧 +8000ms 和 -0.25/ -0.25 有证据；当前 75650 动态不驱动下一普攻。",
+        "next": "先 isolate 已证明当时时钟如何积分/保留待发攻击，现阶段勿把改无效时长算成熟。"
+      }
+    ]
+  },
+  {
+    "heroId": 50013,
+    "groupId": 501362,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "EW30 Lv1 自用 501334 现有减伤",
+        "reason": "Alpha 只把已有自身 76050 标称期改 +8000ms；同组 501333/501335 不因此新增触发。",
+        "next": "分别证实两个同键标记下游、不要据此推导反击。"
+      }
+    ]
+  },
+  {
+    "heroId": 50013,
+    "groupId": 501370,
+    "assessment": [
+      {
+        "status": "implemented",
+        "scope": "501375 普攻普通单次的现有回归模型",
+        "reason": "V4 已调度；双击/反击是观测分型，未自动启用，Alpha 的 501345 开局修正不适用。",
+        "next": "用仍活原目标、严格有序 2nd permit 证明可预测条件。",
+        "variantIds": [
+          501375
+        ]
+      },
+      {
+        "status": "needs-evidence",
+        "scope": "其余 EW30 普攻星级",
+        "reason": "其余星无 native/条件证据。",
+        "next": "同星 P1/P2 与 raw counter 标记分层。",
+        "variantIds": [
+          501370,
+          501371,
+          501372,
+          501373,
+          501374
+        ]
+      }
+    ]
+  },
+  {
+    "heroId": 50013,
+    "groupId": 501399,
+    "assessment": [
+      {
+        "status": "needs-evidence",
+        "scope": "特殊普攻触发6",
+        "reason": "无普通独立调度，不认显示重复或已实现。",
+        "next": "有可归属的来源、优先级和精确目标后再做。"
+      }
+    ]
+  }
+]

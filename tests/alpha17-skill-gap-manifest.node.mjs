@@ -1,0 +1,78 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { buildAlpha17Plan,serializeAlpha17Plan,serializeAlpha17Queue,validateAlpha17Shard } from '../scripts/alpha17-skill-gap-manifest.mjs'
+import { heroSkills } from '../src/dict/heroskills.js'
+import { v41BasicStarCandidates } from '../src/sim41-basic-star-rules.js'
+
+const folder=new URL('../docs/v41-alpha17/',import.meta.url)
+const file=p=>readFileSync(new URL(p,folder),'utf8')
+const sizes=[
+ [50006,12,42],[50007,11,46],[50008,10,40],[50009,9,39],[50010,11,46],[50013,11,46],
+ [50014,10,45],[50015,10,40],[50016,10,55],[50017,10,55],[50018,9,39],[50019,13,43],
+ [50020,12,42],[50021,11,46],[50022,11,46],[50026,4,24],[50027,4,24]
+]
+const sh=['a','b','c','d'].flatMap(c=>validateAlpha17Shard(c,JSON.parse(file('skills-'+c+'.json'))))
+
+test('fixed source has exactly 168 owner/group keys with all 718 complete unmutated compact definitions',()=>{
+ const p=buildAlpha17Plan(sh)
+ const actual=Map.groupBy(p.groups,g=>g.heroId)
+ assert.deepEqual([...actual].map(([hero,groups])=>[hero,groups.length,groups.reduce((n,g)=>n+g.variants.length,0)]),sizes)
+ assert.equal(p.definitionSha256,'7eb98f704628a3ec9be198d800e61074cd4a4d5a4b7d21ba7d7abdd966682c89')
+ for(const g of p.groups){
+   assert.deepEqual(g.variants.map(s=>s.compact),heroSkills[g.heroId].skills.filter(s=>(s.g??s.id)===g.groupId))
+   assert.ok(g.assessment.length)
+ }
+ assert.equal(p.counts.variants,718)
+})
+
+test('inert and unread native model paths do not become evidence of actual implementation or estimate overlap',()=>{
+ const p=buildAlpha17Plan()
+ assert.deepEqual([p.counts.nativeSchedules,p.counts.nativeInert,p.counts.nativeWritesWithoutReader,p.counts.noNativeGroups],
+   [87,13,5,88])
+ assert.equal(p.counts.unclassifiedGroups,168)
+ assert.equal(p.counts.variantsNotExplicitlyReviewed,718)
+ const variants=p.groups.flatMap(g=>g.variants.map(v=>[g.heroId,v]))
+ const estimated=variants.filter(([,v])=>v.alphaBasicEstimate)
+ assert.equal(estimated.length,33)
+ assert.ok(estimated.every(([,v])=>!v.v4.payload))
+ assert.deepEqual(estimated.map(([g,v])=>g+':'+v.skillId).sort(),
+   v41BasicStarCandidates().map(x=>x.heroId+':'+x.skillId).sort())
+ const unrelated=p.groups.find(g=>g.heroId===50019&&g.groupId===501960)
+ assert.ok(unrelated.assessment.some(a=>a.origin==='unclassified-queue'&&a.status==='needs-evidence'))
+ const adam=p.groups.find(g=>g.heroId===50022&&g.groupId===502250)
+ assert.deepEqual(adam.assessment.filter(a=>a.origin==='released-scope').map(a=>a.id),
+   ['adam-ew-missile-front','adam-team-defense-window'])
+})
+
+test('shard and exact variant guards reject foreign entries, duplicate owners, and unjustified duplicate suppression',()=>{
+ const assessment={status:'needs-evidence',scope:'验收分支',reason:'无有效数据',next:'对照',variantIds:[501755]}
+ const good={heroId:50017,groupId:501750,assessment:[assessment]}
+ const reviewed=buildAlpha17Plan([good])
+ const exact=reviewed.groups.find(g=>g.groupId===501750)
+ assert.equal(exact.review.group,'assessed-scope')
+ assert.ok(!exact.review.variantsNotExplicitlyReviewed.includes(501755))
+ assert.ok(exact.review.variantsNotExplicitlyReviewed.includes(501754))
+ assert.ok(exact.assessment.some(a=>a.origin==='variant-review-queue'&&a.variantIds.includes(501754)))
+ assert.throws(()=>buildAlpha17Plan([good,good]),/same family/)
+ assert.throws(()=>validateAlpha17Shard('a',[good]),/outside assigned shard/)
+ assert.throws(()=>buildAlpha17Plan([{...good,assessment:[{...assessment,origin:'released-scope'}]}]),/origin is assigned/)
+ assert.throws(()=>buildAlpha17Plan([{...good,heroId:50027}]),/out-of-scope/)
+ assert.throws(()=>buildAlpha17Plan([{...good,assessment:[{...assessment,variantIds:[150017]}]}]),/Foreign/)
+ assert.throws(()=>buildAlpha17Plan([{...good,assessment:[{...assessment,status:'duplicate-confirmed'}]}]),/Duplicate requires/)
+})
+
+test('round trip all specialist-owned groups and the checked-in JSON and readable execution queue',()=>{
+ const p=buildAlpha17Plan(sh)
+ assert.equal(p.counts.specialistReviewedGroups,168)
+ assert.equal(p.counts.unclassifiedGroups,0)
+ for(const g of p.groups){
+    const checked=new Set(g.assessment.filter(a=>a.origin==='review').flatMap(a=>a.variantIds??[]))
+    for(const v of g.variants)assert.ok(checked.has(v.skillId)||g.assessment.some(a=>
+      a.origin==='variant-review-queue'&&a.variantIds.includes(v.skillId)),g.heroId+':'+v.skillId)
+ }
+ assert.equal(file('skill-gaps.json'),serializeAlpha17Plan(p))
+ const doc=file('queue.md')
+ assert.equal(doc,serializeAlpha17Queue(p))
+ assert.equal(doc.split('\n').filter(l=>/^\| \d+ ·/.test(l)).length,p.counts.groups)
+})
