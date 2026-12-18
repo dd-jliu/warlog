@@ -1,0 +1,97 @@
+{
+  "authoredTraining": {
+    "gorilla": [
+      52011
+    ],
+    "group": 110000,
+    "nonzeroLevels": 800,
+    "regularHero": [
+      52015
+    ]
+  },
+  "markerProperties": {
+    "parameter": "75950;0.015;0",
+    "time": -1
+  },
+  "markerRowDifferences": [
+    "id"
+  ],
+  "owner": {
+    "carrySlot": 2,
+    "group": 800000,
+    "heroId": 1000000,
+    "type": 4
+  },
+  "pairedRows": [
+    {
+      "desc_para": "1,1.5,0.0225|1,0.015|0,5",
+      "effect_pvp": {
+        "1": 8000040
+      },
+      "id": 800004,
+      "maxLevel": 25,
+      "need_rank": "33",
+      "star": 4
+    },
+    {
+      "desc_para": "1,1.75,0.0225|1,0.015|0,5",
+      "effect_pvp": {
+        "1": 8000050
+      },
+      "id": 800005,
+      "maxLevel": 30,
+      "need_rank": "43",
+      "star": 5
+    }
+  ],
+  "pins": {
+    "dominator_rank": {
+      "luaSha256": "fdcf0e45940e7d9d7705152944f68ac4f46664c8d7ea7e6d37c31b89c48a4927",
+      "schemaSha256": "24e72ffe770a045ef8fd097b40a15436e2fee1e29f69fa22f268ea33893ad184"
+    },
+    "dominator_train_level": {
+      "luaSha256": "f04d65a733fa65a679b4943670d5a330375b1e219fe3699531b751e8f107ab72",
+      "schemaSha256": "2d6c7bde6119a1ba8c4f6d23070a0ec092b6687a9c8878dd2ca611ab41e400ef"
+    },
+    "lw_buff": {
+      "luaSha256": "9c52e9374da41f516d161c3c13b1e53b4af847938df9497eb8dc8b21869601d8",
+      "schemaSha256": "f83cbd24e08270ffe72689a03170a7d4f4e3ea6ec3b2cc9ca0ec7b4534133a4f"
+    },
+    "lw_bullet": {
+      "luaSha256": "83ec34e351a9ac28a70210d295d9387e96833fd79d615b8f10b046bf87219456",
+      "schemaSha256": "ea3f946b19d70eb88dc45bc0262bcd6a1ce8869608a7cbdac9d13bfaaf483d45"
+    },
+    "lw_hero": {
+      "luaSha256": "aeeb35c7c215e10d6117e5979336876165acb92fb6b922a793e18cfcb2f59d05",
+      "schemaSha256": "f495110d47dbdf29a025c69aaa23d2248785eb0ab0a9cb9fe62ad55dc16f575d"
+    },
+    "lw_hero_skill": {
+      "luaSha256": "8dfe281cbd63960bd9635f9d1ffa76716a18c2ca90ce84076f4539d44f3152f5",
+      "schemaSha256": "22520e880d214eb5bed34c03ca697d2e51de22e9010a9eded84e7406c94010b4"
+    },
+    "lw_hero_skill_effect_pvp": {
+      "luaSha256": "5043a8953061a3d9b1c6f1121a9373af0a86a416cf963b36dfdbb4cf673d0a1a",
+      "schemaSha256": "a2e6e61dc26b3a789bd0e5b583904fadad85f8e419a2b1b85f4806f1a51aba50"
+    }
+  },
+  "projectile": {
+    "damageCount": 1,
+    "id": 800000,
+    "visualRows": 3
+  },
+  "pvpRowDifferences": [
+    "id",
+    "pvp_buff_ID"
+  ],
+  "rankExample": {
+    "powerAdjustFactor": "0.51",
+    "properties": [
+      52002,
+      52012,
+      52022
+    ],
+    "row": 1000001
+  },
+  "scope": "Static configuration; no report reader, prospective trigger, field consumer or runtime inference.",
+  "sourceVersion": "1.0.328"
+}
