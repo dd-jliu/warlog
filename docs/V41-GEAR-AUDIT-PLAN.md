@@ -43,3 +43,5 @@ Rarity, game tier, level, promotion, and awakening are separate columns. A lane 
 - [Gun](V41-GEAR-GUN-AUDIT.md), [Armor](v41-gear-audit/armor.md), [Chip](V41-GEAR-CHIP-AUDIT.md), and [Radar](v41-gear-audit/radar.md) each inventory 21 exact item IDs.
 - The red radar P25 effect is incoming critical **damage** reduction, not incoming critical chance. The red chip P25 mitigation is conditional on the wearer countering the attacker.
 - [Typed-resistance controls](v41-gear-audit/typed-resistance.md) distinguish fitted static resistance from the tooltip magnitude. [Saved loadout diagnostics](V41-TANK-FRONTLINE-GEAR-DIAGNOSTIC.md) establish that cosmetic gear swaps do not rebuild final combat attributes.
+
+See the [all-levels verification](V41-GEAR-ALL-LEVELS.md) for all 84 item ladders, an executable boundary inventory, and release gates for actual loadout reconstruction.
