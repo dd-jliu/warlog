@@ -11,7 +11,7 @@ import { swapGear } from './gear.js'
 import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { builtinModel4, isV4 } from './sim4.js'
-import { isV41BasicStarAddition, v41BasicStarNotes, v41KimberlyTriggerNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
+import { isV41BasicStarAddition, v41BasicStarNotes, v41KimberlyTriggerNotes, simulationScheduleStatus, simulationOmissionDetails } from './sim41-basic-star-output.js'
 import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
 import { isV41LuciusTeamMarkerWindow } from './sim41-lucius-team-window.js'
 import { isV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-window.js'
@@ -897,7 +897,7 @@ export async function run(){
  const unitName=u=>esc(u.name||(u.id===1000?'无人机':'#'+u.id))
  const skillLabel=id=>'<span translate=no data-skill="'+esc(id)+'">'+skillHtml(id)+'</span>'
  const mute=schedule.map(side=>side.filter(u=>!u.scheduled).map(u=>unitName(u.unit)))
- const partial=schedule.map(side=>side.filter(u=>u.scheduled&&u.omitted.length).map(({unit,omitted})=>
+ const partial=simulationOmissionDetails(schedule).map(side=>side.map(({unit,omitted})=>
   '<li>'+unitName(unit)+'（'+omitted.map(skillLabel).join('、')+'）</li>'
  ))
  const lines=list=>list.map((l,i)=>l.length?'AB'[i]+' '+l.join('、'):'').filter(Boolean).join('<br>')

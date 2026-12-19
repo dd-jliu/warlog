@@ -64,3 +64,25 @@ export function simulationScheduleStatus(sides, experiment) {
     })
   })
 }
+
+// Pinned lw_hero_skill (1.0.328): the innate Super Sensing entries share
+// name/description keys 220384/220385 and trigger/action 2/3. Each exact
+// group below has ranks 0–5, including the legacy carriers and gold promotions.
+const innateSuperSensingGroups = [
+  51030, 51330, 51930, 52030, 52130, 52230, 52330, 52430, 52530,
+  401130, 401430, 500630, 500730, 500830, 500930,
+  501030, 501130, 501230, 501330, 501430, 501530, 501630, 501730, 501830, 501930,
+  502030, 502130, 502230, 502330, 502530, 502630, 502730, 502830
+]
+const innateSuperSensingIds = new Set(innateSuperSensingGroups.flatMap(group =>
+  Array.from({ length: 6 }, (_, rank) => group + rank)))
+
+// Only the detailed Simulator list hides this innate passive. Keep actual
+// scheduling, diagnostics and the summary of entirely unscheduled units intact.
+export function simulationOmissionDetails(schedule) {
+  return schedule.map(side => side.flatMap(entry => {
+    if (!entry.scheduled) return []
+    const omitted = entry.omitted.filter(id => !innateSuperSensingIds.has(id))
+    return omitted.length ? [{ ...entry, omitted }] : []
+  }))
+}
