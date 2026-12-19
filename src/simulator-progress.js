@@ -26,7 +26,20 @@ const copy = {
       ['开发中', '首批审核覆盖 17 位英雄、718 个技能变体，不代表全部已支持。未满足条件的机制沿用旧规则，尚无证据的仍标为未知。独立 PvP 整战验证尚未完成，Alpha 不保证预测准确。'],
       ['计划', '用同一模型和随机种子逐条做 A/B，核对首攻、开局生命、伤害、时长和胜负。逐条验证更多规则；独立验证通过后才考虑改默认版。']
     ],
-    history: '下方历史评估仅对应 V4。'
+    history: '下方历史评估仅对应 V4。',
+    issuesTitle: '已知问题',
+    limits: {
+      confirmedLabel: '已确认的限制',
+      confirmed: [
+        '部分临时减伤会同时作用在物理和能量两种伤害上，可能与游戏内的表现不一致。',
+        '换装会影响装备评分，但不会重算最终抗性或受击暴击减免。',
+        '模拟不给出经验证的幸存或不可用兵力数。'
+      ],
+      openLabel: '仍在调查的问题',
+      open: [
+        '在部分坦克对空军的模拟中，前排 Kimberly 可能过早倒下；游戏内的原因尚未确认。'
+      ]
+    }
   },
   en: {
     murphyWindow: 'With a matching original ordinary PvP lineup and Murphy’s exclusive weapon and tactic at levels 15/35 or 30/40, Ironclad Barrier II’s existing damage reduction lasts 8 seconds after application. At weapon level 30, the first observed grant followed the cast declaration. This change does not adjust the modeled application time or separate exclusive-weapon effects. Recipients, strength, shields and cast timing are unchanged.',
@@ -51,7 +64,20 @@ const copy = {
       ['In development', 'The first review covers 17 heroes and 718 skill variants; that does not mean they are all supported. Mechanics that do not meet the conditions use the old rules; those without evidence remain unknown. Independent full-battle PvP validation is pending, so Alpha prediction accuracy is not established.'],
       ['Plan', 'A/B test one rule at a time with the same model and random seeds. Compare first basic attacks, starting HP, damage, battle length and outcomes. Validate more rules one at a time; consider changing the default only after independent validation.']
     ],
-    history: 'The historical evaluation below applies only to V4.'
+    history: 'The historical evaluation below applies only to V4.',
+    issuesTitle: 'Known issues',
+    limits: {
+      confirmedLabel: 'Confirmed limits',
+      confirmed: [
+        'Some temporary damage reduction applies to both physical and energy damage, which can differ from the game.',
+        'Swapping gear changes the gear score but does not recalculate final resistances or received crit reduction.',
+        'The simulation gives no validated survivor or unavailable troop counts.'
+      ],
+      openLabel: 'Open investigations',
+      open: [
+        'In some Tank-versus-Air simulations a front-row Kimberly can fall too early. The in-game cause is unconfirmed.'
+      ]
+    }
   },
   de: {
     murphyWindow: 'Bei passender Originalaufstellung eines normalen PvP-Kampfs und Murphys Spezialwaffe und Taktik auf den Stufen 15/35 oder 30/40 hält die bestehende Schadensreduktion von Eiserne Festung II nach der Anwendung 8 Sekunden. Bei Spezialwaffenstufe 30 setzte die erstmals beobachtete Reduktion nach dem Einsatz ein. Der modellierte Anwendungszeitpunkt und separate Spezialwaffeneffekte bleiben unverändert. Empfänger, Stärke, Schilde und Einsatzzeitpunkt bleiben unverändert.',
@@ -76,7 +102,20 @@ const copy = {
       ['In Arbeit', 'Die erste Prüfung umfasst 17 Helden und 718 Fertigkeitsvarianten; nicht alle sind bereits unterstützt. Sind die Bedingungen nicht erfüllt, gelten die alten Regeln. Mechaniken ohne Belege bleiben offen. Unabhängige PvP-Tests über ganze Kämpfe stehen noch aus; die Vorhersagegenauigkeit der Alpha ist nicht bestätigt.'],
       ['Plan', 'Regeln einzeln im A/B-Test mit demselben Modell und denselben Zufalls-Startwerten prüfen. Ersten normalen Angriff, Start-LP, Schaden, Kampfdauer und Ausgang vergleichen. Weitere Regeln einzeln prüfen; den Standard erst nach unabhängiger Bestätigung ändern.']
     ],
-    history: 'Die bisherige Auswertung unten gilt nur für V4.'
+    history: 'Die bisherige Auswertung unten gilt nur für V4.',
+    issuesTitle: 'Bekannte Probleme',
+    limits: {
+      confirmedLabel: 'Bestätigte Grenzen',
+      confirmed: [
+        'Einige vorübergehende Schadensreduktionen wirken auf physischen und energetischen Schaden zugleich, was vom Spiel abweichen kann.',
+        'Ein Ausrüstungstausch ändert den Ausrüstungswert, berechnet endgültige Resistenzen und erhaltene Krit-Reduktion aber nicht neu.',
+        'Die Simulation liefert keine bestätigten Zahlen für Überlebende oder nicht verfügbare Truppen.'
+      ],
+      openLabel: 'Offene Untersuchungen',
+      open: [
+        'In einigen Panzer-gegen-Luft-Simulationen kann eine Kimberly in der vorderen Reihe zu früh fallen. Die Ursache im Spiel ist unbestätigt.'
+      ]
+    }
   }
 }
 
@@ -86,6 +125,11 @@ export function progressEngineHtml(language) {
   return `<section class="card" id="progress-engine-versions" lang="${locale}" translate="no" aria-labelledby="progress-engine-versions-title">
     <h2 id="progress-engine-versions-title">${esc(c.title)}</h2>
     <div>${esc(c.version)}</div>
+    <section class="known-issues" data-progress-known-issues aria-labelledby="progress-known-issues-title">
+      <h2 id="progress-known-issues-title">${esc(c.issuesTitle)}</h2>
+      <div data-progress-limits="confirmed"><h3>${esc(c.limits.confirmedLabel)}</h3><ul class="notes">${c.limits.confirmed.map(t => `<li data-progress-limit="confirmed">${esc(t)}</li>`).join('')}</ul></div>
+      <div data-progress-limits="open"><h3>${esc(c.limits.openLabel)}</h3><ul class="notes">${c.limits.open.map(t => `<li data-progress-limit="open">${esc(t)}</li>`).join('')}</ul></div>
+    </section>
     <ul class="notes">
       ${c.stages.map(([label, detail], index) => `<li data-progress-stage="${stages[index]}"><h3>${esc(label)}</h3><div>${esc(detail)}</div></li>`).join('\n      ')}
     </ul>

@@ -146,3 +146,70 @@ test('Progress distinguishes Lucius’s 8-second team shield from his reduction 
     assert.ok(row[1].includes(text),locale)
   }
 })
+
+const expectedLimits = {
+  zh: {
+    issuesTitle: '已知问题',
+    confirmedLabel: '已确认的限制',
+    openLabel: '仍在调查的问题',
+    confirmed: ['部分临时减伤', '换装会影响装备评分', '经验证的幸存或不可用兵力数'],
+    open: ['前排 Kimberly']
+  },
+  en: {
+    issuesTitle: 'Known issues',
+    confirmedLabel: 'Confirmed limits',
+    openLabel: 'Open investigations',
+    confirmed: ['both physical and energy damage', 'does not recalculate final resistances or received crit reduction', 'no validated survivor or unavailable troop counts'],
+    open: ['front-row Kimberly can fall too early']
+  },
+  de: {
+    issuesTitle: 'Bekannte Probleme',
+    confirmedLabel: 'Bestätigte Grenzen',
+    openLabel: 'Offene Untersuchungen',
+    confirmed: ['physischen und energetischen Schaden zugleich', 'endgültige Resistenzen und erhaltene Krit-Reduktion aber nicht neu', 'keine bestätigten Zahlen für Überlebende'],
+    open: ['Kimberly in der vorderen Reihe zu früh fallen']
+  }
+}
+
+test('Progress labels confirmed limits separately from open investigations in every language', () => {
+  for (const [locale, c] of Object.entries(expectedLimits)) {
+    const html = progressEngineHtml(locale)
+    assert.equal((html.match(/id="progress-known-issues-title"/g) ?? []).length, 1, locale + ' known-issues heading count')
+    assert.ok(html.includes(`<h2 id="progress-known-issues-title">${c.issuesTitle}</h2>`), locale + ' known-issues heading')
+    assert.ok(html.indexOf('progress-known-issues-title') < html.indexOf('data-progress-stage="goal"'), locale + ' heading must precede the stage list')
+    const start = html.indexOf('<section class="known-issues"')
+    const issues = html.slice(start, html.indexOf('</section>', start) + 10)
+    for (const term of ['denominator', 'cohort', '76051', 'gross', 'recipient', '分母', '队列', '毛伤', '受体', 'Nenner', 'Kohorte', 'Bruttoschaden', 'Empfänger']) {
+      assert.ok(!issues.includes(term), locale + ' internal term must not appear: ' + term)
+    }
+    assert.equal((html.match(/data-progress-limits="confirmed"/g) ?? []).length, 1, locale + ' confirmed block count')
+    assert.equal((html.match(/data-progress-limits="open"/g) ?? []).length, 1, locale + ' open block count')
+    const confirmed = html.match(/<div data-progress-limits="confirmed"><h3>([^<]+)<\/h3><ul class="notes">(.*?)<\/ul><\/div>/)
+    const open = html.match(/<div data-progress-limits="open"><h3>([^<]+)<\/h3><ul class="notes">(.*?)<\/ul><\/div>/)
+    assert.ok(confirmed, locale + ' confirmed block')
+    assert.ok(open, locale + ' open block')
+    assert.equal(confirmed[1], c.confirmedLabel)
+    assert.equal(open[1], c.openLabel)
+    assert.notEqual(confirmed[1], open[1], locale + ' labels must differ')
+    const confirmedItems = [...confirmed[2].matchAll(/<li data-progress-limit="confirmed">([^<]+)<\/li>/g)].map(m => m[1])
+    const openItems = [...open[2].matchAll(/<li data-progress-limit="open">([^<]+)<\/li>/g)].map(m => m[1])
+    assert.equal(confirmedItems.length, 3, locale + ' confirmed item count')
+    assert.equal(openItems.length, 1, locale + ' open item count')
+    assert.equal(new Set(confirmedItems).size, confirmedItems.length, locale + ' confirmed items must be distinct')
+    assert.equal(new Set(openItems).size, openItems.length, locale + ' open items must be distinct')
+    for (const term of c.confirmed) assert.ok(confirmedItems.some(t => t.includes(term)), locale + ' confirmed: ' + term)
+    const gear = confirmedItems.find(t => /装备评分|gear score|Ausrüstungswert/.test(t))
+    assert.ok(gear, locale + ' gear-score item')
+    for (const word of ['只', 'only', 'nur']) assert.ok(!gear.includes(word), locale + ' gear-score item must not claim exclusivity: ' + word)
+    for (const term of c.open) assert.ok(openItems.some(t => t.includes(term)), locale + ' open: ' + term)
+    for (const item of openItems) assert.ok(!confirmedItems.includes(item), locale + ' open item must not be a confirmed limit')
+  }
+})
+
+test('An unsupported language keeps the English limit labels and never renders supplied markup', () => {
+  const html = progressEngineHtml('<img src=x>')
+  assert.ok(html.includes('<h3>Confirmed limits</h3>'))
+  assert.ok(html.includes('<h3>Open investigations</h3>'))
+  assert.ok(html.includes('<h2 id="progress-known-issues-title">Known issues</h2>'))
+  assert.ok(!html.includes('<img src=x>'))
+})
