@@ -1,5 +1,7 @@
 # V4.1 target selection audit
 
+The [full Gold-17 recheck](V41-GOLD17-ALL-SKILL-TARGET-AUDIT.md) inventories every skill family and exact rank, and summarizes the gates for future engine work.
+
 Keep candidate selection, impact delivery, and damage calculation separate. A match in winner or total damage does not validate any of those individually. Use only already-approved evidence and synthetic fixtures, no Fit or runtime change in this audit.
 
 ## Ordinary attacks
