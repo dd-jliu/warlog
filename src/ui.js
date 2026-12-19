@@ -1,4 +1,4 @@
-import { esc, fmt, gameColorText } from './format.js'
+import { esc, fmt } from './format.js'
 import { read } from './read.js'
 import { scan } from './ocr.js'
 import { pipStyle } from './art.js'
@@ -11,7 +11,7 @@ import { swapGear } from './gear.js'
 import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { builtinModel4, isV4 } from './sim4.js'
-import { isV41BasicStarAddition, v41BasicStarNotes, v41KimberlyTriggerNotes, simulationScheduleStatus, simulationOmissionDetails } from './sim41-basic-star-output.js'
+import { isV41BasicStarAddition, v41BasicStarNotes, v41KimberlyTriggerNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
 import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
 import { isV41LuciusTeamMarkerWindow } from './sim41-lucius-team-window.js'
 import { isV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-window.js'
@@ -33,16 +33,12 @@ import { simulate4AsyncWithEngine } from './sim41.js'
 import { progressEngineHtml } from './simulator-progress.js'
 import { skillName } from './dict/skillnames.js'
 import { simStats } from './stats.js'
+import { SIMULATOR_BATTLE_COUNT, simulationDockText, simulationScore, simulatorResultHtml } from './simulator-result.js'
 import { simulationSideSummary, simulationSideSummaryHtml } from './sim-side-summary.js'
 import { battleTimeMs, compareSquadPower, mergeSquadSnapshots, orderSquadTimeline, squadIdentity, squadTimeline } from './squad-history.js'
 import { battleDate, bindGrowthTips, growthMarkers, squadProgressHtml } from './squad-progress.js'
 // The player library lives on the host: the page reads /players on load and writes it back after
 // every change. No credential is involved, so a saved player is shared without any setup.
-// A skill name from the game carries colour tags; the page keeps the text and the colour. An id
-// the name table does not know is shown as the id. The names are written when a trial is
-// rendered, so a language change rewrites them in place.
-const skillHtml=id=>{const n=skillName(id,language);return gameColorText(n.startsWith('#')?String(id):n)}
-document.querySelector('#language')?.addEventListener('change',()=>{document.querySelectorAll('[data-skill]').forEach(el=>{el.innerHTML=skillHtml(Number(el.dataset.skill))})})
 // Five tabs: 0 simulator, 1 squad, 2 analysis, 3 report uploader, 4 progress.
 const pageOf=p=>p.startsWith('/squad')?1:p.startsWith('/analysis')?2:p.startsWith('/report')||window.__WARLOG_REPORT__===true?3:p.startsWith('/progress')?4:0
 let page=pageOf(location.pathname)
@@ -71,7 +67,6 @@ const states=[init(),init()]
 const pendingPicks=[null,null]
 const manuallyChanged=[false,false]
 const canRun=()=>states.every(s=>s.player)&&!pendingPicks.some(Boolean)
-let out=''
 // Preserve the result card while editing the lineup. Only current results belong in the header.
 let last=null,resultStale=false
 let engineVersion=readSimulationEngine()
@@ -103,7 +98,7 @@ function changeEngine(event){
  engineVersion=next
  writeSimulationEngine(next)
  activeSimulation=null
- resultStale=!!out
+ resultStale=!!last
  draw()
 }
 function drawEngineResult(){
@@ -112,8 +107,9 @@ function drawEngineResult(){
  const c=engineText()
  const label=last.engineEffective==='v4.1'?'V4.1 Alpha · '+c.experimental:'V4'
  status.querySelector('b').textContent=label
- const note=status.querySelector('span')
+ const note=main.querySelector('[data-sim-experimental-notes]')
  note.hidden=last.engineEffective!=='v4.1'
+ if(note.hidden)return
  const lines=[]
  const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
@@ -148,14 +144,20 @@ function drawEngineResult(){
  if(last.scarlettExcluded>0)lines.push(c.scarlett)
  if(last.williamsExcluded>0)lines.push(c.williams)
  if(last.marshallRedirects>0)lines.push(c.marshall)
- if(last.engineApplied.some(x=>x.basis==='assumed-no-opening-75650'||x.evidence==='saved-opening-assumption'||x.evidence==='opening-speed-assumption'))lines.push(c.assumption)
- note.textContent=lines.join(' ')||c.unchanged
+ note.querySelector('ul').innerHTML=lines.map(line=>'<li>'+esc(line)+'</li>').join('')
+ const empty=note.querySelector('[data-sim-rules-empty]')
+ empty.hidden=lines.length>0
+ empty.textContent=c.unchanged
+ const assumption=note.querySelector('[data-sim-rule-assumption]')
+ assumption.hidden=!last.engineApplied.some(x=>x.basis==='assumed-no-opening-75650'||x.evidence==='saved-opening-assumption'||x.evidence==='opening-speed-assumption')
+ assumption.textContent=c.assumption
 }
 function versusHtml(){
  const [a,b]=states
- const mid=out&&last&&!resultStale
-  ?`<div class=vmid><div class=vshare><i class=a style="width:${last.wins[0]/10}%"></i><i class=b style="width:${last.wins[1]/10}%"></i></div><div class=vnum>A ${last.wins[0]/10}% · ${last.wins[1]/10}% B</div></div>`
-  :(out&&resultStale
+ const score=last?simulationScore(last.wins,language):null
+ const mid=score&&!resultStale
+  ?`<div class=vmid><div class=vshare><i class=a style="width:${score.widths[0]}%"></i><i class=b style="width:${score.widths[1]}%"></i></div><div class=vnum translate=no>A ${esc(score.labels[0])} · ${esc(score.labels[1])} B</div></div>`
+  :(last&&resultStale
    ?'<div class=vmid><div class=vshare style="visibility:hidden"></div><div class=vnum>上次结果</div></div>'
    :'<div class=vmid><span class=vs>VS</span></div>')
  const name=({player:p,h})=>p?`<span class=sim-side-id><span class=sim-side-name translate=no title="${esc(p.name)}">${esc(p.name)}</span>${simulationSideSummaryHtml(simulationSideSummary(p,h))}</span>`:'<span class="sim-unselected sim-side-name">未选玩家</span>'
@@ -243,7 +245,7 @@ function show(i,p){
  pendingPicks[i]=null
  activeSimulation=null
  states[i]={...init(p),query:states[i].query}
- out='';last=null;resultStale=false
+ last=null;resultStale=false
  draw()
 }
 // A report holds two players; a side that is a monster has no player to import, and a side that
@@ -678,7 +680,7 @@ function progressHtml(){
  return '<div class="pair title progress-title"><div><h1>模拟器进展</h1><p>V4 根据真实战报估算阵容、技能和装备变化对战斗的影响。</p></div></div><div class=report>'
   +progressEngineHtml(language)
   +sec('已上线',[
-   'A/B 玩家选择和模拟进度固定在顶部，运行 1,000 场时可查看实时进度。',
+   'A/B 玩家选择和模拟进度固定在顶部，运行时可查看实时进度。',
    '带猩猩的阵容在玩家名称后的阵容缩写前显示 G；英雄仍按站位排序。',
    '英雄按样本中的施法间隔和目标规则释放技能。模拟包含兵种克制、增益和护盾。',
    '可以互换英雄站位或同类型装备。修改后请重新模拟，上次结果会保留并标记为旧结果。',
@@ -725,13 +727,13 @@ export function choose(i,k){
  s.gearPick=null
  if(p==null)s.pick=k
  else if(p===k)s.pick=null
- else{[s.h[k],s.h[p]]=[s.h[p],s.h[k]];s.pick=null;activeSimulation=null;resultStale=!!out}
+ else{[s.h[k],s.h[p]]=[s.h[p],s.h[k]];s.pick=null;activeSimulation=null;resultStale=!!last}
  redrawLineup()
 }
 export function resetLineup(i){
  const s=states[i]
  if(!s?.player)return
- states[i]={...init(s.player),query:s.query};activeSimulation=null;resultStale=!!out;redrawLineup()
+ states[i]={...init(s.player),query:s.query};activeSimulation=null;resultStale=!!last;redrawLineup()
 }
 // Simulator: pick one weapon, then another of the same slot to swap them.
 export function pickGear(i,k,m){
@@ -742,7 +744,7 @@ export function pickGear(i,k,m){
  const result=swapGear(s.h,p,{k,m})
  if(result!=='swapped')notice('只能交换同类型的武器')
  s.gearPick=null
- if(result==='swapped'){activeSimulation=null;resultStale=!!out}
+ if(result==='swapped'){activeSimulation=null;resultStale=!!last}
  redrawLineup()
 }
 export function draw(){
@@ -755,10 +757,10 @@ export function draw(){
   if(page!==0)actions.replaceChildren()
   else{
    // Keep the dock controls mounted while its results, library and stats redraw.
-   if(!actions.firstElementChild){actions.innerHTML=`<div class="pair sim-command"><h1>对战模拟</h1><button type=button class=go id=simRun onclick="run()" disabled>模拟 1,000 场</button></div>
+   if(!actions.firstElementChild){actions.innerHTML=`<div class="pair sim-command"><h1>对战模拟</h1><button type=button class=go id=simRun onclick="run()" translate=no disabled></button></div>
    <div class=sim-engine translate=no><label id=simEngineLabel for=simEngine></label><select id=simEngine aria-describedby=simEngineHint><option value=v4>V4</option><option value=v4.1>V4.1</option></select><small id=simEngineHint hidden></small></div>
    <div class=sim-pickers>${states.map((_,i)=>simPlayerPicker(i)).join('')}</div>
-   <div id=simProgress class=sim-progress hidden><label for=simProgressBar>模拟进度</label><span id=simProgressCount translate=no>0 / 1,000</span><progress id=simProgressBar max=1000 value=0></progress></div>`
+   <div id=simProgress class=sim-progress hidden><label for=simProgressBar translate=no></label><span id=simProgressCount translate=no></span><progress id=simProgressBar max=${SIMULATOR_BATTLE_COUNT} value=0></progress></div>`
     document.getElementById('simEngine').addEventListener('change',changeEngine)
    }
    drawEnginePicker()
@@ -791,16 +793,20 @@ export function draw(){
  }
  const buffs=buffBlock(states.flatMap(s=>s.player?[s.player]:[]),()=>'',language)
  const assumptionsOpen=main.querySelector('details.sim-assumptions')?.open??false
+ const previousOmissions=main.querySelector('[data-sim-omissions]')
+ const omissionsOpen=previousOmissions?.open??false
+ const omissionsFocused=previousOmissions?.querySelector('summary')===document.activeElement
  const emptyLineup=i=>`<section class="sim-empty sim-empty-${i===0?'a':'b'}" aria-labelledby="simEmpty${i}">
  <div class=sim-empty-shape aria-hidden=true>${'<i></i>'.repeat(5)}</div>
  <div><h2 id="simEmpty${i}">${i===0?'进攻阵容待选':'防守阵容待选'}</h2><p>从上方选择玩家以查看阵容。</p></div></section>`
  main.innerHTML=`<div class=sim-intake><p>两边各选一名玩家：可从已保存的玩家里挑，也可以上传战报导入。</p><a class=sim-intake-action href="/report">导入战报</a></div>
- <div id=result>${out?`<p class="result-status" role="status"${resultStale?'':' style="visibility:hidden"'}>阵容已修改。下方显示上次模拟结果，请重新模拟。</p>`+out:''}</div>
+ <div id=result>${last?`<p class="result-status" role="status"${resultStale?'':' hidden'}>阵容已修改。下方显示上次模拟结果，请重新模拟。</p>`+simulatorResultHtml(last,language,{omissionsOpen}):''}</div>
  <div class="grid sim-lineups">${states.map((s,i)=>s.player?playerCard({state:s,index:i,mode:'sim',lang:language}):emptyLineup(i)).join('')}</div>
  ${buffs?`<section class=card>${buffs}</section>`:''}
  <details class=sim-assumptions${assumptionsOpen?' open':''}><summary>试算假设与限制</summary><p>每个英雄按样本池里实测的间隔，释放它携带且被样本池见过该英雄释放的技能；一次命中造成 战报里的英雄攻击 × 该技能实测的伤害/攻击 比值，再按模型的浮动比例随机变化，并按该英雄战报里的暴击率与暴击伤害暴击。目标按技能选：能解释九成以上施法的规则直接重演，其余按实测的站位权重抽取，猩猩按实测比例分摊命中。战前生命直接取战报里的值；战报没有下发生命值的英雄按 0 处理。兵种克制：坦克受到导弹的伤害减少 20%，导弹受到飞机的伤害减少 20%，飞机受到坦克的伤害减少 20%，其余组合不减伤。增益效果按实测重演：一次施法把它带的增益发给实测落点的单位，命中按施法者与目标当时的增益状态相对该技能实测时的状态缩放；暴击类增益与控制未重演；护盾按实测重演：一次施法把护盾发给实测落点的己方单位，命中先扣护盾再扣生命；命中再乘上承伤刻度：按目标抗性包、双方战力比与目标装备拟合的倍率，把技能表预测值校到战报实际值（实测只解释刻度方差的 16%，新战报里约四成单位落在 0.8–1.25 倍之间）；猩猩带战报里的生命与士兵入场，只承伤、不施放技能；模型包含已支持的无人机技能伤害和增益，无人机不会被选为攻击目标；样本池里没有的技能不释放；只施放一次的技能按实测时刻施放一次。胜负按剩余兵力判：单位剩余士兵按剩余生命比例折算，一方士兵全灭即判负。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。</p></details>
  <p>仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
  drawEngineResult()
+ if(omissionsFocused)main.querySelector('[data-sim-omissions] summary')?.focus({preventScroll:true})
 }
 export async function pickPlayer(i,key){
  if(page!==0||!states[i])return
@@ -857,13 +863,18 @@ function paintSimulationProgress(){
  const job=activeSimulation?.isCurrent()?activeSimulation:null
  const button=document.getElementById('simRun')
  const progress=document.getElementById('simProgress')
- if(button)button.disabled=!!job||!canRun()
- if(!progress)return
- progress.hidden=!job
- if(job){
-  document.getElementById('simProgressCount').textContent=job.count.toLocaleString(language)+' / '+(1000).toLocaleString(language)
-  document.getElementById('simProgressBar').value=job.count
+ const bar=document.getElementById('simProgressBar')
+ const text=simulationDockText(language,job?.count??bar?.value??0)
+ if(button){
+  button.disabled=!!job||!canRun()
+  if(button.textContent!==text.run)button.textContent=text.run
  }
+ if(!progress)return
+ const label=progress.querySelector('label'), count=document.getElementById('simProgressCount')
+ if(label.textContent!==text.progress)label.textContent=text.progress
+ progress.hidden=!job
+ if(count.textContent!==text.count)count.textContent=text.count
+ if(job)bar.value=job.count
 }
 export async function run(){
  if(page!==0||!canRun()||activeSimulation?.isCurrent())return
@@ -871,7 +882,7 @@ export async function run(){
  const lineups=selected.map(s=>s.h.slice())
  const summaries=selected.map(({player},i)=>simulationSideSummary(player,lineups[i]))
  const requestedEngine=engineVersion
- const runModel={...model,seed:(Math.random()*4294967296)>>>0}
+ const runModel={...model,seed:((Math.random()*4294967296)>>>0)||1}
  const job={count:0,isCurrent:()=>activeSimulation===job&&page===0&&engineVersion===requestedEngine&&selected.every((state,i)=>state===states[i]&&state.h.length===lineups[i].length&&state.h.every((h,k)=>h===lineups[i][k]))}
  activeSimulation=job
  paintSimulationProgress()
@@ -886,7 +897,7 @@ export async function run(){
   sides=selected.map(({player},i)=>restoreSimulationInputs({...player,heroes:lineups[i]},reports[i]))
   // Reuse already-opened originals only; these Alpha rules do not initiate a read.
   const openedReports=requestedEngine==='v4.1'?selected.map(({player},i)=>reports[i]??cache.get(player.reportId)??null):null
-  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,1000,{taken:true,support:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,marshallOpenedReports:openedReports}:{})},{
+  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,marshallOpenedReports:openedReports}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
   })
   if(!sim||!job.isCurrent())return
@@ -896,25 +907,14 @@ export async function run(){
  }finally{
   if(activeSimulation===job){activeSimulation=null;paintSimulationProgress()}
  }
- const w=sim.wins
- last={wins:w,seconds:sim.seconds,engineEffective:sim.engineExperiment?.effective??'v4',engineApplied:sim.engineExperiment?.applied??[],adamExcluded:sim.engineRules?.adamExcludedRecipients??0,sarahExcluded:sim.engineRules?.sarahExcludedRecipients??0,scarlettExcluded:sim.engineRules?.scarlettExcludedRecipients??0,williamsExcluded:sim.engineRules?.williamsExcludedRecipients??0,marshallRedirects:sim.engineRules?.marshallRapidStartRedirects??0}
+ // Keep the result's original lineup and skill IDs, not previously localized markup.
+ last={wins:sim.wins,seconds:sim.seconds,modelId:runModel.id,seed:runModel.seed,
+  schedule:simulationScheduleStatus(sides,sim.engineExperiment),statsHtml:simStats(sides,sim,summaries),
+  engineEffective:sim.engineExperiment?.effective??'v4',engineApplied:sim.engineExperiment?.applied??[],
+  adamExcluded:sim.engineRules?.adamExcludedRecipients??0,sarahExcluded:sim.engineRules?.sarahExcludedRecipients??0,
+  scarlettExcluded:sim.engineRules?.scarlettExcludedRecipients??0,williamsExcluded:sim.engineRules?.williamsExcludedRecipients??0,
+  marshallRedirects:sim.engineRules?.marshallRapidStartRedirects??0}
  resultStale=false
- // Report omissions from the engine's cast list. An unscheduled skill may
- // be passive or a duplicate variant, even when it has a measured entry.
- const schedule=simulationScheduleStatus(sides,sim.engineExperiment)
- const unitName=u=>esc(u.name||(u.id===1000?'无人机':'#'+u.id))
- const skillLabel=id=>'<span translate=no data-skill="'+esc(id)+'">'+skillHtml(id)+'</span>'
- const mute=schedule.map(side=>side.filter(u=>!u.scheduled).map(u=>unitName(u.unit)))
- const partial=simulationOmissionDetails(schedule).map(side=>side.map(({unit,omitted})=>
-  '<li>'+unitName(unit)+'（'+omitted.map(skillLabel).join('、')+'）</li>'
- ))
- const lines=list=>list.map((l,i)=>l.length?'AB'[i]+' '+l.join('、'):'').filter(Boolean).join('<br>')
- const skillDetails=partial.map((units,i)=>units.length
-  ?'<div><b>'+'AB'[i]+'</b><ul>'+units.join('')+'</ul></div>':'').join('')
- out=`<div class="card result"><div class=pair><b>实验试算 · 1,000 场</b><small>随机种子 · 平均 ${sim.seconds.toFixed(1)} 秒 · 模型 <span data-sim-model-id translate=no>${esc(runModel.id)}</span></small></div><div class=sim-engine-result data-sim-engine-result translate=no><b></b> <span hidden></span></div><div class=pair><b class=score>A ${w[0]/10}%</b><small>平局 ${w[2]}</small><b class=score>${w[1]/10}% B</b></div><div class=bar style="background:linear-gradient(to left,#ef4444 ${w[1]/10}%,#2c3a63 0)"><div style="width:${w[0]/10}%"></div></div><p>试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出来自技能时间线，见下方假设。</p></div>`
-  +(mute.some(l=>l.length)?`<div class="card"><small>本次模拟未安排以下单位施放技能。<br>${lines(mute)}</small></div>`:'')
-  +(skillDetails?'<details class="card"><summary>本次模拟未安排施放的技能</summary>'+skillDetails+'</details>':'')
-  +`<div class="card"><div class=pair><b>战斗统计</b><small>1,000 场平均</small></div>${simStats(sides,sim,summaries)}</div>`
  draw();window.scrollTo(0,0)
 }
 // Saved players come from the host. They were read once on load only, so the page also refreshes
@@ -976,10 +976,10 @@ navLinks.forEach((a,k)=>a.addEventListener('click',e=>{
  if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
  e.preventDefault()
  history.pushState({page:k},'',a.href)
- activeSimulation=null;pendingPicks.fill(null);page=k;markNav();out='';if(k===2)openAnalysis();else draw()
+ activeSimulation=null;pendingPicks.fill(null);page=k;markNav();last=null;if(k===2)openAnalysis();else draw()
 }))
 // The first history entry carries no state, so fall back to the URL it landed on.
-addEventListener('popstate',e=>{activeSimulation=null;pendingPicks.fill(null);page=e.state?e.state.page:pageOf(location.pathname);markNav();out='';if(page===2)openAnalysis();else draw()})
+addEventListener('popstate',e=>{activeSimulation=null;pendingPicks.fill(null);page=e.state?e.state.page:pageOf(location.pathname);markNav();last=null;if(page===2)openAnalysis();else draw()})
 const params=new URLSearchParams(page===0?location.search:"")
 const remembered=readSimulationSelections()
 const initialStates=states.slice()

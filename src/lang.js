@@ -7,7 +7,6 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 输入战报 ID 或识别截图，再选择要导入的玩家。|Enter a report ID or scan a screenshot, then choose a player to import.|Berichts-ID eingeben oder Screenshot scannen und einen Spieler zum Import wählen.
 两边各选一名玩家：可从已保存的玩家里挑，也可输入战报 ID 导入。|Pick one player per side from the saved players, or import by report ID.|Pro Seite einen Spieler wählen: aus den gespeicherten oder per Berichts-ID importieren.
 本地解析 · 不上传截图|Screenshots stay on your device|Screenshots bleiben auf deinem Gerät
-模拟 1,000 场|Run 1,000 battles|1.000 Kämpfe starten
 模拟进度|Simulation progress|Simulationsfortschritt
 导入战报|Import a report|Bericht importieren
 进攻阵容待选|Attacking lineup not selected|Angriffsaufstellung nicht gewählt
@@ -84,8 +83,6 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 请先读取新编号或恢复已载入的 ID|Load the new ID or restore the current ID first|Neue ID laden oder bisherige ID wiederherstellen
 上次结果|Previous result|Vorheriges Ergebnis
 阵容已修改。下方显示上次模拟结果，请重新模拟。|Lineup changed. The results below are from the previous run. Run the simulation again.|Aufstellung geändert. Unten steht das vorherige Ergebnis. Simulation erneut starten.
-实验试算 · 1,000 场|Trial · 1,000 battles|Test · 1.000 Kämpfe
-随机种子 · 平均|Random seed · Average|Zufälliger Startwert · Mittel
 平局|Draws|Unentschieden
 试算结果只代表这套简化规则下的胜场占比，可能与实战胜负相反，不能当作游戏实际胜率。输出只来自英雄自身属性，见下方假设。|These shares apply only to the simplified rules and may reverse in game; they are not the real win rate. The damage baseline comes from hero attributes only.|Diese Anteile gelten nur für die vereinfachten Regeln und können im Spiel umgekehrt sein; sie sind keine echte Siegquote. Die Schadensbasis stammt nur aus Heldenattributen.
 无法加载预设，请手动导入战报|Import a report manually. Preset unavailable.|Vorgabe nicht verfügbar. Bericht manuell importieren.
@@ -287,7 +284,6 @@ phrases.push(...`阵容|Squad|Trupp
 phrases.push(...`模型|Model|Modell
 样本池上传失败：需要先填写云端口令|Sample pool upload failed: set the cloud token first|Upload in den Sample-Pool fehlgeschlagen: zuerst das Cloud-Token eintragen`.split('\n').map(x=>x.split('|')))
 phrases.push(...`战斗时间线 · 每秒|Battle timeline · per second|Kampfzeitleiste · pro Sekunde
-1,000 场平均|average of 1,000 battles|Mittel aus 1.000 Kämpfen
 剩余生命|Hit points left|Verbleibende LP
 每秒伤害|Damage per second|Schaden pro Sekunde
 这些英雄没有模型认识的技能，本次试算里不会造成伤害：|The model knows no skill of these heroes, so they deal no damage here:|Das Modell kennt keine Fähigkeit dieser Helden, daher verursachen sie hier keinen Schaden:
@@ -305,7 +301,7 @@ phrases.push(...`阵亡|Killed|Gefallen
 phrases.push(...`进展|Progress|Fortschritt
 V4 根据真实战报估算阵容、技能和装备变化对战斗的影响。|V4 uses battle reports to estimate how lineups, skills and gear affect a fight.|V4 schätzt anhand von Kampfberichten, wie Aufstellungen, Fähigkeiten und Ausrüstung einen Kampf beeinflussen.
 已上线|Available now|Bereits verfügbar
-A/B 玩家选择和模拟进度固定在顶部，运行 1,000 场时可查看实时进度。|A/B player selection and live progress stay pinned at the top while you run 1,000 battles.|A/B-Spielerauswahl und Live-Fortschritt bleiben während der 1.000 Simulationen oben sichtbar.
+A/B 玩家选择和模拟进度固定在顶部，运行时可查看实时进度。|A/B player selection and live progress stay pinned at the top while the simulation runs.|A/B-Spielerauswahl und Live-Fortschritt bleiben während der Simulation oben sichtbar.
 带猩猩的阵容在玩家名称后的阵容缩写前显示 G；英雄仍按站位排序。|Lineups with a Gorilla show G before the lineup initials next to the player name. Hero initials still follow position order.|Bei Aufstellungen mit Gorilla steht ein G vor dem Aufstellungskürzel neben dem Spielernamen. Die Heldenkürzel folgen weiterhin der Position.
 当前模型与历史评估|Current model and past evaluation|Aktuelles Modell und bisherige Auswertung
 以下是发布模型当时的留出集评估，不是新一轮独立盲测。|These holdout results were recorded for the published model at the time. They are not from a new independent blind test.|Diese Ergebnisse stammen aus der damaligen Auswertung des veröffentlichten Modells mit zurückgehaltenen Berichten, nicht aus einem neuen unabhängigen Blindtest.

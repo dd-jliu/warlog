@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { heroSkills } from '../src/dict/heroskills.js'
 import { skillName } from '../src/dict/skillnames.js'
+import { gameColorText } from '../src/format.js'
+import { simulatorResultHtml } from '../src/simulator-result.js'
 import { droppedOf, builtinModel4 } from '../src/sim4.js'
 import { simulate4WithEngine } from '../src/sim41.js'
 import { simulationOmissionDetails, simulationScheduleStatus } from '../src/sim41-basic-star-output.js'
@@ -57,15 +58,20 @@ test('public V4 and V4.1 schedules still report the innate IDs; only the UI deta
   }
 })
 
-test('Simulator routes only the existing localized details panel through the presentation filter', () => {
-  const ui=readFileSync(new URL('../src/ui.js',import.meta.url),'utf8')
-  const lang=readFileSync(new URL('../src/lang.js',import.meta.url),'utf8')
-  assert.match(ui,/const mute=schedule\.map\(side=>side\.filter\(u=>!u\.scheduled\)/)
-  assert.match(ui,/const partial=simulationOmissionDetails\(schedule\)\.map\(/)
-  assert.match(ui,/<summary>本次模拟未安排施放的技能<\/summary>/)
-  assert.ok(lang.includes('本次模拟未安排施放的技能|Skills without scheduled casts in this simulation|Fähigkeiten ohne geplanten Einsatz in dieser Simulation'))
-  for(const locale of ['zh','en','de']){
-    assert.ok(skillName(501785,locale).length > 0)
-    assert.equal(skillName(888888,locale),'#888888')
+test('one finished result renders the same exact omission keys in each current locale', () => {
+  const snapshot={wins:[225,250,25],seconds:42.5,modelId:'fixture-fit',seed:1397,statsHtml:'',
+    schedule:[[{unit:{id:50017},slot:1,scheduled:true,omitted:[501735,501785,888888]},
+      {unit:{id:50021},slot:2,scheduled:false,omitted:[502135]}],[]]}
+  const before=structuredClone(snapshot)
+  for(const [locale,heading] of [['zh','本次模拟未安排施放的技能'],['en','Skills without scheduled casts in this simulation'],
+    ['de','Fähigkeiten ohne geplanten Einsatz in dieser Simulation']]){
+    const html=simulatorResultHtml(snapshot,locale,{omissionsOpen:true})
+    assert.ok(html.includes('<summary>'+heading+'</summary>'))
+    assert.ok(html.includes('data-skill="501785">'+gameColorText(skillName(501785,locale))+'</span>'))
+    assert.ok(html.includes('data-skill="888888">888888</span>'))
+    assert.ok(!html.includes('data-skill="501735"')&&!html.includes('data-skill="502135"'))
+    assert.ok(html.includes('#50021'))
+    assert.match(html,/data-sim-omissions translate=no open/)
   }
+  assert.deepEqual(snapshot,before)
 })

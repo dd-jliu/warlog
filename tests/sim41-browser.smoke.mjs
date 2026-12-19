@@ -44,11 +44,12 @@ async function stopServer(server) {
 const csp = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'"
 const FIXTURE_MODEL_ID = 'synthetic-fit-v4-smoke'
 const { builtinModel4 } = await import('../src/sim4.js')
+const { skillName } = await import('../src/dict/skillnames.js')
 const { makeV41DemoPair, simulate4WithEngine } = await import('../src/sim41.js')
 const fixtureModel = { ...builtinModel4, id: FIXTURE_MODEL_ID }
 const fixtureNames = ['Synthetic cache A', 'Synthetic cache B']
 const heroes = [
-  [[50017, 'DVA', [501755, 501765]], [50013, 'McGregor', [501345, 501355]],
+  [[50017, 'DVA', [501755, 501765, 501785]], [50013, 'McGregor', [501345, 501355]],
     [50008, 'Marshall', [500845]], [50006, 'Murphy', [500645]], [50019, 'Carlie', [501905]]],
   [[50007, 'Kimberly', [500745]], [50015, 'Mason', [501545]], [50020, 'Ivy', [502005]],
     [50016, 'Tesla', [501645]], [50014, 'Swift', [501445]]]
@@ -290,8 +291,8 @@ try {
   }
   const engine = () => evalJs('document.querySelector("#simEngine")?.value')
   const result = () => evalJs('(() => { const s=document.querySelector("[data-sim-engine-result]"),p=document.querySelector(".result-status");' +
-     'if(!s||!p)return null;const span=s.querySelector("span");return {label:s.querySelector("b").textContent,scope:span.textContent,scopeHidden:span.hidden,' +
-     'stale:getComputedStyle(p).visibility==="visible",progress:document.querySelector("#simProgressBar").value,done:document.querySelector("#simProgress").hidden,' +
+     'if(!s||!p)return null;const notes=document.querySelector("[data-sim-experimental-notes]");return {label:s.querySelector("b").textContent,scope:notes.innerText,scopeHidden:notes.hidden,' +
+     'stale:!p.hidden,progress:document.querySelector("#simProgressBar").value,done:document.querySelector("#simProgress").hidden,' +
      'model:document.querySelector("[data-sim-model-id]")?.textContent}; })()')
   // Check localized headings and the meaning of each stage, not one exact translation.
   const localeCopy = {
@@ -347,9 +348,10 @@ try {
   }
   assert.equal(await evalJs('document.querySelector("#simRun").disabled'), false)
   assert.equal(await evalJs('localStorage.getItem("warlog.players.v1")'), null, 'The fixture should have migrated into the real cache')
-  const ordinary = []
+  const ordinary = [], resultScreenshots = []
   const regular = async (version, expectDva = false, expectMarshall = false) => {
-    stage = version + ' selected cached players 1,000-battle run'
+    if(expectDva)await selectValue('#language','zh')
+    stage = version + ' selected cached players 500-battle run'
     // Mock only the trusted click's initial seed draw. CDP returns after the
     // real handler starts; restore immediately, before reading any result.
     await evalJs('(() => {window.__smokeSeedReads=0;const original=Math.random;' +
@@ -357,13 +359,66 @@ try {
       'Math.random=()=>{window.__smokeSeedReads++;return 1397/4294967296};return true;})()')
     try { await click('#simRun') } finally { await evalJs('window.__smokeRestoreSeed?.()') }
     const wanted = version === 'v4' ? /^V4(?:$|[ ·(])/ : /^V4\.1(?:$|[ ·(])/
-    const row = await waitUntil(async () => {
+    let row = await waitUntil(async () => {
       const item = await result()
-      return item && wanted.test(item.label) && !item.stale && item.done && item.progress === 1000 && item
+      return item && wanted.test(item.label) && !item.stale && item.done && item.progress === 500 && item
     }, stage, 25000)
     assert.equal(await engine(), version)
     assert.equal(await evalJs('window.__smokeSeedReads'), 1)
     assert.equal(row.model, FIXTURE_MODEL_ID)
+    const snapshot = () => evalJs(`(() => {
+      const area=document.querySelector('[data-sim-run-battles]')
+      return {total:Number(area.dataset.simRunBattles),max:document.querySelector('#simProgressBar').max,
+        progress:document.querySelector('#simProgressCount').textContent,
+        seed:Number(area.querySelector('.sim-result-meta > div:last-child dd').textContent.replace(/[^0-9]/g,'')),
+        title:area.querySelector('h2').textContent,
+        wins:[...area.querySelectorAll('[data-sim-win-count]')].map(e=>Number(e.dataset.simWinCount)),
+        widths:[...area.querySelectorAll('.sim-result-bar i')].map(e=>Number.parseFloat(e.style.width)),
+        draws:Number(area.querySelector('[data-sim-draw-count]').textContent),
+        omitted:document.querySelector('[data-sim-omissions] [data-skill="501785"]')?.textContent,
+        open:document.querySelector('[data-sim-omissions]')?.open }
+    })()`)
+    const initial=await snapshot()
+    assert.equal(initial.total,500)
+    assert.equal(initial.max,500)
+    assert.equal(initial.progress,'500 / 500')
+    assert.equal(initial.wins[0]+initial.wins[1]+initial.draws,500)
+    for(const [i,n] of [initial.wins[0],initial.draws,initial.wins[1]].entries())
+      assert.ok(Math.abs(initial.widths[i]-n/5)<1e-8,'Win bar must use the 500 completed runs')
+    if(expectDva){
+      const name=lang=>skillName(501785,lang).replace(/<[^>]+>/g,'')
+      assert.equal(initial.omitted,name('zh'))
+      await click('[data-sim-omissions] summary')
+      await evalJs('window.__localeSeedReads=0;window.__localeRandom=Math.random;' +
+        'Math.random=()=>{window.__localeSeedReads++;return window.__localeRandom()};true')
+      try {
+        for(const lang of ['en','de','en']){
+          assert.equal(await selectValue('#language',lang),lang)
+          const localized=await snapshot()
+          assert.deepEqual([localized.wins,localized.draws,localized.widths,localized.seed,localized.total],
+            [initial.wins,initial.draws,initial.widths,initial.seed,initial.total])
+          assert.equal(localized.omitted,name(lang))
+          assert.ok(localized.open,'The expanded skill detail should stay open across languages')
+          assert.equal(await evalJs('document.querySelector("#simRun").disabled'),false)
+        }
+        assert.equal(await evalJs('window.__localeSeedReads'),0,'Switching result language must not start another run')
+      } finally { await evalJs('Math.random=window.__localeRandom;delete window.__localeRandom') }
+      assert.equal(await evalJs('document.querySelector("#simRun").textContent'),'Run 500 battles')
+      assert.equal(await evalJs('document.querySelector("[data-sim-stat-average]").textContent'),'Average of 500 battles')
+      assert.ok(await evalJs('!!document.querySelector("[data-sim-experimental-notes] li") && !document.querySelector("[data-sim-rule-assumption]").hidden'))
+      if(wantsScreenshot){
+        for(const [width,height] of [[1280,900],[390,844]]){
+          await viewport(width,height);await checkNoOverflow(width)
+          await evalJs('window.scrollTo(0,Math.max(0,document.querySelector(".result").offsetTop-document.querySelector("#simDock").offsetHeight-8))')
+          const {data}=await send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false})
+          const path=join(mkdtempSync(join(tmpdir(),'warlog-result-shot-')),'simulator-result-'+width+'.png')
+          writeFileSync(path,Buffer.from(data,'base64'),{mode:0o600})
+          resultScreenshots.push({path,width})
+        }
+        await viewport(1280,900)
+      }
+      row=await result()
+    }
     assert.equal(row.scopeHidden, version === 'v4')
     if (version === 'v4.1') {
       if (expectDva) {
@@ -379,7 +434,7 @@ try {
       assert.doesNotMatch(row.scope, /\bfall(?:s|back|s back)?\b|\bused V4(?:[ .:]|$)/i)
     }
     const stats = await evalJs('(() => {const e=document.querySelector("#result"); const row=e.querySelector(".result .score").parentElement;' +
-      'return {score:row.textContent,modelLine:e.querySelector(".result > .pair small").textContent,' +
+      'return {score:row.textContent,modelLine:e.querySelector("[data-sim-model-id]").textContent,' +
       'stats:[...e.querySelectorAll(".gs .gs-body")].map(el=>[el.querySelector("b").textContent,el.querySelector("i").style.width])};})()')
     assert.equal(stats.stats.length, 20, 'Missing the ten heroes’ damage/damage-taken statistics')
     assert.ok(stats.stats.some(([_, bar]) => Number.parseFloat(bar) > 0), 'Synthetic fixture did not exercise nonzero damage')
@@ -585,7 +640,7 @@ try {
   assert.ok(localPaths.has('/progress'), 'Direct /progress did not load from the loopback fixture')
   console.log(JSON.stringify({ ok: true, browser: product, fixture: 'synthetic demos and migrated cached players; backup excluded; no real reports',
     network: { browserDenyProxyProven: proxyProof, appExternalRequests: appOutside.size, forbiddenLocalRoutes: forbiddenLocal.size },
-    trials, lab:{ deterministicRepeat:true, requests:[...labRequests], locales:labLocales, screenshots }, ordinary: acceptedOrdinary, ordinaryAlpha: { version: ordinaryAlpha.effectiveVersion, completed: ordinaryAlpha.completed }, sameSeedDisplayedStats: true, staleChecks: 3, narrowSimulator, locales }))
+    trials, lab:{ deterministicRepeat:true, requests:[...labRequests], locales:labLocales, screenshots }, ordinary: acceptedOrdinary, resultScreenshots, ordinaryAlpha: { version: ordinaryAlpha.effectiveVersion, completed: ordinaryAlpha.completed }, sameSeedDisplayedStats: true, staleChecks: 3, narrowSimulator, locales }))
   await rpc('Browser.close').catch(() => {})
 } catch (error) {
   console.error(stage + ': ' + error.message)

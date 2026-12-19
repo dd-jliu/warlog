@@ -244,8 +244,8 @@ try {
   }
   const engine = () => evalJs('document.querySelector("#simEngine")?.value')
   const result = () => evalJs('(() => { const s=document.querySelector("[data-sim-engine-result]"),p=document.querySelector(".result-status");' +
-     'if(!s||!p)return null;const span=s.querySelector("span");return {label:s.querySelector("b").textContent,scope:span.textContent,scopeHidden:span.hidden,' +
-     'stale:getComputedStyle(p).visibility==="visible",progress:document.querySelector("#simProgressBar").value,done:document.querySelector("#simProgress").hidden,' +
+     'if(!s||!p)return null;const notes=document.querySelector("[data-sim-experimental-notes]");return {label:s.querySelector("b").textContent,scope:notes.innerText,scopeHidden:notes.hidden,' +
+     'stale:!p.hidden,progress:document.querySelector("#simProgressBar").value,done:document.querySelector("#simProgress").hidden,' +
      'model:document.querySelector("[data-sim-model-id]")?.textContent}; })()')
   // Check localized headings and the meaning of each stage, not one exact translation.
   const localeCopy = {
@@ -283,7 +283,7 @@ try {
     stage=name;
     await evalJs('window.__origRandom=Math.random;Math.random=()=>1397/4294967296');
     try{await click('#simRun')}finally{await evalJs('Math.random=window.__origRandom;delete window.__origRandom')}
-    const row=await waitUntil(async()=>{const v=await result();return v&&!v.stale&&v.done&&v.progress===1000&&v},name,30000);
+    const row=await waitUntil(async()=>{const v=await result();return v&&!v.stale&&v.done&&v.progress===500&&v},name,30000);
     assert.match(row.label,/V4.1 Alpha/);
     assert.equal(row.scope.includes('Iron Will skipped'),flag,row.scope);
     assert.equal(row.model,FIXTURE_MODEL_ID);
