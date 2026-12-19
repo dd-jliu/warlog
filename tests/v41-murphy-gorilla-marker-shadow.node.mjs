@@ -17,11 +17,13 @@ const anchor=(code,from,to)=>{
 
 const url=new URL('../src/sim41-core.js',import.meta.url)
 let code=readFileSync(url,'utf8').replace(/from '(\.\/[^']+)'/g,(_,p)=>"from '"+new URL(p,url).href+"'")
-const write='              carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })'
-code=anchor(code,write,write+`
-              opts.observeWrite({ at, side, caster:me.id, castSlot:me.slot, skill:sk.id,
-                marker:buff.id, values:[...buff.effects], until:at+buff.every, target:units[side][selected].slot })
-`)
+// Keep the observer inside the committed branch, including when it follows else.
+const write='carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })'
+code=anchor(code,write,`{
+                ${write}
+                opts.observeWrite({ at, side, caster:me.id, castSlot:me.slot, skill:sk.id,
+                  marker:buff.id, values:[...buff.effects], until:at+buff.every, target:units[side][selected].slot })
+              }`)
 const read='          const live = useBuffs ? liveEffects(foeSide, k, at) : null'
 code=anchor(code,read,`          const stockLive = useBuffs ? liveEffects(foeSide, k, at) : null
           const live = opts.shadowLive({ at, friendly:foeSide, target:foe, damageType:damageTypeOf(me.id), stockLive })`)

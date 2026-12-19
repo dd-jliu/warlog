@@ -9,15 +9,17 @@ import { simulate4WithEngine } from '../src/sim41.js'
 const coreUrl = new URL('../src/sim41-core.js', import.meta.url)
 const core = readFileSync(coreUrl, 'utf8').replace(/from '(\.\/[^']+)'/g,
   (_, p) => "from '" + new URL(p, coreUrl).href + "'")
-const anchor = '              carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })'
+// Wrap the write so tracking stays inside the same native branch.
+const anchor = 'carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })'
 assert.equal(core.split(anchor).length, 2)
-const instrumented = core.replace(anchor, anchor + '\n' + [
+const instrumented = core.replace(anchor, ['{ ' + anchor,
   '              opts.observeTankWrite({',
   '                marker: buff.id, at, until: at + buff.every, target: units[side][selected].slot,',
   '                selectedSelf: side === aj && selected === ak,',
   '                candidates: pool.map(p => ({ slot: units[side][p.k].slot, weight: p.w,',
   '                  self: side === aj && p.k === ak }))',
-  '              })'
+  '              })',
+  '              }'
 ].join('\n'))
 const { simulate4: measured } = await import('data:text/javascript;base64,' + Buffer.from(instrumented).toString('base64'))
 

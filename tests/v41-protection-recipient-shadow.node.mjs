@@ -49,8 +49,9 @@ async function instrument(version) {
               throw Error('Detached protection probe selected an ineligible unit')
             let wrote = null
             const target = units[side][k]`)
-    const write = '              carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })'
-    code = once(code, write, write + '\n              wrote = units[side][selected].slot')
+    // A discarded draw is not a write. Preserve the native guard when instrumenting.
+    const write = 'carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })'
+    code = once(code, write, '{ ' + write + '; wrote = units[side][selected].slot }')
     const after = '            pool.splice(i, 1)\n          }\n        }\n      }\n      if (useShields'
     code = once(code, after, '            opts.noteWrite({ ...frame, picked: target.slot, wrote })\n' + after)
   }

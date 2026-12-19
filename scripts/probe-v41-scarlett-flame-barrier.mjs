@@ -102,8 +102,8 @@ async function isolatedCore() {
     '              carried[side][audit.route].set(buff.id, {until:at+buff.every,effects:buff.effects})\n'+
     '              audit.reduction.push({marker:buff.id,slot:audit.route+1,every:buff.every,stat:buff.effects.get(76050)})\n'+
     '            } else if (adamEwSpike &&')
-  const old='              carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })'
-  src=once(src,old,old+'\n              audit?.reduction.push({marker:buff.id,slot:selected+1,every:buff.every,stat:buff.effects.get(76050)})')
+  const old='carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })'
+  src=once(src,old,'{ '+old+'; audit?.reduction.push({marker:buff.id,slot:selected+1,every:buff.every,stat:buff.effects.get(76050)}) }')
   src=once(src,'        for (const p of pool) {','        for (const p of pool) {\n'+
     '          if (audit?.route!=null && p.k!==audit.route) continue')
   const shield='          list.push({ skill: sk.id, until: at + sk.shield.every, left: (amount * p.w) / total })'
