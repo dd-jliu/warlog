@@ -1,5 +1,7 @@
 # V4.1 Alpha Full Skill Coverage Plan for 17 Heroes (Internal)
 
+The **[full implementation acceptance checklist](V41-GOLD17-FULL-IMPLEMENTATION.md)** defines the current goal, including weapon and skill levels, trigger, first/repeat clocks, targets and payload. The frozen planning inventory below is not a completion metric.
+
 **Goal: track every usable skill mechanism for these 17 heroes in an engine plan that can be regenerated and verified.** A hero with one correction does not count as complete. This plan freezes scope at `542e60c` and the engine at `1386353`. The V4 default and Fit are unchanged. No battle reports were read and nothing was deployed for this plan.
 
 - [Execution queue by skill group](v41-alpha17/queue.md): **168 rows** listing exact variants, existing paths, gaps, and the smallest next step.
