@@ -119,14 +119,16 @@ test('Progress lists the Adam team-defense lifetime separately from Spike Armor 
 
 test('Progress lists Marshall’s scoped 500855 first and recurring clocks apart from 500815 and Rapid Start', () => {
   for (const [locale, terms] of [
-    ['zh',['普通 PvP','原战报明确','动态冷却','+41.2%','+42%','首次释放','之后的间隔','8.498 秒','8.450 秒','500815 不变']],
-    ['en',['matching original ordinary PvP','explicit opening cooldown speed','no modeled cooldown-speed changes','+41.2%','+42%','First use and subsequent intervals','8.498 s','8.450 s','500815 is unchanged']],
-    ['de',['passender Originalaufstellung eines normalen PvP-Kampfs','ausdrücklich erfasstem Start-Abklingtempo','ohne simulierte Änderungen','+41,2 %','+42 %','Erster Einsatz und Folgeintervalle','8,498 s','8,450 s','500815 bleibt unverändert']]
+    ['zh',['普通 PvP','原战报明确','动态冷却','+41.2%','+42%','首次释放','之后的间隔','8.498 秒','8.450 秒','「战术指挥」不变']],
+    ['en',['matching original ordinary PvP','explicit opening cooldown speed','no modeled cooldown-speed changes','+41.2%','+42%','First use and subsequent intervals','8.498 s','8.450 s','“Command Strategy” is unchanged']],
+    ['de',['passender Originalaufstellung eines normalen PvP-Kampfs','ausdrücklich erfasstem Start-Abklingtempo','ohne simulierte Änderungen','+41,2 %','+42 %','Erster Einsatz und Folgeintervalle','8,498 s','8,450 s','„Befehlsstrategie“ bleibt unverändert']]
   ]) {
     const html = progressEngineHtml(locale)
     const row = html.match(/<p data-progress-marshall-500855-cadence>([^<]+)<\/p>/)
     assert.ok(row, locale)
-    for (const term of ['500855', ...terms]) assert.ok(row[1].includes(term), locale + ': ' + term)
+    const exactName = { zh: '指挥：齐攻', en: 'Command: Full Assault', de: 'Befehl: Voller Angriff' }[locale]
+    assert.doesNotMatch(row[1], /\b(?:500855|500815)\b/)
+    for (const term of [exactName, ...terms]) assert.ok(row[1].includes(term), locale + ': ' + term)
     assert.equal((html.match(/data-progress-marshall-500855-cadence/g) ?? []).length, 1)
     assert.ok(html.includes('data-progress-marshall-rapid-start'), locale)
   }
