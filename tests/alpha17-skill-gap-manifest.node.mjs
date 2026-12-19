@@ -117,6 +117,28 @@ test('Williams low-star base and weapon stays unmodeled until the exact child pr
  }
 })
 
+test('Murphy records the released original-only marker duration without revising frozen coverage',()=>{
+ const p=buildAlpha17Plan(sh)
+ const g=p.groups.find(g=>g.heroId===50006&&g.groupId===500650)
+ const [exact,siblings]=g.assessment
+ assert.deepEqual(g.assessment.map(a=>[a.origin,a.status,a.variantIds]),[
+  ['review','implemented',[500655]],['review','needs-evidence',[500650,500651,500652,500653,500654]]
+ ])
+ assert.match(exact.scope,/released Alpha 8,000 ms duration only/)
+ assert.match(exact.reason,/mode 8\/version 8.*raw rank 26.*exact EW15\/Lv35 or EW30\/Lv40/)
+ assert.match(exact.reason,/V4 and unqualified Alpha contexts retain the 26,280 ms incumbent lifetime/)
+ assert.match(exact.reason,/No Gorilla write or HP shield was added/)
+ assert.match(exact.next,/earlier unscoped whole-battle duration candidate remains rejected/)
+ assert.match(siblings.next,/exact star rank/)
+ assert.ok(g.variants.filter(v=>v.skillId!==500655).every(v=>!v.v4.payload&&!v.alphaBasicEstimate))
+ assert.equal(p.counts.alphaAssertions,15)
+ const doc=serializeAlpha17Queue(p)
+ assert.match(doc,/frozen engine baseline `1386353`/)
+ const row=doc.split('\n').find(l=>l.startsWith('| 500650 ·'))
+ assert.match(row,/V4 modeled 500655.*released Alpha 8,000 ms duration only.*EW15\/Lv35 or EW30\/Lv40/)
+ assert.match(row,/\.\.\/V41-MURPHY-BARRIER-DURATION\.md/)
+})
+
 test('Falcon Strike records a verified PvP exclusion rather than an active Alpha release',()=>{
  const p=buildAlpha17Plan(sh)
  const g=p.groups.find(g=>g.heroId===50027&&g.groupId===502720)

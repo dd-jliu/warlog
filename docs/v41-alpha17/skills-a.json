@@ -81,9 +81,9 @@
     "assessment": [
       {
         "status": "implemented",
-        "scope": "Existing exclusive-weapon tactic model: 500655→5006550→500615/76051",
-        "reason": "The 9090 ms tactic and mitigation for regular allies are modeled. Earlier evidence supports the nominal +8000 ms game duration, grants to the original Gorilla, and omissions on living recipients. Alpha has not replaced the behavior.",
-        "next": "Keep the incumbent behavior: the short-duration whole-battle candidate did not pass, so do not rerun it. Wait for verification of the recipients actually granted the effect and damage calibration using the same measurement basis.",
+        "scope": "Existing 500655→5006550→500615/76051 tactic; released Alpha 8,000 ms duration only",
+        "reason": "The frozen V4 probe schedules the existing 9090 ms tactic. In current V4.1 Alpha the already-selected marker write uses a nominal 8,000 ms lifetime only for the matching opened ordinary PvP original (mode 8/version 8), raw rank 26, exact EW15/Lv35 or EW30/Lv40, with numerical buffs enabled. V4 and unqualified Alpha contexts retain the 26,280 ms incumbent lifetime. The existing grant clock, recipients, magnitude, typed applicability and other exclusive-weapon effects are unchanged. No Gorilla write or HP shield was added.",
+        "next": "Keep the [scoped Alpha release](../V41-MURPHY-BARRIER-DURATION.md) only for matching opened ordinary PvP mode 8/version 8, raw rank 26, and exactly EW15/Lv35 or EW30/Lv40. The earlier unscoped whole-battle duration candidate remains rejected. Verify ordered recipient grants and typed consuming hits on the same measurement basis before broadening; this is not full-skill validation.",
         "variantIds": [
           500655
         ]
