@@ -22,6 +22,35 @@ other admitted changes were identical as a set; the overall result
 does not isolate any one mechanic after the random event streams
 diverge.
 
+That "identical as a set" statement is conditional on the position-bound
+scopes matching across the two arms. It holds when no matching opened report
+was available for this run, when the report carried was unrelated or
+nonmatching, or when the qualifying rule context was unchanged on both arms;
+it does not hold when an edited side loses a position-bound scope. Which case
+applies here is not recorded, and it cannot be settled from this repository,
+because no tracked script reproduces this four-seed run.
+
+It matters because, with a matching opened original present, a pure
+slot-2/slot-3 exchange of the edited lineup against that same original is not
+admission-neutral. The position-bound scopes compare the edited
+`input.heroes[i]` with `originals[i]` at the same index - `exactOriginal` and
+`openedClockCandidates` in `src/sim41-opened-report.js`, `originalTeam` in
+`src/sim41-lucius-aircraft-scope.js`, and `marshallRapidStartSides` in
+`src/v41-marshall-rapid-start.js` - so an edited side that carries them loses
+its `openedMurphyBarrierScopes` row, loses its `openedLuciusAirOnlyScopes` row
+and turns `marshallRapidStartSides` false, while the id-keyed Kimberly trigger
+scope in `src/sim41-opened-report.js` survives the exchange.
+
+The UI path passes opened originals for V4.1 (`src/ui.js:880-881`), but
+supplying them does not by itself guarantee that a swap changes admission:
+equal masks remain possible when the carried report is unrelated or
+nonmatching, or when the qualifying rule context is unchanged on both arms.
+Read this diagnostic's swap result as admission-neutral only once that
+matching-scope condition is recorded for the run that produced it, and read
+any future run of this kind through the before/after admission comparator,
+which prints both arms' admission before gear or position is compared. This
+note implies no runtime, selector, Fit or default-model change.
+
 In a separate 96-seed Alpha trace probe, Kimberly was the Tank side's
 first **regular hero** eliminated in 65 front-slot runs and no rear-slot
 runs. Kimberly died at all in 84/96 front and 8/96 rear runs; the
