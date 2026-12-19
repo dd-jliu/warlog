@@ -6,6 +6,7 @@ import { pickTarget } from './targetrules.js'
 import { marshallRapidStartRecipient } from './v41-marshall-rapid-start.js'
 import { allowsAdamEwRecipient, isAdamEwSpikeWrite } from './sim41-adam-scope.js'
 import { excludesScarlettAllyWrite } from './v41-scarlett-ally-scope.js'
+import { excludesLuciusAircraftMarker } from './sim41-lucius-aircraft-scope.js'
 import { excludesWilliamsFrontWrite } from './v41-williams-front-scope.js'
 import { allowsSarahAircraftRecipient, isSarahAircraftAllyWrite } from './sim41-sarah-scope.js'
 import { DEALT_STATE_EXPONENT, TAKEN_STATE_EXPONENT, dealtModifier, stateScale, takenModifier } from './buffmodel.js'
@@ -86,6 +87,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   let sarahExcludedRecipients = 0
   let scarlettExcludedRecipients = 0
   let williamsExcludedRecipients = 0
+  let luciusAircraftExcludedRecipients = 0
   let marshallRapidStartRedirects = 0
   const wins = [0, 0, 0]
   const dealt = [base[0].map(() => 0), base[1].map(() => 0)]
@@ -346,7 +348,13 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                   }))
                 }, true) : k
               if (selected !== k) marshallRapidStartRedirects++
-              carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })
+              const recipient = units[side][selected]
+              if (buff.id === 502119 && opts.luciusAirOnlyScopes?.length && excludesLuciusAircraftMarker(opts.luciusAirOnlyScopes, {
+                hero: me.id, ownerSide: aj, ownerSlot: me.slot, ownerRegular: ak < heroes[aj],
+                side, skillId: sk.id, marker: buff.id, onEnemy: buff.onEnemy, effects: buff.effects,
+                targetRegular: selected < heroes[side], targetHero: recipient.id, targetArmy: recipient.army, targetSlot: recipient.slot
+              })) luciusAircraftExcludedRecipients++
+              else carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })
             }
             pool.splice(i, 1)
           }
@@ -393,10 +401,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   }
 
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
-  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || williamsExcludedRecipients > 0 || marshallRapidStartRedirects > 0) result.engineRules = {
+  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0) result.engineRules = {
     ...(adamExcludedRecipients > 0 ? { adamExcludedRecipients } : {}),
     ...(sarahExcludedRecipients > 0 ? { sarahExcludedRecipients } : {}),
     ...(scarlettExcludedRecipients > 0 ? { scarlettExcludedRecipients } : {}),
+    ...(luciusAircraftExcludedRecipients > 0 ? { luciusAircraftExcludedRecipients } : {}),
     ...(williamsExcludedRecipients > 0 ? { williamsExcludedRecipients } : {}),
     ...(marshallRapidStartRedirects > 0 ? { marshallRapidStartRedirects } : {})
   }

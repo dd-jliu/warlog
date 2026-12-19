@@ -6,6 +6,7 @@ import { applyV41MarshallTacticClock, noModeledTacticSpeedChanges } from './sim4
 import { marshallRapidStartSides } from './v41-marshall-rapid-start.js'
 import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
 import { applyV41BasicStar } from './sim41-basic-star-rules.js'
+import { openedLuciusAirOnlyScopes } from './sim41-lucius-aircraft-scope.js'
 import { applyV41LuciusTeamMarkerWindows } from './sim41-lucius-team-window.js'
 import { applyV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-window.js'
 import { applyV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
@@ -196,7 +197,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 
 function trialOptions(opts, lineups, sides) {
   const { openedReports, marshallOpenedReports, allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
-  return { ...usable, demoLineups: lineups, marshallSides: marshallRapidStartSides(sides, marshallOpenedReports, lineups ?? sides.map(lineUp4)) }
+  return { ...usable, demoLineups: lineups, luciusAirOnlyScopes: openedLuciusAirOnlyScopes(sides, openedReports), marshallSides: marshallRapidStartSides(sides, marshallOpenedReports, lineups ?? sides.map(lineUp4)) }
 }
 
 export function simulate4WithEngine(a, b, model, runs, opts) {
