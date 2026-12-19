@@ -5,6 +5,7 @@
 import { readPlayerCache, writePlayerCache } from './player-storage.js'
 import { heroArmy } from './lookup.js'
 import { sideOfIndex } from './analyze.js'
+import { reportHpOf, withValidReportHp } from './report-hp.js'
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 // The soldiers a hero leads: the report sends them as a list of soldier types with a count each.
@@ -76,6 +77,8 @@ export function toPlayer(report, side) {
   p.heroes = x.heroes.map(h => {
     const o = {}
     for (const f of HERO_FIELDS) if (h[f] !== undefined) o[f] = structuredClone(h[f])
+    const reportHp = reportHpOf(h)
+    if (reportHp) o.reportHp = reportHp
     // A side is out when it has no soldiers left, so the count travels with the record.
     const soldiers = soldiersOf(h)
     if (soldiers > 0) o.soldiers = soldiers
@@ -102,7 +105,17 @@ export function fillSquadFromReport(saved, original) {
     return target
   }
 
-  const heroes = saved.heroes.map(hero => fill(hero, originals.get(hero.id), ['soldiers']))
+  const unique = originals.size === original.heroes.length &&
+    new Set(saved.heroes.map(hero => hero.id)).size === saved.heroes.length
+  const heroes = saved.heroes.map(hero => {
+    const source = originals.get(hero.id)
+    const target = fill(withValidReportHp(hero), source, ['soldiers'])
+    // Keep an existing receipt. Only recover a missing one from a unique same-
+    // report hero whose original starting value still matches this saved HP.
+    if (!unique || target.reportHp || !Number.isSafeInteger(target.hp) || target.hp !== source.hp) return target
+    const reportHp = reportHpOf(source)
+    return reportHp ? { ...target, reportHp } : target
+  })
   let gorilla = saved.gorilla
   if (gorilla && original.gorilla?.id === gorilla.id) {
     gorilla = fill(gorilla, original.gorilla, ['hp', 'maxHp', 'effects', 'soldiers', 'level', 'rankLv', 'train'])
@@ -150,8 +163,7 @@ export function isPlayer(p) {
 function normalize(p) {
   const q = structuredClone(p)
   q.heroes = q.heroes.map(h => ({ ...h, gear: Array.isArray(h.gear) ? h.gear : [], skills: Array.isArray(h.skills) ? h.skills : [] }))
-  q.key = playerKey(q)
-  return q
+  return withPlayerKey(q)
 }
 
 // Accepts { players: [...] } or a bare array; anything that is not a player is
@@ -167,7 +179,12 @@ export function parsePlayers(text, { snapshots = false } = {}) {
 }
 
 // The key is derived data, not the database or IndexedDB record identity.
+// This common snapshot boundary also keeps optional report HP metadata scalar-only.
 export function withPlayerKey(p) {
+  if (Array.isArray(p.heroes) && p.heroes.some(h => h && Object.hasOwn(h, 'reportHp'))) {
+    const heroes = p.heroes.map(withValidReportHp)
+    if (heroes.some((h, i) => h !== p.heroes[i])) p = { ...p, heroes }
+  }
   const key = playerKey(p)
   return p.key === key ? p : { ...p, key }
 }

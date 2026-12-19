@@ -1,5 +1,5 @@
 // Per-snapshot storage for the shared player library. Credentials stay on the Worker.
-import { fillSquadFromReport, isFullSquad, isPlayer, playerKey } from './players.js'
+import { fillSquadFromReport, isFullSquad, isPlayer, withPlayerKey } from './players.js'
 
 const PAGE_SIZE = 200
 const scopeOf = env => env.WARLOG_ROW || 'default'
@@ -18,7 +18,7 @@ export const snapshotId = p => String(p.reportId) + ':' + p.side
 
 function publicSnapshot({ payload, created_at }) {
   const { _repairRevision, ...player } = payload
-  return { ...player, importedAt: player.importedAt ?? created_at, key: playerKey(player) }
+  return withPlayerKey({ ...player, importedAt: player.importedAt ?? created_at })
 }
 
 export async function listSquads(env) {
@@ -47,7 +47,7 @@ export async function addSquads(env, players) {
     side: p.side,
     member_name: typeof p.name === 'string' ? p.name : null,
     power: Number.isFinite(p.power) ? p.power : null,
-    payload: { ...p, key: playerKey(p) }
+    payload: withPlayerKey(p)
   }))
   if (rows.length) await request(env, { on_conflict: 'library_id,report_id,side' }, {
     method: 'POST',

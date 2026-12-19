@@ -105,14 +105,17 @@ function wire({opening,max=100_000}) {
       ...(opening==null?[]:[field(9,opening)]),field(8,1)]))]))
 }
 
-test('saved-player compilation cannot distinguish verified full HP from a missing start field and loses regular max HP/original identity',()=>{
+test('saved-player round trip keeps explicit HP provenance but cannot certify target eligibility or lifetime',()=>{
   const explicit=wire({opening:100_000}), absent=wire({}), underfill=wire({opening:45_000})
-  assert.deepEqual(explicit.sides[1].heroes[0],absent.sides[1].heroes[0])
+  assert.deepEqual(explicit.sides[1].heroes[0].reportHp,{opening:'100000',max:'100000'})
+  assert.deepEqual(absent.sides[1].heroes[0].reportHp,{max:'100000'})
   const source=underfill.sides[1].heroes[0]
   assert.deepEqual([source.hp,source.maxHp,source.unitIndex],[45_000,100_000,6])
   const [stored]=parsePlayers(JSON.stringify({players:[toPlayer(underfill,1)]}),{snapshots:true})
   const restored=restoreSimulationInputs(stored,underfill), compiled=lineUp4(restored)[0]
   assert.equal(isFullSquad(restored),true) // no troop-capacity proof; unknown is retained by design
+  assert.deepEqual(restored.heroes[0].reportHp,{opening:'45000',max:'100000'})
+  assert.equal(Object.hasOwn(compiled,'reportHp'),false)
   for(const h of [restored.heroes[0],compiled]) {
     assert.equal(h.hp,45_000)
     for(const k of ['maxHp','originalInstance','originalSlot','unitIndex','unitType','hpProvenance'])

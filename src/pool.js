@@ -10,7 +10,11 @@ const IDENTITY = ['uid', 'allianceInfo', 'srcServerId', 'pointId']
 
 export function deidentify(report) {
   const r = structuredClone(report)
-  for (const s of r.sides || []) { delete s.name; delete s.server }
+  for (const s of r.sides || []) {
+    delete s.name; delete s.server
+    // This optional receipt belongs to saved player inputs, not the Fit corpus.
+    if (Array.isArray(s.heroes)) for (const h of s.heroes) if (h && typeof h === 'object') delete h.reportHp
+  }
   const walk = o => {
     if (!o || typeof o !== 'object') return
     for (const k of Object.keys(o)) { if (IDENTITY.includes(k)) delete o[k]; else walk(o[k]) }

@@ -60,6 +60,23 @@ describe('player library IndexedDB storage', () => {
     oldDb.result.close()
   })
 
+  it('retains explicit and fallback-only report HP in the same version-1 cache', async () => {
+    const { loadPlayers, parsePlayers, savePlayers } = await import('../src/players.js')
+    const data = {
+      reportId: '1111111111111111111', side: 0, name: 'Synthetic',
+      heroes: [1, 2, 3, 4, 5].map(id => ({ id, name: 'H' + id, hp: 100 }))
+    }
+    data.heroes[0].reportHp = { opening: '100', max: '100' }
+    data.heroes[1].reportHp = { max: '100' }
+    const players = parsePlayers(JSON.stringify({ v: 1, players: [data] }))
+    expect(await savePlayers(players)).toBe(true)
+    expect(await loadPlayers()).toEqual(players)
+    const db = indexedDB.open('warlog.players')
+    await new Promise((resolve, reject) => { db.onsuccess = resolve; db.onerror = reject })
+    expect(db.result.version).toBe(1)
+    db.result.close()
+  })
+
   it('keeps the previous snapshot when a write fails', async () => {
     expect(await storage.writePlayerCache(list, JSON.parse)).toBe(true)
     const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
