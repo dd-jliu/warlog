@@ -5,6 +5,8 @@ const rank=(rows,key)=>{
  if(!ranked.length||ranked[1]&&Math.abs(ranked[0].f-ranked[1].f)<1e-12)return null
  return ranked[0].slot
 }
+// One rank calculation for the retrospective observer and the detached live issue.
+export const comparePrimaryHp = live => ({byOpening:rank(live,'openingHp'),byMax:rank(live,'maxHp')})
 // Synthetic, immutable opening snapshot must be supplied independently of the trace.
 // The preceding model trace entry is after its own resolution, before Swift.
 export function observePrimary({trace,rosters,sourceOrdered=false}){
@@ -21,7 +23,7 @@ export function observePrimary({trace,rosters,sourceOrdered=false}){
   const live=roster.map((x,k)=>({...x,hp:current[k]})).filter(x=>x.hp>0)
   const stock=cast.hits[0].slot
   if(!live.some(x=>x.slot===stock))return [{status:'abstain',reason:'unresolved-stock-primary'}]
-  const byOpening=rank(live,'openingHp'),byMax=rank(live,'maxHp')
+  const {byOpening,byMax}=comparePrimaryHp(live)
   if(byOpening===null||byMax===null)
     return [{status:'abstain',reason:'unproved-denominator-or-tie',stock,byOpening,byMax}]
   return [{status:byMax===byOpening?'agree':'discriminator',stock,byOpening,byMax,t:cast.t}]
