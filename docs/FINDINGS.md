@@ -1196,9 +1196,11 @@ aggregates to 1.07536).
 ### 22.6 The buff chain
 
 `skill.buff` -> `lw_buff.id` -> `para` (`effectId;value;perLevel`), `buff_time` (duration),
-`additive_type`, `is_debuff`, `max_level`.
+`additive_type`, `is_debuff`, `max_level`. The raw `buff_time` value below is an index into
+this table’s value pool, not a duration in seconds. In particular, index 14 resolves to
+`[8000, 0]` for [Murphy’s exact marker](V41-MURPHY-BARRIER-DURATION.md).
 
-| skill | buff | para | time | note |
+| skill | buff | para | raw time index | note |
 |---|---|---|---|---|
 | 500655 Ironclad Barrier II | 500615 | `76051;0.2;0.003` | 14 | |
 | 502155 Knight’s Spirit II | 502115 | `76052;0.1;0.0033` | 14 | |

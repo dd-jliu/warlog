@@ -4,6 +4,7 @@ const stages = ['goal', 'done', 'developing', 'plan']
 
 const copy = {
   zh: {
+    murphyWindow: '仅在原普通 PvP 阵容核实、墨菲专武 15 级且战技 35 级时，钢铁壁垒Ⅱ型的原有减伤生效后持续 8 秒。目标、减伤量、护盾和施放间隔不变。',
     luciusAircraft: '原普通 PvP 阵容核实后，卢修斯「骑士精神Ⅱ」的额外空军减伤不再发给已确认的坦克或导弹英雄。主减伤、护盾和持续时间不变；未核实的阵容沿用原规则。',
     luciusShieldWindow: '卢修斯的「骑士精神Ⅱ型」团队护盾生效后持续 8 秒；护盾量、目标与独立的裂盾急攻规则不变。',
     marshallCadence: 'Marshall 的 500855 战技：仅在原普通 PvP 阵容匹配、没有模拟中的动态冷却加成，且原战报明确记录开局冷却速度 +41.2% 或 +42% 时调整。首次释放和之后的间隔分别为 8.498 秒或 8.450 秒。500815 不变。',
@@ -28,6 +29,7 @@ const copy = {
     history: '下方历史评估仅对应 V4。'
   },
   en: {
+    murphyWindow: 'With a matching original ordinary PvP lineup and Murphy’s exclusive weapon at level 15 and tactic at level 35, Ironclad Barrier II’s existing damage reduction lasts 8 seconds after application. Recipients, strength, shields and cast timing are unchanged.',
     luciusAircraft: 'Only with an authenticated original ordinary PvP lineup, Lucius’s extra Knight’s Spirit II protection no longer applies to known Tank or Missile allies. The main reduction, shields and durations are unchanged.',
     luciusShieldWindow: 'The Knight’s Spirit II team shield lasts 8 seconds after application. Shield amount, recipients and the separate Shield Breaker rule are unchanged.',
     marshallCadence: 'Marshall’s 500855 tactic changes only for a matching original ordinary PvP lineup with no modeled cooldown-speed changes and explicit opening cooldown speed of +41.2% or +42%. First use and subsequent intervals are 8.498 s or 8.450 s, respectively. 500815 is unchanged.',
@@ -52,6 +54,7 @@ const copy = {
     history: 'The historical evaluation below applies only to V4.'
   },
   de: {
+    murphyWindow: 'Bei passender Originalaufstellung eines normalen PvP-Kampfs, Murphys Spezialwaffe auf Stufe 15 und Taktik auf Stufe 35 hält die bestehende Schadensreduktion von Eiserne Festung II nach der Anwendung 8 Sekunden. Empfänger, Stärke, Schilde und Einsatzzeitpunkt bleiben unverändert.',
     luciusAircraft: 'Nur bei passender Originalaufstellung eines normalen PvP-Kampfs wirkt Lucius’ zusätzlicher Schutz von Ritterlichkeit II nicht mehr auf bestätigte Panzer- oder Raketenhelden. Hauptreduktion, Schilde und Dauer bleiben unverändert.',
     luciusShieldWindow: 'Der Teamschild von Ritterlichkeit II hält nach der Anwendung 8 Sekunden. Schildstärke, Empfänger und die separate Schildbrecher-Regel bleiben unverändert.',
     marshallCadence: 'Marshalls Taktik 500855 ändert sich nur bei passender Originalaufstellung eines normalen PvP-Kampfs, ohne simulierte Änderungen des Abklingtempos und mit ausdrücklich erfasstem Start-Abklingtempo von +41,2 % oder +42 %. Erster Einsatz und Folgeintervalle liegen bei 8,498 s bzw. 8,450 s. 500815 bleibt unverändert.',
@@ -89,6 +92,7 @@ export function progressEngineHtml(language) {
     <p data-progress-basic-star>${esc(c.tableBasic)}</p>
     <p data-progress-lucius-window>${esc(c.luciusWindow)}</p>
     <p data-progress-lucius-aircraft>${esc(c.luciusAircraft)}</p>
+    <p data-progress-murphy-barrier-window>${esc(c.murphyWindow)}</p>
     <p data-progress-lucius-team-shield-window>${esc(c.luciusShieldWindow)}</p>
     <p data-progress-mcgregor-self-window>${esc(c.mcgregorSelfWindow)}</p>
     <p data-progress-williams-front>${esc(c.williams)}</p>

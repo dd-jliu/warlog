@@ -93,3 +93,44 @@ export function openedKimberlyTriggerScopes(sides, openedReports) {
   }
   return rows
 }
+
+// An existing parsed original certifies the exact carry, not future writes.
+// Neither match actions, outcomes, nor find/reopen a report from this path.
+export function openedMurphyBarrierScopes(sides, openedReports) {
+  if(!Array.isArray(openedReports)||openedReports.length!==2) return []
+  const rows=[]
+  for(const [side,input] of sides.entries()){
+    const report=openedReports[side]
+    if(!typedReport(report,input))continue
+    const originals=report.sides[input.side].heroes
+    const seen=new Set()
+    const exactOriginal=input.heroes.every((hero,i)=>{
+      const index=input.side*5+i+1, source=originals[i]
+      const owners=report.units.filter(u=>u?.index===index), unit=owners[0]
+      if(!Number.isSafeInteger(hero?.id)||hero.id<=0||seen.has(hero.id)||
+         source?.id!==hero.id||source.unitIndex!==index||
+         owners.length!==1||unit.heroId!==hero.id||unit.unitType!==1||unit.summonId!==0||
+         !Number.isSafeInteger(hero.hp)||hero.hp<=0||hero.hp!==source.hp||hero.hp!==unit.hp||
+         hero.weapon!==source.weapon||hero.weapon!==unit.weapon||
+         !sameRows(hero.skills,source.skills,skillFields)||!sameRows(hero.skills,unit.skills,skillFields)||
+         !sameRows(hero.effects,source.effects,effectFields)||!sameRows(hero.effects,unit.effects,effectFields)||
+         !sameRows(hero.gear,source.gear,gearFields))return false
+      seen.add(hero.id)
+      return true
+    })
+    if(!exactOriginal)continue
+    for(const [i,hero] of input.heroes.entries()){
+      if(hero.id!==50006||hero.weapon!==15||hero.star!==26||
+         hero.star!==originals[i].star||hero.star!==report.units.find(u=>u?.index===input.side*5+i+1)?.rankLv)continue
+      const family=hero.skills.filter(r=>(r.skillId>=500610&&r.skillId<=500615)||
+        (r.skillId>=500650&&r.skillId<=500655))
+      const [carry]=family
+      if(family.length!==1||carry.skillId!==500655||carry.skillLv!==35||
+         !Number.isSafeInteger(carry.slot)||carry.slot<=0||
+         hero.skills.filter(s=>s.slot===carry.slot).length!==1)continue
+      rows.push({side,slot:i+1,heroId:hero.id,mode:report.type,version:report.version,
+        skillId:carry.skillId,skillLevel:carry.skillLv,carrySlot:carry.slot,weaponLevel:hero.weapon})
+    }
+  }
+  return rows
+}

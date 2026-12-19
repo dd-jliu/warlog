@@ -16,7 +16,8 @@ import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
 import { builtinModel4, lineUp4, supportOf, simulate4, simulate4Async } from './sim4.js'
 import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-core.js'
-import { openedClockCandidates, openedKimberlyTriggerScopes } from './sim41-opened-report.js'
+import { openedClockCandidates, openedKimberlyTriggerScopes, openedMurphyBarrierScopes } from './sim41-opened-report.js'
+import { applyV41MurphyBarrierWindow } from './sim41-murphy-barrier-window.js'
 import { applyV41KimberlyTriggerSafety } from './sim41-kimberly-trigger-safety.js'
 import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
 import { applyV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
@@ -167,6 +168,13 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     lineups[side][slot - 1] = result.unit
     applied.push({ side, slot, mode, weaponLevel, ...result.applied, kind: 'kimberly-inert-trigger-suppression',
       evidence: 'opened-exact-carry' })
+  }
+  if (!isDemo && useBuffs) for (const scope of openedMurphyBarrierScopes(pair, opts.openedReports)) {
+    const { side, slot } = scope
+    const result = applyV41MurphyBarrierWindow(lineups[side][slot - 1], scope)
+    if (!result.applied) continue
+    lineups[side][slot - 1] = result.unit
+    applied.push(result.applied)
   }
   for (const { hero, side, slot, weaponLevel, evidence, mode, scope } of qualified) {
     const focus = lineups[side][slot - 1], exact = focus.skills.filter(s => s.id === scope.skillId)

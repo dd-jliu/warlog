@@ -27,6 +27,8 @@ import { v41AdamTeamDefenseWindowNotes } from './sim41-adam-team-defense-output.
 import { isV41MarshallTacticClock } from './sim41-marshall-tactic-clock.js'
 import { isV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
 import { v41McGregorSelfWindowNotes } from './sim41-mcgregor-self-window-output.js'
+import { isV41MurphyBarrierWindow } from './sim41-murphy-barrier-window.js'
+import { v41MurphyBarrierWindowNotes } from './sim41-murphy-barrier-window-output.js'
 import { simulate4AsyncWithEngine } from './sim41.js'
 import { progressEngineHtml } from './simulator-progress.js'
 import { skillName } from './dict/skillnames.js'
@@ -113,7 +115,7 @@ function drawEngineResult(){
  const note=status.querySelector('span')
  note.hidden=last.engineEffective!=='v4.1'
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x))
+ const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
@@ -131,6 +133,7 @@ function drawEngineResult(){
  lines.push(...v41AdamTeamDefenseWindowNotes(last.engineApplied,language))
  lines.push(...v41McGregorSelfWindowNotes(last.engineApplied,language))
  lines.push(...v41LuciusTeamShieldWindowNotes(last.engineApplied,language))
+ lines.push(...v41MurphyBarrierWindowNotes(last.engineApplied,language))
  const luciusWindows=last.engineApplied.filter(isV41LuciusTeamMarkerWindow)
  if(luciusWindows.length){
   const locale=Object.hasOwn(luciusWindowCopy,language)?language:'en', copy=luciusWindowCopy[locale]
@@ -873,7 +876,7 @@ export async function run(){
   }))
   if(!job.isCurrent())return
   sides=selected.map(({player},i)=>restoreSimulationInputs({...player,heroes:lineups[i]},reports[i]))
-  // Reuse already-opened originals only; neither Alpha rule initiates a read.
+  // Reuse already-opened originals only; these Alpha rules do not initiate a read.
   const openedReports=requestedEngine==='v4.1'?selected.map(({player},i)=>reports[i]??cache.get(player.reportId)??null):null
   sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,1000,{taken:true,support:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,marshallOpenedReports:openedReports}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
