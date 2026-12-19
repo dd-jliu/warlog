@@ -675,7 +675,7 @@ function modelProgress(){
 }
 function progressHtml(){
  const sec=(h,items)=>'<section class="card"><h2>'+h+'</h2><ul class=notes>'+items.map(t=>'<li>'+t+'</li>').join('')+'</ul></section>'
- return '<div class="pair title"><div><h1>模拟器进展</h1><p>V4 根据真实战报估算阵容、技能和装备变化对战斗的影响。</p></div></div><div class=report>'
+ return '<div class="pair title progress-title"><div><h1>模拟器进展</h1><p>V4 根据真实战报估算阵容、技能和装备变化对战斗的影响。</p></div></div><div class=report>'
   +progressEngineHtml(language)
   +sec('已上线',[
    'A/B 玩家选择和模拟进度固定在顶部，运行 1,000 场时可查看实时进度。',
@@ -780,7 +780,15 @@ export function draw(){
  }
  if(page===2){drawAnalysis();return}
  if(page===3){main.innerHTML=uploadHtml();return}
- if(page===4){main.innerHTML=progressHtml();return}
+ if(page===4){
+  const previous=main.querySelector('.progress-hero-details')
+  const summaryFocused=previous?.querySelector('summary')===document.activeElement
+  main.innerHTML=progressHtml()
+  const details=main.querySelector('.progress-hero-details')
+  if(previous?.open)details.open=true
+  if(summaryFocused)details.querySelector('summary').focus({preventScroll:true})
+  return
+ }
  const buffs=buffBlock(states.flatMap(s=>s.player?[s.player]:[]),()=>'',language)
  const assumptionsOpen=main.querySelector('details.sim-assumptions')?.open??false
  const emptyLineup=i=>`<section class="sim-empty sim-empty-${i===0?'a':'b'}" aria-labelledby="simEmpty${i}">

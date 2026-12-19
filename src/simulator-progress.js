@@ -3,6 +3,28 @@ import { skillName } from './dict/skillnames.js'
 
 const stages = ['goal', 'done', 'developing', 'plan']
 
+const releaseGroups = {
+  timing: [
+    ['marshall-500855-cadence', 'marshallCadence'],
+    ['fiona-tactic-cadence', 'fiona'],
+    ['kimberly-periodic', 'kimberly']
+  ],
+  protection: [
+    ['murphy-barrier-window', 'murphyWindow'],
+    ['lucius-window', 'luciusWindow'],
+    ['lucius-team-shield-window', 'luciusShieldWindow'],
+    ['mcgregor-self-window', 'mcgregorSelfWindow'],
+    ['scarlett-shield-window', 'scarlettWindow']
+  ],
+  recipients: [
+    ['lucius-aircraft', 'luciusAircraft'],
+    ['williams-front', 'williams'],
+    ['marshall-rapid-start', 'marshall'],
+    ['adam-team-defense-window', 'adamTeamDefense'],
+    ['sarah-aircraft-window', 'sarahWindow']
+  ]
+}
+
 const copy = {
   zh: {
     murphyWindow: '仅在原普通 PvP 阵容核实、墨菲的专武和战技分别为 15 级／35 级或 30 级／40 级时，钢铁壁垒Ⅱ型的原有减伤生效后持续 8 秒。目标、减伤量、护盾和施放间隔不变。专武 30 级的实战中，首次减伤晚于施放；本次不调整模拟中的减伤生效时点，专武的其他效果也不变。',
@@ -18,14 +40,16 @@ const copy = {
     mcgregorSelfWindow: '麦格雷戈专武 30 级的「乘胜追击」仅把已有的自身减伤持续时间改为 8 秒。施放时机、嘲讽和反击不变。',
     title: 'V4.1 Alpha 开发进度',
     version: 'V4 是默认版；V4.1 Alpha 是实验版，两版共用 Fit 模型参数。',
-    tableBasic: 'V4.1 Alpha 已接入 33 个原先未安排的星级普攻变体。这些是技能表推算，旧 67 份战报的验证未覆盖这 33 项，不代表实战确认。',
+    tableBasic: ['新增 33 个星级普攻变体', '依据技能表估算；此前的 67 份战报未验证这 33 项。'],
+    detailsTitle: '查看英雄技能改动明细',
+    groupTitles: { timing: '施放时机与触发', protection: '减伤与护盾', recipients: '增益目标与持续时间' },
     williams: 'Williams 的钢铁之心只保留抽中的前排英雄；不补选，其他团队增益不变。',
     luciusWindow: '卢修斯已接入：专武等级和技能匹配时，把「骑士精神Ⅱ型」的两项团队减伤持续时间缩短为 8 秒。独立的 3 秒裂盾急攻不在这次改动内。',
     stages: [
       ['目标', '对照两版引擎，检验有实战依据的英雄机制。'],
-      ['已完成', '已接入：DVA 和 McGregor 的首次普攻、Adam 专武的增益目标修正、Sarah 对空军友军的增益、Scarlett 的两项友军增益不加给自己。任意阵容按所选引擎运行，引擎和模型数据版本分别显示；首攻若依据不完整的开场记录，会标明是假设。'],
-      ['开发中', '首批审核覆盖 17 位英雄、718 个技能变体，不代表全部已支持。未满足条件的机制沿用旧规则，尚无证据的仍标为未知。独立 PvP 整战验证尚未完成，Alpha 不保证预测准确。'],
-      ['计划', '用同一模型和随机种子逐条做 A/B，核对首攻、开局生命、伤害、时长和胜负。逐条验证更多规则；独立验证通过后才考虑改默认版。']
+      ['已上线的改动', ['已接入：DVA 和 McGregor 的首次普攻、Adam 专武的增益目标修正、Sarah 对空军友军的增益、Scarlett 的两项友军增益不加给自己。', '任意阵容按所选引擎运行，引擎和模型数据版本分别显示。', '首攻若依据不完整的开场记录，会标明是假设。']],
+      ['开发中', ['首批审核覆盖 17 位英雄、718 个技能变体，不代表全部已支持。', '未满足条件的机制沿用旧规则，尚无证据的仍标为未知。', '独立 PvP 整战验证尚未完成，Alpha 不保证预测准确。']],
+      ['计划', ['用同一模型和随机种子逐条做 A/B，核对首攻、开局生命、伤害、时长和胜负。', '逐条验证更多规则；独立验证通过后才考虑改默认版。']]
     ],
     history: '下方历史评估仅对应 V4。',
     issuesTitle: '已知问题',
@@ -56,14 +80,16 @@ const copy = {
     mcgregorSelfWindow: 'With McGregor’s level-30 exclusive weapon, Winning Pursuit’s existing self damage reduction now lasts 8 seconds. Cast timing, taunt and counters are unchanged.',
     title: 'V4.1 Alpha progress',
     version: 'V4 is the default. V4.1 Alpha is experimental; both use the same Fit model parameters.',
-    tableBasic: 'V4.1 Alpha now schedules 33 previously unscheduled basic-attack star variants. They are estimates from skill tables and were not covered by the earlier 67-report check.',
+    tableBasic: ['33 more basic-attack star variants', 'Estimates from skill tables; not covered by the earlier 67-report check.'],
+    detailsTitle: 'See hero skill changes',
+    groupTitles: { timing: 'Timing and triggers', protection: 'Damage reduction and shields', recipients: 'Buff targets and durations' },
     williams: 'Williams’s Iron Will now retains only drawn front-row heroes. No replacement is drawn, and his other team buffs are unchanged.',
     luciusWindow: 'Lucius is in: with the matching exclusive-weapon level and skill, two team damage-reduction effects from Knight’s Spirit II now last 8 seconds. The separate 3-second Shield Breaker is unchanged.',
     stages: [
       ['Goal', 'Compare both engines and test hero mechanics supported by battle evidence.'],
-      ['Completed', 'Included so far: DVA and McGregor’s first basic attacks, corrected targets for Adam’s exclusive weapon buff, Sarah’s buff for Aircraft allies, and two Scarlett ally buffs that no longer apply to herself. Any lineup uses the selected engine; results show engine and model data versions separately. First-attack changes based on incomplete opening records are marked as assumptions.'],
-      ['In development', 'The first review covers 17 heroes and 718 skill variants; that does not mean they are all supported. Mechanics that do not meet the conditions use the old rules; those without evidence remain unknown. Independent full-battle PvP validation is pending, so Alpha prediction accuracy is not established.'],
-      ['Plan', 'A/B test one rule at a time with the same model and random seeds. Compare first basic attacks, starting HP, damage, battle length and outcomes. Validate more rules one at a time; consider changing the default only after independent validation.']
+      ['Shipped changes', ['Included so far: DVA and McGregor’s first basic attacks, corrected targets for Adam’s exclusive weapon buff, Sarah’s buff for Aircraft allies, and two Scarlett ally buffs that no longer apply to herself.', 'Any lineup uses the selected engine; results show engine and model data versions separately.', 'First-attack changes based on incomplete opening records are marked as assumptions.']],
+      ['In development', ['The first review covers 17 heroes and 718 skill variants; that does not mean they are all supported.', 'Mechanics that do not meet the conditions use the old rules; those without evidence remain unknown.', 'Independent full-battle PvP validation is pending, so Alpha prediction accuracy is not established.']],
+      ['Plan', ['A/B test one rule at a time with the same model and random seeds.', 'Compare first basic attacks, starting HP, damage, battle length and outcomes.', 'Validate more rules one at a time; consider changing the default only after independent validation.']]
     ],
     history: 'The historical evaluation below applies only to V4.',
     issuesTitle: 'Known issues',
@@ -94,14 +120,16 @@ const copy = {
     mcgregorSelfWindow: 'Mit McGregors Spezialwaffe der Stufe 30 hält die bestehende eigene Schadensreduktion von Nachsetzen jetzt 8 Sekunden. Einsatzzeitpunkt, Verspotten und Konter bleiben unverändert.',
     title: 'V4.1 Alpha: Entwicklungsstand',
     version: 'V4 ist der Standard. V4.1 Alpha ist experimentell; beide verwenden dieselben Fit-Modellparameter.',
-    tableBasic: 'V4.1 Alpha plant 33 bisher nicht eingeplante Sternstufen-Varianten von Standardangriffen ein. Sie sind aus Fertigkeitstabellen geschätzt. Die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.',
+    tableBasic: ['33 weitere Sternvarianten für Standardangriffe', 'Aus Fertigkeitstabellen geschätzt; die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.'],
+    detailsTitle: 'Heldenänderungen im Detail',
+    groupTitles: { timing: 'Einsatzzeit und Auslöser', protection: 'Schadensreduktion und Schilde', recipients: 'Empfänger und Dauer von Boni' },
     williams: 'Williams’ Schutzbonus bleibt nur bei ausgelosten Helden der vorderen Reihe. Es wird kein Ersatz ausgelost; seine anderen Teamboni bleiben unverändert.',
     luciusWindow: 'Lucius ist integriert: Bei passender Spezialwaffenstufe und Fertigkeit halten zwei Effekte zur Team-Schadensreduktion von Ritterlichkeit II jetzt 8 Sekunden. Der separate Schildbrecher mit 3 Sekunden bleibt unverändert.',
     stages: [
       ['Ziel', 'Beide Engines vergleichen und Heldenmechaniken anhand von Kampfberichten prüfen.'],
-      ['Fertig', 'Bereits enthalten: der erste normale Angriff von DVA und McGregor, korrigierte Ziele für den Buff von Adams exklusiver Waffe, Sarahs Buff für Luftwaffen-Verbündete und zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken. Jede Aufstellung nutzt die gewählte Engine; Engine- und Modelldatenversion werden getrennt angezeigt. Änderungen am ersten Angriff auf Basis unvollständiger Startdaten sind als Annahmen gekennzeichnet.'],
-      ['In Arbeit', 'Die erste Prüfung umfasst 17 Helden und 718 Fertigkeitsvarianten; nicht alle sind bereits unterstützt. Sind die Bedingungen nicht erfüllt, gelten die alten Regeln. Mechaniken ohne Belege bleiben offen. Unabhängige PvP-Tests über ganze Kämpfe stehen noch aus; die Vorhersagegenauigkeit der Alpha ist nicht bestätigt.'],
-      ['Plan', 'Regeln einzeln im A/B-Test mit demselben Modell und denselben Zufalls-Startwerten prüfen. Ersten normalen Angriff, Start-LP, Schaden, Kampfdauer und Ausgang vergleichen. Weitere Regeln einzeln prüfen; den Standard erst nach unabhängiger Bestätigung ändern.']
+      ['Veröffentlichte Änderungen', ['Bereits enthalten: der erste normale Angriff von DVA und McGregor, korrigierte Ziele für den Buff von Adams exklusiver Waffe, Sarahs Buff für Luftwaffen-Verbündete und zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken.', 'Jede Aufstellung nutzt die gewählte Engine; Engine- und Modelldatenversion werden getrennt angezeigt.', 'Änderungen am ersten Angriff auf Basis unvollständiger Startdaten sind als Annahmen gekennzeichnet.']],
+      ['In Arbeit', ['Die erste Prüfung umfasst 17 Helden und 718 Fertigkeitsvarianten; nicht alle sind bereits unterstützt.', 'Sind die Bedingungen nicht erfüllt, gelten die alten Regeln. Mechaniken ohne Belege bleiben offen.', 'Unabhängige PvP-Tests über ganze Kämpfe stehen noch aus; die Vorhersagegenauigkeit der Alpha ist nicht bestätigt.']],
+      ['Plan', ['Regeln einzeln im A/B-Test mit demselben Modell und denselben Zufalls-Startwerten prüfen.', 'Ersten normalen Angriff, Start-LP, Schaden, Kampfdauer und Ausgang vergleichen.', 'Weitere Regeln einzeln prüfen; den Standard erst nach unabhängiger Bestätigung ändern.']]
     ],
     history: 'Die bisherige Auswertung unten gilt nur für V4.',
     issuesTitle: 'Bekannte Probleme',
@@ -123,31 +151,44 @@ const copy = {
 export function progressEngineHtml(language) {
   const locale = language === 'zh' || language === 'de' ? language : 'en'
   const c = copy[locale]
-  return `<section class="card" id="progress-engine-versions" lang="${locale}" translate="no" aria-labelledby="progress-engine-versions-title">
+  const stage = index => {
+    const key = stages[index]
+    const [label, detail] = c.stages[index]
+    const paragraphs = (Array.isArray(detail) ? detail : [detail]).map(text => "<p>" + esc(text) + "</p>").join('\n')
+    return `<ul class="progress-stage-list" role="list"><li data-progress-stage="${key}"><h3 id="progress-stage-${key}">${esc(label)}</h3><div class="progress-stage-copy">${paragraphs}</div></li></ul>`
+  }
+  const limits = (key, label) => `<div data-progress-limits="${key}"><h4>${esc(label)}</h4><ul class="notes">${c.limits[key].map(t => `<li data-progress-limit="${key}">${esc(t)}</li>`).join('')}</ul></div>`
+  const heroChanges = Object.entries(releaseGroups).map(([group, entries]) => `<div class="progress-release-group" data-progress-release-group="${group}">
+      <h4>${esc(c.groupTitles[group])}</h4>
+      <ul class="notes">${entries.map(([key, name]) => {
+        const detail = name === 'marshallCadence' ? c.marshallCadence(skillName(500855, locale), skillName(500815, locale)) : c[name]
+        return `<li><p data-progress-${key}>${esc(detail)}</p></li>`
+      }).join('')}</ul>
+    </div>`).join('\n')
+  return `<section class="card progress-release" id="progress-engine-versions" lang="${locale}" translate="no" aria-labelledby="progress-engine-versions-title">
     <h2 id="progress-engine-versions-title">${esc(c.title)}</h2>
-    <div>${esc(c.version)}</div>
+    <p class="progress-version">${esc(c.version)}</p>
+    <div class="progress-summary">${stage(0)}</div>
     <section class="known-issues" data-progress-known-issues aria-labelledby="progress-known-issues-title">
-      <h2 id="progress-known-issues-title">${esc(c.issuesTitle)}</h2>
-      <div data-progress-limits="confirmed"><h3>${esc(c.limits.confirmedLabel)}</h3><ul class="notes">${c.limits.confirmed.map(t => `<li data-progress-limit="confirmed">${esc(t)}</li>`).join('')}</ul></div>
-      <div data-progress-limits="open"><h3>${esc(c.limits.openLabel)}</h3><ul class="notes">${c.limits.open.map(t => `<li data-progress-limit="open">${esc(t)}</li>`).join('')}</ul></div>
+      <h3 id="progress-known-issues-title">${esc(c.issuesTitle)}</h3>
+      ${limits('confirmed', c.limits.confirmedLabel)}
+      ${limits('open', c.limits.openLabel)}
     </section>
-    <ul class="notes">
-      ${c.stages.map(([label, detail], index) => `<li data-progress-stage="${stages[index]}"><h3>${esc(label)}</h3><div>${esc(detail)}</div></li>`).join('\n      ')}
-    </ul>
-    <p data-progress-basic-star>${esc(c.tableBasic)}</p>
-    <p data-progress-lucius-window>${esc(c.luciusWindow)}</p>
-    <p data-progress-lucius-aircraft>${esc(c.luciusAircraft)}</p>
-    <p data-progress-murphy-barrier-window>${esc(c.murphyWindow)}</p>
-    <p data-progress-lucius-team-shield-window>${esc(c.luciusShieldWindow)}</p>
-    <p data-progress-mcgregor-self-window>${esc(c.mcgregorSelfWindow)}</p>
-    <p data-progress-williams-front>${esc(c.williams)}</p>
-    <p data-progress-marshall-rapid-start>${esc(c.marshall)}</p>
-    <p data-progress-marshall-500855-cadence>${esc(c.marshallCadence(skillName(500855, locale), skillName(500815, locale)))}</p>
-    <p data-progress-adam-team-defense-window>${esc(c.adamTeamDefense)}</p>
-    <p data-progress-scarlett-shield-window>${esc(c.scarlettWindow)}</p>
-    <p data-progress-sarah-aircraft-window>${esc(c.sarahWindow)}</p>
-    <p data-progress-fiona-tactic-cadence>${esc(c.fiona)}</p>
-    <p data-progress-kimberly-periodic>${esc(c.kimberly)}</p>
-    <div>${esc(c.history)}</div>
+    <section class="progress-block" aria-labelledby="progress-stage-done">
+      ${stage(1)}
+      <div class="progress-estimate" data-progress-basic-star>
+        <h4><strong>${esc(c.tableBasic[0])}</strong></h4>
+        <p>${esc(c.tableBasic[1])}</p>
+      </div>
+      <details class="progress-hero-details">
+        <summary>${esc(c.detailsTitle)}</summary>
+        ${heroChanges}
+      </details>
+    </section>
+    <div class="progress-block progress-followup">
+      <section aria-labelledby="progress-stage-developing">${stage(2)}</section>
+      <section aria-labelledby="progress-stage-plan">${stage(3)}</section>
+    </div>
+    <p class="progress-history">${esc(c.history)}</p>
   </section>`
 }

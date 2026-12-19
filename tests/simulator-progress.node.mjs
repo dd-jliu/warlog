@@ -9,7 +9,7 @@ const expected = {
     history: '历史评估仅对应 V4',
     stages: [
       ['目标', '对照两版引擎', '实战依据'],
-      ['已完成', 'DVA 和 McGregor 的首次普攻', 'Adam 专武的增益目标修正', 'Sarah 对空军友军的增益', 'Scarlett 的两项友军增益不加给自己', '任意阵容按所选引擎运行', '引擎和模型数据版本分别显示', '不完整的开场记录，会标明是假设'],
+      ['已上线的改动', 'DVA 和 McGregor 的首次普攻', 'Adam 专武的增益目标修正', 'Sarah 对空军友军的增益', 'Scarlett 的两项友军增益不加给自己', '任意阵容按所选引擎运行', '引擎和模型数据版本分别显示', '不完整的开场记录，会标明是假设'],
       ['开发中', '17 位英雄、718 个技能变体', '不代表全部已支持', '沿用旧规则', '未知', '独立 PvP 整战验证尚未完成', 'Alpha 不保证预测准确'],
       ['计划', '同一模型和随机种子逐条做 A/B', '首攻、开局生命、伤害、时长和胜负', '独立验证通过后才考虑改默认版']
     ]
@@ -20,7 +20,7 @@ const expected = {
     history: 'historical evaluation below applies only to V4',
     stages: [
       ['Goal', 'Compare both engines', 'supported by battle evidence'],
-      ['Completed', 'DVA and McGregor’s first basic attacks', 'Adam’s exclusive weapon buff', 'Sarah’s buff for Aircraft allies', 'Scarlett ally buffs that no longer apply to herself', 'Any lineup uses the selected engine', 'show engine and model data versions separately', 'incomplete opening records are marked as assumptions'],
+      ['Shipped changes', 'DVA and McGregor’s first basic attacks', 'Adam’s exclusive weapon buff', 'Sarah’s buff for Aircraft allies', 'Scarlett ally buffs that no longer apply to herself', 'Any lineup uses the selected engine', 'show engine and model data versions separately', 'incomplete opening records are marked as assumptions'],
       ['In development', '17 heroes and 718 skill variants', 'does not mean they are all supported', 'use the old rules', 'remain unknown', 'Independent full-battle PvP validation is pending', 'prediction accuracy is not established'],
       ['Plan', 'A/B test one rule at a time with the same model and random seeds', 'first basic attacks, starting HP, damage, battle length and outcomes', 'consider changing the default only after independent validation']
     ]
@@ -31,7 +31,7 @@ const expected = {
     history: 'Auswertung unten gilt nur für V4',
     stages: [
       ['Ziel', 'Beide Engines vergleichen', 'anhand von Kampfberichten prüfen'],
-      ['Fertig', 'erste normale Angriff von DVA und McGregor', 'korrigierte Ziele für den Buff von Adams exklusiver Waffe', 'Sarahs Buff für Luftwaffen-Verbündete', 'zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken', 'Jede Aufstellung nutzt die gewählte Engine', 'Engine- und Modelldatenversion werden getrennt angezeigt', 'unvollständiger Startdaten sind als Annahmen gekennzeichnet'],
+      ['Veröffentlichte Änderungen', 'erste normale Angriff von DVA und McGregor', 'korrigierte Ziele für den Buff von Adams exklusiver Waffe', 'Sarahs Buff für Luftwaffen-Verbündete', 'zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken', 'Jede Aufstellung nutzt die gewählte Engine', 'Engine- und Modelldatenversion werden getrennt angezeigt', 'unvollständiger Startdaten sind als Annahmen gekennzeichnet'],
       ['In Arbeit', '17 Helden und 718 Fertigkeitsvarianten', 'nicht alle sind bereits unterstützt', 'gelten die alten Regeln', 'Mechaniken ohne Belege bleiben offen', 'Unabhängige PvP-Tests über ganze Kämpfe stehen noch aus', 'Vorhersagegenauigkeit der Alpha ist nicht bestätigt'],
       ['Plan', 'einzeln im A/B-Test mit demselben Modell und denselben Zufalls-Startwerten', 'Ersten normalen Angriff, Start-LP, Schaden, Kampfdauer und Ausgang', 'den Standard erst nach unabhängiger Bestätigung ändern']
     ]
@@ -45,11 +45,13 @@ test('Progress explains Alpha scope, named changes, limits, and the V4-only eval
     assert.ok(html.includes(`<h2 id="progress-engine-versions-title">${c.title}</h2>`))
     assert.ok(html.includes(c.version))
     assert.ok(html.includes(c.history))
-    const rows = [...html.matchAll(/<li data-progress-stage="([^"]+)"><h3>([^<]+)<\/h3><div>([^<]+)<\/div><\/li>/g)]
+    const rows = [...html.matchAll(/<li data-progress-stage="([^"]+)"><h3 id="progress-stage-\1">([^<]+)<\/h3><div class="progress-stage-copy">([\s\S]*?)<\/div><\/li>/g)]
     assert.deepEqual(rows.map(row => row[1]), ['goal', 'done', 'developing', 'plan'])
     c.stages.forEach(([label, ...details], i) => {
       assert.equal(rows[i][2], label)
-      for (const text of details) assert.ok(rows[i][3].includes(text), `Missing ${locale} copy in ${label}: ${text}`)
+      const paragraphs = [...rows[i][3].matchAll(/<p>([^<]+)<\/p>/g)].map(p => p[1])
+      assert.ok(paragraphs.length > 0)
+      for (const text of details) assert.ok(paragraphs.some(p => p.includes(text)), `Missing ${locale} copy in ${label}: ${text}`)
     })
   }
 })
@@ -177,8 +179,11 @@ test('Progress labels confirmed limits separately from open investigations in ev
   for (const [locale, c] of Object.entries(expectedLimits)) {
     const html = progressEngineHtml(locale)
     assert.equal((html.match(/id="progress-known-issues-title"/g) ?? []).length, 1, locale + ' known-issues heading count')
-    assert.ok(html.includes(`<h2 id="progress-known-issues-title">${c.issuesTitle}</h2>`), locale + ' known-issues heading')
-    assert.ok(html.indexOf('progress-known-issues-title') < html.indexOf('data-progress-stage="goal"'), locale + ' heading must precede the stage list')
+    assert.ok(html.includes(`<h3 id="progress-known-issues-title">${c.issuesTitle}</h3>`), locale + ' known-issues heading')
+    const first = selector => html.indexOf(selector)
+    assert.ok(first('data-progress-stage="goal"') < first('data-progress-known-issues'), locale + ' summary precedes known issues')
+    assert.ok(first('data-progress-known-issues') < first('data-progress-stage="done"'), locale + ' known issues precede shipped changes')
+    assert.ok(first('data-progress-stage="plan"') < first('class="progress-history"'), locale + ' plan precedes the V4-only evaluation note')
     const start = html.indexOf('<section class="known-issues"')
     const issues = html.slice(start, html.indexOf('</section>', start) + 10)
     for (const term of ['denominator', 'cohort', '76051', 'gross', 'recipient', '分母', '队列', '毛伤', '受体', 'Nenner', 'Kohorte', 'Bruttoschaden', 'Empfänger']) {
@@ -186,8 +191,8 @@ test('Progress labels confirmed limits separately from open investigations in ev
     }
     assert.equal((html.match(/data-progress-limits="confirmed"/g) ?? []).length, 1, locale + ' confirmed block count')
     assert.equal((html.match(/data-progress-limits="open"/g) ?? []).length, 1, locale + ' open block count')
-    const confirmed = html.match(/<div data-progress-limits="confirmed"><h3>([^<]+)<\/h3><ul class="notes">(.*?)<\/ul><\/div>/)
-    const open = html.match(/<div data-progress-limits="open"><h3>([^<]+)<\/h3><ul class="notes">(.*?)<\/ul><\/div>/)
+    const confirmed = html.match(/<div data-progress-limits="confirmed"><h4>([^<]+)<\/h4><ul class="notes">(.*?)<\/ul><\/div>/)
+    const open = html.match(/<div data-progress-limits="open"><h4>([^<]+)<\/h4><ul class="notes">(.*?)<\/ul><\/div>/)
     assert.ok(confirmed, locale + ' confirmed block')
     assert.ok(open, locale + ' open block')
     assert.equal(confirmed[1], c.confirmedLabel)
@@ -210,8 +215,52 @@ test('Progress labels confirmed limits separately from open investigations in ev
 
 test('An unsupported language keeps the English limit labels and never renders supplied markup', () => {
   const html = progressEngineHtml('<img src=x>')
-  assert.ok(html.includes('<h3>Confirmed limits</h3>'))
-  assert.ok(html.includes('<h3>Open investigations</h3>'))
-  assert.ok(html.includes('<h2 id="progress-known-issues-title">Known issues</h2>'))
+  assert.ok(html.includes('<h4>Confirmed limits</h4>'))
+  assert.ok(html.includes('<h4>Open investigations</h4>'))
+  assert.ok(html.includes('<h3 id="progress-known-issues-title">Known issues</h3>'))
   assert.ok(!html.includes('<img src=x>'))
+})
+
+
+test('The 33 basic-attack variants have a visible bold heading and a distinct evidence caveat', () => {
+  for (const [locale, title, evidence] of [
+    ['zh', '新增 33 个星级普攻变体', '依据技能表估算；此前的 67 份战报未验证这 33 项。'],
+    ['en', '33 more basic-attack star variants', 'Estimates from skill tables; not covered by the earlier 67-report check.'],
+    ['de', '33 weitere Sternvarianten für Standardangriffe', 'Aus Fertigkeitstabellen geschätzt; die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.']
+  ]) {
+    const html = progressEngineHtml(locale)
+    const row = html.match(/<div class="progress-estimate" data-progress-basic-star>\s*<h4><strong>([^<]+)<\/strong><\/h4>\s*<p>([^<]+)<\/p>\s*<\/div>/)
+    assert.ok(row, locale)
+    assert.equal(row[1], title)
+    assert.equal(row[2], evidence)
+    assert.ok(row.index < html.indexOf('<details class="progress-hero-details">'), locale + ' estimates are visible with details closed')
+  }
+})
+
+test('All existing hero notes appear once in three named native disclosure groups, with the plan outside', () => {
+  const markerGroups = {
+    timing: ['marshall-500855-cadence', 'fiona-tactic-cadence', 'kimberly-periodic'],
+    protection: ['murphy-barrier-window', 'lucius-window', 'lucius-team-shield-window', 'mcgregor-self-window', 'scarlett-shield-window'],
+    recipients: ['lucius-aircraft', 'williams-front', 'marshall-rapid-start', 'adam-team-defense-window', 'sarah-aircraft-window']
+  }
+  for (const [locale, summary, ...labels] of [
+    ['zh', '查看英雄技能改动明细', '施放时机与触发', '减伤与护盾', '增益目标与持续时间'],
+    ['en', 'See hero skill changes', 'Timing and triggers', 'Damage reduction and shields', 'Buff targets and durations'],
+    ['de', 'Heldenänderungen im Detail', 'Einsatzzeit und Auslöser', 'Schadensreduktion und Schilde', 'Empfänger und Dauer von Boni']
+  ]) {
+    const html = progressEngineHtml(locale)
+    const details = html.match(/<details class="progress-hero-details">\s*<summary>([^<]+)<\/summary>([\s\S]+?)<\/details>/)
+    assert.ok(details, locale)
+    assert.equal(details[1], summary)
+    const groups = [...details[2].matchAll(/data-progress-release-group="([^"]+)">\s*<h4>([^<]+)<\/h4>\s*<ul class="notes">([\s\S]*?)<\/ul>/g)]
+    assert.deepEqual(groups.map(g => g[1]), Object.keys(markerGroups))
+    assert.deepEqual(groups.map(g => g[2]), labels)
+    for (const [_, key, __, notes] of groups) {
+      const markers = [...notes.matchAll(/<li><p data-progress-([a-z0-9-]+)>[^<]+<\/p><\/li>/g)].map(m => m[1])
+      assert.deepEqual(markers, markerGroups[key], locale + ' ' + key)
+      for (const marker of markers) assert.equal((html.match(new RegExp('data-progress-' + marker + '>', 'g')) ?? []).length, 1)
+    }
+    assert.ok(html.indexOf('</details>') < html.indexOf('data-progress-stage="plan"'), locale + ' plan is visible with details closed')
+    assert.ok(!details[0].includes('data-progress-known-issues'))
+  }
 })
