@@ -1,5 +1,6 @@
 import { gearRank, gearSlot } from './gear.js'
-import { playerParts } from './players.js'
+import { playerLineupIdentity, snapshotFallbackKey } from './players.js'
+import { simulatorSnapshotIdentity } from './sim-selection-memory.js'
 import { componentPercent } from './art.js'
 import { buffRows, buffValue } from './buffs.js'
 import { equipment } from './dict/equipment.js'
@@ -18,11 +19,8 @@ export function mergeSquadSnapshots(...lists) {
 }
 
 export function squadIdentity(p) {
-  const { name, heroes } = playerParts(p)
-  if (!name.trim() || p.server == null || !String(p.server).trim() || heroes.includes('?')) {
-    return snapshotKey(p)
-  }
-  return JSON.stringify([name.trim().normalize('NFC'), String(p.server).trim(), heroes])
+  const identity = playerLineupIdentity(p)
+  return identity ? JSON.stringify(['squad-v2', ...identity]) : snapshotFallbackKey(p)
 }
 
 export function battleTimeMs(value) {
@@ -121,6 +119,10 @@ function changesBetween(before, after) {
 }
 
 export function squadTimeline(selected, snapshots) {
+  // Do not match unidentifiable legacy objects through a lossy numeric report ID.
+  if (!playerLineupIdentity(selected) && !simulatorSnapshotIdentity(selected)) {
+    return [{ player: selected, changes: [] }]
+  }
   const identity = squadIdentity(selected)
   const matching = mergeSquadSnapshots([selected], snapshots)
     .filter(p => squadIdentity(p) === identity)

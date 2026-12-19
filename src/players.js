@@ -6,6 +6,7 @@ import { readPlayerCache, writePlayerCache } from './player-storage.js'
 import { heroArmy } from './lookup.js'
 import { sideOfIndex } from './analyze.js'
 import { reportHpOf, withValidReportHp } from './report-hp.js'
+import { simulatorSnapshotIdentity } from './sim-selection-memory.js'
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 // The soldiers a hero leads: the report sends them as a list of soldier types with a count each.
@@ -27,9 +28,8 @@ const SEEDED = 'warlog.players.seeded'
 const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffects', 'buffs', 'powers', 'decor', 'form', 'chip', 'drone', 'droneSkin', 'chips', 'components', 'ape', 'gorilla', 'soldiers', 'maxSoldierCount']
 const HERO_FIELDS = ['id', 'name', 'level', 'star', 'hp', 'weapon', 'wp', 'gear', 'skills', 'effects']
 
-// The three parts of a player key: the lower-cased name, the first letter of each
-// hero in position order (prefixed with G when a Gorilla is on the field), and
-// the power in millions with two decimals.
+// Display only: initials (including G for a fielded Gorilla) and rounded power
+// are deliberately kept separate from identity.
 function hasGorilla(p) {
   // Older exports only carried the fielded Gorilla's rank as "ape".
   // A modern explicit null is authoritative; don't infer from account progress.
@@ -43,11 +43,55 @@ export function playerParts(p) {
   }
 }
 
-// One army is one player whichever report it came from, so the same name, line-up
-// initials and power collapse into a single library entry.
+// Exact ordered regular hero IDs are independent of their names and labels.
+export function lineupIdentity(p) {
+  if (!Array.isArray(p?.heroes) || p.heroes.length !== 5) return null
+  const ids = Array.from(p.heroes, hero => hero?.id)
+  if (ids.some(id => !Number.isSafeInteger(id) || id <= 0) || new Set(ids).size !== ids.length) return null
+  return ['lineup-v1', ids, hasGorilla(p)]
+}
+
+function normalizedServer(server) {
+  const value = typeof server === 'string' && /^\d+$/.test(server.trim()) ? Number(server) : server
+  return Number.isSafeInteger(value) && value > 0 ? String(value) : ''
+}
+
+export function playerLineupIdentity(p) {
+  const name = typeof p?.name === 'string' ? p.name.trim().toLowerCase().normalize('NFC') : ''
+  const server = normalizedServer(p?.server)
+  const lineup = lineupIdentity(p)
+  // Reports do not expose an account ID here; the best verified grouping is
+  // a normalized name/server and the exact lineup.
+  return name && server && lineup ? [name, server, lineup] : null
+}
+
+// Missing grouping facts use the exact report-side reference, not a bucket of
+// unknown names/servers. A legacy numeric report ID is not a trusted reference;
+// an otherwise unidentifiable object only gets a key within this session.
+const unidentifiedSnapshots = new WeakMap()
+let nextUnidentifiedSnapshot = 0
+export function snapshotFallbackKey(p) {
+  const id = simulatorSnapshotIdentity(p)
+  if (id) return 'snapshot-v1:' + id
+  if (!p || typeof p !== 'object') return ''
+  if (!unidentifiedSnapshots.has(p)) {
+    unidentifiedSnapshots.set(p, 'unidentified-snapshot-v1:' + (++nextUnidentifiedSnapshot))
+  }
+  return unidentifiedSnapshots.get(p)
+}
+
+function inheritSnapshotFallback(from, to) {
+  const key = unidentifiedSnapshots.get(from)
+  if (key !== undefined) unidentifiedSnapshots.set(to, key)
+  return to
+}
+
+// Library dedup includes the exact power value, not its rounded display.
 export function playerKey(p) {
-  const k = playerParts(p)
-  return k.name + '_' + k.heroes + '_' + k.power
+  const identity = playerLineupIdentity(p)
+  return identity && Number.isFinite(p?.power)
+    ? JSON.stringify(['player-v2', ...identity, p.power])
+    : snapshotFallbackKey(p)
 }
 
 // The report side minus the outcome: no lost, no damage, no crit, no duration.
@@ -183,10 +227,10 @@ export function parsePlayers(text, { snapshots = false } = {}) {
 export function withPlayerKey(p) {
   if (Array.isArray(p.heroes) && p.heroes.some(h => h && Object.hasOwn(h, 'reportHp'))) {
     const heroes = p.heroes.map(withValidReportHp)
-    if (heroes.some((h, i) => h !== p.heroes[i])) p = { ...p, heroes }
+    if (heroes.some((h, i) => h !== p.heroes[i])) p = inheritSnapshotFallback(p, { ...p, heroes })
   }
   const key = playerKey(p)
-  return p.key === key ? p : { ...p, key }
+  return p.key === key ? p : inheritSnapshotFallback(p, { ...p, key })
 }
 
 export const loadPlayers = async () => (await readPlayerCache(parsePlayers)).map(withPlayerKey)
@@ -211,7 +255,7 @@ export function markSeeded() {
   try { localStorage.setItem(SEEDED, '1') } catch {}
 }
 
-// The dropdown shows the player name and zone, then the hero and power parts of the key.
+// The dropdown shows the player name and zone, then the hero initials and rounded power.
 export function playerLabel(p) {
   const k = playerParts(p)
   return (p.name || '#' + p.reportId) + ' #' + (p.server ?? '—') + ' · ' + k.heroes + ' · ' + k.power

@@ -43,9 +43,9 @@ describe('player library IndexedDB storage', () => {
   })
 
   it('refreshes legacy keys in IndexedDB snapshots without losing rows or sync metadata', async () => {
-    const { loadPlayers, parsePlayers, savePlayers } = await import('../src/players.js')
+    const { loadPlayers, parsePlayers, savePlayers, playerKey } = await import('../src/players.js')
     const old = {
-      reportId: '1447880402030460991', side: 0, name: 'J3ndou', power: 57710000,
+      reportId: '1447880402030460991', side: 0, name: 'J3ndou', server: 1664, power: 57710000,
       heroes: ['Adam', 'Swift', 'McGregor', 'Lucius', 'Tesla'].map((name, i) => ({ id: i + 1, name })),
       gorilla: { id: 100 }, key: 'j3ndou_ASMLT_57.71', cloudSnapshot: true
     }
@@ -53,7 +53,9 @@ describe('player library IndexedDB storage', () => {
     await storage.writePlayerCache([old, without], parsePlayers)
     const oldDb = indexedDB.open('warlog.players')
     const loaded = await loadPlayers()
-    expect(loaded).toEqual([{ ...old, key: 'j3ndou_GASMLT_57.71' }, without])
+    expect(loaded).toEqual([{ ...old, key: playerKey(old) }, { ...without, key: playerKey(without) }])
+    expect(loaded[0].key).not.toBe(loaded[1].key)
+    expect(await storage.readPlayerCache(parsePlayers)).toEqual([old, without])
     expect(await savePlayers(loaded)).toBe(true)
     expect(await storage.readPlayerCache(parsePlayers)).toEqual(loaded)
     expect(oldDb.result.version).toBe(1)
