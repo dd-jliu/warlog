@@ -1,6 +1,8 @@
 // Read-only joins against ALREADY OPENED parser objects provided by the
 // simulator host, not arbitrary stored player claims. No reading or parsing of
 // a file, replay action, result, or terminal HP here.
+import { isV41MurphyBarrierBuild } from './sim41-murphy-barrier-window.js'
+
 const heroKeys = new Map([[50017, 'dva'], [50013, 'mcgregor']])
 const skillFields = ['skillId', 'skillLv', 'slot']
 const effectFields = ['effectId', 'value']
@@ -120,12 +122,12 @@ export function openedMurphyBarrierScopes(sides, openedReports) {
     })
     if(!exactOriginal)continue
     for(const [i,hero] of input.heroes.entries()){
-      if(hero.id!==50006||hero.weapon!==15||hero.star!==26||
+      if(hero.id!==50006||hero.star!==26||
          hero.star!==originals[i].star||hero.star!==report.units.find(u=>u?.index===input.side*5+i+1)?.rankLv)continue
       const family=hero.skills.filter(r=>(r.skillId>=500610&&r.skillId<=500615)||
         (r.skillId>=500650&&r.skillId<=500655))
       const [carry]=family
-      if(family.length!==1||carry.skillId!==500655||carry.skillLv!==35||
+      if(family.length!==1||carry.skillId!==500655||!isV41MurphyBarrierBuild(hero.weapon,carry.skillLv)||
          !Number.isSafeInteger(carry.slot)||carry.slot<=0||
          hero.skills.filter(s=>s.slot===carry.slot).length!==1)continue
       rows.push({side,slot:i+1,heroId:hero.id,mode:report.type,version:report.version,

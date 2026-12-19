@@ -5,12 +5,15 @@ import { skillOf } from './skillmodel.js'
 import { castIntervalOf } from './castinterval.js'
 
 const HERO=50006, SKILL=500655, EFFECT=5006550, MARKER=500615, STAT=76051
-const BEFORE=26280, AFTER=8000, WEAPON=15, LEVEL=35, VALUE=.311
+const BEFORE=26280, AFTER=8000, VALUE=.311
 const KIND='murphy-barrier-window', BASIS='opened-exact-murphy-barrier-duration'
 const definition=heroSkills[HERO]?.skills?.find(s=>s?.id===SKILL)
 const slotOK=n=>Number.isSafeInteger(n)&&n>=1&&n<=5
-const exactScope=r=>r?.heroId===HERO&&r.skillId===SKILL&&r.weaponLevel===WEAPON&&
-  r.skillLevel===LEVEL&&r.mode===8&&r.version===8&&
+// Exact tuples, not ranges. An opened raw-rank-26 original is still required.
+export const isV41MurphyBarrierBuild=(weapon,level)=>
+  (weapon===15&&level===35)||(weapon===30&&level===40)
+const exactScope=r=>r?.heroId===HERO&&r.skillId===SKILL&&isV41MurphyBarrierBuild(r.weaponLevel,r.skillLevel)&&
+  r.mode===8&&r.version===8&&
   (r.side===0||r.side===1)&&slotOK(r.slot)&&Number.isSafeInteger(r.carrySlot)&&r.carrySlot>0
 
 export function isV41MurphyBarrierWindow(row) {

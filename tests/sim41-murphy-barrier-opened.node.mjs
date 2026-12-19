@@ -14,6 +14,8 @@ import { progressEngineHtml } from '../src/simulator-progress.js'
 import { TAKEN_STATE_EXPONENT } from '../src/buffmodel.js'
 
 const HERO=50006,SKILL=500655
+const EW30={weapon:30,level:40,extra:[[500662,1,5],[500663,1,6],[500664,1,7]]}
+const builds=[{weapon:15,level:35},EW30]
 const uint=x=>{let v=BigInt(x);const out=[];while(v>127n){out.push(Number(v&127n)|128);v>>=7n};return [...out,Number(v)]}
 const msg=(name,rows)=>rows.flatMap(([field,v])=>{
  const [tag,[,wire,sub]]=Object.entries(schema['.protobuf.'+name]).find(([,s])=>s[0]===field)
@@ -48,17 +50,25 @@ const sameBytes=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b))
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-10,`${a} vs ${b}`)
 
 test('verified scopes preserve every compiled field except the exact existing marker lifetime',()=>{
- for(const mirror of [false,true])for(const carrySlot of [2,3]){
-  const f=input({mirror,carrySlot}), [scope]=openedMurphyBarrierScopes(f.pair,f.opened)
+ for(const build of builds)for(const mirror of [false,true])for(const carrySlot of [2,3]){
+  const f=input({...build,mirror,carrySlot}), [scope]=openedMurphyBarrierScopes(f.pair,f.opened)
   assert.deepEqual(scope,{side:f.side,slot:3,heroId:HERO,mode:8,version:8,
-    skillId:SKILL,skillLevel:35,carrySlot,weaponLevel:15})
+    skillId:SKILL,skillLevel:build.level,carrySlot,weaponLevel:build.weapon})
   const base=lineUp4(f.pair[f.side])[2], result=applyV41MurphyBarrierWindow(base,scope)
   assert.ok(isV41MurphyBarrierWindow(result.applied))
   const sk=base.skills[0], b=sk.buffs[0], next=result.unit.skills[0].buffs[0]
   assert.equal(next.every,8000);assert.equal(b.every,26280)
   assert.equal(next.effects,b.effects);assert.equal(next.slots,b.slots)
   assert.deepEqual({...next,every:26280},b)
-  assert.deepEqual({...result.unit,skills:[{...result.unit.skills[0],buffs:[b]}]},base)
+  const restored={...result.unit,skills:[{...result.unit.skills[0],buffs:[b]},...result.unit.skills.slice(1)]}
+  assert.deepEqual(restored,base)
+  assert.equal(result.unit.hp,base.hp)
+  if(build.weapon===30){
+   assert.deepEqual(f.pair[f.side].heroes[2].skills.slice(1).map(s=>s.skillId),[500662,500663,500664])
+   assert.deepEqual(base.skills.slice(1).map(s=>s.id),[500662,500663])
+   assert.ok(base.skills.slice(1).every(s=>s.ratio===0&&s.buffs.length===0&&s.shield===null))
+   for(let i=1;i<base.skills.length;i++)assert.equal(result.unit.skills[i],base.skills[i])
+  }
   assert.equal(applyV41MurphyBarrierWindow(result.unit,scope).applied,null)
   for(const drift of [{...b,every:9000},{...b,id:500640},{...b,onEnemy:true},
     {...b,effects:new Map([[76051,.305]])},{...b,effects:new Map([[76052,.311]])}]){
@@ -69,20 +79,27 @@ test('verified scopes preserve every compiled field except the exact existing ma
  }
 })
 
-test('real parser-to-simulator path can select the exact duration without reading actions or outcomes',async()=>{
- for(const mirror of [false,true])for(const seed of [1397,2137,3929,7907]){
-  const f=input({mirror}), params={...model,seed}
+test('synthetic parser-to-simulator path selects each exact duration without reading actions or outcomes',async()=>{
+ for(const build of builds)for(const mirror of [false,true])for(const seed of [1397,2137,3929,7907]){
+  const f=input({...build,mirror}), params={...model,seed}
   for(const field of ['actions','fightResult']){
    Object.defineProperty(f.original,field,{get(){throw Error('not an input to this scope')}})
   }
   const old=run(f,{},params), next=run(f,{openedReports:f.opened},params)
   assert.deepEqual(notes(old),[])
   const [change]=notes(next)
-  assert.deepEqual([change.side,change.fromMs,change.toMs],[f.side,26280,8000])
+  assert.deepEqual([change.side,change.weaponLevel,change.skillLevel,change.fromMs,change.toMs],[f.side,build.weapon,build.level,26280,8000])
   assert.deepEqual(await simulate4AsyncWithEngine(...f.pair,params,1,{...defaults,openedReports:f.opened},{pause:async()=>{}}),next)
   const shape=r=>r.trace.map(e=>[e.t,e.side,e.heroId,e.skillId,e.hits.map(h=>[h.slot,h.crit])])
   assert.deepEqual(shape(old),shape(next))
   assert.deepEqual(next.trace.filter(e=>e.heroId===HERO&&e.skillId===SKILL).map(e=>e.t),[9090,18180])
+  if(build.weapon===30){
+   const timings=r=>r.trace.filter(e=>e.heroId===HERO&&[500662,500663,500664].includes(e.skillId))
+    .map(e=>[e.skillId,e.t,e.hits])
+   assert.deepEqual(timings(old),timings(next))
+   assert.deepEqual([...new Set(timings(next).map(x=>x[0]))].sort(),[500662,500663])
+   assert.ok(timings(next).every(x=>x[2].length===0))
+  }
   let changed=0
   next.trace.forEach((row,i)=>row.hits.forEach((hit,j)=>{
     const was=old.trace[i].hits[j],t=row.t
@@ -98,12 +115,12 @@ test('real parser-to-simulator path can select the exact duration without readin
 })
 
 test('unknown, mismatched and unsupported originals preserve complete public output; legacy V4 is identical',async()=>{
- const gate=(mutate)=>{
-  const f=input()
+ const gate=mutate=>{ for(const build of builds){
+  const f=input(build)
   mutate(f)
   assert.deepEqual(openedMurphyBarrierScopes(f.pair,f.opened),[])
   sameBytes(run(f,{openedReports:f.opened}),run(f))
- }
+ } }
  for(const mutate of [
   f=>{f.opened[0]=null},
   f=>{delete f.original.type},
@@ -122,30 +139,36 @@ test('unknown, mismatched and unsupported originals preserve complete public out
   f=>{f.pair[0].heroes[0].hp=30},
   f=>{f.pair[0].heroes[2].effects[0].value=42},
  ])gate(mutate)
- for(const config of [{weapon:9},{weapon:14},{weapon:16},{weapon:29},{weapon:30},
-  {level:34},{level:36},{carrySlot:0},{variant:500654},{extra:[[500655,35,3]]},
+ for(const config of [{weapon:9},{weapon:14},{weapon:16},{weapon:17},{weapon:29,level:39},
+  {weapon:30},{...EW30,level:39},{...EW30,level:41},{weapon:15,level:40},{weapon:29,level:40},
+  {...EW30,carrySlot:0},{...EW30,variant:500654},{level:34},{level:36},{carrySlot:0},{variant:500654},{extra:[[500655,35,3]]},
   {extra:[[500615,35,3]]},{extra:[[500625,35,2]]}]){
   const f=input(config)
   assert.deepEqual(openedMurphyBarrierScopes(f.pair,f.opened),[])
   sameBytes(run(f,{openedReports:f.opened}),run(f))
  }
- const f=input(), modelNoBuffs={...model,buffs:0}
- sameBytes(run(f,{openedReports:f.opened},modelNoBuffs),run(f,{},modelNoBuffs))
- sameBytes(run(f,{engineVersion:'v4',openedReports:f.opened}),run(f,{engineVersion:'v4'}))
- const legacy=await simulate4AsyncWithEngine(...f.pair,model,1,{...defaults,engineVersion:'v4',openedReports:f.opened},{pause:async()=>{}})
- sameBytes(legacy,run(f,{engineVersion:'v4'}))
- const forged={murphyBarrierScopes:openedMurphyBarrierScopes(f.pair,f.opened)}
- sameBytes(run(f,forged),run(f))
+ for(const build of builds){
+  const f=input(build), modelNoBuffs={...model,buffs:0}
+  sameBytes(run(f,{openedReports:f.opened},modelNoBuffs),run(f,{},modelNoBuffs))
+  sameBytes(run(f,{engineVersion:'v4',openedReports:f.opened}),run(f,{engineVersion:'v4'}))
+  const legacy=await simulate4AsyncWithEngine(...f.pair,model,1,{...defaults,engineVersion:'v4',openedReports:f.opened},{pause:async()=>{}})
+  sameBytes(legacy,run(f,{engineVersion:'v4'}))
+  const forged={murphyBarrierScopes:openedMurphyBarrierScopes(f.pair,f.opened)}
+  sameBytes(run(f,forged),run(f))
+ }
 })
 
 test('result and progress describe a conditional duration only, in all three languages',()=>{
- const f=input(), applied=notes(run(f,{openedReports:f.opened}))
- for(const [lang,p] of [['zh','8 秒'],['en','8 seconds'],['de','8 Sekunden']]){
+ for(const build of builds){
+ const f=input(build), applied=notes(run(f,{openedReports:f.opened}))
+ for(const [lang,p,first] of [['zh','8 秒','首次减伤晚于施放'],['en','8 seconds','the first observed grant followed the cast declaration'],['de','8 Sekunden','beobachtete Reduktion nach dem Einsatz']]){
   const result=v41MurphyBarrierWindowNotes(applied,lang)
   assert.equal(result.length,1);assert.ok(result[0].includes(p))
   const line=progressEngineHtml(lang).match(/<p data-progress-murphy-barrier-window>([^<]+)<\/p>/)
-  assert.ok(line?.[1].includes(p));assert.ok(line[1].includes('15')&&line[1].includes('35'))
+  assert.ok(line?.[1].includes(p));assert.ok(line[1].includes(first));assert.ok(['15','35','30','40'].every(x=>line[1].includes(x)))
  }
  assert.deepEqual(v41MurphyBarrierWindowNotes([],'en'),[])
  assert.deepEqual(v41MurphyBarrierWindowNotes([{...applied[0],skillId:500661}],'en'),[])
+ assert.deepEqual(v41MurphyBarrierWindowNotes([{...applied[0],weaponLevel:29}],'en'),[])
+ }
 })
