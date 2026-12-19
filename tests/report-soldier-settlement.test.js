@@ -5,6 +5,7 @@ import { analyze } from '../src/analyze.js'
 import { analysisPage } from '../src/analysis.js'
 import { simStats, statsPanel } from '../src/stats.js'
 import { toPlayer } from '../src/players.js'
+import { deidentify } from '../src/pool.js'
 
 const solved = (state, value) => ({ state, value })
 const loss = (props = {}) => ({ soldierId: 3014, total: 100, lost: 32, injured: 18, wounded: 10, dead: 4, ...props })
@@ -24,14 +25,16 @@ const m = (key, ...chunks) => {
   const b = cat(...chunks)
   return cat(vint(key * 8 + 2), vint(b.length), b)
 }
-function fixture(s0, s1) {
+const adjustmentFields = [[22, 'woundedToRemainDetail'], [27, 'seasonPvpDeadReduce']]
+function fixture(s0, s1, mode = 8) {
   const ids = [50009, 50006, 50007, 50013, 50018, 50010, 50016, 50021, 50020, 50014]
   const sides = [s0, s1].map((s, j) => m(6, m(1, m(1, Buffer.from('synthetic-id-' + j)), m(2, Buffer.from(j === 0 ? 'North' : 'South'))),
     i(6, 13000), i(13, s.loaded ?? s.soldiers), i(14, s.soldiers), i(15, s.soldierCount),
     m(12, i(1, 3014), i(6, s.loaded ?? s.soldiers)),
-    (s.lostDetail ?? []).map(r => m(7, i(1, r.soldierId), i(2, r.lost), i(3, r.injured), i(4, r.wounded), i(5, r.dead), i(6, r.total), i(7, r.degrade)))))
+    (s.lostDetail ?? []).map(r => m(7, i(1, r.soldierId), i(2, r.lost), i(3, r.injured), i(4, r.wounded), i(5, r.dead), i(6, r.total), i(7, r.degrade))),
+    adjustmentFields.flatMap(([tag, field]) => (s[field] ?? []).map(r => m(tag, i(1, r.soldierId), i(2, r.count))))))
   const units = ids.map((id, n) => m(8, i(1, id), i(3, n + 1), i(4, 100 + n), i(7, 3000), i(9, 2400), i(16, 1)))
-  return read(cat(i(1, 1234567890123456789n), i(2, 8), i(5, 1), i(20, 8), i(16, 6672), sides, units))
+  return read(cat(i(1, 1234567890123456789n), i(2, mode), i(5, 1), i(20, 8), i(16, 6672), sides, units))
 }
 
 describe('report-only integer soldier settlement', () => {
@@ -175,6 +178,45 @@ describe('Warlog display, synthetic BIN through the real report entry point', ()
     expect(decoded.units.survive).toEqual(solved('unknown', null))
     expect(decoded.issues).toEqual([])
     expect(statsPanel(analyze(raw), raw, 'en')).toContain('An additional adjustment is recorded.')
+  })
+
+  it.each(adjustmentFields)('preserves wire adjustment #%i (%s) and declines settlement arithmetic', (_tag, field) => {
+    const input = reportSide({ lostDetail: [loss({ wounded: undefined, dead: undefined })] })
+    const adjustments = [{ soldierId: 3014, count: 3 }, { soldierId: 5014, count: 0 }]
+    const baseline = fixture(input, reportSide())
+    const raw = fixture({ ...input, [field]: adjustments }, reportSide())
+    for (const [, k] of adjustmentFields) {
+      expect(Object.hasOwn(baseline.sides[0], k)).toBe(false)
+      expect(Object.hasOwn(raw.sides[0], k)).toBe(k === field)
+      expect(Object.hasOwn(raw.sides[1], k)).toBe(false)
+    }
+    expect(raw.sides[0][field]).toEqual(adjustments)
+    expect(deidentify(raw).sides[0][field]).toEqual(adjustments)
+    expect(soldierSettlement(baseline.sides[0]).units.survive).toEqual(solved('derived', 68))
+    expect(soldierSettlement(raw.sides[0])).toMatchObject({ adjusted: true, issues: [], units: {
+      hospital: solved('observed', 18), light: solved('unknown', null), killed: solved('unknown', null),
+      survive: solved('unknown', null)
+    } })
+    const html = statsPanel(analyze(raw), raw, 'en')
+    expect(html).toContain('data-troop-kind="survive" data-troop-state="unknown"')
+    expect(html).toContain('An additional adjustment is recorded.')
+    expect(toPlayer(raw, 0)).toEqual(toPlayer(baseline, 0))
+
+    // With adjustments, a differing but valid recorded #15 is still observed.
+    const explicit = fixture({ ...input, soldierCount: 69, [field]: adjustments }, reportSide())
+    expect(soldierSettlement(explicit.sides[0])).toMatchObject({ adjusted: true, issues: [],
+      units: { hospital: solved('observed', 18), survive: solved('observed', 69) }
+    })
+  })
+
+  it('keeps Champions Duel troop analysis observed-only, even with adjustment records', () => {
+    const input = reportSide({ woundedToRemainDetail: [{ soldierId: 3014, count: 3 }] })
+    const report = fixture(input, reportSide(), 24)
+    expect(report.sides[0].woundedToRemainDetail).toEqual(input.woundedToRemainDetail)
+    const html = statsPanel(analyze(report), report, 'en')
+    expect(html).toContain('data-troop-mode="observed-only"')
+    expect(html).not.toContain('data-troop-settlement')
+    expect(html).not.toContain('Calculated')
   })
 
   it('changes the display but not the real player records when settlement alone changes', () => {
