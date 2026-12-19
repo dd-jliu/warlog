@@ -27,7 +27,8 @@ Every source definition appears under its exact family, including passive, trigg
 1. **Tesla three intact rear slots:** [detached experiment](V41-TESLA-INTACT-REARS-SHADOW.md) is strongest for membership. Require authorized independent ordinary-PvP evidence of original eligible recipients at release. Do not conflate this with order, damage calibration or fallback when a rear is gone.
 2. **Swift lowest HP percentage:** [detached comparison](V41-SWIFT-PRIMARY-HP-DIAGNOSTIC.md) distinguishes opening HP from full HP using the same trace. Match a source-visible game release that separates the two; keep splashes, ties and Gorilla eligibility distinct.
 3. **Support and missing target fallbacks:** start with narrow source and runtime contradictions: Scarlett adjacent co-recipient, Murphy Gorilla shield eligibility, Williams frontline omission, Marshall formation symmetry and same-recipient enhancements, then under-supported pooled basic attacks. Require a positive witness and a negative control rather than guessing a global rule.
-4. No fit change or release rule follows merely from audit coverage. Preserve V4 and V4.1 default behavior until an exact, separately gated change is validated.
+4. [Murphy/Williams target-only comparison](V41-PROTECTION-RECIPIENT-SHADOW.md), [Scarlett co-recipient comparison](V41-SCARLETT-FLAME-BARRIER-SHADOW.md), and [Adam rank/roster comparison](V41-ADAM-EW-RECIPIENT-RANKS.md) provide small offline controls. They do not alter the previous evidence gates.
+5. No fit change or release rule follows merely from audit coverage. Preserve V4 and V4.1 default behavior until an exact, separately gated change is validated.
 
 ## Coverage check
 
