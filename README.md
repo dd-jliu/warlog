@@ -18,6 +18,11 @@ npm start
 Open [the local site](http://127.0.0.1:8787). Run `npm test` to build and run the
 Vitest suite. Run `npx vitest run tests/reports.test.js` for the report cache tests.
 
+Vitest collects only `*.test.js` and `*.spec.*` files, so the `tests/*.node.mjs`
+files are not part of `npm test`. Run `npm run test:node` to build and run that
+node:test suite; it runs every `tests/*.node.mjs` file and requires the build
+output `dist/server/index.js`.
+
 ## Reports and players
 
 - **Report** accepts a typed ID, an ID read from a screenshot, or a BIN file.
