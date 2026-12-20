@@ -213,6 +213,28 @@ test('Progress labels confirmed limits separately from open investigations in ev
   }
 })
 
+test('Progress scopes deferred weapon validation to server unlocks in every language', () => {
+  for (const [locale, label, priority, scope, followup, unchanged] of [
+    ['zh', '按赛季暂缓验证', '优先验证基础技能和当前赛季已解锁的专武技能', '如果某个服务器还没解锁', '确认解锁后再继续', '模拟规则不变'],
+    ['en', 'Deferred by season', 'Base skills and already unlocked exclusive weapons take priority', 'is not yet available', 'until its unlock is confirmed on that server', 'Simulation rules are unchanged'],
+    ['de', 'Je nach Saison zurückgestellt', 'Vorrang haben Basisfertigkeiten und bereits freigeschaltete Spezialwaffen', 'auf einem Server noch nicht verfügbar', 'nach bestätigter Freischaltung auf diesem Server', 'Die Simulationsregeln bleiben unverändert']
+  ]) {
+    const html = progressEngineHtml(locale)
+    const issues = html.match(/<section class="known-issues"[^>]*>[\s\S]*?<\/section>/)
+    assert.ok(issues, locale + ' known issues section')
+    assert.equal((html.match(/data-progress-limits="deferred"/g) ?? []).length, 1, locale)
+    const block = issues[0].match(/<div data-progress-limits="deferred"><h4>([^<]+)<\/h4><ul class="notes">(.*?)<\/ul><\/div>/)
+    assert.ok(block, locale + ' separate deferred block')
+    assert.equal(block[1], label, locale)
+    const rows = [...block[2].matchAll(/<li data-progress-limit="deferred">([^<]+)<\/li>/g)].map(row => row[1])
+    assert.equal(rows.length, 2, locale)
+    assert.ok(rows[0].includes(priority), locale + ' current validation priority')
+    for (const term of ['Morrison', 'Fiona', 'Stetmann', scope, followup, unchanged]) {
+      assert.ok(rows[1].includes(term), locale + ': ' + term)
+    }
+  }
+})
+
 test('An unsupported language keeps the English limit labels and never renders supplied markup', () => {
   const html = progressEngineHtml('<img src=x>')
   assert.ok(html.includes('<h4>Confirmed limits</h4>'))

@@ -63,6 +63,11 @@ const copy = {
       openLabel: '仍在调查的问题',
       open: [
         '在部分坦克对空军的模拟中，前排 Kimberly 可能过早倒下；游戏内的原因尚未确认。'
+      ],
+      deferredLabel: '按赛季暂缓验证',
+      deferred: [
+        '优先验证基础技能和当前赛季已解锁的专武技能。',
+        '如果某个服务器还没解锁 Morrison、Fiona 或 Stetmann 的专武，暂缓验证对应专武的技能，确认解锁后再继续。模拟规则不变。'
       ]
     }
   },
@@ -103,6 +108,11 @@ const copy = {
       openLabel: 'Open investigations',
       open: [
         'In some Tank-versus-Air simulations a front-row Kimberly can fall too early. The in-game cause is unconfirmed.'
+      ],
+      deferredLabel: 'Deferred by season',
+      deferred: [
+        'Base skills and already unlocked exclusive weapons take priority in the season being tested.',
+        'Where an exclusive weapon for Morrison, Fiona or Stetmann is not yet available, verification of that weapon’s skills waits until its unlock is confirmed on that server. Simulation rules are unchanged.'
       ]
     }
   },
@@ -143,6 +153,11 @@ const copy = {
       openLabel: 'Offene Untersuchungen',
       open: [
         'In einigen Panzer-gegen-Luft-Simulationen kann eine Kimberly in der vorderen Reihe zu früh fallen. Die Ursache im Spiel ist unbestätigt.'
+      ],
+      deferredLabel: 'Je nach Saison zurückgestellt',
+      deferred: [
+        'Vorrang haben Basisfertigkeiten und bereits freigeschaltete Spezialwaffen der jeweiligen Saison.',
+        'Ist die Spezialwaffe von Morrison, Fiona oder Stetmann auf einem Server noch nicht verfügbar, prüfen wir die Fertigkeiten dieser Waffe erst nach bestätigter Freischaltung auf diesem Server. Die Simulationsregeln bleiben unverändert.'
       ]
     }
   }
@@ -173,6 +188,7 @@ export function progressEngineHtml(language) {
       <h3 id="progress-known-issues-title">${esc(c.issuesTitle)}</h3>
       ${limits('confirmed', c.limits.confirmedLabel)}
       ${limits('open', c.limits.openLabel)}
+      ${limits('deferred', c.limits.deferredLabel)}
     </section>
     <section class="progress-block" aria-labelledby="progress-stage-done">
       ${stage(1)}
