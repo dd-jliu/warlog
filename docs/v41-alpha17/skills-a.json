@@ -8,6 +8,60 @@
         "scope": "Base normal attack at each star rank",
         "reason": "The source specifies 1600 ms. Neither released V4 nor Alpha schedules this family. Positive observations for weapon variant 500645 do not establish any base rank.",
         "next": "Start with the highest rank. Look for an ordered P11/P1→P2 chain for the same exact 500600–605 rank with no exclusive weapon."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500600
+        ],
+        "scope": "Exact Murphy definition 500600",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; base-normal source scope.",
+        "next": "Require exact no-weapon rank and positive ordered issue and impact; do not borrow 500645."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500601
+        ],
+        "scope": "Exact Murphy definition 500601",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; base-normal source scope.",
+        "next": "Require exact no-weapon rank and positive ordered issue and impact; do not borrow 500645."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500602
+        ],
+        "scope": "Exact Murphy definition 500602",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; base-normal source scope.",
+        "next": "Require exact no-weapon rank and positive ordered issue and impact; do not borrow 500645."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500603
+        ],
+        "scope": "Exact Murphy definition 500603",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; base-normal source scope.",
+        "next": "Require exact no-weapon rank and positive ordered issue and impact; do not borrow 500645."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500604
+        ],
+        "scope": "Exact Murphy definition 500604",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; base-normal source scope.",
+        "next": "Require exact no-weapon rank and positive ordered issue and impact; do not borrow 500645."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500605
+        ],
+        "scope": "Exact Murphy definition 500605",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; base-normal source scope.",
+        "next": "Require exact no-weapon rank and positive ordered issue and impact; do not borrow 500645."
       }
     ]
   },
@@ -20,6 +74,60 @@
         "scope": "Base tactic: Ironclad Barrier",
         "reason": "The base family has no native schedule. Do not copy target selection or team-wide application from weapon variant 500655. The skill and marker that share ID 500615 must remain separate.",
         "next": "Verify the exact base carry, ordered P1/P3, original ally recipient, and applied amount."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500610
+        ],
+        "scope": "Exact Murphy definition 500610",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; base-tactic source scope.",
+        "next": "Require exact no-weapon rank, ordered ally grant and observed shield; keep carried and marker IDs distinct."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500611
+        ],
+        "scope": "Exact Murphy definition 500611",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; base-tactic source scope.",
+        "next": "Require exact no-weapon rank, ordered ally grant and observed shield; keep carried and marker IDs distinct."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500612
+        ],
+        "scope": "Exact Murphy definition 500612",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; base-tactic source scope.",
+        "next": "Require exact no-weapon rank, ordered ally grant and observed shield; keep carried and marker IDs distinct."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500613
+        ],
+        "scope": "Exact Murphy definition 500613",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; base-tactic source scope.",
+        "next": "Require exact no-weapon rank, ordered ally grant and observed shield; keep carried and marker IDs distinct."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500614
+        ],
+        "scope": "Exact Murphy definition 500614",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; base-tactic source scope.",
+        "next": "Require exact no-weapon rank, ordered ally grant and observed shield; keep carried and marker IDs distinct."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500615
+        ],
+        "scope": "Exact Murphy definition 500615",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; base-tactic source scope.",
+        "next": "Require exact no-weapon rank, ordered ally grant and observed shield; keep carried and marker IDs distinct."
       }
     ]
   },
@@ -32,6 +140,60 @@
         "scope": "Source static type 3; no independent active release",
         "reason": "Neither V4 nor Alpha emits an event. The effect may already be included in the opening stats.",
         "next": "Compare exact skill levels and effect fields across an independent matched configuration to avoid applying the value twice."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500620
+        ],
+        "scope": "Exact Murphy definition 500620",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; in-battle-passive source scope.",
+        "next": "Match exact rank/level and prove whether the effect is already in opening inputs."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500621
+        ],
+        "scope": "Exact Murphy definition 500621",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; in-battle-passive source scope.",
+        "next": "Match exact rank/level and prove whether the effect is already in opening inputs."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500622
+        ],
+        "scope": "Exact Murphy definition 500622",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; in-battle-passive source scope.",
+        "next": "Match exact rank/level and prove whether the effect is already in opening inputs."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500623
+        ],
+        "scope": "Exact Murphy definition 500623",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; in-battle-passive source scope.",
+        "next": "Match exact rank/level and prove whether the effect is already in opening inputs."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500624
+        ],
+        "scope": "Exact Murphy definition 500624",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; in-battle-passive source scope.",
+        "next": "Match exact rank/level and prove whether the effect is already in opening inputs."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500625
+        ],
+        "scope": "Exact Murphy definition 500625",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; in-battle-passive source scope.",
+        "next": "Match exact rank/level and prove whether the effect is already in opening inputs."
       }
     ]
   },
@@ -44,6 +206,60 @@
         "scope": "Source static type 2; no independent active release",
         "reason": "Neither V4 nor Alpha emits an event. An unrecorded P1 is not evidence that the static bonus is absent.",
         "next": "Match the source attributes to the actual opening values in paired inputs."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500630
+        ],
+        "scope": "Exact Murphy definition 500630",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; opening-passive source scope.",
+        "next": "Compare matched opening inputs and rule out a duplicate grant."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500631
+        ],
+        "scope": "Exact Murphy definition 500631",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; opening-passive source scope.",
+        "next": "Compare matched opening inputs and rule out a duplicate grant."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500632
+        ],
+        "scope": "Exact Murphy definition 500632",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; opening-passive source scope.",
+        "next": "Compare matched opening inputs and rule out a duplicate grant."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500633
+        ],
+        "scope": "Exact Murphy definition 500633",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; opening-passive source scope.",
+        "next": "Compare matched opening inputs and rule out a duplicate grant."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500634
+        ],
+        "scope": "Exact Murphy definition 500634",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; opening-passive source scope.",
+        "next": "Compare matched opening inputs and rule out a duplicate grant."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500635
+        ],
+        "scope": "Exact Murphy definition 500635",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; opening-passive source scope.",
+        "next": "Compare matched opening inputs and rule out a duplicate grant."
       }
     ]
   },
@@ -112,6 +328,15 @@
         "scope": "Independent exclusive-weapon child shield 500640",
         "reason": "V4 has a nominal schedule but no effective write or shield amount. Earlier §62.1 evidence includes an exact P3 marker, but the positive shield-consumption controls overlap other shields.",
         "next": "Only admit P3 with the same original instance, an independently signed shield amount, and no competing source. Do not infer duration, amount, refresh, or priority."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500660
+        ],
+        "scope": "Exact Murphy definition 500660",
+        "reason": "Exact compact parent 500640; current 3200 ms timer does not deal damage or write shield/buff.",
+        "next": "Require independent same-owner parent/child order, shield recipient and layer debit tied to this exact branch."
       }
     ]
   },
@@ -124,6 +349,15 @@
         "scope": "Independent exclusive-weapon child shield 500640",
         "reason": "V4 has a nominal schedule but no effective write or shield amount. Earlier §62.1 evidence includes an exact P3 marker, but the positive shield-consumption controls overlap other shields.",
         "next": "Only admit P3 with the same original instance, an independently signed shield amount, and no competing source. Do not infer duration, amount, refresh, or priority."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500661
+        ],
+        "scope": "Exact Murphy definition 500661",
+        "reason": "Exact compact parent 500650; current 9090 ms timer does not deal damage or write shield/buff.",
+        "next": "Require independent same-owner parent/child order, shield recipient and layer debit tied to this exact branch."
       }
     ]
   },
@@ -136,6 +370,15 @@
         "scope": "Independent exclusive-weapon child shield 500641",
         "reason": "V4 has a nominal schedule but no effective write or shield amount. Earlier §62.1 evidence includes an exact P3 marker, but the positive shield-consumption controls overlap other shields.",
         "next": "Only admit P3 with the same original instance, an independently signed shield amount, and no competing source. Do not infer duration, amount, refresh, or priority."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500662
+        ],
+        "scope": "Exact Murphy definition 500662",
+        "reason": "Exact compact parent 500640; current 3200 ms timer does not deal damage or write shield/buff.",
+        "next": "Require independent same-owner parent/child order, shield recipient and layer debit tied to this exact branch."
       }
     ]
   },
@@ -148,6 +391,15 @@
         "scope": "Independent exclusive-weapon child shield 500641",
         "reason": "V4 has a nominal schedule but no effective write or shield amount. Earlier §62.1 evidence includes an exact P3 marker, but the positive shield-consumption controls overlap other shields.",
         "next": "Only admit P3 with the same original instance, an independently signed shield amount, and no competing source. Do not infer duration, amount, refresh, or priority."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500663
+        ],
+        "scope": "Exact Murphy definition 500663",
+        "reason": "Exact compact parent 500650; current 9090 ms timer does not deal damage or write shield/buff.",
+        "next": "Require independent same-owner parent/child order, shield recipient and layer debit tied to this exact branch."
       }
     ]
   },
@@ -160,6 +412,15 @@
         "scope": "Independent exclusive-weapon static effect",
         "reason": "There is no independent native event. An upgrade or shield marker does not establish a second static bonus.",
         "next": "Use paired inputs to establish whether the effect is already included in the opening fields."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500664
+        ],
+        "scope": "Exact Murphy definition 500664",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; opening-specialist source scope.",
+        "next": "Match controlled eligible allies and distinguish supplied opening stats from a new write."
       }
     ]
   },
@@ -172,6 +433,15 @@
         "scope": "Special normal attack entry with trigger type 6",
         "reason": "There is no standard native normal attack. Do not treat the triggered child as a repeated active skill or a display alias.",
         "next": "Find the link to the parent skill using the same event key. Otherwise retain it as a source entry only."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500699
+        ],
+        "scope": "Exact Murphy definition 500699",
+        "reason": "No exact native schedule or Alpha basic estimate in the pinned census; unresolved-special source scope.",
+        "next": "The compact reference is self-group 500699; require a distinct original actor/action link before inferring a trigger."
       }
     ]
   },
@@ -240,6 +510,60 @@
         "scope": "Source static/passive family",
         "reason": "There is no independent simulation event. That does not establish that a specific opening stat is missing.",
         "next": "Match the input fields to a controlled source-level difference. Add the effect only if it is demonstrably absent."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500720
+        ],
+        "scope": "Exact definition 500720; residual validation only",
+        "reason": "Supplied 76050 is read; the exact self-passive contribution is not isolated.",
+        "next": "Compare matched opening input and typed live mitigation; do not add twice."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500721
+        ],
+        "scope": "Exact definition 500721; residual validation only",
+        "reason": "Supplied 76050 is read; the exact self-passive contribution is not isolated.",
+        "next": "Compare matched opening input and typed live mitigation; do not add twice."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500722
+        ],
+        "scope": "Exact definition 500722; residual validation only",
+        "reason": "Supplied 76050 is read; the exact self-passive contribution is not isolated.",
+        "next": "Compare matched opening input and typed live mitigation; do not add twice."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500723
+        ],
+        "scope": "Exact definition 500723; residual validation only",
+        "reason": "Supplied 76050 is read; the exact self-passive contribution is not isolated.",
+        "next": "Compare matched opening input and typed live mitigation; do not add twice."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500724
+        ],
+        "scope": "Exact definition 500724; residual validation only",
+        "reason": "Supplied 76050 is read; the exact self-passive contribution is not isolated.",
+        "next": "Compare matched opening input and typed live mitigation; do not add twice."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500725
+        ],
+        "scope": "Exact definition 500725; residual validation only",
+        "reason": "Supplied 76050 is read; the exact self-passive contribution is not isolated.",
+        "next": "Compare matched opening input and typed live mitigation; do not add twice."
       }
     ]
   },
@@ -252,6 +576,60 @@
         "scope": "Source static/passive family",
         "reason": "There is no independent simulation event. That does not establish that a specific opening stat is missing.",
         "next": "Match the input fields to a controlled source-level difference. Add the effect only if it is demonstrably absent."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500730
+        ],
+        "scope": "Exact definition 500730; residual validation only",
+        "reason": "Innate opening passive, no cast; omission filter is not effect verification.",
+        "next": "Check supplied opening fields at the exact rank and level."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500731
+        ],
+        "scope": "Exact definition 500731; residual validation only",
+        "reason": "Innate opening passive, no cast; omission filter is not effect verification.",
+        "next": "Check supplied opening fields at the exact rank and level."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500732
+        ],
+        "scope": "Exact definition 500732; residual validation only",
+        "reason": "Innate opening passive, no cast; omission filter is not effect verification.",
+        "next": "Check supplied opening fields at the exact rank and level."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500733
+        ],
+        "scope": "Exact definition 500733; residual validation only",
+        "reason": "Innate opening passive, no cast; omission filter is not effect verification.",
+        "next": "Check supplied opening fields at the exact rank and level."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500734
+        ],
+        "scope": "Exact definition 500734; residual validation only",
+        "reason": "Innate opening passive, no cast; omission filter is not effect verification.",
+        "next": "Check supplied opening fields at the exact rank and level."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500735
+        ],
+        "scope": "Exact definition 500735; residual validation only",
+        "reason": "Innate opening passive, no cast; omission filter is not effect verification.",
+        "next": "Check supplied opening fields at the exact rank and level."
       }
     ]
   },
@@ -320,6 +698,15 @@
         "scope": "Source static/passive family",
         "reason": "There is no independent simulation event. That does not establish that a specific opening stat is missing.",
         "next": "Match the input fields to a controlled source-level difference. Add the effect only if it is demonstrably absent."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500760
+        ],
+        "scope": "Exact definition 500760; residual validation only",
+        "reason": "EW20+ Tank Specialist has no new grant in this carry path.",
+        "next": "Require controlled originally eligible Tanks and check supplied finals before reapplication."
       }
     ]
   },
@@ -360,6 +747,15 @@
         "scope": "Overwhelm / 5007800 / 500780: independent counterattack marker",
         "reason": "The native path has an inert 2700 ms timer and does not generate a P3 effect. §51 establishes that normal clocks and already-issued in-flight attacks should not be canceled. It does not establish a trigger.",
         "next": "Require a trigger and target that the model can establish itself. Classify an observed marker without stopping the clock."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500780
+        ],
+        "scope": "Exact definition 500780; residual validation only",
+        "reason": "2700 ms inert timer; no shield, marker or damage. 507780 is not a proven alias.",
+        "next": "Check exact EW carry and same-action original recipient; do not borrow 5007810 rear priority."
       }
     ]
   },
@@ -372,6 +768,15 @@
         "scope": "Independent 500790 trigger versus the marker with that ID from 500775",
         "reason": "The separate entry has no native schedule. A tactic's write with the same ID is not evidence that the standalone branch triggered.",
         "next": "Verify the parent/child key and the probability condition."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500790
+        ],
+        "scope": "Exact definition 500790; residual validation only",
+        "reason": "No standalone trace; sibling 500775 can write the same numbered vulnerability marker.",
+        "next": "Separate skill from marker, verify exact parent and energy-only consumer."
       }
     ]
   },
@@ -384,6 +789,15 @@
         "scope": "Special normal attack with trigger type 6",
         "reason": "There is no matching regular schedule. Do not use it as an ordinary repeating attack.",
         "next": "Verify positive and negative trigger conditions and a real follow-through under the same key."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500799
+        ],
+        "scope": "Exact definition 500799; residual validation only",
+        "reason": "Triggered catalogue Blazing Cover links 500710; no ordinary carry or active runtime proof.",
+        "next": "Bind original typed trigger and ordered impact before assigning it."
       }
     ]
   },
@@ -396,6 +810,60 @@
         "scope": "Marshall's base normal attack",
         "reason": "The source specifies 1250 ms. There is no current native path, and the skill is not equivalent to weapon variant 500845.",
         "next": "Use same-rank P11/P1/P2 as a baseline and distinguish old-version carries from current ones."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500800
+        ],
+        "scope": "Exact definition 500800; residual validation only",
+        "reason": "Exact base normal lacks native schedule and a same-family Alpha donor.",
+        "next": "Require exact carry and original issue/impact order; do not use weapon 500845 as base target evidence."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500801
+        ],
+        "scope": "Exact definition 500801; residual validation only",
+        "reason": "Exact base normal lacks native schedule and a same-family Alpha donor.",
+        "next": "Require exact carry and original issue/impact order; do not use weapon 500845 as base target evidence."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500802
+        ],
+        "scope": "Exact definition 500802; residual validation only",
+        "reason": "Exact base normal lacks native schedule and a same-family Alpha donor.",
+        "next": "Require exact carry and original issue/impact order; do not use weapon 500845 as base target evidence."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500803
+        ],
+        "scope": "Exact definition 500803; residual validation only",
+        "reason": "Exact base normal lacks native schedule and a same-family Alpha donor.",
+        "next": "Require exact carry and original issue/impact order; do not use weapon 500845 as base target evidence."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500804
+        ],
+        "scope": "Exact definition 500804; residual validation only",
+        "reason": "Exact base normal lacks native schedule and a same-family Alpha donor.",
+        "next": "Require exact carry and original issue/impact order; do not use weapon 500845 as base target evidence."
+      },
+      {
+        "status": "missing",
+        "variantIds": [
+          500805
+        ],
+        "scope": "Exact definition 500805; residual validation only",
+        "reason": "Exact base normal lacks native schedule and a same-family Alpha donor.",
+        "next": "Require exact carry and original issue/impact order; do not use weapon 500845 as base target evidence."
       }
     ]
   },
@@ -464,6 +932,60 @@
         "scope": "Source static bonuses such as Super Sensing",
         "reason": "There is no independent release. Do not add a recorded 75750 again (§115). In a different branch, 500832 identifies a marker.",
         "next": "Separate the static input from the marker write and verify both using the opening fields."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500830
+        ],
+        "scope": "Exact definition 500830; residual validation only",
+        "reason": "Opening passive, no cast; imported stats and same-number markers are different namespaces.",
+        "next": "Verify exact opening provider before adding any effect."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500831
+        ],
+        "scope": "Exact definition 500831; residual validation only",
+        "reason": "Opening passive, no cast; imported stats and same-number markers are different namespaces.",
+        "next": "Verify exact opening provider before adding any effect."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500832
+        ],
+        "scope": "Exact definition 500832; residual validation only",
+        "reason": "Opening passive, no cast; imported stats and same-number markers are different namespaces.",
+        "next": "Verify exact opening provider before adding any effect."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500833
+        ],
+        "scope": "Exact definition 500833; residual validation only",
+        "reason": "Opening passive, no cast; imported stats and same-number markers are different namespaces.",
+        "next": "Verify exact opening provider before adding any effect."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500834
+        ],
+        "scope": "Exact definition 500834; residual validation only",
+        "reason": "Opening passive, no cast; imported stats and same-number markers are different namespaces.",
+        "next": "Verify exact opening provider before adding any effect."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500835
+        ],
+        "scope": "Exact definition 500835; residual validation only",
+        "reason": "Opening passive, no cast; imported stats and same-number markers are different namespaces.",
+        "next": "Verify exact opening provider before adding any effect."
       }
     ]
   },
@@ -541,6 +1063,15 @@
         "scope": "Exclusive-weapon static entry",
         "reason": "There is no independent native path. Keep it unresolved until it can be assigned to an opening effect.",
         "next": "Identify the imported attribute to avoid double counting."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500860
+        ],
+        "scope": "Exact definition 500860; residual validation only",
+        "reason": "EW20+ Tank Specialist is source-defined; no separately injected grant.",
+        "next": "Require exact Tank owners and counts on matched supplied opening finals."
       }
     ]
   },
@@ -553,6 +1084,15 @@
         "scope": "EW30 independent reset 5008610",
         "reason": "The native timer does not reset anything. Earlier §174 evidence shows an extra opportunity after a natural one but does not establish what generates the timer.",
         "next": "Only admit it if the model can supply the same original ally's committed repeat timer and an independent future SET."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500861
+        ],
+        "scope": "Exact definition 500861; residual validation only",
+        "reason": "25350/90000 ms inert timer, no actual ready-time reset.",
+        "next": "Verify same original ally, linked trigger and old/new ready times."
       }
     ]
   },
@@ -565,6 +1105,15 @@
         "scope": "EW30 separate markers 500832 and 5008320",
         "reason": "The native path writes two markers at once. Earlier evidence shows two action keys with one marker each and +3000 ms. The helper is not wired in.",
         "next": "Require a model-owned write and proof of the same eligible recipient. Do not change the duration first and then treat the two writes as equivalent."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500862
+        ],
+        "scope": "Exact definition 500862; residual validation only",
+        "reason": "25350/90000 ms and two marker writes; live 75151 is consumed, live 50011 is not.",
+        "next": "Separate target, effect windows and reset causality from marker emission."
       }
     ]
   },
@@ -577,6 +1126,15 @@
         "scope": "Special normal attack with trigger type 6",
         "reason": "There is no regular native projection. Do not treat it as a display duplicate.",
         "next": "Check the source that independently produces the event."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          500899
+        ],
+        "scope": "Exact definition 500899; residual validation only",
+        "reason": "Source-only triggered catalogue child of 500810 with no exact schedule.",
+        "next": "Bind exact original trigger/actor/target and ordered impact."
       }
     ]
   },
@@ -645,6 +1203,60 @@
         "scope": "Static HP and the separate status namespace with the same ID",
         "reason": "V4 consumes opening HP directly. Do not add a second, unverified static bonus.",
         "next": "Compare opening attributes at different skill levels with troop count and gear fixed to determine whether the bonus is already included."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501320
+        ],
+        "scope": "Exact definition 501320; residual validation only",
+        "reason": "Source static HP lane; supplied HP is read directly. Same-ID status is separate.",
+        "next": "Compare matched opening values before adding a separate bonus."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501321
+        ],
+        "scope": "Exact definition 501321; residual validation only",
+        "reason": "Source static HP lane; supplied HP is read directly. Same-ID status is separate.",
+        "next": "Compare matched opening values before adding a separate bonus."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501322
+        ],
+        "scope": "Exact definition 501322; residual validation only",
+        "reason": "Source static HP lane; supplied HP is read directly. Same-ID status is separate.",
+        "next": "Compare matched opening values before adding a separate bonus."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501323
+        ],
+        "scope": "Exact definition 501323; residual validation only",
+        "reason": "Source static HP lane; supplied HP is read directly. Same-ID status is separate.",
+        "next": "Compare matched opening values before adding a separate bonus."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501324
+        ],
+        "scope": "Exact definition 501324; residual validation only",
+        "reason": "Source static HP lane; supplied HP is read directly. Same-ID status is separate.",
+        "next": "Compare matched opening values before adding a separate bonus."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501325
+        ],
+        "scope": "Exact definition 501325; residual validation only",
+        "reason": "Source static HP lane; supplied HP is read directly. Same-ID status is separate.",
+        "next": "Compare matched opening values before adding a separate bonus."
       }
     ]
   },
@@ -657,6 +1269,60 @@
         "scope": "Static Super Sensing versus the enemy-side taunt with the same ID",
         "reason": "The source passive does not generate a runtime cast. A shared ID does not prove taunt behavior.",
         "next": "Check the opening attributes using the exact namespace and original carry."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501330
+        ],
+        "scope": "Exact definition 501330; residual validation only",
+        "reason": "Opening innate passive, not enemy taunt; no separate native cast.",
+        "next": "Verify exact opening provider and avoid same-ID marker collision."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501331
+        ],
+        "scope": "Exact definition 501331; residual validation only",
+        "reason": "Opening innate passive, not enemy taunt; no separate native cast.",
+        "next": "Verify exact opening provider and avoid same-ID marker collision."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501332
+        ],
+        "scope": "Exact definition 501332; residual validation only",
+        "reason": "Opening innate passive, not enemy taunt; no separate native cast.",
+        "next": "Verify exact opening provider and avoid same-ID marker collision."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501333
+        ],
+        "scope": "Exact definition 501333; residual validation only",
+        "reason": "Opening innate passive, not enemy taunt; no separate native cast.",
+        "next": "Verify exact opening provider and avoid same-ID marker collision."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501334
+        ],
+        "scope": "Exact definition 501334; residual validation only",
+        "reason": "Opening innate passive, not enemy taunt; no separate native cast.",
+        "next": "Verify exact opening provider and avoid same-ID marker collision."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501335
+        ],
+        "scope": "Exact definition 501335; residual validation only",
+        "reason": "Opening innate passive, not enemy taunt; no separate native cast.",
+        "next": "Verify exact opening provider and avoid same-ID marker collision."
       }
     ]
   },
@@ -725,6 +1391,15 @@
         "scope": "EW20 imported static attributes",
         "reason": "Earlier evidence has 33 carries and no exact action. It may already be included in opening stats.",
         "next": "Compare actual EW20 effects with gear and troop counts held fixed. Do not add an independent cast."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501360
+        ],
+        "scope": "Exact definition 501360; residual validation only",
+        "reason": "EW20 static carry; no independent action is proven.",
+        "next": "Hold gear/troops constant and compare supplied opening inputs."
       }
     ]
   },
@@ -737,6 +1412,15 @@
         "scope": "EW30 self-effect windows for 501331/501332",
         "reason": "V4 schedules a 501332 write at 8272 ms. Earlier observations support +8000 ms and -0.25/-0.25. The live 75650 effect currently does not drive the next normal attack.",
         "next": "Isolate how that clock accumulates or preserves a pending attack. Do not count a duration change with no effect on scheduling as finished."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501361
+        ],
+        "scope": "Exact definition 501361; residual validation only",
+        "reason": "8272 ms marker write; its 75650 path does not drive next normal timing.",
+        "next": "Use an ordered aimed-next ready-time control; do not credit a clock change from a marker alone."
       }
     ]
   },
@@ -749,6 +1433,15 @@
         "scope": "EW30 Lv1: existing 501334 self mitigation",
         "reason": "Alpha sets only the nominal duration of existing self 76050 to +8000 ms. It does not add triggers to 501333/501335 in the same family.",
         "next": "Verify the two downstream same-key marker paths separately. Do not infer counterattacks from this repair."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501362
+        ],
+        "scope": "Exact definition 501362; residual validation only",
+        "reason": "Released narrow EW30 Lv1 501334 self-mitigation duration of 8s; not all downstream branches.",
+        "next": "Verify independent 501333/501335 writer/consumer events; do not infer counters."
       }
     ]
   },
@@ -789,6 +1482,15 @@
         "scope": "Special normal attack with trigger type 6",
         "reason": "It has no ordinary independent schedule and is neither a proven display duplicate nor an implementation.",
         "next": "Establish the attributable source, priority, and exact target before implementing."
+      },
+      {
+        "status": "needs-evidence",
+        "variantIds": [
+          501399
+        ],
+        "scope": "Exact definition 501399; residual validation only",
+        "reason": "Source trigger 6 links 501310; exact ordinary action is not proven.",
+        "next": "Bind legal original carry, action order and typed target/impact."
       }
     ]
   }

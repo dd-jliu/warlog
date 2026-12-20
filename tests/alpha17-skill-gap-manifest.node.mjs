@@ -63,13 +63,14 @@ test('shard and exact variant guards reject foreign entries, duplicate owners, a
  assert.throws(()=>buildAlpha17Plan([{...good,assessment:[{...assessment,status:'duplicate-confirmed'}]}]),/Duplicate requires/)
 })
 
-test('manifest facts stay unchanged outside presentation and translated assessment prose',()=>{
+test('manifest facts match the reviewed exact variant assessments',()=>{
  const {groups,...header}=buildAlpha17Plan(sh)
+ assert.equal(header.counts.variantsNotExplicitlyReviewed,0)
  const facts={...header,groups:groups.map(g=>({...g,
    variants:g.variants.map(({names,...variant})=>variant),
    assessment:g.assessment.map(({scope,reason,next,...entry})=>entry)}))}
  assert.equal(createHash('sha256').update(JSON.stringify(facts)).digest('hex'),
-   '4adfcd8e4bd0f6a57126c57e3b76be8c45b3b92741fc6d29396130f2eb618d91')
+   'f2c4c7f44789ef393f0230f47149d9862fb39a09daae84ade6e7f0251adb38d4')
 })
 
 test('generated documents use English display names and no Han-script prose',()=>{
