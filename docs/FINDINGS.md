@@ -1950,3 +1950,48 @@ Five synthetic tests in `tests/pvp-trace.test.js` cover branch separation,
 missing/ambiguous links, repeated targets and untimed declarations, shield
 inversions, and replay rejection. Two complete `--json` runs over the same
 three BINs returned identical report results.
+
+## 30. Murphy's temporary mitigation: expiry works; type and fitted reference remain open
+
+The [published duration rule](V41-MURPHY-BARRIER-DURATION.md) is limited to
+Murphy `500655 / 5006550 → 500615` with EW15/Lv35 or EW30/Lv40 and a matching
+opened ordinary-PvP original. Two later reviews distinguish what the live
+consumer does from what a physical-only change would need.
+
+**WL-141 — native gross at the boundary (synthetic, `f8b83c5`).** After an
+Alpha grant at 9,090 ms, authored `5006450` physical and `5016450` energy
+packets hit the same original regular slot at 17,089 and 17,090 ms. In both
+exact builds, both side orientations, and seeds 1397, 2137, 3929 and 7907,
+each packet did `(1 − .311)^.098 ≈ .964152` times neutral gross at 17,089 ms
+and exactly neutral gross at 17,090 ms. The control changed only the
+`76051` magnitude to zero, retaining the grant, recipient draw, expiry and
+fitted reference; trace timing, recipients and crit flags matched. This
+verifies expiry in the damage consumer, not game damage, a new recipient
+rule, or physical-only application. No probe hit consumed shield.
+
+The checked-in scope regression is
+`node --test tests/sim41-murphy-barrier-opened.node.mjs`. To extend its
+fixture for this detached comparison, keep only the admitted Murphy tactic,
+author one unshielded slot-1 direct packet per clock and class, and compare
+`sim41-core.js` native Alpha traces with `taken: true` using those same seeds
+and lineups. Leave the marker in the neutral arm, with only its value zeroed.
+
+**WL-144 — source versus runtime, not a recovered typed fit.** The pinned
+`5006550` buff action writes `500615` with `76051;0.2;0.003`. The
+[effect dictionary](../src/dict/effects.js) labels `76051` physical and
+`76052` energy; the buff action's zero damage-type field does not type an
+incoming packet. Both engines pass the surviving flattened effects to an
+[untyped reader](../src/buffmodel.js), separate from static gear resistance.
+
+The [historical generator](../scripts/skillmodel.mjs) adds application
+clock to `buffDuration`. **If** the documented absolute `500615` deadline
+reached it unchanged, the EW15 first example would be reconstructed as
+`9,090 + 17,090 = 26,180` ms rather than 17,090 ms. That is conditional
+arithmetic, not proof this grant contributed to the shipped table or that
+every marker encodes its end the same way. The pooled `buffState.taken` is
+not a typed reference and does not identify its member packets. Before
+changing the live reader, compare typed and incumbent features on the
+same independently admitted, ordered packet set (including the measured
+source or donor); if membership changes, recompute its fitted ratio and
+reference together. See the [live mitigation audit](V41-TYPED-LIVE-MITIGATION-DEFECT.md)
+and [ordered feature contract](V41-ORDERED-TRAINING-FEATURES.md).
