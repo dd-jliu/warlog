@@ -77,3 +77,58 @@ test('Fiona requires the final opening effect, not the carried passive or an adj
   }
  }
 })
+
+
+// Authored short-roster control: no reports, gear, critical hits or intervening casts.
+for (const engineVersion of ['v4', 'v4.1']) {
+  test(`${engineVersion}: EW0 Fiona Atomic Blast pays only living eligible slots and caps HP loss`, async () => {
+    const hp = 1_000_000, attack = 10_000
+    const idle = (id, startingHp = hp) => ({ id, hp: startingHp, soldiers: 100, gear: [], weapon: 0, skills: [], effects: [] })
+    const caster = { ...idle(50014), skills: [{ skillId: 501415, skillLv: 30, slot: 2 }],
+      effects: [{ effectId: 50015, value: attack }, note] }
+    const a = { heroes: [caster, ...[50006, 50009, 50007, 50021].map(id => idle(id))] }
+    const b = { heroes: [idle(50019), idle(50016, 0), idle(50005), idle(50010, 1), idle(50011)],
+      gorilla: { id: 1000000, hp, soldiers: 100 }, droneUnit: { id: 1000001, attack: 0, skills: [] } }
+    const model = { ...builtinModel4, seed: 1397, cap: 10, rate: 1, defScale: 0, spread: 0, counter: 0, buffs: 0, scale: 0 }
+    const opts = { ...options, engineVersion, support: true }
+    const result = await simulate4AsyncWithEngine(a, b, model, 1, opts, { pause: async () => {} })
+    assert.deepEqual(result, simulate4WithEngine(a, b, model, 1, opts))
+    assert.equal(result.engineExperiment?.effective, engineVersion === 'v4.1' ? 'v4.1' : undefined)
+
+    assert.equal(result.trace.length, 1)
+    const [cast] = result.trace
+    assert.deepEqual([cast.side, cast.heroId, cast.skillId], [0, 50014, 501415])
+    assert.deepEqual(cast.hp[0], a.heroes.map(unit => unit.hp))
+    assert.equal(cast.hp[1].length, 7, 'the drone occupies a slot but cannot be hit')
+    assert.deepEqual(cast.hits.map(hit => hit.slot).sort((x, y) => x - y), [1, 3, 4, 5, 6])
+
+    const openingHp = [...b.heroes.map(unit => unit.hp), b.gorilla.hp]
+    // Pinned fitted Lv. 30 ratio and static normalization in this neutral control, not a game constant.
+    const expectedGross = attack * 2.2439 / 1.2463
+    const near = (actual, expected, label) =>
+      assert.ok(Math.abs(actual - expected) < 1e-8, `${label}: got ${actual}, expected ${expected}`)
+    let gross = 0, hpLoss = 0
+    for (const hit of cast.hits) {
+      const i = hit.slot - 1
+      near(hit.damage, expectedGross, `slot ${hit.slot} gross damage`)
+      assert.equal(hit.crit, false)
+      assert.equal(hit.absorbed, 0)
+      assert.equal(hit.hpAfter, cast.hp[1][i])
+      const debit = openingHp[i] - hit.hpAfter
+      assert.ok(debit > 0)
+      near(debit, Math.min(openingHp[i], hit.damage), `slot ${hit.slot} HP debit`)
+      gross += hit.damage
+      hpLoss += debit
+    }
+    assert.equal(cast.hp[1][1], 0, 'slot 2 started dead')
+    assert.equal(cast.hp[1][3], 0, 'slot 4 was paid but had only 1 HP left')
+    near(hpLoss, 4 * expectedGross + 1, 'total capped HP loss')
+    near(gross - hpLoss, expectedGross - 1, 'overkill on slot 4')
+    near(result.damage[0][0], gross, 'Fiona gross output')
+    assert.equal(result.taken[1].length, b.heroes.length)
+    for (const [i, value] of result.taken[1].entries())
+      near(value, i === 1 ? 0 : expectedGross, `slot ${i + 1} gross intake`)
+    near(result.takenSupport[1], expectedGross, 'Gorilla gross intake outside hero rows')
+    assert.deepEqual(result.damageSupport, [0, 0])
+  })
+}
