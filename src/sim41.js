@@ -9,6 +9,7 @@ import { applyV41BasicStar } from './sim41-basic-star-rules.js'
 import { openedLuciusAirOnlyScopes } from './sim41-lucius-aircraft-scope.js'
 import { applyV41LuciusTeamMarkerWindows } from './sim41-lucius-team-window.js'
 import { applyV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-window.js'
+import { applyV41LuciusAidShieldWindow } from './sim41-lucius-aid-shield-window.js'
 import { applyV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
 import { applyV41FionaTacticCadence } from './sim41-fiona-tactic-clock.js'
 import { heroesOf } from './sim.js'
@@ -141,7 +142,10 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       const afterMarkers = team?.unit ?? star.unit
       const teamShield = model?.shields !== 0 ? applyV41LuciusTeamShieldWindow(raw[i], afterMarkers) : null
       if (teamShield?.applied) applied.push({ side, slot:unit.slot, ...teamShield.applied })
-      const fiona = applyV41FionaTacticCadence(raw[i], teamShield?.unit ?? afterMarkers)
+      const afterTeamShield = teamShield?.unit ?? afterMarkers
+      const aidShield = model?.shields !== 0 ? applyV41LuciusAidShieldWindow(raw[i], afterTeamShield) : null
+      if (aidShield?.applied) applied.push({ side, slot:unit.slot, ...aidShield.applied })
+      const fiona = applyV41FionaTacticCadence(raw[i], aidShield?.unit ?? afterTeamShield)
       if (fiona.applied) applied.push({ side, slot:unit.slot, ...fiona.applied })
       const sarah = useBuffs ? applyV41SarahAllyWindow(raw[i], fiona.unit) : null
       if (sarah?.applied) applied.push({ side, slot:unit.slot, ...sarah.applied })

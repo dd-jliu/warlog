@@ -13,6 +13,7 @@ const releaseGroups = {
     ['murphy-barrier-window', 'murphyWindow'],
     ['lucius-window', 'luciusWindow'],
     ['lucius-team-shield-window', 'luciusShieldWindow'],
+    ['lucius-aid-shield-window', 'luciusAidWindow'],
     ['mcgregor-self-window', 'mcgregorSelfWindow'],
     ['scarlett-shield-window', 'scarlettWindow']
   ],
@@ -29,7 +30,8 @@ const copy = {
   zh: {
     murphyWindow: '仅在原普通 PvP 阵容核实、墨菲的专武和战技分别为 15 级／35 级或 30 级／40 级时，钢铁壁垒Ⅱ型的原有减伤生效后持续 8 秒。目标、减伤量、护盾和施放间隔不变。专武 30 级的实战中，首次减伤晚于施放；本次不调整模拟中的减伤生效时点，专武的其他效果也不变。',
     luciusAircraft: '原普通 PvP 阵容核实后，卢修斯「骑士精神Ⅱ」的额外空军减伤不再发给已确认的坦克或导弹英雄。主减伤、护盾和持续时间不变；未核实的阵容沿用原规则。',
-    luciusShieldWindow: '卢修斯的「骑士精神Ⅱ型」团队护盾生效后持续 8 秒；护盾量、目标与独立的裂盾急攻规则不变。',
+    luciusShieldWindow: '卢修斯的「骑士精神Ⅱ型」团队护盾生效后持续 8 秒。只调整团队护盾时长，不改变护盾量或对象。',
+    luciusAidWindow: '卢修斯专武 30 级、1 级「裂盾急攻」的已有援护护盾，生效后持续 3 秒。触发和护盾对象仍按原来的方式估算，护盾量不变。',
     marshallCadence: (fullAssault, commandStrategy) => `Marshall 的「${fullAssault}」战技：仅在原普通 PvP 阵容匹配、没有模拟中的动态冷却加成，且原战报明确记录开局冷却速度 +41.2% 或 +42% 时调整。首次释放和之后的间隔分别为 8.498 秒或 8.450 秒。「${commandStrategy}」不变。`,
     adamTeamDefense: 'Adam 专武的团队防御增益持续时间按已核对的技能等级计算。尖刺护甲和反击触发不变。',
     scarlettWindow: '金色 Scarlett 的战技护盾生效后持续 9 秒；护盾量、目标和减伤不变。',
@@ -44,7 +46,7 @@ const copy = {
     detailsTitle: '查看英雄技能改动明细',
     groupTitles: { timing: '施放时机与触发', protection: '减伤与护盾', recipients: '增益目标与持续时间' },
     williams: 'Williams 的钢铁之心只保留抽中的前排英雄；不补选，其他团队增益不变。',
-    luciusWindow: '卢修斯已接入：专武等级和技能匹配时，把「骑士精神Ⅱ型」的两项团队减伤持续时间缩短为 8 秒。独立的 3 秒裂盾急攻不在这次改动内。',
+    luciusWindow: '卢修斯已接入：专武等级和技能匹配时，把「骑士精神Ⅱ型」的两项团队减伤持续时间缩短为 8 秒。这两项效果不包括「裂盾急攻」援护护盾。',
     stages: [
       ['目标', '对照两版引擎，检验有实战依据的英雄机制。'],
       ['已上线的改动', ['已接入：DVA 和 McGregor 的首次普攻、Adam 专武的增益目标修正、Sarah 对空军友军的增益、Scarlett 的两项友军增益不加给自己。', '任意阵容按所选引擎运行，引擎和模型数据版本分别显示。', '首攻若依据不完整的开场记录，会标明是假设。']],
@@ -74,7 +76,8 @@ const copy = {
   en: {
     murphyWindow: 'With a matching original ordinary PvP lineup and Murphy’s exclusive weapon and tactic at levels 15/35 or 30/40, Ironclad Barrier II’s existing damage reduction lasts 8 seconds after application. At weapon level 30, the first observed grant followed the cast declaration. This change does not adjust the modeled application time or separate exclusive-weapon effects. Recipients, strength, shields and cast timing are unchanged.',
     luciusAircraft: 'Only with an authenticated original ordinary PvP lineup, Lucius’s extra Knight’s Spirit II protection no longer applies to known Tank or Missile allies. The main reduction, shields and durations are unchanged.',
-    luciusShieldWindow: 'The Knight’s Spirit II team shield lasts 8 seconds after application. Shield amount, recipients and the separate Shield Breaker rule are unchanged.',
+    luciusShieldWindow: 'The Knight’s Spirit II team shield lasts 8 seconds after application. Its amount and recipients are unchanged.',
+    luciusAidWindow: 'With Lucius’s level-30 exclusive weapon and Lv. 1 Shield Breaker, the existing aid shield lasts 3 seconds after application. Its trigger and recipients are still approximations; its amount is unchanged.',
     marshallCadence: (fullAssault, commandStrategy) => `Marshall’s “${fullAssault}” tactic changes only for a matching original ordinary PvP lineup with no modeled cooldown-speed changes and explicit opening cooldown speed of +41.2% or +42%. First use and subsequent intervals are 8.498 s or 8.450 s, respectively. “${commandStrategy}” is unchanged.`,
     adamTeamDefense: 'The duration of Adam’s exclusive-weapon team defense buff now uses verified skill levels. Spike Armor and counterattack triggers are unchanged.',
     scarlettWindow: 'Gold Scarlett’s tactic shield lasts 9 seconds after it is applied. Shield amount, recipients and damage reduction are unchanged.',
@@ -89,7 +92,7 @@ const copy = {
     detailsTitle: 'See hero skill changes',
     groupTitles: { timing: 'Timing and triggers', protection: 'Damage reduction and shields', recipients: 'Buff targets and durations' },
     williams: 'Williams’s Iron Will now retains only drawn front-row heroes. No replacement is drawn, and his other team buffs are unchanged.',
-    luciusWindow: 'Lucius is in: with the matching exclusive-weapon level and skill, two team damage-reduction effects from Knight’s Spirit II now last 8 seconds. The separate 3-second Shield Breaker is unchanged.',
+    luciusWindow: 'Lucius is in: with the matching exclusive-weapon level and skill, two team damage-reduction effects from Knight’s Spirit II now last 8 seconds. These two effects are separate from the Shield Breaker aid shield.',
     stages: [
       ['Goal', 'Compare both engines and test hero mechanics supported by battle evidence.'],
       ['Shipped changes', ['Included so far: DVA and McGregor’s first basic attacks, corrected targets for Adam’s exclusive weapon buff, Sarah’s buff for Aircraft allies, and two Scarlett ally buffs that no longer apply to herself.', 'Any lineup uses the selected engine; results show engine and model data versions separately.', 'First-attack changes based on incomplete opening records are marked as assumptions.']],
@@ -119,7 +122,8 @@ const copy = {
   de: {
     murphyWindow: 'Bei passender Originalaufstellung eines normalen PvP-Kampfs und Murphys Spezialwaffe und Taktik auf den Stufen 15/35 oder 30/40 hält die bestehende Schadensreduktion von Eiserne Festung II nach der Anwendung 8 Sekunden. Bei Spezialwaffenstufe 30 setzte die erstmals beobachtete Reduktion nach dem Einsatz ein. Der modellierte Anwendungszeitpunkt und separate Spezialwaffeneffekte bleiben unverändert. Empfänger, Stärke, Schilde und Einsatzzeitpunkt bleiben unverändert.',
     luciusAircraft: 'Nur bei passender Originalaufstellung eines normalen PvP-Kampfs wirkt Lucius’ zusätzlicher Schutz von Ritterlichkeit II nicht mehr auf bestätigte Panzer- oder Raketenhelden. Hauptreduktion, Schilde und Dauer bleiben unverändert.',
-    luciusShieldWindow: 'Der Teamschild von Ritterlichkeit II hält nach der Anwendung 8 Sekunden. Schildstärke, Empfänger und die separate Schildbrecher-Regel bleiben unverändert.',
+    luciusShieldWindow: 'Der Teamschild von Ritterlichkeit II hält nach der Anwendung 8 Sekunden. Schildstärke und Empfänger bleiben unverändert.',
+    luciusAidWindow: 'Bei Lucius’ Spezialwaffe auf Stufe 30 und Schildbrecher auf Fertigkeitsstufe 1 hält der bestehende Unterstützungsschild nach der Anwendung 3 Sekunden. Auslöser und Empfänger werden weiterhin nur angenähert; die Schildstärke bleibt unverändert.',
     marshallCadence: (fullAssault, commandStrategy) => `Marshalls Taktik „${fullAssault}“ ändert sich nur bei passender Originalaufstellung eines normalen PvP-Kampfs, ohne simulierte Änderungen des Abklingtempos und mit ausdrücklich erfasstem Start-Abklingtempo von +41,2 % oder +42 %. Erster Einsatz und Folgeintervalle liegen bei 8,498 s bzw. 8,450 s. „${commandStrategy}“ bleibt unverändert.`,
     adamTeamDefense: 'Die Dauer von Adams Team-Verteidigungsbonus mit Spezialwaffe richtet sich nach den geprüften Fertigkeitsstufen. Stachelpanzer und Konterauslösung bleiben unverändert.',
     scarlettWindow: 'Der Taktikschild der goldenen Scarlett hält nach der Anwendung 9 Sekunden. Schildstärke, Empfänger und Schadensreduktion bleiben unverändert.',
@@ -134,7 +138,7 @@ const copy = {
     detailsTitle: 'Heldenänderungen im Detail',
     groupTitles: { timing: 'Einsatzzeit und Auslöser', protection: 'Schadensreduktion und Schilde', recipients: 'Empfänger und Dauer von Boni' },
     williams: 'Williams’ Schutzbonus bleibt nur bei ausgelosten Helden der vorderen Reihe. Es wird kein Ersatz ausgelost; seine anderen Teamboni bleiben unverändert.',
-    luciusWindow: 'Lucius ist integriert: Bei passender Spezialwaffenstufe und Fertigkeit halten zwei Effekte zur Team-Schadensreduktion von Ritterlichkeit II jetzt 8 Sekunden. Der separate Schildbrecher mit 3 Sekunden bleibt unverändert.',
+    luciusWindow: 'Lucius ist integriert: Bei passender Spezialwaffenstufe und Fertigkeit halten zwei Effekte zur Team-Schadensreduktion von Ritterlichkeit II jetzt 8 Sekunden. Diese beiden Effekte sind vom Unterstützungsschild des Schildbrechers getrennt.',
     stages: [
       ['Ziel', 'Beide Engines vergleichen und Heldenmechaniken anhand von Kampfberichten prüfen.'],
       ['Veröffentlichte Änderungen', ['Bereits enthalten: der erste normale Angriff von DVA und McGregor, korrigierte Ziele für den Buff von Adams exklusiver Waffe, Sarahs Buff für Luftwaffen-Verbündete und zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken.', 'Jede Aufstellung nutzt die gewählte Engine; Engine- und Modelldatenversion werden getrennt angezeigt.', 'Änderungen am ersten Angriff auf Basis unvollständiger Startdaten sind als Annahmen gekennzeichnet.']],
