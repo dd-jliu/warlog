@@ -2,6 +2,14 @@
 
 Scope: regular gold Adam **50022 / 502255 / 5022550 → 502272**, exclusive weapon Lv.10–30 and exactly observed skill levels. The team defense marker already exists. Its current nominal 18,754 ms is replaced with `7000 + 60 × carried skill level`, only for the existing application. The same stat 75251=.10, recipients, selection draws, placement, first/repeat clocks, and existing effective-state math are preserved. No raw report ID or player identity qualifies a selected lineup.
 
+An observed tactic level also has to fit the carried weapon. The generated
+[`weaponSkillCaps`](../src/dict/weaponcaps.js) comes from
+`lw_hero_unique_weapon.skill_level` for the first three skills. EW10 admits
+Lv.33 but not Lv.36; EW29 cannot carry Lv.40, while EW30 can. A contradictory
+pair retains the current unadjusted Alpha behavior and emits no duration
+note. This does not reject the selected lineup, clamp its recorded level,
+or change the independent Spike Armor recipient rule.
+
 | Tactic level | Source time after application | Strict old regular-recipient entries | Explicit mode 8 subset |
 | --- | ---: | ---: | ---: |
 | 26 | 8,560 ms | 23 / 23 | — |

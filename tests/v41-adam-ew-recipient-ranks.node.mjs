@@ -71,7 +71,8 @@ test('only the exact 502255 carry reaches the existing affinity-filtered EW tact
   let scenarios = 0
   for (const [skill,level] of plan) {
     for (const weapon of [9,10,30]) for (const reverse of [false,true]) {
-      const pair = reverseAsNeeded([makeSide(full,skill,level,weapon),inactive(5)], reverse)
+      const carryLevel = skill === MAX && weapon === 10 ? 33 : level
+      const pair = reverseAsNeeded([makeSide(full,skill,carryLevel,weapon),inactive(5)], reverse)
       for (const engine of ['v4','v4.1']) {
         const { rows, observed } = observe(pair,engine)
         const scope = observed.engineExperiment?.applied.filter(x=>x.kind==='adam-team-defense-window') ?? []

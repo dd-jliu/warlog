@@ -20,12 +20,13 @@ const hits=r=>r.trace.filter(e=>e.side===1).flatMap(e=>e.hits.map(h=>[e.t,h.slot
 
 test('only exact existing 502272 lifetime varies by carried skill level; no level effect on Spike Armor or attack clocks',()=>{
  for(const [lv,toMs] of matches){
-  const h=adam(lv,{skills:[sk(502245,1,lv),sk(502255,2,lv),sk(502265,3,lv),sk(502235,4,1)]})
+  const weapon=lv===40?30:29
+  const h=adam(lv,{weapon,skills:[sk(502245,1,lv),sk(502255,2,lv),sk(502265,3,lv),sk(502235,4,1)]})
   const u=unit(h), snapshot=unit(h), old=u.skills.find(s=>s.id===502255)
   const out=applyV41AdamTeamDefenseWindow(h,u), changed=out.unit.skills.find(s=>s.id===502255)
   assert.deepEqual(u,snapshot)
   assert.deepEqual(out.applied,{kind:'adam-team-defense-window',basis:'observed-nominal-adam-team-defense-window',
-    heroId:50022,skillId:502255,effectId:5022550,markerId:502272,weaponLevel:29,skillLevel:lv,fromMs:18754,toMs})
+    heroId:50022,skillId:502255,effectId:5022550,markerId:502272,weaponLevel:weapon,skillLevel:lv,fromMs:18754,toMs})
   assert.deepEqual(changed,{...old,buffs:old.buffs.map(b=>b.id===502272?{...b,every:toMs}:b)})
   assert.equal(changed.buffs.find(b=>b.id===502225),old.buffs.find(b=>b.id===502225))
   assert.equal(changed.buffs.find(b=>b.id===502272).effects,old.buffs.find(b=>b.id===502272).effects)
@@ -59,6 +60,37 @@ test('fails closed outside exact weapon range, reported skill levels, known owne
   assert.equal(result.unit,u)
   assert.equal(result.applied,null)
  }
+})
+
+test('the 502272 override and note must agree with the cap for the actual exclusive weapon',async()=>{
+ const b={heroes:[hero(50020,[sk(502005)])]}
+ const cases=[
+  [10,33,8980],[18,36,9160],[21,37,9220],[30,40,9400],
+  [10,36,null],[10,40,null],[17,36,null],[20,37,null],[29,40,null],
+  [29,38,null] // legal under the cap, but not one of the observed skill levels
+ ]
+ for(const [weapon,level,toMs] of cases){
+  const h=adam(level,{weapon}), a={heroes:[h,hero(50017)]}, u=unit(h)
+  const patched=applyV41AdamTeamDefenseWindow(h,u), label=`EW ${weapon}, skill ${level}`
+  const publicRun=simulate4WithEngine(a,b,baseline,1,options)
+  assert.deepEqual(publicRun,await simulate4AsyncWithEngine(a,b,baseline,1,options,{pause:async()=>{}}),label)
+  if(toMs===null){
+   assert.equal(patched.unit,u,label)
+   assert.equal(patched.applied,null,label)
+   assert.deepEqual(publicRun.engineExperiment.applied,[],label)
+   assert.deepEqual(view(publicRun),nativeAlpha(a,b,baseline,1,options),label)
+  }else{
+   assert.equal(patched.applied?.toMs,toMs,label)
+   assert.equal(publicRun.engineExperiment.applied[0]?.toMs,toMs,label)
+   assert.ok(isV41AdamTeamDefenseWindow(publicRun.engineExperiment.applied[0]),label)
+  }
+  assert.deepEqual(simulate4WithEngine(a,b,baseline,1,{trace:true,engineVersion:'v4'}),
+    simulate4(a,b,baseline,1,{trace:true}),label)
+ }
+ const legal=applyV41AdamTeamDefenseWindow(adam(40,{weapon:30}),unit(adam(40,{weapon:30}))).applied
+ const impossible={...legal,weaponLevel:29,side:0,slot:1}
+ assert.equal(isV41AdamTeamDefenseWindow(impossible),false)
+ assert.deepEqual(v41AdamTeamDefenseWindowNotes([impossible],'en'),[])
 })
 
 function pair(lv,cap,shots,{kill=false,seed=1397}={}){

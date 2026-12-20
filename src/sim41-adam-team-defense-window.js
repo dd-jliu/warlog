@@ -1,6 +1,7 @@
 // V4.1 Alpha: exact gold Adam's existing 502272 team defense, window only.
 // 502255 type-8 state and 502225 Spike Armor are separate branches.
 import { heroSkills } from './dict/heroskills.js'
+import { weaponSkillCaps } from './dict/weaponcaps.js'
 import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
 
@@ -16,11 +17,16 @@ const posInt=x=>Number.isSafeInteger(x)&&x>0
 const regularSlot=x=>posInt(x)&&x<=5
 const validWeight=x=>Number.isFinite(x)&&x>0
 const validEW=x=>Number.isSafeInteger(x)&&x>=10&&x<=30
+const supportedPair=(weapon,level)=>{
+  if(!validEW(weapon)||!levels.has(level)) return false
+  const cap=weaponSkillCaps[weapon]
+  return posInt(cap)&&level<=cap
+}
 const skip=(unit,reason)=>({unit,applied:null,reason})
 
 export function isV41AdamTeamDefenseWindow(row) {
   return row?.kind===KIND&&row.basis===BASIS&&row.heroId===HERO&&row.skillId===SKILL&&row.effectId===EFFECT&&
-    row.markerId===MARKER&&validEW(row.weaponLevel)&&levels.has(row.skillLevel)&&row.fromMs===OLD&&
+    row.markerId===MARKER&&supportedPair(row.weaponLevel,row.skillLevel)&&row.fromMs===OLD&&
     row.toMs===windowOf(row.skillLevel)&&(row.side===0||row.side===1)&&regularSlot(row.slot)
 }
 
@@ -36,7 +42,7 @@ export function applyV41AdamTeamDefenseWindow(raw,unit) {
   const family=carries.filter(s=>counterFamily(own(s,'skillId')))
   const carry=family[0],slot=own(carry,'slot'),skillLevel=own(carry,'skillLv'),toMs=windowOf(skillLevel)
   if(carries.some(c=>!catalog.has(own(c,'skillId')))||family.length!==1||own(carry,'skillId')!==SKILL||
-      !toMs||!Number.isSafeInteger(slot)||slot<0||carries.filter(c=>own(c,'slot')===slot).length!==1)
+      !supportedPair(weaponLevel,skillLevel)||!Number.isSafeInteger(slot)||slot<0||carries.filter(c=>own(c,'slot')===slot).length!==1)
     return skip(unit,'unverified-adam-team-defense-carry')
 
   const def=catalog.get(SKILL), learned=skillOf(SKILL), cadence=castIntervalOf(SKILL)
