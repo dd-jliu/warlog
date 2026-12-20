@@ -16,10 +16,11 @@ const sourceUrl=new URL('../src/sim41-core.js',import.meta.url)
 const nativeCore=await readFile(sourceUrl)
 function checkedNativeCore(source) {
   // 76eaf1d added an optional Lucius Aircraft marker filter and counter. The
-  // fixture supplies no such scope and strips Lucius's buff writes; the native
+  // Marshall 500832 also has a separately scoped optional window. The fixture
+  // supplies neither scope and strips Lucius's buff writes; the native
   // clock, shield grant/debit, direct payout and RNG boundaries are unchanged.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'bb791489df55decdba93e7b3f3342e27f19b2659bf62fdacec8cf6168c7f9846','native core drift; review fixture transform before running')
+    '2610d88a9be58ee877dc033ed18e4ee282236bb724facb95827e95bb389350df','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

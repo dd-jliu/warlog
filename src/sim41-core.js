@@ -4,6 +4,7 @@
 import { builtinModel4, lineUp4, supportOf, GORILLA_SLOT } from './sim4.js'
 import { pickTarget } from './targetrules.js'
 import { marshallRapidStartRecipient } from './v41-marshall-rapid-start.js'
+import { MARSHALL_ATTACK_WINDOW_MS, usesMarshallAttackWindow } from './sim41-marshall-attack-window.js'
 import { allowsAdamEwRecipient, isAdamEwSpikeWrite } from './sim41-adam-scope.js'
 import { excludesScarlettAllyWrite } from './v41-scarlett-ally-scope.js'
 import { excludesLuciusAircraftMarker } from './sim41-lucius-aircraft-scope.js'
@@ -89,6 +90,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   let williamsExcludedRecipients = 0
   let luciusAircraftExcludedRecipients = 0
   let marshallRapidStartRedirects = 0
+  let marshallAttackWindowsShortened = 0
   const wins = [0, 0, 0]
   const dealt = [base[0].map(() => 0), base[1].map(() => 0)]
   // What the drone of each side dealt, kept apart from the hero rows: a report counts a hero's
@@ -354,7 +356,13 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 side, skillId: sk.id, marker: buff.id, onEnemy: buff.onEnemy, effects: buff.effects,
                 targetRegular: selected < heroes[side], targetHero: recipient.id, targetArmy: recipient.army, targetSlot: recipient.slot
               })) luciusAircraftExcludedRecipients++
-              else carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })
+              else if (buff.id === 500832 && side === aj && ak < heroes[aj] &&
+                heroes[side] === 5 && selected < heroes[side] &&
+                usesMarshallAttackWindow(opts.marshallAttackWindows?.[side], me, recipient, sk, buff, at) &&
+                hp[side].slice(0, 5).every(value => value > 0)) {
+                marshallAttackWindowsShortened++
+                carried[side][selected].set(buff.id, { until: at + MARSHALL_ATTACK_WINDOW_MS, effects: buff.effects })
+              } else carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })
             }
             pool.splice(i, 1)
           }
@@ -401,13 +409,14 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   }
 
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
-  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0) result.engineRules = {
+  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0) result.engineRules = {
     ...(adamExcludedRecipients > 0 ? { adamExcludedRecipients } : {}),
     ...(sarahExcludedRecipients > 0 ? { sarahExcludedRecipients } : {}),
     ...(scarlettExcludedRecipients > 0 ? { scarlettExcludedRecipients } : {}),
     ...(luciusAircraftExcludedRecipients > 0 ? { luciusAircraftExcludedRecipients } : {}),
     ...(williamsExcludedRecipients > 0 ? { williamsExcludedRecipients } : {}),
-    ...(marshallRapidStartRedirects > 0 ? { marshallRapidStartRedirects } : {})
+    ...(marshallRapidStartRedirects > 0 ? { marshallRapidStartRedirects } : {}),
+    ...(marshallAttackWindowsShortened > 0 ? { marshallAttackWindowsShortened } : {})
   }
   if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
   if (wantTaken) {

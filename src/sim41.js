@@ -24,6 +24,7 @@ import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
 import { applyV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
 import { applyV41ScarlettShieldWindow } from './sim41-scarlett-shield-window.js'
 import { applyV41AdamTeamDefenseWindow } from './sim41-adam-team-defense-window.js'
+import { openedMarshallAttackWindows } from './sim41-marshall-attack-window.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -209,7 +210,10 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 
 function trialOptions(opts, lineups, sides) {
   const { openedReports, marshallOpenedReports, allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
-  return { ...usable, demoLineups: lineups, luciusAirOnlyScopes: openedLuciusAirOnlyScopes(sides, openedReports), marshallSides: marshallRapidStartSides(sides, marshallOpenedReports, lineups ?? sides.map(lineUp4)) }
+  const compiled = lineups ?? sides.map(lineUp4)
+  const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
+  return { ...usable, demoLineups: lineups, luciusAirOnlyScopes: openedLuciusAirOnlyScopes(sides, openedReports),
+    marshallSides, marshallAttackWindows: openedMarshallAttackWindows(sides, marshallOpenedReports, compiled, marshallSides) }
 }
 
 export function simulate4WithEngine(a, b, model, runs, opts) {
