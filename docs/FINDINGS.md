@@ -870,6 +870,42 @@ X = hp / (1 + 75060) - 50066 * (1 + 50076) - T
 2,172,998. It grows with level but not cleanly. Given 19.7 the missing input is most
 likely one of the side-level channels that never reaches the unit effects.
 
+### 19.8.1 Same-formation Missile Specialist opening comparison (mode 11, v8)
+
+One pair of opening-only captures compares four exact Lv.1 Missile
+Specialist carries with three, using the same original side and the same
+4 Missile + 1 Aircraft formation. The four-source lineup carries
+McGregor `501360`, Swift `501560`, Adam `502280`, and Tesla `501680`.
+In the three-source lineup Fiona replaces Adam in the same slot and does
+not carry `501470`; the other sources remain. The three common Missile
+recipients and one Aircraft control have the same original instances,
+positions, recorded builds, and prebattle troop entries. Each of these
+four heroes keeps `75060/75160/75260` at nominal **+15%** in both
+captures (each stored as the same float32 value), matching the displayed
+formation bonus. No bonus normalization was applied.
+
+| Matched originals (within one pair) | Opening fields | Four sources minus three |
+|---|---|---|
+| 3 Missile recipients: McGregor, Swift, Tesla | `75050/75150/75250` | **+7.5 percentage points in all nine** |
+| 1 Aircraft control: Lucius | `75050/75150/75250` | No change in all three |
+| Same Missile recipients | Separate Missile-type `75054/75154/75254` | No change |
+| All four common originals | Reported `50015` ATK and `50017` DEF | Exactly unchanged |
+
+Recorded opening and max HP agree within each of these rows. Opening HP
+is higher in the four-source capture for McGregor (+98,966; +0.79%),
+Swift (+47,242; +0.45%), and Tesla (+44,430; +0.43%), and unchanged for
+Lucius. The compared fields have no populated writer reasons. The
+opponent differs, the selected side's skin progress submessage differs,
+and `76050` also changes for McGregor and Swift. This is strong
+same-formation evidence that the extra Specialist is represented in
+the **reported opening modifier pool** in these captures, not that it
+alone caused the HP differences or raised final ATK/DEF. It does not
+identify a stacking formula or establish the result in another mode.
+Preserve the supplied opening stats; do not apply another +7.5% to
+them. The comparison used opening fields only, with no outcome,
+action, terminal-HP, or settlement inspection (source review:
+`4ff0889`; WL-157).
+
 ### 19.9 Reproduce
 
 ```bash
