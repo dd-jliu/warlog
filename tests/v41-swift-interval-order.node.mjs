@@ -14,9 +14,15 @@ const seedDefault=1397
 
 const sourceUrl=new URL('../src/sim41-core.js',import.meta.url)
 const nativeCore=await readFile(sourceUrl)
-assert.equal(createHash('sha256').update(nativeCore).digest('hex'),
-  'df59bb5d6b15c5a2a183a1a2cfc1a44623994d173a15f60f2d091bb32cbf0090','native core drift; review fixture transform before running')
-let core=nativeCore.toString('utf8')
+function checkedNativeCore(source) {
+  // 76eaf1d added an optional Lucius Aircraft marker filter and counter. The
+  // fixture supplies no such scope and strips Lucius's buff writes; the native
+  // clock, shield grant/debit, direct payout and RNG boundaries are unchanged.
+  assert.equal(createHash('sha256').update(source).digest('hex'),
+    'bb791489df55decdba93e7b3f3342e27f19b2659bf62fdacec8cf6168c7f9846','native core drift; review fixture transform before running')
+  return source.toString('utf8')
+}
+let core=checkedNativeCore(nativeCore)
 function replaceOnce(anchor,replacement) {
   assert.equal(core.split(anchor).length,2,'native audit insertion point must be unique')
   core=core.replace(anchor,replacement)
@@ -131,6 +137,17 @@ const compareNative = (projection,observed) => {
     assert.equal(x.crit,hit.crit)
   })
 }
+
+test('the byte pin rejects a changed native HP debit even with unchanged insertion anchors',()=>{
+  const source=nativeCore.toString('utf8')
+  const debit='          hp[foeSide][k] -= dmg - absorbed'
+  assert.equal(source.split(debit).length,2)
+  const mutated=Buffer.from(source.replace(debit,'          hp[foeSide][k] -= dmg + absorbed'))
+  assert.equal(mutated.length,nativeCore.length)
+  assert.throws(()=>checkedNativeCore(mutated),{
+    code:'ERR_ASSERTION',message:/native core drift; review fixture transform before running/
+  })
+})
 
 test('modeled three-recipient atomic packet reorders shield spending and HP, with no change in gross/crit or owner choice',t=>{
   let laterShared=0,laterSeparate=0
