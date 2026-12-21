@@ -86,3 +86,24 @@ separate matched overlap/regrant case and a near-cap case with and without
 target resistance. The team `5008105` branch needs its own timed receipt
 and recipient check, not the EW child timeline. Keep a proposed consumer
 off unless those facts are independently established.
+
+## Follow-up: Full Assault team crit marker
+
+At `37839be8713518d3ea43a0df9864e45cbd3cd6f6`, the pinned previously
+exposed historical cohort contained 15 ordinary v8 PvP reports (52
+outside this scope). Four reports each contained one qualifying Marshall
+carrying `500855`. The scanner paired unique, ordered declarations and
+resolve packets by original caster and action ID. Of 50 exact marker
+rows, eight nonregular recipients were excluded. The 42 qualifying
+regular-ally `5008105` grants across ten packets and four actors all encoded
+expiry 8,000 ms after the grant: 33 at skill level 36 and nine at level 40.
+None encoded the learned 25,164 ms value. The grant could occur 0–400 ms
+after the declaration; use grant time for the nominal expiry.
+
+This confirms the nominal interval, not actual removal, effective chance,
+stacking, targeting for other lineups, or the `500815` attack sibling's
+duration. Results exclude other PvP modes and do not use actual outcomes.
+A fixed-seed synthetic contrast pins the first Full Assault cast and
+exercises both marker clocks without activating a runtime rule. The current critical roll still does not read
+the live 50011 write. Do not copy this duration onto the attack marker,
+change the crit formula, or replace the default V4 dictionary.

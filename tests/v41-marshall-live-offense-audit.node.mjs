@@ -27,7 +27,7 @@ function focus(compiled,id) {
 const markers = new Set([TEAM_ATTACK,TEAM_CRIT,EW_ATTACK,EW_CRIT])
 
 function dryRun(params={}) {
-  const { seed=1397, baseCrit=.26, enemyResist=0, markerOverrides={}, durationOverrides={}, recipientHp=500000000, enabled=true }=params
+  const { seed=1397, baseCrit=.26, enemyResist=0, markerOverrides={}, durationOverrides={}, recipientHp=500000000, enabled=true, firstTeamCastOnly=false }=params
   const tank={heroes:[marshall(),
     {...ordinary(KIMBERLY,145000,baseCrit),hp:recipientHp,weapon:30,skills:[{skillId:KW_AUTO,skillLv:40,slot:1}]},
     ...[50006,50007,50021].map(x=>ordinary(x))],power:63360000}
@@ -41,7 +41,7 @@ function dryRun(params={}) {
     }
   }
   if(enabled) ready[0][0].skills = ready[0][0].skills.map(s=>s.id!==TACTIC&&s.id!==EW_CHILD?s:{
-    ...s,buffs:s.buffs.map(b=>{
+    ...s,every:firstTeamCastOnly&&s.id===TACTIC?Infinity:s.every,buffs:s.buffs.map(b=>{
       if(!markers.has(b.id))return b
       // Synthetic receiver pinning only. Preserve the marker dispatch, value
       // keys, exact compiler clock, RNG draw, and the rest of the combat code.
@@ -198,4 +198,24 @@ test('a disabled probe is the unmodified V4.1 core and async traces agree on the
     assert.deepEqual(await dryRun({enabled}).runAsync(),sync)
     if(!enabled) for(const version of ['v4','v4.1']) assert.deepEqual(dryRun({enabled}).defaultRun(version),sync)
   }
+})
+
+test('Full Assault team crit clock changes live marker duty but not the native hit tape',()=>{
+  // Pin only the first cast: the fixture's ally attacks miss the short gaps
+  // between natural regrants, so the repeating case has no expiry witness.
+  const firstTeamCastOnly=true
+  let originalReads=0, shortReads=0
+  for(let seed=1397;seed<1437;seed++){
+    const current=dryRun({seed,firstTeamCastOnly}).run()
+    const shortened=dryRun({seed,firstTeamCastOnly,durationOverrides:{[TEAM_CRIT]:8000}}).run()
+    originalReads+=readCount(current,TEAM_CRIT)
+    shortReads+=readCount(shortened,TEAM_CRIT)
+    assert.deepEqual(shortened.skills,current.skills)
+    assert.deepEqual(shortened.ally,current.ally)
+    assert.deepEqual({...shortened.observedMarkerReads,[TEAM_CRIT]:readCount(current,TEAM_CRIT)},current.observedMarkerReads)
+  }
+  assert(shortReads>0 && shortReads<originalReads)
+  const current=dryRun({baseCrit:0,firstTeamCastOnly}).run()
+  const wrongSibling=dryRun({baseCrit:0,firstTeamCastOnly,durationOverrides:{[TEAM_ATTACK]:8000}}).run()
+  assert.notDeepEqual(wrongSibling.ally,current.ally,'the attack sibling must remain a separate control')
 })
