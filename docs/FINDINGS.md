@@ -2037,3 +2037,28 @@ and [ordered feature contract](V41-ORDERED-TRAINING-FEATURES.md).
 The existing Lucius Lv.1 aid proxy `502180` (exclusive weapon 1–29) used a fitted lifetime of 21.200 s. The exact `5021451 → 502121` grant evidence summarized in [the Aircraft skill audit](V41-AIRCRAFT-ALL-SKILL-TARGETS.md) supports a 3 s nominal window for this branch. This is separate from the EW30 `502190` aid and both tactical team shields.
 
 In the V4.1 candidate, the existing simulated grant still arrives at the same time and gives the same amount to the same modeled recipient. One controlled trace ended Lucius after his first grant to prevent refreshing the shield: the ally still absorbed damage at 4.999 s, but not at 5.000 s (a 2.000 s grant). This does not establish the real trigger, recipient priority, or amount. V4 and fitted data are unchanged.
+
+## 31. What a saved opening snapshot can prove about timing
+
+**Scope:** Synthetic ordinary PvP v8 packets on the integration baseline
+`39191d12bb8c3430bea84797f3d2895dcaf1f49c`. These checks do not read real
+outcomes or prove an attack-speed effect's gameplay timing or completeness.
+
+The current decoder and saved-player path lose information that a strict
+Tesla/McGregor timing rule would need. Missing unit weapon (#18), summon
+(#20), and awakening (#25) fields and explicitly encoded zero yield
+identical normalized reports and saved/restored players. Contradictory
+duplicate scalar tags yield the same result as a single final occurrence.
+For attack-speed effect 75650, an omitted value (#2) remains missing,
+but a float32 zero, a varint zero using the wrong wire type, and
+conflicting duplicate values ending in float32 zero are indistinguishable
+after decoding.
+
+Restoring the original **parsed** report cannot recover distinctions already
+lost during decoding. The existing McGregor join labels a matched original
+as an opening-speed assumption; a missing original or reordered actor does
+not qualify for that join. A future validator should obtain strictly typed
+presence and duplicate status at decode time, bind it to the exact original
+report side and actor, and keep it separate from a completeness claim.
+An unobserved positive modifier is not evidence that no modifier existed.
+No timer, target selection, model, or runtime behavior was changed here.
