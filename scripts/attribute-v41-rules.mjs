@@ -27,6 +27,7 @@ const KINDS = new Map([
   ['lucius-team-shield-window', 'lucius-team-shield-window'],
   ['lucius-aid-shield-window', 'lucius-aid-shield-window'],
   ['fiona-tactic-recurrence', 'fiona-tactic-recurrence'],
+  ['tesla-tactic-repeat-estimate', 'tesla-tactic-repeat-estimate'],
   ['sarah-aircraft-buff-window', 'sarah-aircraft-buff-window'],
   ['mcgregor-self-marker-window', 'mcgregor-self-marker-window'],
   ['scarlett-shield-window', 'scarlett-shield-window'],

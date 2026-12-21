@@ -261,7 +261,7 @@ test('The 38 basic-attack variants have a visible bold heading and a distinct ev
 
 test('All existing hero notes appear once in three named native disclosure groups, with the plan outside', () => {
   const markerGroups = {
-    timing: ['marshall-500855-cadence', 'fiona-tactic-cadence', 'kimberly-periodic'],
+    timing: ['marshall-500855-cadence', 'fiona-tactic-cadence', 'tesla-tactic-repeat-estimate', 'kimberly-periodic'],
     protection: ['murphy-barrier-window', 'lucius-window', 'lucius-team-shield-window', 'lucius-aid-shield-window', 'mcgregor-self-window', 'scarlett-shield-window'],
     recipients: ['lucius-aircraft', 'williams-front', 'marshall-rapid-start', 'adam-team-defense-window', 'sarah-aircraft-window']
   }

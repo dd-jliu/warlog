@@ -7,6 +7,7 @@ const releaseGroups = {
   timing: [
     ['marshall-500855-cadence', 'marshallCadence'],
     ['fiona-tactic-cadence', 'fiona'],
+    ['tesla-tactic-repeat-estimate', 'teslaRepeat'],
     ['kimberly-periodic', 'kimberly']
   ],
   protection: [
@@ -37,6 +38,7 @@ const copy = {
     scarlettWindow: '金色 Scarlett 的战技护盾生效后持续 9 秒；护盾量、目标和减伤不变。',
     sarahWindow: '金色 Sarah 的空军友军攻击增益在生效后持续 10 秒；不改变谁获得增益或她的战技伤害。',
     fiona: 'Fiona 的原版战技在开局明确有 +10% 战技加速时，后续约每 9.09 秒释放；第一次不变。',
+    teslaRepeat: skill => `特斯拉五星「${skill}」在明确记录开场冷却速度 +10% 时，后续施放间隔估算为 9.09 秒。首次施放不变。仅适用于明确标注专武 0–9 级的非战报输入；导入战报仍用原间隔。`,
     kimberly: 'Kimberly 专武 30 级只在原普通 PvP 记录匹配时取消无证据的周期施放；还不模拟真实触发。',
     marshall: 'Marshall 的快速启动仅在原普通 PvP 阵容匹配、开局攻击最高者唯一时调整目标；无战报、换装备或换站位时沿用原规则。',
     mcgregorSelfWindow: '麦格雷戈专武 30 级的「乘胜追击」仅把已有的自身减伤持续时间改为 8 秒。施放时机、嘲讽和反击不变。',
@@ -83,6 +85,7 @@ const copy = {
     scarlettWindow: 'Gold Scarlett’s tactic shield lasts 9 seconds after it is applied. Shield amount, recipients and damage reduction are unchanged.',
     sarahWindow: 'Gold Sarah’s Aircraft ally attack buff lasts 10 seconds after it is applied. Who receives it and her tactic damage are unchanged.',
     fiona: 'Fiona’s base tactic repeats about every 9.09 seconds only with an explicit +10% opening tactic-speed bonus. Its first cast is unchanged.',
+    teslaRepeat: skill => `For five-star Tesla’s base ${skill}, the estimated repeat interval is 9.09 seconds at explicit +10% opening cooldown speed. The first cast is unchanged. Only non-report inputs with an explicit exclusive-weapon level of 0–9 qualify. Imported reports retain the existing cadence.`,
     kimberly: 'With matching original ordinary PvP evidence, Kimberly’s level-30 exclusive weapon no longer schedules an unsupported periodic cast. Its real trigger is not simulated.',
     marshall: 'Marshall’s Rapid Start uses the unique highest opening attack only for a matching original ordinary PvP lineup. Missing reports or gear or position edits keep the old rule.',
     mcgregorSelfWindow: 'With McGregor’s level-30 exclusive weapon, Winning Pursuit’s existing self damage reduction now lasts 8 seconds. Cast timing, taunt and counters are unchanged.',
@@ -129,6 +132,7 @@ const copy = {
     scarlettWindow: 'Der Taktikschild der goldenen Scarlett hält nach der Anwendung 9 Sekunden. Schildstärke, Empfänger und Schadensreduktion bleiben unverändert.',
     sarahWindow: 'Der Angriffsbonus der goldenen Sarah für Luftwaffen-Verbündete hält nach der Anwendung 10 Sekunden. Empfänger und Taktikschaden bleiben unverändert.',
     fiona: 'Fionas Basistaktik wiederholt sich nur mit ausdrücklich belegten +10 % Taktiktempo zu Beginn ungefähr alle 9,09 Sekunden. Der erste Einsatz bleibt gleich.',
+    teslaRepeat: skill => `Für Teslas „${skill}“ auf fünf Sternen beträgt das geschätzte Folgeintervall bei ausdrücklich erfassten +10 % Abklingtempo zu Beginn 9,09 Sekunden. Der erste Einsatz bleibt gleich. Dies gilt nur für Eingaben ohne Bericht mit ausdrücklich angegebener Spezialwaffenstufe 0–9. Importierte Berichte behalten den bisherigen Takt.`,
     kimberly: 'Bei passendem Originalbericht aus normalem PvP wird bei Kimberlys Spezialwaffe der Stufe 30 keine unbelegte periodische Auslösung mehr eingeplant. Der tatsächliche Auslöser wird noch nicht simuliert.',
     marshall: 'Marshalls Schnellstart nutzt den eindeutig höchsten Startangriff nur bei passender Originalaufstellung eines normalen PvP-Kampfs. Fehlt der Bericht oder wurden Ausrüstung oder Position geändert, bleibt die alte Regel.',
     mcgregorSelfWindow: 'Mit McGregors Spezialwaffe der Stufe 30 hält die bestehende eigene Schadensreduktion von Nachsetzen jetzt 8 Sekunden. Einsatzzeitpunkt, Verspotten und Konter bleiben unverändert.',
@@ -180,7 +184,8 @@ export function progressEngineHtml(language) {
   const heroChanges = Object.entries(releaseGroups).map(([group, entries]) => `<div class="progress-release-group" data-progress-release-group="${group}">
       <h4>${esc(c.groupTitles[group])}</h4>
       <ul class="notes">${entries.map(([key, name]) => {
-        const detail = name === 'marshallCadence' ? c.marshallCadence(skillName(500855, locale), skillName(500815, locale)) : c[name]
+        const detail = name === 'marshallCadence' ? c.marshallCadence(skillName(500855, locale), skillName(500815, locale)) :
+          name === 'teslaRepeat' ? c.teslaRepeat(skillName(501615, locale)) : c[name]
         return `<li><p data-progress-${key}>${esc(detail)}</p></li>`
       }).join('')}</ul>
     </div>`).join('\n')

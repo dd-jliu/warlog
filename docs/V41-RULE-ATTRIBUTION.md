@@ -22,7 +22,7 @@ Exit codes: `0` every arm attributed and no arm changed, `2` invalid input, `3` 
 
 | Rule id | Isolable here |
 | --- | --- |
-| `fiona-tactic-recurrence`, `scarlett-shield-window`, `sarah-aircraft-buff-window`, `adam-team-defense-window`, `mcgregor-self-marker-window`, `dva-first-normal` | Yes, with authored pairs. |
+| `fiona-tactic-recurrence`, `tesla-tactic-repeat-estimate`, `scarlett-shield-window`, `sarah-aircraft-buff-window`, `adam-team-defense-window`, `mcgregor-self-marker-window`, `dva-first-normal` | Yes, with authored pairs. |
 | `lucius-team-marker-window` and `lucius-team-shield-window` | Not as separate arms: one Lucius build admits both, so the runner refuses it as a bundle. |
 | `basic-star-addition` | Classified, but no shipped arm yet. |
 | `murphy-barrier-window`, `kimberly-inert-trigger-suppression`, `marshall-observed-tactic-clock`, `dva-clock-candidate`, `mcgregor-clock-candidate` | No. Each needs opened original reports, a saved-opening assumption or the built-in demo pair. This runner supplies none of them, and an arm that admits one is refused as `requires-opened-context`. |

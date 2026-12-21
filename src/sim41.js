@@ -12,6 +12,7 @@ import { applyV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-windo
 import { applyV41LuciusAidShieldWindow } from './sim41-lucius-aid-shield-window.js'
 import { applyV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
 import { applyV41FionaTacticCadence } from './sim41-fiona-tactic-clock.js'
+import { applyV41TeslaTacticCadence } from './sim41-tesla-tactic-clock.js'
 import { heroesOf } from './sim.js'
 import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
@@ -196,12 +197,24 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   }
   if (!isDemo) {
     const ordinary = marshallRapidStartSides(pair, opts.marshallOpenedReports, lineups)
-    if (ordinary.some(Boolean) && noModeledTacticSpeedChanges([...lineups, ...pair.map(supportOf)])) {
+    const tesla = pair.map(roster => heroesOf(roster).filter(hero => hero?.id === 50016).length === 1)
+    if ((ordinary.some(Boolean) || tesla.some(Boolean)) && noModeledTacticSpeedChanges([...lineups, ...pair.map(supportOf)])) {
       for (const [side, roster] of pair.entries()) {
         if (!ordinary[side]) continue
         const raw = heroesOf(roster)
         lineups[side] = lineups[side].map((unit, i) => {
           const trial = applyV41MarshallTacticClock(raw[i], unit, { originalOrdinary: true, stableTacticSpeed: true })
+          if (trial.applied) applied.push({ side, slot: unit.slot, ...trial.applied })
+          return trial.unit
+        })
+      }
+      for (const [side, roster] of pair.entries()) {
+        if (!tesla[side]) continue
+        const raw = heroesOf(roster)
+        const reportLinked = opts.openedReports?.[side] != null ||
+          (!!roster && typeof roster === 'object' && 'reportId' in roster)
+        lineups[side] = lineups[side].map((unit, i) => {
+          const trial = applyV41TeslaTacticCadence(raw[i], unit, { stableTacticSpeed: true, reportLinked })
           if (trial.applied) applied.push({ side, slot: unit.slot, ...trial.applied })
           return trial.unit
         })

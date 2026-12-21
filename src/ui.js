@@ -22,6 +22,8 @@ import { isV41LuciusAidShieldWindow } from './sim41-lucius-aid-shield-window.js'
 import { v41LuciusTeamShieldWindowNotes, v41LuciusAidShieldWindowNotes } from './sim41-lucius-team-shield-output.js'
 import { isV41FionaTacticCadence } from './sim41-fiona-tactic-clock.js'
 import { v41FionaTacticCadenceNotes } from './sim41-fiona-tactic-output.js'
+import { isV41TeslaTacticCadence } from './sim41-tesla-tactic-clock.js'
+import { v41TeslaTacticCadenceNotes } from './sim41-tesla-tactic-output.js'
 import { isV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
 import { v41SarahAllyWindowNotes } from './sim41-sarah-ally-output.js'
 import { isV41ScarlettShieldWindow } from './sim41-scarlett-shield-window.js'
@@ -115,7 +117,7 @@ function drawEngineResult(){
  note.hidden=last.engineEffective!=='v4.1'
  if(note.hidden)return
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x))
+ const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
@@ -130,6 +132,7 @@ function drawEngineResult(){
  lines.push(...v41WilliamsBaseIronWillNotes(last.engineApplied,language,skillName))
  lines.push(...v41WilliamsOverwhelmNotes(last.engineApplied,language))
  lines.push(...v41FionaTacticCadenceNotes(last.engineApplied,language))
+ lines.push(...v41TeslaTacticCadenceNotes(last.engineApplied,language))
  lines.push(...v41SarahAllyWindowNotes(last.engineApplied,language))
  lines.push(...v41ScarlettShieldWindowNotes(last.engineApplied,language))
  lines.push(...v41AdamTeamDefenseWindowNotes(last.engineApplied,language))
