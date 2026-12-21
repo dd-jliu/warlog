@@ -11,41 +11,7 @@ import { createGuard } from './fetchguard.js'
 import { read } from './read.js'
 import { configured as poolConfigured, saveReport, activeModel } from './pool.js'
 
-// Report downloads. Both builds serve /data: the page asks the host to fetch a .bin, and the
-// pause in fetchguard.js is what keeps the host address inside the CDN's limits. A report the
-// host already fetched is answered from memory, so the same ID never reaches the CDN twice.
-const recent = new Map()
-const fetched = new Map()
-let fetchedBytes = 0
-const FETCHED_BUDGET = 24e6
-const remember = (id, bytes) => {
-  fetched.set(id, bytes)
-  fetchedBytes += bytes.length
-  while (fetchedBytes > FETCHED_BUDGET && fetched.size > 1) {
-    const [key, value] = fetched.entries().next().value
-    fetched.delete(key)
-    fetchedBytes -= value.length
-  }
-}
 const bin = (bytes, source) => new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'private, max-age=3600', 'x-warlog-source': source } })
-
-// The pause is global: Cloudflare KV when the deployment binds WARLOG_KV, otherwise a reserved
-// row of the Postgres table the player library uses, otherwise this isolate only.
-const GUARD_KEY = 'report-fetch-pause'
-const GUARD_ROW = 'fetch-guard'
-const guard = createGuard({
-  read: env => (env.WARLOG_KV ? env.WARLOG_KV.get(GUARD_KEY, 'json') : configured(env) ? readState(env, GUARD_ROW) : null),
-  write: async (env, state) => {
-    const value = { v: 1, ...state }
-    if (env.WARLOG_KV) {
-      // The key expires with the pause, so nothing has to clean it up.
-      const ttl = Math.ceil((state.blockedUntil - Date.now()) / 1000)
-      await env.WARLOG_KV.put(GUARD_KEY, JSON.stringify(value), ttl > 60 ? { expirationTtl: ttl } : undefined)
-      return
-    }
-    if (configured(env)) await writeState(env, GUARD_ROW, value)
-  }
-})
 const pausedByHost = env => env.WARLOG_FETCH === 'off'
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } })
 // GET and PUT are both public: the library is shared, so no browser needs a credential to read it
@@ -151,7 +117,44 @@ function ocr(path){
  return new Response(bytes,{headers:{'content-type':ocrTypes[name],'cache-control':'private, max-age=86400'}})
 }
 
-export default {async fetch(req,env={}){
+// One factory instance owns one isolate's cache, budget and pause. Tests can create
+// another isolate without parsing a second copy of the bundled application and OCR assets.
+export function createWorker() {
+  // Report downloads. Both builds serve /data: the page asks the host to fetch a .bin, and the
+  // pause in fetchguard.js is what keeps the host address inside the CDN's limits. A report the
+  // host already fetched is answered from memory, so the same ID never reaches the CDN twice.
+  const recent = new Map()
+  const fetched = new Map()
+  let fetchedBytes = 0
+  const FETCHED_BUDGET = 24e6
+  const remember = (id, bytes) => {
+    fetched.set(id, bytes)
+    fetchedBytes += bytes.length
+    while (fetchedBytes > FETCHED_BUDGET && fetched.size > 1) {
+      const [key, value] = fetched.entries().next().value
+      fetched.delete(key)
+      fetchedBytes -= value.length
+    }
+  }
+
+  // The pause is global: Cloudflare KV when the deployment binds WARLOG_KV, otherwise a reserved
+  // row of the Postgres table the player library uses, otherwise this isolate only.
+  const GUARD_KEY = 'report-fetch-pause'
+  const GUARD_ROW = 'fetch-guard'
+  const guard = createGuard({
+    read: env => (env.WARLOG_KV ? env.WARLOG_KV.get(GUARD_KEY, 'json') : configured(env) ? readState(env, GUARD_ROW) : null),
+    write: async (env, state) => {
+      const value = { v: 1, ...state }
+      if (env.WARLOG_KV) {
+        // The key expires with the pause, so nothing has to clean it up.
+        const ttl = Math.ceil((state.blockedUntil - Date.now()) / 1000)
+        await env.WARLOG_KV.put(GUARD_KEY, JSON.stringify(value), ttl > 60 ? { expirationTtl: ttl } : undefined)
+        return
+      }
+      if (configured(env)) await writeState(env, GUARD_ROW, value)
+    }
+  })
+  return {async fetch(req,env={}){
  const path=new URL(req.url).pathname
  if(path==='/players')return players(req,env)
  if(path==='/reports')return pool(req,env)
@@ -197,3 +200,6 @@ export default {async fetch(req,env={}){
  return bin(bytes,'cdn')
  }catch{return json({source:'network'},502)}
 }}
+}
+
+export default createWorker()

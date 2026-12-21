@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
@@ -10,10 +10,12 @@ const bin = id => new Uint8Array(gunzipSync(Buffer.from(backup[id], 'base64')))
 const cdn = id => 'https://lastwar-fight-report-s3.akamaized.net/report/' + prefix(id) + '/' + id + '.bin'
 const get = path => new Request('https://warlog.test' + path)
 
-// A fresh module instance per test: the pause, the fetched reports and the per-minute budget of
-// one test must not leak into the next.
-let instance = 0
-const fresh = async () => (await import(pathToFileURL(resolve('dist/server/index.js')).href + '?instance=' + ++instance)).default
+// Load the built Worker once; create genuinely independent route state for each test.
+let fresh
+beforeAll(async () => {
+  const { createWorker } = await import(pathToFileURL(resolve('dist/server/index.js')).href)
+  fresh = createWorker
+})
 
 // Stands in for the game CDN and for Postgres, and records every URL that was asked for.
 const stub = handler => {
@@ -28,10 +30,10 @@ const stub = handler => {
 const isCdn = u => u.startsWith('https://lastwar-fight-report-s3')
 afterEach(() => vi.unstubAllGlobals())
 
-describe('report fetch route', () => {
+describe.sequential('report fetch route', () => {
   it('reports that fetching is open', async () => {
     const calls = stub(() => new Response('nope', { status: 500 }))
-    const res = await (await fresh()).fetch(get('/data/status'))
+    const res = await fresh().fetch(get('/data/status'))
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ v: 1, paused: false })
     expect(calls).toEqual([])
@@ -40,7 +42,7 @@ describe('report fetch route', () => {
   it('downloads a report and answers the second request from memory', async () => {
     const id = ids[0]
     const calls = stub(u => (u === cdn(id) ? new Response(bin(id)) : new Response('nope', { status: 500 })))
-    const worker = await fresh()
+    const worker = fresh()
     const first = await worker.fetch(get('/data/' + id))
     expect(first.status).toBe(200)
     expect(first.headers.get('x-warlog-source')).toBe('cdn')
@@ -52,7 +54,7 @@ describe('report fetch route', () => {
 
   it('refuses an id that is not 19 digits', async () => {
     const calls = stub(() => new Response('nope', { status: 500 }))
-    const res = await (await fresh()).fetch(get('/data/123'))
+    const res = await fresh().fetch(get('/data/123'))
     expect(res.status).toBe(404)
     expect(calls).toEqual([])
   })
@@ -60,7 +62,7 @@ describe('report fetch route', () => {
   it('answers 422 when the bytes are not a report', async () => {
     const id = ids[1]
     stub(u => (u === cdn(id) ? new Response(new Uint8Array([1, 2, 3])) : new Response('nope', { status: 500 })))
-    const res = await (await fresh()).fetch(get('/data/' + id))
+    const res = await fresh().fetch(get('/data/' + id))
     expect(res.status).toBe(422)
     expect((await res.json()).source).toBe('parse')
   })
@@ -68,13 +70,13 @@ describe('report fetch route', () => {
   it('passes the CDN status on when the report is missing', async () => {
     const id = ids[2]
     stub(u => (u === cdn(id) ? new Response('missing', { status: 404 }) : new Response('nope', { status: 500 })))
-    const res = await (await fresh()).fetch(get('/data/' + id))
+    const res = await fresh().fetch(get('/data/' + id))
     expect(res.status).toBe(404)
     expect(await res.json()).toMatchObject({ source: 'cdn', status: 404 })
   })
 
   it('pauses every browser after one throttled answer', async () => {
-    const worker = await fresh()
+    const worker = fresh()
     const first = ids[3], second = ids[4]
     const calls = stub(u => (u === cdn(first) ? new Response('slow down', { status: 429 }) : new Response('nope', { status: 500 })))
     const tripped = await worker.fetch(get('/data/' + first))
@@ -90,7 +92,7 @@ describe('report fetch route', () => {
   })
 
   it('keeps its own budget without pausing anyone', async () => {
-    const worker = await fresh()
+    const worker = fresh()
     const many = [...ids, '1'.repeat(19), '2'.repeat(19), '3'.repeat(19)].slice(0, 9)
     stub(u => (isCdn(u) ? new Response(bin(ids[0])) : new Response('nope', { status: 500 })))
     let last
@@ -101,7 +103,7 @@ describe('report fetch route', () => {
   })
 
   it('serves nothing when the host switched fetching off', async () => {
-    const worker = await fresh()
+    const worker = fresh()
     const calls = stub(() => new Response('nope', { status: 500 }))
     const res = await worker.fetch(get('/data/' + ids[5]), { WARLOG_FETCH: 'off' })
     expect(res.status).toBe(503)
@@ -117,15 +119,31 @@ describe('report fetch route', () => {
       put: async (key, value, options) => { store.set(key, value); expect(options.expirationTtl).toBeGreaterThan(60) }
     }
     const calls = stub(u => (isCdn(u) ? new Response('slow down', { status: 429 }) : new Response('nope', { status: 500 })))
-    const tripped = await (await fresh()).fetch(get('/data/' + ids[0]), { WARLOG_KV: kv })
+    const tripped = await fresh().fetch(get('/data/' + ids[0]), { WARLOG_KV: kv })
     expect(tripped.status).toBe(503)
     expect(await tripped.json()).toMatchObject({ source: 'cdn', paused: true })
     expect(store.size).toBe(1)
     const before = calls.length
-    const next = await (await fresh()).fetch(get('/data/' + ids[1]), { WARLOG_KV: kv })
+    const next = await fresh().fetch(get('/data/' + ids[1]), { WARLOG_KV: kv })
     expect(next.status).toBe(503)
     expect(await next.json()).toMatchObject({ source: 'paused' })
     expect(calls.length).toBe(before)
+  })
+
+  it('keeps a pause local when independent isolates do not share a binding', async () => {
+    const [first, second] = ids
+    const calls = stub(u => (u === cdn(first)
+      ? new Response('slow down', { status: 429 })
+      : new Response(bin(second))))
+    const tripped = fresh(), unaffected = fresh()
+    const firstResponse = await tripped.fetch(get('/data/' + first))
+    expect(await firstResponse.json()).toMatchObject({ source: 'cdn', paused: true })
+    expect((await (await tripped.fetch(get('/data/status'))).json()).paused).toBe(true)
+    expect((await (await unaffected.fetch(get('/data/status'))).json()).paused).toBe(false)
+    const secondResponse = await unaffected.fetch(get('/data/' + second))
+    expect(secondResponse.status).toBe(200)
+    expect(secondResponse.headers.get('x-warlog-source')).toBe('cdn')
+    expect(calls).toEqual([cdn(first), cdn(second)])
   })
 
   it('takes the pause from the shared row in Postgres', async () => {
@@ -134,7 +152,7 @@ describe('report fetch route', () => {
       ? new Response(JSON.stringify([{ blob: JSON.stringify({ v: 1, blockedUntil, trips: 1, reason: 'the game CDN answered 429' }) }]), { headers: { 'content-type': 'application/json' } })
       : new Response('nope', { status: 500 })))
     const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_KEY: 'anon-key' }
-    const res = await (await fresh()).fetch(get('/data/' + ids[0]), env)
+    const res = await fresh().fetch(get('/data/' + ids[0]), env)
     expect(res.status).toBe(503)
     expect(await res.json()).toMatchObject({ source: 'paused' })
     expect(calls.some(u => u.includes('id=eq.fetch-guard'))).toBe(true)
