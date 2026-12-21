@@ -33,6 +33,7 @@ const KINDS = new Map([
   ['basic-star-addition', 'basic-star-addition'],
   ['murphy-barrier-window', 'murphy-barrier-window'],
   ['kimberly-inert-trigger-suppression', 'kimberly-inert-trigger-suppression'],
+  ['williams-overwhelm-clock-suppression', 'williams-overwhelm-clock-suppression'],
   ['marshall-observed-tactic-clock', 'marshall-observed-tactic-clock']
 ])
 const BASES = new Map([

@@ -3,6 +3,7 @@
 import { heroes } from './dict/heroes.js'
 import { loadoutOf } from './sim4.js'
 import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
+import { isV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
 
 const text = {
   zh: { scheduled:'已安排星级普攻', evidence:'依据技能表推算，未经实战战报确认' },
@@ -41,10 +42,28 @@ export function v41KimberlyTriggerNotes(applied, lang = 'en') {
   })
 }
 
+// The child has no standalone localized name; use the naming of its parent
+// normal and describe the auxiliary effect without inventing a game title.
+const williamsOverwhelmText = {
+  zh:{label:'震爆弹Ⅱ型：专武附带效果', note:'已移除不产生效果的固定计时。这个附带效果的实际触发尚未模拟。'},
+  en:{label:'Stun Bomb II: exclusive-weapon effect', note:'Removed an empty recurring cast. The actual Overwhelm trigger is not simulated.'},
+  de:{label:'Schockgranate II: Spezialwaffeneffekt', note:'Ein wirkungsloser periodischer Einsatz wurde entfernt. Der tatsächliche Auslöser wird nicht simuliert.'}
+}
+const overwhelmCopy = lang => Object.hasOwn(williamsOverwhelmText,lang) ? williamsOverwhelmText[lang] : williamsOverwhelmText.en
+export const williamsOverwhelmLabel = lang => overwhelmCopy(lang).label
+export function v41WilliamsOverwhelmNotes(applied, lang = 'en') {
+  return (applied ?? []).filter(isV41WilliamsOverwhelmSuppression).map(row => {
+    const names = heroes[row.heroId]
+    const actor = names?.[lang] || names?.name || 'Williams'
+    const copy = overwhelmCopy(lang)
+    return 'AB'[row.side] + ' ' + actor + ' · ' + copy.label + (lang === 'zh' ? '：' : ': ') + copy.note
+  })
+}
+
 export function simulationScheduleStatus(sides, experiment) {
   const active = experiment?.effective === 'v4.1' ? experiment.applied ?? [] : []
   const additions = active.filter(isV41BasicStarAddition)
-  const suppressions = active.filter(isV41KimberlyTriggerSuppression)
+  const suppressions = active.filter(row => isV41KimberlyTriggerSuppression(row) || isV41WilliamsOverwhelmSuppression(row))
   return sides.map((roster, side) => {
     const regular = Array.isArray(roster) ? roster : roster?.heroes ?? []
     const entries = regular.map((unit, k) => ({ unit, slot: k + 1 }))

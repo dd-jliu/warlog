@@ -25,6 +25,7 @@ import { applyV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
 import { applyV41ScarlettShieldWindow } from './sim41-scarlett-shield-window.js'
 import { applyV41AdamTeamDefenseWindow } from './sim41-adam-team-defense-window.js'
 import { openedMarshallAttackWindows } from './sim41-marshall-attack-window.js'
+import { applyV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -157,7 +158,9 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       if (scarlett?.applied) applied.push({ side, slot:unit.slot, ...scarlett.applied })
       const adam = useBuffs ? applyV41AdamTeamDefenseWindow(raw[i], scarlett?.unit ?? support) : null
       if (adam?.applied) applied.push({ side, slot:unit.slot, ...adam.applied })
-      return adam?.unit ?? scarlett?.unit ?? support
+      const overwhelm = applyV41WilliamsOverwhelmSuppression(raw[i], adam?.unit ?? scarlett?.unit ?? support)
+      if (overwhelm.applied) applied.push({ side, slot:unit.slot, ...overwhelm.applied })
+      return overwhelm.unit
     })
   }
   if (!isDemo) for(const entry of mcgregorV41ClockChanges(pair,lineups,opts)) {

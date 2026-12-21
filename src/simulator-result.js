@@ -1,6 +1,6 @@
 import { esc, gameColorText } from './format.js'
 import { skillName } from './dict/skillnames.js'
-import { simulationOmissionDetails } from './sim41-basic-star-output.js'
+import { simulationOmissionDetails, williamsOverwhelmLabel } from './sim41-basic-star-output.js'
 
 // The regular Simulator and its dock use this count. Engine and lab defaults are independent.
 export const SIMULATOR_BATTLE_COUNT = 500
@@ -45,7 +45,8 @@ const sidesHtml = (items, render) => items.map((side,i)=>side.length
   ? '<div><b>'+('AB'[i])+'</b>'+render(side)+'</div>' : '').join('')
 const unitName = (u,c) => esc(u.name||(u.id===1000?c.drone:'#'+u.id))
 const skillLabel = (id, locale) => {
-  const name=skillName(id,locale)
+  const canonical=skillName(id,locale)
+  const name=id===500780 && canonical==='#500780' ? williamsOverwhelmLabel(locale) : canonical
   return '<span data-skill="'+esc(id)+'">'+gameColorText(name.startsWith('#')?String(id):name)+'</span>'
 }
 
