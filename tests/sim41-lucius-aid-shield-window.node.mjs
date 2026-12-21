@@ -32,7 +32,10 @@ test('exact EW30 Lv.1 adapter changes only the already compiled aid shield lifet
   assert.deepEqual(x.unit,{...withTeam.unit,skills:withTeam.unit.skills.map(s=>s.id===502190?{...s,shield:{...s.shield,every:3000}}:s)})
   assert.equal(row(x.unit).shield.slots,row(stock).shield.slots)
   assert.equal(x.unit.skills.find(s=>s.id===502165).shield.every,8000)
-  assert.equal(applyV41LuciusAidShieldWindow(h,x.unit).reason,'lucius-aid-already-exact')
+  const verified=applyV41LuciusAidShieldWindow(h,x.unit)
+  assert.equal(verified.unit,x.unit)
+  assert.deepEqual(verified.applied,x.applied)
+  assert.equal(verified.reason,null)
 })
 
 test('inexact, competing or malformed scope does not change Alpha, including the older aid',()=>{
@@ -191,4 +194,23 @@ test('pre-EW30 aid uses its own exact expiry, without changing the proxy or EW30
   assert.deepEqual(newHits.map(x=>x[3]).slice(1),[400,0,0])
   assert.deepEqual(await simulate4AsyncWithEngine(a,b,model,1,plain,{pause:async()=>{}}),updated)
   assert.deepEqual(simulate4WithEngine(a,b,model,1,{trace:true,engineVersion:'v4'}),simulate4(a,b,model,1,{trace:true}))
+})
+
+test('EW30 exact compiled evidence leaves a matching unit unchanged; wrong carries and drift still abstain',()=>{
+  const h=lucius({skills:[parent,aid,team]})
+  const base=lineUp4([h])[0]
+  const setExpiry=every=>({...base,skills:base.skills.map(s=>s.id===502190
+    ?{...s,shield:{...s.shield,every}}:s)})
+  const compiled=setExpiry(3000), historical=setExpiry(18715)
+  const exact=applyV41LuciusAidShieldWindow(h,compiled)
+  const isolated=applyV41LuciusAidShieldWindow(h,historical)
+  assert.equal(exact.unit,compiled)
+  assert.deepEqual(exact.applied,isolated.applied)
+  assert.equal(exact.reason,null)
+  assert.deepEqual(isolated.unit,compiled)
+  for(const [carry,u] of [[{...h,weapon:29},compiled],[h,setExpiry(3001)]]){
+    const out=applyV41LuciusAidShieldWindow(carry,u)
+    assert.equal(out.unit,u)
+    assert.equal(out.applied,null)
+  }
 })

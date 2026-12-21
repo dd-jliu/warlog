@@ -82,6 +82,20 @@ test('a bundled admission is refused instead of being attributed to one rule', (
   assert.equal(out.arms[0].delta, null)
 })
 
+test('mixed Lucius and Scarlett admissions are not attributed to either hero', () => {
+  const bundle = () => [{ heroes: [lucius()[0].heroes[0], scarlett()[0].heroes[0]] }, foe()]
+  const control = edited(bundle, p => {p[0].heroes[0].weapon = 9; p[0].heroes[1].skills[0].skillId = 0})
+  const out = attributeRules(env([{ruleId:'lucius-team-shield-window',pair:bundle(),control,
+    toggle:['0.heroes.0.weapon','0.heroes.1.skills.0.skillId']}]))
+  assert.equal(out.status,'incomplete')
+  assert.equal(out.reason,'arm-not-attributed')
+  assert.equal(out.arms[0].status,'not-isolable')
+  assert.equal(out.arms[0].reason,'not-single-declared-rule')
+  assert.deepEqual(out.arms[0].admitted.sort(),
+    ['lucius-aid-shield-window','lucius-team-marker-window','lucius-team-shield-window','scarlett-shield-window'])
+  assert.equal(out.arms[0].delta,null)
+})
+
 test('a declared rule that is not the admitted one is refused', () => {
   const out = attributeRules(env([{ ruleId: 'scarlett-shield-window', pair: fiona(),
     control: edited(fiona, p => { p[0].heroes[0].weapon = 10 }), toggle: ['0.heroes.0.weapon'] }]))

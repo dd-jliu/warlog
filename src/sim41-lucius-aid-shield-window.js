@@ -81,11 +81,14 @@ export function applyV41LuciusAidShieldWindow(raw,unit) {
       [...shield.slots].some(([i,w]) => !slotInLine(i) || !positive(w) || stock.slots?.[i] !== w) ||
       [...shield.slots.values()].reduce((sum,w) => sum + w,0) !== shield.total)
     return skip(unit,'unverified-existing-lucius-aid-shield')
+  const applied = { kind: KIND, basis: BASIS, heroId: HERO, weapon, skillId: skill, skillLv: 1,
+    effectId: effect, markerId, fromMs: before, toMs: AFTER }
+  // Verified exact EW30 compiled state can supply provenance without a rewrite.
+  // Keep the pre-EW30 already-exact abstention and all eligibility gates.
+  if (shield.every === AFTER)
+    return rule === EW30 ? { unit, applied, reason: null } : skip(unit,'lucius-aid-already-exact')
   if (shield.every !== before)
-    return skip(unit,shield.every === AFTER ? 'lucius-aid-already-exact' : 'lucius-aid-window-drift')
-
+    return skip(unit,'lucius-aid-window-drift')
   const update = { ...current, shield: { ...shield, every: AFTER } }
-  return { unit: { ...unit, skills: unit.skills.map(s => s === current ? update : s) },
-    applied: { kind: KIND, basis: BASIS, heroId: HERO, weapon, skillId: skill, skillLv: 1,
-      effectId: effect, markerId, fromMs: before, toMs: AFTER }, reason: null }
+  return { unit: { ...unit, skills: unit.skills.map(s => s === current ? update : s) }, applied, reason: null }
 }
