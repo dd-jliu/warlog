@@ -34,7 +34,7 @@ function input({weapon=15,level=35,carrySlot=2,variant=SKILL,extra=[],mirror=fal
   ['hpBeforeStart',30_000_000],['maxHp',30_000_000],['weaponLevel',entry[0]===HERO?weapon:0],
   ['effects',[['effectId',50015],['value',1000]]],['effects',[['effectId',50011],['value',.42]]],
   ['effects',[['effectId',50012],['value',1.65]]],
-  ...skills(entry).map(([skillId,lv,slot])=>['skillInfos',[['skillId',skillId],['skillLv',lv],['slot',slot]]])
+  ...skills(entry).map(([skillId,lv,slot])=>['skillInfos',[...(skillId===null?[]:[['skillId',skillId]]),['skillLv',lv],['slot',slot]]])
  ]])
  const bytes=Uint8Array.from(msg('LwBattleReport',[['uuid',1111111111111111111n],['type',8],['version',8],['player',player],['player',player],...units]))
  const original=read(bytes), order=mirror?[1,0]:[0,1], side=Number(mirror)
@@ -170,5 +170,33 @@ test('result and progress describe a conditional duration only, in all three lan
  assert.deepEqual(v41MurphyBarrierWindowNotes([],'en'),[])
  assert.deepEqual(v41MurphyBarrierWindowNotes([{...applied[0],skillId:500661}],'en'),[])
  assert.deepEqual(v41MurphyBarrierWindowNotes([{...applied[0],weaponLevel:29}],'en'),[])
+ }
+})
+
+test('parsed exact Murphy originals fail closed on wrong-phase or malformed companion carries',()=>{
+ const err15=[500662,500663,500664,500605,500654,0,999999,null]
+ const err30=[500660,500661,500605,500654,0,999999,null]
+ for(const [build,invalid,valid] of [[builds[0],err15,[500660,500661]],[EW30,err30,[500662,500663,500664]]]){
+  for(const id of invalid){
+   const f=input({...build,extra:[[id,1,7]]})
+   assert.deepEqual(openedMurphyBarrierScopes(f.pair,f.opened),[],`EW${build.weapon} companion ${id}`)
+   sameBytes(run(f,{openedReports:f.opened}),run(f))
+  }
+  for(const extras of [[],valid.map((id,i)=>[id,1,5+i]),[[500645,build.level,1],[500625,30,3],[500635,1,4]]]){
+   const f=input({...build,extra:extras})
+   assert.equal(openedMurphyBarrierScopes(f.pair,f.opened).length,1)
+  }
+  for(const extra of [[[valid[0],2,5]],[[valid[0],1,5],[valid[0],1,6]],[[valid[0],1,5],[valid[1],1,5]],[[500645,build.level+1,1]]]){
+   const f=input({...build,extra})
+   assert.deepEqual(openedMurphyBarrierScopes(f.pair,f.opened),[],`EW${build.weapon} companion ${JSON.stringify(extra)}`)
+  }
+ }
+})
+
+test('matching object copies with non-numeric or missing companion IDs do not authorize a Murphy scope',()=>{
+ for(const bad of [{skillLv:1,slot:7},{skillId:'500660',skillLv:1,slot:7},{skillId:NaN,skillLv:1,slot:7}]){
+  const f=input(), h=f.pair[0].heroes[2], orig=f.original.sides[0].heroes[2], unit=f.original.units[2]
+  for(const row of [h,orig,unit])row.skills=[...row.skills,{...bad}]
+  assert.deepEqual(openedMurphyBarrierScopes(f.pair,f.opened),[])
  }
 })

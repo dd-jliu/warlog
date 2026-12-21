@@ -2,6 +2,7 @@
 // simulator host, not arbitrary stored player claims. No reading or parsing of
 // a file, replay action, result, or terminal HP here.
 import { isV41MurphyBarrierBuild } from './sim41-murphy-barrier-window.js'
+import { weaponSkillCaps } from './dict/weaponcaps.js'
 
 const heroKeys = new Map([[50017, 'dva'], [50013, 'mcgregor']])
 const skillFields = ['skillId', 'skillLv', 'slot']
@@ -96,6 +97,26 @@ export function openedKimberlyTriggerScopes(sides, openedReports) {
   return rows
 }
 
+// Checked rank-26 carry families only: an explicit contradictory or
+// unrecognized companion cannot extend the evidence for the 8s tactic.
+// Missing optional companions are not treated as contradictions.
+const murphyRank26Carries=new Set([500645,500655,500625,500635])
+const murphyAidByWeapon=new Map([[15,new Set([500660,500661])],[30,new Set([500662,500663,500664])]])
+const murphyRank26Levelled=new Set([500645,500655,500625])
+function coherentMurphyCarry(carries,weapon) {
+  const phase=murphyAidByWeapon.get(weapon),cap=weaponSkillCaps[weapon]
+  if(!phase||!Number.isSafeInteger(cap)||!Array.isArray(carries))return false
+  const ids=new Set(),slots=new Set()
+  for(const s of carries){
+    const id=s?.skillId,lv=s?.skillLv,slot=s?.slot
+    if(!Number.isSafeInteger(id)||!(murphyRank26Carries.has(id)||phase.has(id))||
+       !Number.isSafeInteger(lv)||lv<1||lv>(murphyRank26Levelled.has(id)?cap:1)||
+       !Number.isSafeInteger(slot)||slot<=0||ids.has(id)||slots.has(slot))return false
+    ids.add(id);slots.add(slot)
+  }
+  return ids.has(500655)
+}
+
 // An existing parsed original certifies the exact carry, not future writes.
 // Neither match actions, outcomes, nor find/reopen a report from this path.
 export function openedMurphyBarrierScopes(sides, openedReports) {
@@ -124,12 +145,9 @@ export function openedMurphyBarrierScopes(sides, openedReports) {
     for(const [i,hero] of input.heroes.entries()){
       if(hero.id!==50006||hero.star!==26||
          hero.star!==originals[i].star||hero.star!==report.units.find(u=>u?.index===input.side*5+i+1)?.rankLv)continue
-      const family=hero.skills.filter(r=>(r.skillId>=500610&&r.skillId<=500615)||
-        (r.skillId>=500650&&r.skillId<=500655))
-      const [carry]=family
-      if(family.length!==1||carry.skillId!==500655||!isV41MurphyBarrierBuild(hero.weapon,carry.skillLv)||
-         !Number.isSafeInteger(carry.slot)||carry.slot<=0||
-         hero.skills.filter(s=>s.slot===carry.slot).length!==1)continue
+      if(!coherentMurphyCarry(hero.skills,hero.weapon))continue
+      const carry=hero.skills.find(s=>s.skillId===500655)
+      if(!isV41MurphyBarrierBuild(hero.weapon,carry.skillLv))continue
       rows.push({side,slot:i+1,heroId:hero.id,mode:report.type,version:report.version,
         skillId:carry.skillId,skillLevel:carry.skillLv,carrySlot:carry.slot,weaponLevel:hero.weapon})
     }

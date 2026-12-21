@@ -19,3 +19,17 @@ The selected-engine test exercises synthetic parser → saved player → restore
 Client source SHA-256: `lw_hero_skill.lua` `8dfe281cbd63960bd9635f9d1ffa76716a18c2ca90ce84076f4539d44f3152f5`; `lw_hero_skill_effect_pvp.lua` `5043a8953061a3d9b1c6f1121a9373af0a86a416cf963b36dfdbb4cf673d0a1a`; `lw_buff.lua` `9c52e9374da41f516d161c3c13b1e53b4af847938df9497eb8dc8b21869601d8`; `lw_hero_unique_weapon.lua` `edf10249df323a79e5d7619d2c0aade9a292057ffb63e5498a09d003cbfd20bc`.
 
 Run `node --test tests/sim41-murphy-barrier-opened.node.mjs`.
+
+
+### Opened-original carry coherence
+
+The 8-second override declines when regular rank-26 Murphy's explicitly
+carried rows contradict the two verified loadout stages. In this gate, both
+stages accept the tracked rank-26 normal, tactic, Stand Firm and passive
+IDs (500645/500655/500625/500635). The auxiliary IDs are 500660/500661 at
+EW15 and 500662/500663/500664 at EW30; Tank Specialist 500664 is not admitted
+at EW15. Auxiliary/static rows use level one and levelled rows remain
+bounded by the carried weapon cap. Unknown IDs, malformed levels or slot
+duplicates leave native output unchanged. Optional rows may be omitted.
+This is a proof boundary for the existing override, not a catalog of
+every legal live-game loadout, and it does not schedule companion effects.
