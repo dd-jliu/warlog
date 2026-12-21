@@ -25,6 +25,7 @@ import { applyV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
 import { applyV41ScarlettShieldWindow } from './sim41-scarlett-shield-window.js'
 import { applyV41AdamTeamDefenseWindow } from './sim41-adam-team-defense-window.js'
 import { openedMarshallAttackWindows } from './sim41-marshall-attack-window.js'
+import { applyV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js'
 import { applyV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
 
 const admitted = new WeakMap()
@@ -205,6 +206,25 @@ function experimentFor(a, b, opts, model = builtinModel4) {
           return trial.unit
         })
       }
+    }
+  }
+  // This tactic is the exact source marker rather than an observed replay.
+  // The buff pool indexes original slots; do not apply on a short roster,
+  // where that indexing could address a support unit instead.
+  if (!isDemo && useBuffs && pair.some(roster=>heroesOf(roster).some(hero=>hero?.id===50007)) &&
+      noModeledTacticSpeedChanges([...lineups,...pair.map(supportOf)])) {
+    for (const [side,roster] of pair.entries()) {
+      const raw=heroesOf(roster)
+      if (lineups[side].length!==5||new Set(raw.map(hero=>hero?.id)).size!==5||
+          !lineups[side].every((u,k)=>u?.army&&u.slot===k+1&&u.id===raw[k]?.id&&
+            (raw[k].unitType==null||raw[k].unitType===1))||
+          raw.filter(hero=>hero?.id===50007).length!==1) continue
+      const openedReport=Array.isArray(opts.openedReports)&&opts.openedReports.length===2?opts.openedReports[side]:undefined
+      lineups[side]=lineups[side].map((unit,i)=>{
+        const next=applyV41WilliamsBaseIronWill(raw[i],unit,{fiveRegularSlots:true,stableTacticSpeed:true,roster,openedReport})
+        if(next.applied)applied.push({side,slot:unit.slot,...next.applied})
+        return next.unit
+      })
     }
   }
   if (!applied.length) return unchangedClocks(candidates.length ? 'stock-clock-drift' : 'unverified-opening-provenance')

@@ -11,8 +11,10 @@ import { swapGear } from './gear.js'
 import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { builtinModel4, isV4 } from './sim4.js'
-import { isV41BasicStarAddition, v41BasicStarNotes, v41KimberlyTriggerNotes, v41WilliamsOverwhelmNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
+import { isV41BasicStarAddition, v41BasicStarNotes, v41KimberlyTriggerNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
 import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
+import { v41BrowserOpenedReport } from './sim41-browser-opening.js'
+import { isV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js'
 import { isV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
 import { isV41LuciusTeamMarkerWindow } from './sim41-lucius-team-window.js'
 import { isV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-window.js'
@@ -113,7 +115,7 @@ function drawEngineResult(){
  note.hidden=last.engineEffective!=='v4.1'
  if(note.hidden)return
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x))
+ const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
@@ -125,6 +127,7 @@ function drawEngineResult(){
  }
  lines.push(...v41BasicStarNotes(last.engineApplied,language,skillName))
  lines.push(...v41KimberlyTriggerNotes(last.engineApplied,language))
+ lines.push(...v41WilliamsBaseIronWillNotes(last.engineApplied,language,skillName))
  lines.push(...v41WilliamsOverwhelmNotes(last.engineApplied,language))
  lines.push(...v41FionaTacticCadenceNotes(last.engineApplied,language))
  lines.push(...v41SarahAllyWindowNotes(last.engineApplied,language))
@@ -900,7 +903,8 @@ export async function run(){
   if(!job.isCurrent())return
   sides=selected.map(({player},i)=>restoreSimulationInputs({...player,heroes:lineups[i]},reports[i]))
   // Reuse already-opened originals only; these Alpha rules do not initiate a read.
-  const openedReports=requestedEngine==='v4.1'?selected.map(({player},i)=>reports[i]??cache.get(player.reportId)??null):null
+  const openedReports=requestedEngine==='v4.1'?selected.map(({player},i)=>
+  v41BrowserOpenedReport(player,reports[i]??cache.get(player.reportId)??null,binaries.get(player.reportId))):null
   sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,marshallOpenedReports:openedReports}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
   })

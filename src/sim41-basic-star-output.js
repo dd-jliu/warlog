@@ -3,6 +3,7 @@
 import { heroes } from './dict/heroes.js'
 import { loadoutOf } from './sim4.js'
 import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
+import { isV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js'
 import { isV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
 
 const text = {
@@ -27,6 +28,26 @@ export function v41BasicStarNotes(applied, lang = 'en', skillName = () => '') {
     return 'AB'[row.side] + ' ' + actor + ': ' + copy.scheduled + ' ' + skill + ' (' + copy.evidence + ').'
   })
 }
+
+const williamsBaseIronWillText={
+  zh:(percent,secs)=>'技能表估算：存活前排英雄获得 +'+percent+' 防御，持续 '+secs+' 秒；尚未经实战战报确认。',
+  en:(percent,secs)=>'Skill-table estimate: living front-row heroes gain +'+percent+' defense for '+secs+' seconds. Not confirmed by battle reports.',
+  de:(percent,secs)=>'Schätzung aus den Fähigkeitstabellen: Lebende Helden in der vorderen Reihe erhalten '+secs+' Sekunden lang +'+percent+' Verteidigung. Nicht durch Kampfberichte bestätigt.'
+}
+export function v41WilliamsBaseIronWillNotes(applied,lang='en',skillName=()=> '') {
+  const locale=Object.hasOwn(williamsBaseIronWillText,lang)?lang:'en'
+  const percent=new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:1})
+  const seconds=new Intl.NumberFormat(locale)
+  return (applied??[]).filter(row=>isV41WilliamsBaseIronWill(row)&&
+    (row.side===0||row.side===1)&&Number.isSafeInteger(row.slot)&&row.slot>=1&&row.slot<=5).map(row=>{
+    const names=heroes[row.heroId]
+    const actor=names?.[locale]||names?.name||'Williams'
+    const title=skillName(row.skillId,locale)
+    const detail=williamsBaseIronWillText[locale](percent.format(row.defenseBps/10000),seconds.format(row.windowMs/1000))
+    return 'AB'[row.side]+' '+actor+(title&&!title.startsWith('#')?' · '+title:'')+(locale==='zh'?'：':': ')+detail
+  })
+}
+
 
 const kimberlyTriggerText = {
   zh: '移除了未证实的专武固定计时，不模拟真实触发。',
@@ -62,7 +83,7 @@ export function v41WilliamsOverwhelmNotes(applied, lang = 'en') {
 
 export function simulationScheduleStatus(sides, experiment) {
   const active = experiment?.effective === 'v4.1' ? experiment.applied ?? [] : []
-  const additions = active.filter(isV41BasicStarAddition)
+  const additions = active.filter(row => isV41BasicStarAddition(row) || isV41WilliamsBaseIronWill(row))
   const suppressions = active.filter(row => isV41KimberlyTriggerSuppression(row) || isV41WilliamsOverwhelmSuppression(row))
   return sides.map((roster, side) => {
     const regular = Array.isArray(roster) ? roster : roster?.heroes ?? []
