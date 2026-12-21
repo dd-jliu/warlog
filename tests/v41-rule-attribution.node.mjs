@@ -78,7 +78,7 @@ test('a bundled admission is refused instead of being attributed to one rule', (
   assert.equal(out.reason, 'arm-not-attributed')
   assert.equal(out.arms[0].status, 'not-isolable')
   assert.equal(out.arms[0].reason, 'not-single-declared-rule')
-  assert.deepEqual(out.arms[0].admitted.sort(), ['lucius-team-marker-window', 'lucius-team-shield-window'])
+  assert.deepEqual(out.arms[0].admitted.sort(), ['lucius-aid-shield-window', 'lucius-team-marker-window', 'lucius-team-shield-window'])
   assert.equal(out.arms[0].delta, null)
 })
 

@@ -141,3 +141,54 @@ test('new localized notes describe an already-applied aid shield, not the team s
     assert.ok(paragraph?.includes(p),lang)
   }
 })
+
+test('pre-EW30 aid uses its own exact expiry, without changing the proxy or EW30',async()=>{
+  const early=sk(502180,2,1)
+  for(const [weapon,cap] of [[1,30],[9,33],[10,33],[29,39]]) {
+    const h=lucius({weapon,skills:[sk(502145,1,cap),early]}), base=lineUp4([h])[0]
+    const x=applyV41LuciusAidShieldWindow(h,base)
+    assert.equal(base.skills.find(s=>s.id===502180).shield.every,21200)
+    assert.deepEqual(x.unit,{...base,skills:base.skills.map(s=>s.id===502180?{...s,shield:{...s.shield,every:3000}}:s)})
+    assert.deepEqual(x.applied,{kind:'lucius-aid-shield-window',basis:'observed-nominal-lucius-aid-shield-window',
+      heroId:50021,weapon,skillId:502180,skillLv:1,effectId:5021451,markerId:502121,fromMs:21200,toMs:3000})
+    const meta={...x.applied,side:0,slot:1}
+    assert.ok(isV41LuciusAidShieldWindow(meta))
+    for (const bad of [{weapon:30},{skillId:502190},{effectId:5021452},{markerId:502123},{fromMs:18715}])
+      assert.ok(!isV41LuciusAidShieldWindow({...meta,...bad}))
+    for (const lang of ['zh','en','de'])
+      assert.equal(v41LuciusAidShieldWindowNotes([meta],lang).length,1)
+    for (const bad of [{weapon:0},{weapon:30},{weapon:String(weapon)},
+      {skills:[sk(502145,1,cap+1),early]},{skills:[sk(502145,1,cap),early,sk(502190,4,1)]}]) {
+      const wrong={...h,...bad}, compiled=lineUp4([wrong])[0]
+      assert.equal(applyV41LuciusAidShieldWindow(wrong,compiled).unit,compiled)
+    }
+  }
+  for (const [weapon, correct, wrong] of [[9,502115,502155],[10,502155,502115],[29,502155,502165]]) {
+    const h=lucius({weapon,skills:[sk(502145,1,30),early,sk(correct,3,30)]})
+    assert.ok(applyV41LuciusAidShieldWindow(h,lineUp4([h])[0]).applied)
+    for (const teamCarries of [[sk(wrong,3,30)],[sk(correct,3,30),sk(wrong,4,30)]]) {
+      const bad={...h,skills:[...h.skills.slice(0,2),...teamCarries]}, base=lineUp4([bad])[0]
+      assert.equal(applyV41LuciusAidShieldWindow(bad,base).reason,'conflicting-lucius-team-stage')
+      const a={heroes:[bad]}, b={heroes:[hero(50015,[sk(501545,1,30)])]}
+      assert.ok(!simulate4WithEngine(a,b,model,1,plain).engineExperiment.applied.some(
+        x=>x.kind==='lucius-aid-shield-window'))
+    }
+  }
+  const h=lucius({weapon:29,hp:9400,effects:[{effectId:50015,value:8630}],skills:[sk(502145,1,39),early]})
+  const a={heroes:[h,hero(50007)]},b={heroes:[hero(50015,[sk(501545,1,30)],{hp:1e9,weapon:30})]}
+  const old=nativeAlpha(a,b,model,1,{trace:true}), updated=simulate4WithEngine(a,b,model,1,plain)
+  assert.deepEqual(updated.trace.map(clock),old.trace.map(clock))
+  assert.deepEqual(shots(updated).filter(x=>x[0]<5000),shots(old).filter(x=>x[0]<5000))
+  // The unbroken periodic proxy can refresh expiry, so end the owner
+  // after its first grant and isolate the receiving ally at the boundary.
+  const [left,right]=[a,b].map(lineUp4), atk=right[0].skills[0]
+  right[0].skills=[[2500,1e9,1],[4999,400,2],[5000,400,2],[5001,400,2]]
+    .map(([at,amount,target])=>({...atk,at,every:Infinity,ratio:amount/right[0].attack,
+      slots:{[target]:1},gorilla:0,rule:null,state:{dealt:1,taken:1,staticDealt:1,countered:0}}))
+  const run=u=>nativeAlpha(a,b,model,1,{trace:true,demoLineups:[[u,left[1]],right]})
+  const baseHits=shots(run(left[0])), newHits=shots(run(applyV41LuciusAidShieldWindow(h,left[0]).unit))
+  assert.deepEqual(baseHits.map(x=>x[3]).slice(1),[400,400,400])
+  assert.deepEqual(newHits.map(x=>x[3]).slice(1),[400,0,0])
+  assert.deepEqual(await simulate4AsyncWithEngine(a,b,model,1,plain,{pause:async()=>{}}),updated)
+  assert.deepEqual(simulate4WithEngine(a,b,model,1,{trace:true,engineVersion:'v4'}),simulate4(a,b,model,1,{trace:true}))
+})

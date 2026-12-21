@@ -25,6 +25,7 @@ const RUN_OPTIONS = { taken: true }
 
 const KINDS = new Map([
   ['lucius-team-shield-window', 'lucius-team-shield-window'],
+  ['lucius-aid-shield-window', 'lucius-aid-shield-window'],
   ['fiona-tactic-recurrence', 'fiona-tactic-recurrence'],
   ['sarah-aircraft-buff-window', 'sarah-aircraft-buff-window'],
   ['mcgregor-self-marker-window', 'mcgregor-self-marker-window'],

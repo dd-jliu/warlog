@@ -2031,3 +2031,9 @@ same independently admitted, ordered packet set (including the measured
 source or donor); if membership changes, recompute its fitted ratio and
 reference together. See the [live mitigation audit](V41-TYPED-LIVE-MITIGATION-DEFECT.md)
 and [ordered feature contract](V41-ORDERED-TRAINING-FEATURES.md).
+
+### 30.2 Lucius pre-EW30 aid shield expires three seconds after application
+
+The existing Lucius Lv.1 aid proxy `502180` (exclusive weapon 1–29) used a fitted lifetime of 21.200 s. The exact `5021451 → 502121` grant evidence summarized in [the Aircraft skill audit](V41-AIRCRAFT-ALL-SKILL-TARGETS.md) supports a 3 s nominal window for this branch. This is separate from the EW30 `502190` aid and both tactical team shields.
+
+In the V4.1 candidate, the existing simulated grant still arrives at the same time and gives the same amount to the same modeled recipient. One controlled trace ended Lucius after his first grant to prevent refreshing the shield: the ally still absorbed damage at 4.999 s, but not at 5.000 s (a 2.000 s grant). This does not establish the real trigger, recipient priority, or amount. V4 and fitted data are unchanged.
