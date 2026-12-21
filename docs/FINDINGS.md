@@ -2102,6 +2102,20 @@ approval. Do not treat a dictionary regeneration as a metadata-only
 change; keep the candidate outside default V4. Evaluate any narrower
 correction with its own replay, training/holdout evidence, and regression.
 
+A follow-up at `658ef2320fa80a217e459e3a7b66eaeaa31d8f1b` confirmed
+that the held dictionary can be reconstructed from four exact field groups:
+30 measured outgoing state multipliers, 33 incoming state multipliers,
+27 shield durations, and 247 buff durations, spanning 199 skill entries.
+A scratch-only paired replay tested all 16 combinations on two previously
+exposed ordinary PvP fixtures, two seeds per fixture and 16 runs per seed.
+Each group alone changed simulated per-hero damage and mean duration in
+all four fixture/seed groups. Outgoing and incoming state changed simulated
+win counts in two groups each; shield and buff duration each did so in one.
+The combined candidate changed win counts in one group. No actual winners
+were used for comparison, no sealed reports were opened, and there was no
+additional Fit scoring or training. These are impacts on an existing engine
+baseline, not evidence that any group improves accuracy or may ship in V4.
+
 ## 33. Original V8 opening evidence is available as an opt-in diagnostic
 
 The opt-in decoder now exposes packet observations separately from normal
