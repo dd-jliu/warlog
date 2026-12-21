@@ -26,3 +26,18 @@ To validate the branch, use an exact no-EW regular Murphy carrying
 `500605` in ordinary PvP. Require ordered P11 and exact P1 linked to
 a positive P2 on the original target. A second ordered release can
 test recurrence. Do not copy the weapon normal's damage or targets.
+
+## Exact-rank and exposed-carry follow-up
+
+Both selected engines leave all six exact Cannon Fire base carries
+`500600–500605` unscheduled, with level caps 1/1/5/10/20/30. The
+separate EW30 `500645` control dispatches and hits in both. The
+fixture establishes engine behavior, not a missing or zero-damage game
+attack.
+
+In four already-exposed ordinary PvP reports, three regular Murphy actors
+all carried `500645`; none carried `500600–500605` or the separate
+base Ironclad Barrier family `500610–500615`. The exact EW normal had
+94 phase-1 and 88 phase-2 owner/action rows. These are row counts, not
+matched cast/impact pairs or inferred misses; no winners were inspected.
+Use an exact non-EW carry, not those EW rows, for the release check above.
