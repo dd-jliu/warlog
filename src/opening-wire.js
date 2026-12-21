@@ -64,21 +64,20 @@ export function openingWireObserver() {
           actors.set(unit.index, null)
           continue
         }
-        let speed
         const rows = unit.effects ?? []
-        if (seen.get(unit)?.get(6) === 'invalid' ||
-            rows.some(row => invalid(row) || field(row, 1).status !== 'present')) {
-          speed = { status: 'indeterminate' }
-        } else {
-          const matching = rows.filter(row => hasValue(row, 1, 75650))
-          speed = matching.length > 1 ? { status: 'duplicate' } :
-            matching.length === 1 ? field(matching[0], 2) : { status: 'unobserved' }
+        const unknownEffects = seen.get(unit)?.get(6) === 'invalid' ||
+          rows.some(row => invalid(row) || field(row, 1).status !== 'present')
+        const speedOf = id => {
+          if (unknownEffects) return Object.freeze({ status: 'indeterminate' })
+          const matches = rows.filter(row => hasValue(row, 1, id))
+          if (matches.length === 1) return field(matches[0], 2)
+          return Object.freeze({ status: matches.length > 1 ? 'duplicate' : 'unobserved' })
         }
         actors.set(unit.index, Object.freeze({
           reportId: report.id, side: Math.floor((unit.index - 1) / 5),
           slot: (unit.index - 1) % 5 + 1, heroId: unit.heroId,
           weapon: field(unit, 18), summon: field(unit, 20), awakening: field(unit, 25),
-          attackSpeed: Object.freeze(speed), completeEffects: false
+          attackSpeed: speedOf(75650), tacticSpeed: speedOf(75750), completeEffects: false
         }))
       }
       originals.set(report, actors)

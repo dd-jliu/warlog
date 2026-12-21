@@ -18,7 +18,7 @@ const float = (n, v) => {
   new DataView(b.buffer).setFloat32(0, v, true)
   return [...varint(n * 8 + 5), ...b]
 }
-const speed = values => message(6, [...scalar(1, 75650), ...values])
+const speed = (values, id = 75650) => message(6, [...scalar(1, id), ...values])
 const identity = (weapon, awaken, summon) => [...scalar(18, weapon), ...scalar(25, awaken), ...scalar(20, summon)]
 const bytes = (actor, { version = 8, type = 8, player = message(1, []), outer = [] } = {}) => Uint8Array.from([
   ...scalar(1, 1234567890123456789n), ...scalar(2, type), ...scalar(20, version),
@@ -134,4 +134,40 @@ test('only the exact live report, report ID, original side, slot, and hero can r
   assert.equal(evidence(bytes(identity(15, 0, 0), { type: 24 })), null)
   assert.equal(evidence(bytes(identity(15, 0, 0), { player: scalar(1, 1) })), null)
   assert.equal(evidence(bytes(identity(15, 0, 0), { outer: scalar(2, 8) })), null)
+})
+
+
+test('original tactic speed and attack speed are independent, typed and never persisted', () => {
+  const opening = [ ...identity(9, 0, 0), ...speed(float(2, 0)), ...speed(float(2, .1), 75750) ]
+  const packet = bytes(opening), original = decode(packet), ordinary = read(packet)
+  assert.deepEqual(original, ordinary)
+  assert.equal(JSON.stringify(original), JSON.stringify(ordinary))
+  const receipt = originalOpeningWire(original, lookup)
+  assert.deepEqual(receipt.attackSpeed, { status: 'present', value: 0 })
+  assert.deepEqual(receipt.tacticSpeed, { status: 'present', value: Math.fround(.1) })
+  assert.equal(Object.isFrozen(receipt.tacticSpeed), true)
+  assert.equal(receipt.completeEffects, false)
+  const { saved, restored } = pipeline(packet)
+  for (const detached of [ordinary, structuredClone(original), toPlayer(original, 0), saved[0], restored[0]]) {
+    assert.equal(originalOpeningWire(detached, lookup), null)
+  }
+  assert.deepEqual(evidence(bytes(speed(float(2, .1)))).tacticSpeed, { status: 'unobserved' })
+  assert.deepEqual(evidence(bytes(speed(float(2, .1), 75750))).attackSpeed, { status: 'unobserved' })
+})
+
+test('the original tactic speed preserves invalid and ambiguous field states without supplying a default', () => {
+  const tactic = values => speed(values, 75750)
+  for (const [parts, expect] of [
+    [[], { status: 'unobserved' }],
+    [tactic([]), { status: 'absent' }],
+    [tactic(float(2, 0)), { status: 'present', value: 0 }],
+    [tactic(scalar(2, 0)), { status: 'malformed' }],
+    [tactic(float(2, Infinity)), { status: 'malformed' }],
+    [tactic([...float(2, 0), ...float(2, .1)]), { status: 'duplicate' }],
+    [[...tactic(float(2, 0)), ...tactic(float(2, .1))], { status: 'duplicate' }],
+    [message(6, [...scalar(1, 75650), ...scalar(1, 75750), ...float(2, .1)]), { status: 'indeterminate' }]
+  ]) assert.deepEqual(evidence(bytes(parts)).tacticSpeed, expect)
+  const unresolvedTactic = evidence(bytes([...speed(float(2, .2)), ...tactic(scalar(2, 0))]))
+  assert.deepEqual(unresolvedTactic.attackSpeed, { status: 'present', value: Math.fround(.2) })
+  assert.deepEqual(unresolvedTactic.tacticSpeed, { status: 'malformed' })
 })
