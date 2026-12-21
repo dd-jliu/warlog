@@ -4,15 +4,17 @@ import { legacyHeroes } from './dict/legacy.js'
 import { gearSlot } from './gear.js'
 import { dominatorTrain } from './dominator.js'
 import { reportHpFields } from './report-hp.js'
-export function read(bytes){
+import { openingWireObserver } from './opening-wire.js'
+export function read(bytes, { openingWire = false } = {}){
+ const wireEvidence = openingWire ? openingWireObserver() : null
  let i=0;const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.length),string=new TextDecoder()
  function n(){let v=0n;for(let j=0;j<10&&i<bytes.length;j++){let b=bytes[i++];v|=BigInt(b&127)<<BigInt(7*j);if(b<128)return v}throw Error('数据不完整')}
  function parse(end,name,level=0){
  if(end>bytes.length||level>35)throw Error('格式不支持')
  let o={},def=schema[name]||{}
  while(i<end){
- let tag=Number(n()),w=tag&7,[k,t,sub,multi]=def[tag>>>3]||[],v
- if(w==0){let val=n(); v=t===3||t===4?String(val):t===8?!!Number(val):Number(BigInt.asIntN(32,val))}
+ let rawTag=n(),tag=Number(rawTag),w=tag&7,[k,t,sub,multi]=def[tag>>>3]||[],v,raw
+ if(w==0){let val=n();raw=val; v=t===3||t===4?String(val):t===8?!!Number(val):Number(BigInt.asIntN(32,val))}
  else if(w===5){v=t===2?dv.getFloat32(i,true):dv.getUint32(i,true);i+=4}
  else if(w===1){v=dv.getFloat64(i,true);i+=8}
  else if(w===2){let len=Number(n()),stop=i+len;if(stop>end)throw Error('文件长度错误')
@@ -22,11 +24,12 @@ export function read(bytes){
  else if(multi&&[3,4,5,13,14].includes(t)){while(i<stop)(o[k]??=[]).push(Number(n()));continue}
  i=stop
  }else throw Error('不是支持的战报格式')
+ if(wireEvidence) wireEvidence.observe(o,name,rawTag,raw,v,i<=end)
  if(k&&v!==undefined){if(multi)(o[k]??=[]).push(v);else o[k]=v}
  }return o}
  let r=parse(bytes.length,'.protobuf.LwBattleReport')
  if(!r.uuid||r.player?.length!==2||r.units?.filter(x=>x.unitType===1).length!==10)throw Error('仅支持双方各 5 名英雄的单场 PvP 回放')
- return {id:r.uuid,battleTime:r.battleTime,version:r.version,type:r.type,fightResult:r.fightResult,duration:(r.totalTime||r.detail?.actions?.at(-1)?.time||60000)/1000,actions:r.detail?.actions||[],droppedActions:r.detail?.dropped||0,units:(r.units||[]).map(u=>({index:u.index,unitType:u.unitType,heroId:u.heroId,name:u.name,hp:Number(u.hpBeforeStart||u.maxHp||0),hpAfter:u.hp==null?null:Number(u.hp),maxHp:Number(u.maxHp||0),soldiers:Number(u.maxSoldierCount||0),soldierBeforeStart:(u.soldierBeforeStart||[]).map(e=>e.value||e),level:u.heroLevel,rankLv:u.rankLv,weapon:u.weaponLevel||0,wp:u.weaponPower,awakenLv:u.awakenLv||0,skinId:u.skinId,heroSkinId:u.heroSkinId,summonId:u.summonId||0,weaponStrengthen:u.weaponStrengthen||[],skills:u.skillInfos||[],effects:u.effects||[],stat:u.stat||null})),sides:r.player.map((p,j)=>{
+ let report={id:r.uuid,battleTime:r.battleTime,version:r.version,type:r.type,fightResult:r.fightResult,duration:(r.totalTime||r.detail?.actions?.at(-1)?.time||60000)/1000,actions:r.detail?.actions||[],droppedActions:r.detail?.dropped||0,units:(r.units||[]).map(u=>({index:u.index,unitType:u.unitType,heroId:u.heroId,name:u.name,hp:Number(u.hpBeforeStart||u.maxHp||0),hpAfter:u.hp==null?null:Number(u.hp),maxHp:Number(u.maxHp||0),soldiers:Number(u.maxSoldierCount||0),soldierBeforeStart:(u.soldierBeforeStart||[]).map(e=>e.value||e),level:u.heroLevel,rankLv:u.rankLv,weapon:u.weaponLevel||0,wp:u.weaponPower,awakenLv:u.awakenLv||0,skinId:u.skinId,heroSkinId:u.heroSkinId,summonId:u.summonId||0,weaponStrengthen:u.weaponStrengthen||[],skills:u.skillInfos||[],effects:u.effects||[],stat:u.stat||null})),sides:r.player.map((p,j)=>{
  let get=i=>r.units.find(x=>x.index===i),dr=get(11+j),ap=get(13+j),pr=p.progress||{}
  // Report-only conversion rows suppress inferences when settlement is adjusted.
  const {woundedToRemainDetail,seasonPvpDeadReduce}=p
@@ -39,6 +42,8 @@ export function read(bytes){
  const reportHp=reportHpFields(u.hpBeforeStart,u.maxHp)
  return {id:u.heroId,...(reportHp?{reportHp}:{}),name:(heroes[u.heroId]||legacyHeroes[u.heroId])?.name||'#'+u.heroId,level:u.heroLevel,star:u.rankLv,hp:Number(u.hpBeforeStart||u.maxHp),weapon:u.weaponLevel||0,wp:u.weaponPower,gear:(u.equipInfos||[]).sort((a,b)=>slot(a)-slot(b)),skills:u.skillInfos,effects:u.effects,damage:u.stat?.damage||0,crit:u.stat?.critNum||0,stat:u.stat||null,unitIndex:u.index,soldiers:(u.soldierBeforeStart||[]).map(e=>e.value||e),maxHp:Number(u.maxHp||0),hpAfter:u.hp==null?null:Number(u.hp)}
  })}})}
+ if(wireEvidence) wireEvidence.finish(report,r)
+ return report
 }
 export const slot=gearSlot
 // The six drone components travel as ids in progress.equipId, in no particular

@@ -2081,3 +2081,14 @@ to real combat. It is not a full candidate regression, refit, or release
 approval. Do not treat a dictionary regeneration as a metadata-only
 change; keep the candidate outside default V4. Evaluate any narrower
 correction with its own replay, training/holdout evidence, and regression.
+
+## 33. Original V8 opening evidence is available as an opt-in diagnostic
+
+The opt-in decoder now exposes packet observations separately from normal
+decoded data. A field can be absent, malformed, duplicated or present
+(including explicit zero); a missing speed row is only unobserved, and
+an ambiguous effect ID makes speed indeterminate. Evidence is queried from
+the original in-memory v8 PvP report by exact report ID and original side,
+slot and hero. It does not survive copying, JSON import or squad restoration.
+The speed observation still explicitly does **not** certify completeness.
+The simulator does not use this evidence yet.

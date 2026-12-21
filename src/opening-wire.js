@@ -1,0 +1,93 @@
+// Evidence from the original in-memory packet only. No normalized fallback,
+// JSON persistence, or inference that the game exported every modifier.
+const originals = new WeakMap()
+const fields = {
+  '.protobuf.LwBattleReport': { 1: 0, 2: 0, 6: 2, 8: 2, 20: 0 },
+  '.protobuf.LwBattlePlayerStat': { 1: 2 },
+  '.protobuf.LwBattleUnit': { 1: 0, 3: 0, 6: 2, 16: 0, 18: 0, 20: 0, 25: 0 },
+  '.protobuf.BattleEffectInfo': { 1: 0, 2: 5 }
+}
+const containers = {
+  '.protobuf.LwBattleReport': [6, 8],
+  '.protobuf.LwBattleUnit': [6]
+}
+
+export function openingWireObserver() {
+  const seen = new WeakMap()
+  return {
+    observe(object, type, tag, raw, value, within) {
+      // Do not allow an oversized tag or an out-of-bounds read anywhere in
+      // an observed message to masquerade as an ordinary tracked field.
+      const spec = fields[type]
+      if (!spec) return
+      const validTag = tag > 0n && tag <= 0xffffffffn
+      const number = validTag ? Number(tag >> 3n) : -1
+      if (validTag && within && !Object.hasOwn(spec, number)) return
+      let record = seen.get(object)
+      if (!record) seen.set(object, record = new Map())
+      if (!validTag || !within) { record.set(-1, true); return }
+      const wire = Number(tag & 7n)
+      const isList = containers[type]?.includes(number) === true
+      const previous = record.get(number)
+      if (!isList && previous) {
+        record.set(number, { status: 'duplicate' })
+        return
+      }
+      const valid = wire === spec[number] && (wire !== 0 ||
+        (typeof raw === 'bigint' && raw >= 0n && raw <= (type === '.protobuf.LwBattleReport' && number === 1
+          ? 0x7fffffffffffffffn : 0x7fffffffn))) &&
+        (wire !== 5 || Number.isFinite(value))
+      record.set(number, isList
+        ? (previous === 'invalid' || !valid ? 'invalid' : 'present')
+        : valid ? { status: 'present', ...(wire === 2 ? {} : { value }) } : { status: 'malformed' })
+    },
+    finish(report, decoded) {
+      const field = (object, n) => Object.freeze(seen.get(object)?.get(n) ?? { status: 'absent' })
+      const hasValue = (object, n, value) => {
+        const f = field(object, n)
+        return f.status === 'present' && f.value === value
+      }
+      const invalid = object => seen.get(object)?.has(-1)
+      if (invalid(decoded) || !hasValue(decoded, 1, report.id) || !hasValue(decoded, 2, 8) ||
+          !hasValue(decoded, 20, 8) || seen.get(decoded)?.get(6) !== 'present' ||
+          seen.get(decoded)?.get(8) !== 'present' ||
+          !report.sides.every((side, i) => side.npc === false && side.monster === 0 &&
+            !invalid(decoded.player[i]) && field(decoded.player[i], 1).status === 'present')) return
+
+      const actors = new Map()
+      for (const unit of decoded.units) {
+        // Use the original human index, not a renumbered lineup or a saved ID.
+        if (!Number.isSafeInteger(unit.index) || unit.index < 1 || unit.index > 10) continue
+        if (actors.has(unit.index) || invalid(unit) || !hasValue(unit, 3, unit.index) ||
+            !hasValue(unit, 16, 1) || !Number.isSafeInteger(unit.heroId) ||
+            unit.heroId <= 0 || !hasValue(unit, 1, unit.heroId)) {
+          actors.set(unit.index, null)
+          continue
+        }
+        let speed
+        const rows = unit.effects ?? []
+        if (seen.get(unit)?.get(6) === 'invalid' ||
+            rows.some(row => invalid(row) || field(row, 1).status !== 'present')) {
+          speed = { status: 'indeterminate' }
+        } else {
+          const matching = rows.filter(row => hasValue(row, 1, 75650))
+          speed = matching.length > 1 ? { status: 'duplicate' } :
+            matching.length === 1 ? field(matching[0], 2) : { status: 'unobserved' }
+        }
+        actors.set(unit.index, Object.freeze({
+          reportId: report.id, side: Math.floor((unit.index - 1) / 5),
+          slot: (unit.index - 1) % 5 + 1, heroId: unit.heroId,
+          weapon: field(unit, 18), summon: field(unit, 20), awakening: field(unit, 25),
+          attackSpeed: Object.freeze(speed), completeEffects: false
+        }))
+      }
+      originals.set(report, actors)
+    }
+  }
+}
+
+export function originalOpeningWire(report, { reportId, side, slot, heroId } = {}) {
+  if ((side !== 0 && side !== 1) || !Number.isSafeInteger(slot) || slot < 1 || slot > 5) return null
+  const row = originals.get(report)?.get(side * 5 + slot)
+  return row && row.reportId === reportId && row.heroId === heroId ? row : null
+}
