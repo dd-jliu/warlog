@@ -69,3 +69,26 @@ export function applyV41ScarlettShieldWindow(raw,unit) {
     applied:{kind:KIND,basis:BASIS,heroId:HERO,skillId:SKILL,effectId:EFFECT,markerId:SHIELD,fromMs:BEFORE,toMs:AFTER},
     reason:null}
 }
+
+// Scope token for the selected Alpha's already validated 5026150 shield.
+// A raw player attribute or an unrelated shield cannot authorize it.
+export const SCARLETT_NO_SELF_SHIELD = Symbol('scarlett-502600-nonself')
+
+export function prepareV41ScarlettSelectedShield(raw, unit) {
+  const prior = applyV41ScarlettShieldWindow(raw, unit)
+  // Already-exact means the same carry, templates and owner passed all
+  // checks but the existing normalized shield already has the 9 s window.
+  if (!prior.applied && prior.reason !== 'scarlett-shield-window-already-exact') return prior
+  const weapon = own(raw, 'weapon')
+  const carry = own(raw, 'skills').find(row => own(row, 'skillId') === SKILL)
+  if ((weapon != null && weapon !== 0) || own(carry, 'skillLv') > catalog.get(SKILL).ml) return prior
+
+  // Pinned 1.0.328 exact 5026150: positions 1/13/13, counts 1/1/1,
+  // markers 502615 (own mitigation), 502600 (adjacent shield), 502635
+  // (adjacent mitigation, already nonself). This token rejects only the
+  // caster: it does not identify an adjacent target or change shield size.
+  const source = prior.unit.skills.find(s => s.id === SKILL)
+  if (!source.shield.slots.has(unit.slot)) return prior
+  const tagged = { ...source, shield: { ...source.shield, [SCARLETT_NO_SELF_SHIELD]: true } }
+  return { ...prior, unit: { ...prior.unit, skills: prior.unit.skills.map(s => s === source ? tagged : s) } }
+}

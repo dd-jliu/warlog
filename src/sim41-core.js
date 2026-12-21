@@ -7,6 +7,7 @@ import { marshallRapidStartRecipient } from './v41-marshall-rapid-start.js'
 import { MARSHALL_ATTACK_WINDOW_MS, usesMarshallAttackWindow } from './sim41-marshall-attack-window.js'
 import { allowsAdamEwRecipient, isAdamEwSpikeWrite } from './sim41-adam-scope.js'
 import { excludesScarlettAllyWrite } from './v41-scarlett-ally-scope.js'
+import { SCARLETT_NO_SELF_SHIELD } from './sim41-scarlett-shield-window.js'
 import { excludesLuciusAircraftMarker } from './sim41-lucius-aircraft-scope.js'
 import { excludesWilliamsFrontWrite } from './v41-williams-front-scope.js'
 import { allowsSarahAircraftRecipient, isSarahAircraftAllyWrite } from './sim41-sarah-scope.js'
@@ -87,6 +88,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   let adamExcludedRecipients = 0
   let sarahExcludedRecipients = 0
   let scarlettExcludedRecipients = 0
+  let scarlettExcludedSelfShieldShares = 0
   let williamsExcludedRecipients = 0
   let luciusAircraftExcludedRecipients = 0
   let marshallRapidStartRedirects = 0
@@ -378,6 +380,12 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           .filter(p => p.w > 0)
         const total = pool.reduce((x, p) => x + p.w, 0)
         for (const p of pool) {
+          // Keep the full incumbent denominator. No reroll or redistribution.
+          if (sk.shield[SCARLETT_NO_SELF_SHIELD] === true && me.id === 50026 && sk.id === 502615 &&
+              ak < heroes[aj] && p.k === ak) {
+            scarlettExcludedSelfShieldShares++
+            continue
+          }
           // A second application from the same skill replaces the first, as a buff does.
           const list = shields[aj][p.k]
           for (let i = list.length - 1; i >= 0; i--) if (list[i].skill === sk.id) list.splice(i, 1)
@@ -409,10 +417,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   }
 
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
-  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0) result.engineRules = {
+  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0) result.engineRules = {
     ...(adamExcludedRecipients > 0 ? { adamExcludedRecipients } : {}),
     ...(sarahExcludedRecipients > 0 ? { sarahExcludedRecipients } : {}),
     ...(scarlettExcludedRecipients > 0 ? { scarlettExcludedRecipients } : {}),
+    ...(scarlettExcludedSelfShieldShares > 0 ? { scarlettExcludedSelfShieldShares } : {}),
     ...(luciusAircraftExcludedRecipients > 0 ? { luciusAircraftExcludedRecipients } : {}),
     ...(williamsExcludedRecipients > 0 ? { williamsExcludedRecipients } : {}),
     ...(marshallRapidStartRedirects > 0 ? { marshallRapidStartRedirects } : {}),

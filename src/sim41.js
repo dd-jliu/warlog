@@ -22,7 +22,7 @@ import { applyV41MurphyBarrierWindow } from './sim41-murphy-barrier-window.js'
 import { applyV41KimberlyTriggerSafety } from './sim41-kimberly-trigger-safety.js'
 import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
 import { applyV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
-import { applyV41ScarlettShieldWindow } from './sim41-scarlett-shield-window.js'
+import { prepareV41ScarlettSelectedShield } from './sim41-scarlett-shield-window.js'
 import { applyV41AdamTeamDefenseWindow } from './sim41-adam-team-defense-window.js'
 import { openedMarshallAttackWindows } from './sim41-marshall-attack-window.js'
 import { applyV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js'
@@ -155,7 +155,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       const pursuit = useBuffs ? applyV41McGregorSelfWindow(raw[i], sarah?.unit ?? fiona.unit) : null
       if (pursuit?.applied) applied.push({ side, slot:unit.slot, ...pursuit.applied })
       const support = pursuit?.unit ?? sarah?.unit ?? fiona.unit
-      const scarlett = model?.shields !== 0 ? applyV41ScarlettShieldWindow(raw[i], support) : null
+      const scarlett = model?.shields !== 0 ? prepareV41ScarlettSelectedShield(raw[i], support) : null
       if (scarlett?.applied) applied.push({ side, slot:unit.slot, ...scarlett.applied })
       const adam = useBuffs ? applyV41AdamTeamDefenseWindow(raw[i], scarlett?.unit ?? support) : null
       if (adam?.applied) applied.push({ side, slot:unit.slot, ...adam.applied })
