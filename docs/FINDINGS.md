@@ -2062,3 +2062,22 @@ presence and duplicate status at decode time, bind it to the exact original
 report side and actor, and keep it separate from a completeness claim.
 An unobserved positive modifier is not evidence that no modifier existed.
 No timer, target selection, model, or runtime behavior was changed here.
+
+## 32. The regenerated expiry dictionary changes default V4 behavior
+
+An offline contrast at `39191d12bb8c3430bea84797f3d2895dcaf1f49c`
+applied only the generated `src/dict/skillmodel.js` hunk from the held
+expiry patch (artifact SHA-256
+`abfead4f89330211ae27d2c439e9a4576cdcea92b8bc3d00fbedc3a97e8dc381`)
+to a scratch export. Generator, V4 engine, V4.1 consumers and test code
+were unchanged between exports. At 16 runs per report with a common seed,
+all six embedded PvP fixtures differed in compiled lineup or skill state
+and all six differed in complete simulation output. The same-data offline
+Fit evaluation also differed. The five focused Vitest suites passed 57/57
+on both exports; their success does not establish parity or accuracy.
+
+This proves a runtime behavior change, not whether the candidate is closer
+to real combat. It is not a full candidate regression, refit, or release
+approval. Do not treat a dictionary regeneration as a metadata-only
+change; keep the candidate outside default V4. Evaluate any narrower
+correction with its own replay, training/holdout evidence, and regression.
