@@ -25,14 +25,16 @@ const carry = (id, level, slot = 2) => message(5, [
 ])
 const cd = speed(float(2, .1), 75750)
 function make({ j = 0, mode = 8, version = 8, rank = 21,
-  opening = identity(0, 0, 0), effect = cd, carries = carry(502614, 20), fields = [] } = {}) {
+  opening = identity(0, 0, 0), effect = cd, carries = carry(502614, 20), fields = [], williamsRank = null } = {}) {
   return Uint8Array.from([
     ...scalar(1, 1234567890123456789n), ...scalar(2, mode), ...scalar(20, version),
     ...message(6, message(1, [])), ...message(6, message(1, [])),
     ...Array.from({ length: 10 }, (_, k) => message(8, [
-      ...scalar(1, k === j ? 50026 : 50001 + k), ...scalar(3, k + 1), ...scalar(16, 1),
+      ...scalar(1, k === j ? 50026 : williamsRank !== null && k === j + 1 ? 50007 : (williamsRank === null ? 50001 : 50008) + k), ...scalar(3, k + 1), ...scalar(16, 1),
       ...scalar(7, 100000 + k), ...scalar(9, 90000 + k),
-      ...(k === j ? [...opening, ...scalar(10, rank), ...carries, ...effect, ...fields] : []),
+      ...(k === j ? [...opening, ...scalar(10, rank), ...carries, ...effect, ...fields] :
+        williamsRank !== null && k === j + 1 ? [...identity(0,0,0),
+          ...scalar(10,williamsRank), ...carry(500712,5), ...speed(float(2,0),75750)] : []),
     ])).flat(),
   ])
 }
@@ -183,4 +185,36 @@ test('modeled opposing cooldown speed refuses the Scarlett estimate', async () =
     assert.equal(run(),false)
   } finally { live.buffs=saved }
   assert.equal(run(),true)
+})
+
+test('mixed browser lineup reuses original bytes only through the existing Williams gate',async()=>{
+  const { v41BrowserOpenedReport } = await import('../src/sim41-browser-opening.js')
+  const { restoreSimulationInputs } = await import('../src/players.js')
+  const { builtinModel4 } = await import('../src/sim4.js')
+  const { simulate4WithEngine } = await import('../src/sim41.js')
+  const { isV41ScarlettSelfEstimate } = await import('../src/sim41-scarlett-self-estimate.js')
+  const { isV41WilliamsBaseIronWill } = await import('../src/sim41-williams-base-iron-will.js')
+  const model = {...builtinModel4,buffs:1,cap:19,seed:777}
+  for(const side of [0,1]) {
+    const j=side*5
+    function probe(configuration, byteOption='original', change=()=>{}) {
+      const bytes=make({j,...configuration}), r=read(bytes)
+      const sides=r.sides.map((_,k)=>restoreSimulationInputs(toPlayer(r,k),r))
+      change(sides[side])
+      const supplied=byteOption==='original'?bytes:byteOption==='invalid'?new Uint8Array([1]):undefined
+      const typed=v41BrowserOpenedReport(sides[side],r,supplied)
+      const openedReports=side===0?[typed,null]:[null,typed]
+      const estimates=simulate4WithEngine(...sides,model,1,{engineVersion:'v4.1',openedReports}).engineExperiment.applied
+      return {estimated:estimates.some(isV41ScarlettSelfEstimate),
+        williams:estimates.some(isV41WilliamsBaseIronWill),reparsed:typed!==r}
+    }
+    assert.deepEqual(probe({williamsRank:12}),{estimated:true,williams:true,reparsed:true})
+    for(const option of ['missing','invalid'])
+      assert.deepEqual(probe({williamsRank:12},option),{estimated:false,williams:false,reparsed:false})
+    for(const rank of [null,10,16])
+      assert.equal(probe({williamsRank:rank}).estimated,false)
+    assert.equal(probe({williamsRank:12,mode:24}).estimated,false)
+    assert.equal(probe({williamsRank:12},'original',p=>{p.heroes[0].hp++}).estimated,false)
+    assert.equal(probe({williamsRank:12},'original',p=>{[p.heroes[0],p.heroes[2]]=[p.heroes[2],p.heroes[0]]}).estimated,false)
+  }
 })
