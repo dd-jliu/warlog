@@ -27,7 +27,8 @@ import { v41TeslaTacticCadenceNotes } from './sim41-tesla-tactic-output.js'
 import { isV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
 import { v41SarahAllyWindowNotes } from './sim41-sarah-ally-output.js'
 import { isV41ScarlettShieldWindow } from './sim41-scarlett-shield-window.js'
-import { v41ScarlettShieldWindowNotes } from './sim41-scarlett-shield-output.js'
+import { isV41ScarlettSelfEstimate } from './sim41-scarlett-self-estimate.js'
+import { v41ScarlettShieldWindowNotes, v41ScarlettSelfEstimateNotes } from './sim41-scarlett-shield-output.js'
 import { isV41AdamTeamDefenseWindow } from './sim41-adam-team-defense-window.js'
 import { v41AdamTeamDefenseWindowNotes } from './sim41-adam-team-defense-output.js'
 import { isV41MarshallTacticClock } from './sim41-marshall-tactic-clock.js'
@@ -117,7 +118,7 @@ function drawEngineResult(){
  note.hidden=last.engineEffective!=='v4.1'
  if(note.hidden)return
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x))
+ const timings=last.engineApplied.filter(x=>!isV41ScarlettSelfEstimate(x)&&!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
@@ -135,6 +136,7 @@ function drawEngineResult(){
  lines.push(...v41TeslaTacticCadenceNotes(last.engineApplied,language))
  lines.push(...v41SarahAllyWindowNotes(last.engineApplied,language))
  lines.push(...v41ScarlettShieldWindowNotes(last.engineApplied,language))
+ lines.push(...v41ScarlettSelfEstimateNotes(last.engineApplied,language))
  lines.push(...v41AdamTeamDefenseWindowNotes(last.engineApplied,language))
  lines.push(...v41McGregorSelfWindowNotes(last.engineApplied,language))
  lines.push(...v41LuciusTeamShieldWindowNotes(last.engineApplied,language))

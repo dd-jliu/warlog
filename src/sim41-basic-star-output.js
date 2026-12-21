@@ -1,5 +1,6 @@
 // Presentation for newly scheduled V4.1 table projections. Keep evidence
 // explicit and join omitted skills by side + slot + hero, never by ID alone.
+import { isV41ScarlettSelfEstimate } from './sim41-scarlett-self-estimate.js'
 import { heroes } from './dict/heroes.js'
 import { loadoutOf } from './sim4.js'
 import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
@@ -83,7 +84,7 @@ export function v41WilliamsOverwhelmNotes(applied, lang = 'en') {
 
 export function simulationScheduleStatus(sides, experiment) {
   const active = experiment?.effective === 'v4.1' ? experiment.applied ?? [] : []
-  const additions = active.filter(row => isV41BasicStarAddition(row) || isV41WilliamsBaseIronWill(row))
+  const additions = active.filter(row => isV41BasicStarAddition(row) || isV41WilliamsBaseIronWill(row) || isV41ScarlettSelfEstimate(row))
   const suppressions = active.filter(row => isV41KimberlyTriggerSuppression(row) || isV41WilliamsOverwhelmSuppression(row))
   return sides.map((roster, side) => {
     const regular = Array.isArray(roster) ? roster : roster?.heroes ?? []

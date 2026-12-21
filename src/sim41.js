@@ -23,6 +23,7 @@ import { applyV41MurphyBarrierWindow } from './sim41-murphy-barrier-window.js'
 import { applyV41KimberlyTriggerSafety } from './sim41-kimberly-trigger-safety.js'
 import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
 import { applyV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
+import { applyV41ScarlettSelfEstimate } from './sim41-scarlett-self-estimate.js'
 import { prepareV41ScarlettSelectedShield } from './sim41-scarlett-shield-window.js'
 import { applyV41AdamTeamDefenseWindow } from './sim41-adam-team-defense-window.js'
 import { openedMarshallAttackWindows } from './sim41-marshall-attack-window.js'
@@ -237,6 +238,20 @@ function experimentFor(a, b, opts, model = builtinModel4) {
         const next=applyV41WilliamsBaseIronWill(raw[i],unit,{fiveRegularSlots:true,stableTacticSpeed:true,roster,openedReport})
         if(next.applied)applied.push({side,slot:unit.slot,...next.applied})
         return next.unit
+      })
+    }
+  }
+  if (!isDemo && useBuffs && Array.isArray(opts.openedReports) &&
+      opts.openedReports.length === 2 && opts.openedReports.some(Boolean) &&
+      pair.some(roster => heroesOf(roster).some(hero => hero?.id === 50026)) &&
+      noModeledTacticSpeedChanges([...lineups, ...pair.map(supportOf)])) {
+    for (const [side, roster] of pair.entries()) {
+      if (!opts.openedReports[side] || lineups[side].length !== 5) continue
+      lineups[side] = lineups[side].map((unit, i) => {
+        const estimate = applyV41ScarlettSelfEstimate(heroesOf(roster)[i], unit,
+          { roster, openedReport: opts.openedReports[side] })
+        if (estimate.applied) applied.push({ side, slot: unit.slot, ...estimate.applied })
+        return estimate.unit
       })
     }
   }

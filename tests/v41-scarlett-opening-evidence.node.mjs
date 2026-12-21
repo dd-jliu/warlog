@@ -86,3 +86,101 @@ test('does not trust coherent edits to the decoded actor and its derived lineup'
     }
   }
 })
+
+test('Alpha schedules only self-reduction with immutable original bytes', async () => {
+  const { builtinModel4, lineUp4 } = await import('../src/sim4.js')
+  const { simulate4WithEngine, simulate4AsyncWithEngine } = await import('../src/sim41.js')
+  const { applyV41ScarlettSelfEstimate, isV41ScarlettSelfEstimate } = await import('../src/sim41-scarlett-self-estimate.js')
+  const { v41ScarlettSelfEstimateNotes } = await import('../src/sim41-scarlett-shield-output.js')
+  const model = { ...builtinModel4, buffs: 1, spread: 0, cap: 19, seed: 777 }
+  for (const j of [0, 9]) {
+    const r = decode(make({ j })), pair = r.sides.map((_, side) => toPlayer(r, side))
+    const side = Math.floor(j/5), slot = j%5+1, roster = pair[side], raw = roster.heroes[slot-1]
+    const stock = lineUp4(roster)[slot-1]
+    const direct = applyV41ScarlettSelfEstimate(raw, stock, { roster, openedReport: r })
+    assert.deepEqual(direct.unit.res, stock.res)
+    const skill = direct.unit.skills.at(-1), [buff] = skill.buffs
+    assert.deepEqual([skill.id, skill.at, skill.every, skill.shield, skill.enemyCount], [502614, 9090, 9090, null, 0])
+    assert.deepEqual([...buff.effects], [[76050, .19]])
+    assert.deepEqual([buff.selfWeight, buff.every, buff.slots.size, buff.onEnemy], [1, 9000, 0, false])
+    const opts = { trace: true, engineVersion: 'v4.1', openedReports: [r, r] }
+    const alpha = simulate4WithEngine(...pair, model, 2, opts)
+    assert.equal(alpha.engineExperiment.applied.filter(isV41ScarlettSelfEstimate).length, 1)
+    assert.deepEqual(await simulate4AsyncWithEngine(...pair, model, 2, opts, {pause:async()=>{}}), alpha)
+    for (const locale of ['zh','en','de']) assert.equal(v41ScarlettSelfEstimateNotes(alpha.engineExperiment.applied,locale).length, 1)
+    assert.deepEqual(simulate4WithEngine(...pair, model, 2, {...opts, engineVersion:'v4'}),
+      simulate4WithEngine(...pair, model, 2, {...opts, engineVersion:'v4', openedReports:undefined}))
+    for (const noProof of [undefined, [structuredClone(r), structuredClone(r)]]) {
+      const result = simulate4WithEngine(...pair, model, 2, {...opts, openedReports:noProof})
+      assert.equal(result.engineExperiment.applied.some(isV41ScarlettSelfEstimate), false)
+    }
+    const noBuff = simulate4WithEngine(...pair, {...model,buffs:0}, 2, opts)
+    assert.equal(noBuff.engineExperiment.applied.some(isV41ScarlettSelfEstimate), false)
+  }
+})
+
+const owner=50026
+const close=(actual,value)=>assert.ok(Math.abs(actual-value)<1e-8,actual+' != '+value)
+const strikeCarry=(skillId,skillLv,slot=1)=>({skillId,skillLv,slot})
+const hero=(id,skills=[])=>({id,skills,hp:1e8,soldiers:100,gear:[],effects:[{effectId:50015,value:10000}]})
+const packets=[[9089,1000],[9091,1000],[18089,1000],[18090,1000],[18179,1000],[18181,1000]]
+test('only the living caster takes less physical and energy damage, with exact expiry and no shield debit',async()=>{
+  const { builtinModel4, lineUp4 } = await import('../src/sim4.js')
+  const { simulate4: nativeAlpha } = await import('../src/sim41-core.js')
+  const { TAKEN_STATE_EXPONENT } = await import('../src/buffmodel.js')
+  const { applyV41ScarlettSelfEstimate } = await import('../src/sim41-scarlett-self-estimate.js')
+  const flags={...builtinModel4,buffs:1,shields:1,cap:19,spread:0,scale:0,counter:0,defScale:0,seed:1397}
+  const opts={trace:true}
+
+  for (const [id,attackId,type] of [[50006,500645,0],[50016,501645,1]]) {
+    assert.ok(type===0||type===1)
+    for (const flip of [false,true]) {
+      const r=decode(make({j:Number(flip)*5+1})), home=toPlayer(r,Number(flip)), raw=home.heroes[1]
+      const foil={heroes:[hero(id,[strikeCarry(attackId,30)])]}, side=Number(flip)
+      const pair=flip?[foil,home]:[home,foil], stock=pair.map(lineUp4), focus=stock[side][1]
+      const hitter=stock[1-side][0], basic=hitter.skills[0]
+      hitter.skills=packets.map(([at,gross])=>({...basic,at,every:Infinity,ratio:gross/hitter.attack,
+        enemyCount:2,slots:{1:1,2:1},gorilla:0,rule:null,state:{dealt:1,taken:1,staticDealt:1,countered:0}}))
+      const newSkill=applyV41ScarlettSelfEstimate(raw,focus,{roster:home,openedReport:r}).unit
+      const next=stock.map((units,j)=>j===side?units.map((u,i)=>i===1?newSkill:u):units)
+      const run=lineups=>nativeAlpha(...pair,flags,1,{...opts,demoLineups:lineups})
+      const old=run(stock), changed=run(next), factor=Math.pow(1-.19,TAKEN_STATE_EXPONENT)
+      const packetRows=x=>x.trace.filter(e=>e.side!==side)
+      for (const [i,event] of packetRows(changed).entries()) {
+        const neutral=packetRows(old)[i]
+        assert.equal(neutral.t,event.t)
+        const amounts=Object.fromEntries(neutral.hits.map(h=>[h.slot,h.damage]))
+        assert.deepEqual(event.hits.map(h=>h.slot).sort(),[1,2])
+        for (const hit of event.hits) {
+          const loaded=[9091,18089,18181].includes(event.t)
+          close(hit.damage, amounts[hit.slot]*(hit.slot===2&&loaded?factor:1))
+          assert.equal(hit.absorbed,0)
+        }
+      }
+      // A defeated caster is never resurrected or granted a queued mitigation.
+      next[side][1]={...newSkill,hp:0}
+      assert.ok(!run(next).trace.some(e=>e.heroId===owner))
+    }
+  }
+})
+
+
+test('modeled opposing cooldown speed refuses the Scarlett estimate', async () => {
+  const { builtinModel4, lineUp4 } = await import('../src/sim4.js')
+  const { simulate4WithEngine } = await import('../src/sim41.js')
+  const { skillOf } = await import('../src/skillmodel.js')
+  const { isV41ScarlettSelfEstimate } = await import('../src/sim41-scarlett-self-estimate.js')
+  const r = decode(make()), roster = toPlayer(r, 0)
+  const foil = { heroes: [hero(50016, [strikeCarry(501645,30)])] }
+  const opts = { engineVersion:'v4.1', openedReports:[r,null] }
+  const model = {...builtinModel4,buffs:1,cap:19,seed:777}
+  const run = () => simulate4WithEngine(roster,foil,model,1,opts).engineExperiment.applied.some(isV41ScarlettSelfEstimate)
+  assert.equal(run(),true)
+  const live = skillOf(501645), saved = live.buffs
+  live.buffs = {...saved,999001:{durationMs:1000,n:1,on:{self:1},perCast:1,allySlots:{},effects:{75750:{value:.2}}}}
+  try {
+    assert.ok(lineUp4(foil)[0].skills[0].buffs.some(buff=>buff.effects.has(75750)))
+    assert.equal(run(),false)
+  } finally { live.buffs=saved }
+  assert.equal(run(),true)
+})
