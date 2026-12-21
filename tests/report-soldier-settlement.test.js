@@ -136,6 +136,7 @@ describe('Warlog display, synthetic BIN through the real report entry point', ()
   it('uses one settlement source on the actual analysis page and preserves both conflicting numbers', () => {
     const html = analysisPage(r, 0, 'en')
     expect(html.match(/data-troop-settlement/g)).toHaveLength(1)
+    expect(html).not.toContain('data-sim-troop-settlement')
     expect(html.match(/data-troop-kind=/g)).toHaveLength(8)
     expect(html).toContain('data-troop-state="conflict"')
     expect(html).toContain('Recorded survivors: 2,700 · Entry minus losses: 2,701')
@@ -162,11 +163,15 @@ describe('Warlog display, synthetic BIN through the real report entry point', ()
     expect(a.sides[0].units.survive).toBe(2701)
     a.sides[0].units = { killed: 7654321, hospital: 7654321, injured: 7654321, survive: 7654321 }
     expect(statsPanel(a, r)).not.toContain('7,654,321')
-    const sim = { troops: [12.6, 43.4], troopsStart: [111, 222], damage: [[], []], taken: [[], []] }
-    const html = simStats([{ name: 'North', heroes: [] }, { name: 'South', heroes: [] }], sim)
-    expect(html.match(/<b>—<\/b>/g)).toHaveLength(8)
-    expect(html).not.toContain('data-troop-settlement')
-    expect(html).not.toContain('12.6')
+    const sides = [{ name: 'North', heroes: [] }, { name: 'South', heroes: [] }]
+    for (const troopFields of [{}, { troops: [0, 43.4], troopsStart: [111, 222] }]) {
+      const html = simStats(sides, { damage: [[], []], taken: [[], []], ...troopFields })
+      const troopBand = html.match(/<div class=gs-band>兵力<\/div>(.*?)<div class=gs-two>/s)?.[1]
+      expect(troopBand).toMatch(/^<p class=gs-note data-sim-troop-settlement="unavailable">[^<]+<\/p>$/)
+      expect(troopBand).toContain('不能给出存活人数或下一场可参战人数')
+      expect(troopBand).not.toMatch(/[0-9—]/)
+      expect(html).not.toContain('data-troop-settlement')
+    }
   })
 
   it('treats a wire-negative adjustment as recorded rather than changing four-bucket counts', () => {

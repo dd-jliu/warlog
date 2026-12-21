@@ -56,8 +56,10 @@ describe('statistics panel', () => {
     const sim = simulate4(sides[0], sides[1], builtinModel4, 20, { taken: true, support: true })
     const html = simStats(sides, sim)
     expect(html).toContain('模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模')
-    // four troop counts per side, and the damage the drone took, which the engine does not model
-    expect(html.match(/<b>—<\/b>/g).length).toBe(10)
+    const troopBand = html.match(/<div class=gs-band>兵力<\/div>(.*?)<div class=gs-two>/s)?.[1]
+    expect(troopBand).toMatch(/^<p class=gs-note data-sim-troop-settlement="unavailable">[^<]+<\/p>$/)
+    expect(troopBand).toContain('不能给出存活人数或下一场可参战人数')
+    expect(troopBand).not.toMatch(/[0-9—]/)
     expect(html).toContain('无人机等价输出')
     // The rows of both sides line up, so the taller side sets the count; the drone has its own band.
     const rows = Math.max(...sides.map(p => p.heroes.length + (p.gorilla ? 1 : 0)))

@@ -35,6 +35,7 @@ export const phrases=`战报实验室|Battle lab|Kampflabor
 再点取消|Select again to cancel|Erneut antippen zum Abbrechen
 还原阵容|Reset lineup|Zurücksetzen
 兵力|Troops|Truppen
+模拟器按剩余生命比例折算兵力，不能给出存活人数或下一场可参战人数。|The model estimates troop strength from remaining HP. It cannot tell how many soldiers survived or can fight in the next battle.|Die Simulation schätzt die Truppenstärke anhand der verbleibenden Lebenspunkte. Sie kann nicht ermitteln, wie viele Soldaten überlebt haben oder im nächsten Kampf einsatzbereit sind.
 英雄战力|Hero power|Heldenkraft
 科技战力|Tech power|Forschungskraft
 专武等级|Exclusive weapon level|Spezialwaffenstufe

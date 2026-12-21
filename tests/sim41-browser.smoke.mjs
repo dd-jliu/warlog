@@ -348,6 +348,16 @@ try {
   }
   assert.equal(await evalJs('document.querySelector("#simRun").disabled'), false)
   assert.equal(await evalJs('localStorage.getItem("warlog.players.v1")'), null, 'The fixture should have migrated into the real cache')
+  const troopUnavailable = {
+    zh: /剩余生命比例折算兵力.*不能给出存活人数或下一场可参战人数/,
+    en: /troop strength from remaining HP.*cannot tell how many soldiers survived or can fight in the next battle/,
+    de: /Truppenstärke anhand der verbleibenden Lebenspunkte.*wie viele Soldaten überlebt haben oder im nächsten Kampf einsatzbereit/
+  }
+  const checkTroopNote = row => {
+    assert.equal(row.troopNotes.length, 1, 'Expected one explanation in the existing Troops band')
+    assert.match(row.troopNotes[0], troopUnavailable[row.locale])
+    assert.equal(row.troopRows, 0, 'Simulated results must not show casualty buckets or pretend to be a real settlement')
+  }
   const ordinary = [], resultScreenshots = []
   const regular = async (version, expectDva = false, expectMarshall = false) => {
     if(expectDva)await selectValue('#language','zh')
@@ -372,6 +382,9 @@ try {
         progress:document.querySelector('#simProgressCount').textContent,
         seed:Number(area.querySelector('.sim-result-meta > div:last-child dd').textContent.replace(/[^0-9]/g,'')),
         title:area.querySelector('h2').textContent,
+        locale:document.documentElement.lang,
+        troopNotes:[...document.querySelectorAll('[data-sim-stats] [data-sim-troop-settlement="unavailable"]')].map(e=>e.textContent),
+        troopRows:document.querySelectorAll('[data-sim-stats] .gs-units, [data-sim-stats] [data-troop-settlement]').length,
         wins:[...area.querySelectorAll('[data-sim-win-count]')].map(e=>Number(e.dataset.simWinCount)),
         widths:[...area.querySelectorAll('.sim-result-bar i')].map(e=>Number.parseFloat(e.style.width)),
         draws:Number(area.querySelector('[data-sim-draw-count]').textContent),
@@ -379,6 +392,7 @@ try {
         open:document.querySelector('[data-sim-omissions]')?.open }
     })()`)
     const initial=await snapshot()
+    checkTroopNote(initial)
     assert.equal(initial.total,500)
     assert.equal(initial.max,500)
     assert.equal(initial.progress,'500 / 500')
@@ -392,9 +406,11 @@ try {
       await evalJs('window.__localeSeedReads=0;window.__localeRandom=Math.random;' +
         'Math.random=()=>{window.__localeSeedReads++;return window.__localeRandom()};true')
       try {
-        for(const lang of ['en','de','en']){
+        for(const lang of ['en','de','zh','en']){
           assert.equal(await selectValue('#language',lang),lang)
           const localized=await snapshot()
+          assert.equal(localized.locale,lang)
+          checkTroopNote(localized)
           assert.deepEqual([localized.wins,localized.draws,localized.widths,localized.seed,localized.total],
             [initial.wins,initial.draws,initial.widths,initial.seed,initial.total])
           assert.equal(localized.omitted,name(lang))
