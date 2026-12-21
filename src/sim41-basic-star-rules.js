@@ -7,16 +7,24 @@ import { loadoutOf } from './sim4.js'
 import { skillOf } from './skillmodel.js'
 
 const basis = 'table-projected-basic-star'
+// Exact hand-audited 1.0.328 source family; not part of the generated
+// signature list whose admitted donors use identical source/compiled clocks.
+const scarlettBasic = [50026, 502600, true, [], 1000, 4000, ['3', null, 0],
+  [[502600, 5026000, 0, 1, 1], [502601, 5026010, 1, 1.3, 1], [502602, 5026020, 2, 1.7, 5],
+    [502603, 5026030, 3, 2.2, 10], [502604, 5026040, 4, 2.85, 20], [502605, 5026050, 5, 3.7, 30]]]
+
 const own = (o,k) => o && typeof o === 'object' ? Object.getOwnPropertyDescriptor(o,k)?.value : undefined
 const positive = n => Number.isSafeInteger(n) && n > 0
 const unchanged = (unit, reason) => ({ unit, applied: null, reason })
 
 const anchored = ([heroId, groupId, native, weaponLevels, firstMs, repeatMs, selector, sourceRows]) => {
   const cat = heroSkills[heroId]?.skills ?? []
+  const scarlett = heroId === 50026 && groupId === 502600
   const exact = sourceRows.map(([skillId, effectId, star, damageRatio, maxSkillLv]) => {
     const row = cat.find(s => s.id === skillId)
     return row?.id === skillId && row?.g === groupId && (row.s ?? 0) === star &&
       row.na === 1 && row.at === 1 && row.cd === firstMs && row.iv === repeatMs &&
+      (!scarlett || (row.dt === 1 && !row.dp && row.nr === star * 5 + 1)) &&
       row.dr === damageRatio && row.ml === maxSkillLv && Number.isFinite(damageRatio) && damageRatio > 0 &&
       !row.bf && !row.bc && !row.bp && !row.pp && !row.ob && !row.tt && !row.pv && !row.tp && !row.tg
       ? { skillId, effectId, star, damageRatio, maxSkillLv } : null
@@ -33,7 +41,12 @@ const anchored = ([heroId, groupId, native, weaponLevels, firstMs, repeatMs, sel
     // Use the existing measured median at its native reference, not a sibling's
     // level estimate extrapolated into an unobserved skill. This is rank-only.
     const modeled = loadoutOf({ id: heroId, skills: [{ skillId:entry.skillId }] })[0]
-    if (modeled?.id !== entry.skillId || modeled.at !== firstMs || modeled.every !== repeatMs ||
+    // Only the exact Scarlett donor may differ from the source opening;
+    // lower ranks follow the declared 1000 ms, not the fitted 1058 ms.
+    const donorFirst = scarlett && entry.skillId === 502605 ? 1058 : firstMs
+    if (modeled?.id !== entry.skillId || modeled.at !== donorFirst || modeled.every !== repeatMs ||
+        (scarlett && (entry.skillId !== 502605 || modeled.rule !== null ||
+          measured.firstCastMs !== firstMs || measured.intervalMs !== donorFirst)) ||
         !Number.isFinite(modeled.ratio) || !(modeled.ratio > 0) || modeled.enemyCount !== 1 ||
         modeled.shield || modeled.buffs.length || !Object.values(modeled.slots).some(v => v > 0)) return []
     return [{ ...entry, modeled, samples: measured.damageOverAttack.n }]
@@ -49,7 +62,7 @@ const anchored = ([heroId, groupId, native, weaponLevels, firstMs, repeatMs, sel
       firstMs, repeatMs, selector: [...selector], donor, rankFactor }]]
   })
 }
-const candidateById = new Map(v41BasicStarSource.flatMap(anchored))
+const candidateById = new Map([...v41BasicStarSource, scarlettBasic].flatMap(anchored))
 
 export function v41BasicStarCandidates() {
   return [...candidateById.values()].map(({ heroId, groupId, skillId, effectId, native, weaponLevels,
@@ -79,6 +92,10 @@ export function applyV41BasicStar(rawHero, unit) {
       !positive(own(carry,'skillLv')) || own(carry,'skillLv') > candidate.maxSkillLv)
     return unchanged(unit,'unverified-basic-star-skill-level-or-slot')
   const weapon = own(rawHero, 'weapon')
+  if (candidate.groupId === 502600 && (weapon !== 0 || slot !== 1 ||
+      !Number.isSafeInteger(own(rawHero, 'star')) || own(rawHero, 'star') < candidate.star * 5 + 1 ||
+      own(rawHero, 'star') > candidate.star * 5 + 5))
+    return unchanged(unit, 'unverified-scarlett-basic-star-rank')
   // An explicitly equipped weapon must list the same exact group. Missing
   // weapon data cannot qualify a weapon-only carry; exact native is separate.
   if (weapon == null || weapon === 0 ? !candidate.native :
@@ -91,7 +108,7 @@ export function applyV41BasicStar(rawHero, unit) {
   const ratio = donor.modeled.ratio * rankFactor
   if (!(ratio > 0) || !Number.isFinite(ratio)) return unchanged(unit,'invalid-basic-star-ratio')
   const template = donor.modeled
-  const skill = { ...template, id: skillId, ratio, slots: { ...template.slots }, state: { ...template.state }, buffs: [] }
+  const skill = { ...template, id: skillId, at: firstMs, every: repeatMs, ratio, slots: { ...template.slots }, state: { ...template.state }, buffs: [] }
   return {
     unit: { ...unit, skills: [...unit.skills, skill] },
     applied: { heroId: rawId, groupId, skillId, effectId, donorSkillId: donor.skillId,

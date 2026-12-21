@@ -19,3 +19,18 @@ target choice. For a targeting change, require an exact-rank original
 carry with comparable opening attack speed, paired caster positions,
 known live eligibility, and dispatch-to-impact links. No outcomes were
 inspected. See [the promoted-hero audit](V41-PROMOTED-ALL-SKILL-TARGETS.md).
+
+## Bounded lower-rank Alpha projection
+
+The earlier audit above records the engine before this candidate.
+Only legal native Gold Scarlett carries `502600–502604`, exact
+exclusive-weapon level 0, skill slot 1 and matching star bands are
+eligible. The source clocks are 1,000/4,000 ms on these five ranks.
+Each damage estimate scales the fitted median of the exact five-star
+native donor (`502605`, 278 ratio samples) by that rank's source
+ratio divided by 3.7. The single-enemy weights, including Gorilla,
+are inherited estimates, not a lane rule. The donor itself retains
+1,058/4,000 ms and its existing fitted behavior. Unknown rank,
+missing/positive weapon, competing carry, or source clock/structure drift
+leaves the existing schedule untouched. V4, Fit and the underlying
+dictionary remain unchanged; this does not add a report-confirmed rank.

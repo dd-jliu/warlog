@@ -18,7 +18,7 @@ export const scope=Object.freeze({
   engineCommit:'138635306fe1a26dbaa324809390373aa2682ad8',
   sourceVersion:'1.0.328',
   roster:[50006,50007,50008,50009,50010,50013,50014,50015,50016,50017,50018,50019,50020,50021,50022,50026,50027],
-  counts:{groups:168,variants:718,nativeSchedules:87,nativeScheduleGroups:80,estimates:33,alphaAssertions:15}
+  counts:{groups:168,variants:718,nativeSchedules:87,nativeScheduleGroups:80,estimates:38,alphaAssertions:15}
 })
 const shardOwners=new Map([
   ['a',[50006,50007,50008,50013]],['b',[50009,50010,50014,50020]],

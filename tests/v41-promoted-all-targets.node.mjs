@@ -37,5 +37,6 @@ test('all 48 exact carries distinguish native hostile, native support, and no na
   }
   const extra=v41BasicStarCandidates().filter(r=>roots.has(r.heroId))
   assert.deepEqual(extra.map(x=>[x.heroId,x.groupId,x.skillId,x.donorSkillId]),
-     ranks(502700).slice(0,5).map(x=>[50027,502700,x,502705]))
+     [...ranks(502700).slice(0,5).map(x=>[50027,502700,x,502705]),
+      ...ranks(502600).slice(0,5).map(x=>[50026,502600,x,502605])])
 })

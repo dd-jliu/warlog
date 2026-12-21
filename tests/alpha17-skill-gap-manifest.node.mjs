@@ -35,7 +35,7 @@ test('inert and unread native model paths do not become evidence of actual imple
  assert.equal(p.counts.variantsNotExplicitlyReviewed,718)
  const variants=p.groups.flatMap(g=>g.variants.map(v=>[g.heroId,v]))
  const estimated=variants.filter(([,v])=>v.alphaBasicEstimate)
- assert.equal(estimated.length,33)
+ assert.equal(estimated.length,38)
  assert.ok(estimated.every(([,v])=>!v.v4.payload))
  assert.deepEqual(estimated.map(([g,v])=>g+':'+v.skillId).sort(),
    v41BasicStarCandidates().map(x=>x.heroId+':'+x.skillId).sort())
@@ -70,7 +70,7 @@ test('manifest facts match the reviewed exact variant assessments',()=>{
    variants:g.variants.map(({names,...variant})=>variant),
    assessment:g.assessment.map(({scope,reason,next,...entry})=>entry)}))}
  assert.equal(createHash('sha256').update(JSON.stringify(facts)).digest('hex'),
-   'f2c4c7f44789ef393f0230f47149d9862fb39a09daae84ade6e7f0251adb38d4')
+   '07a3aefca1abe247df575be8a7c335e1b026d9232f92acff221b251b574e69df')
 })
 
 test('generated documents use English display names and no Han-script prose',()=>{

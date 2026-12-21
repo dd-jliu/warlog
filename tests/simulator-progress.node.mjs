@@ -244,11 +244,11 @@ test('An unsupported language keeps the English limit labels and never renders s
 })
 
 
-test('The 33 basic-attack variants have a visible bold heading and a distinct evidence caveat', () => {
+test('The 38 basic-attack variants have a visible bold heading and a distinct evidence caveat', () => {
   for (const [locale, title, evidence] of [
-    ['zh', '新增 33 个星级普攻变体', '依据技能表估算；此前的 67 份战报未验证这 33 项。'],
-    ['en', '33 more basic-attack star variants', 'Estimates from skill tables; not covered by the earlier 67-report check.'],
-    ['de', '33 weitere Sternvarianten für Standardangriffe', 'Aus Fertigkeitstabellen geschätzt; die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.']
+    ['zh', '新增 38 个星级普攻变体', '依据技能表估算；此前的 67 份战报未验证这 38 项。'],
+    ['en', '38 more basic-attack star variants', 'Estimates from skill tables; not covered by the earlier 67-report check.'],
+    ['de', '38 weitere Sternvarianten für Standardangriffe', 'Aus Fertigkeitstabellen geschätzt; die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.']
   ]) {
     const html = progressEngineHtml(locale)
     const row = html.match(/<div class="progress-estimate" data-progress-basic-star>\s*<h4><strong>([^<]+)<\/strong><\/h4>\s*<p>([^<]+)<\/p>\s*<\/div>/)

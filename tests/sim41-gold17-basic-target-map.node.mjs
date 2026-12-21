@@ -79,12 +79,12 @@ function predictor(sk,start,ctx,seed) {
   assert.fail('finite weighted draw should resolve')
 }
 
-test('the 17 gold heroes, exact family distinctions, and the 29 + 33 positive paths are fully classified',t=>{
+test('the 17 gold heroes, exact family distinctions, and the 29 + 38 positive paths are fully classified',t=>{
   assert.equal(new Set(corpus.map(x=>x.group)).size,33)
   assert.equal(corpus.length,198)
   assert.equal(native.length,29)
-  assert.equal(corpus.filter(x=>x.kind==='table-estimate').length,33)
-  assert.equal(corpus.filter(x=>x.kind==='no-positive-schedule').length,136)
+  assert.equal(corpus.filter(x=>x.kind==='table-estimate').length,38)
+  assert.equal(corpus.filter(x=>x.kind==='no-positive-schedule').length,131)
   assert.deepEqual(native.filter(x=>tag(x.compiled)).map(x=>[x.id,tag(x.compiled),x.learned.targetRule.n]),
     [[500745,'odd 1 / even 2',519],[502705,'left 3 -> 1, right 2 -> 2',967]])
   for(const owner of roster){
@@ -133,6 +133,7 @@ test('the proposed 1/3/4→1 and 2/5→2 is neither no-Gorilla hard rule; dead-f
 test('all additional table-estimate ranks inherit the exact donor selector; not independent game evidence',()=>{
   for(const p of estimated.values()){
     const raw=row(p.heroId,p.skillId,p.native?0:p.weaponLevels[0],Math.min(p.maxSkillLv,33))
+    if(p.heroId===50026) raw.star=heroSkills[50026].skills.find(s=>s.id===p.skillId).nr
     const donor=loadoutOf(row(p.heroId,p.donorSkillId))[0]
     const x=applyV41BasicStar(raw,lineUp4([raw])[0])
     assert.equal(x.applied?.donorSkillId,p.donorSkillId)

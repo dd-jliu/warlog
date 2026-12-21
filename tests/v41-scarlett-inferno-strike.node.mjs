@@ -16,7 +16,7 @@ const rows = (a, engineVersion, seed = 981) => simulate4WithEngine(
 ).trace.filter(x => x.side === 0 && x.heroId === 50026)
 const versions = ['v4', 'v4.1']
 
-test('Gold Scarlett lower-rank Inferno Strike carries are not scheduled in either engine', () => {
+test('Without an explicit matching rank, lower-rank Inferno Strike carries are not estimated', () => {
   for (const [rank, cap] of [1, 1, 5, 10, 20].entries()) {
     const id = 502600 + rank
     assert.equal(heroSkills[50026].skills.find(s => s.id === id)?.ml, cap)
