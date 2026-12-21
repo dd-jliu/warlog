@@ -60,7 +60,8 @@ describe('statistics panel', () => {
     expect(troopBand).toMatch(/^<p class=gs-note data-sim-troop-settlement="unavailable">[^<]+<\/p>$/)
     expect(troopBand).toContain('不能给出存活人数或下一场可参战人数')
     expect(troopBand).not.toMatch(/[0-9—]/)
-    expect(html).toContain('无人机等价输出')
+    expect(html).toContain('<div class=gs-sub>无人机命中伤害</div>')
+    expect(html).toContain('<div class=gs-sub>无人机承伤（未建模）</div>')
     // The rows of both sides line up, so the taller side sets the count; the drone has its own band.
     const rows = Math.max(...sides.map(p => p.heroes.length + (p.gorilla ? 1 : 0)))
     expect(html.match(/gs-cell/g).length).toBe((rows + 1) * 2 * 2)

@@ -296,6 +296,8 @@ phrases.push(...`阵亡|Killed|Gefallen
 存活|Survive|Überlebt
 无人机等价输出|Drone equivalent damage|Äquivalenter Drohnenschaden
 无人机等价承伤|Drone equivalent damage taken|Äquivalenter erlittener Drohnenschaden
+无人机命中伤害|Drone hit damage|Trefferschaden der Drohne
+无人机承伤（未建模）|Drone damage taken (not modeled)|Schaden an der Drohne (nicht modelliert)
 战斗统计|Battle statistics|Kampfstatistik
 模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模|The engine simulates the troops, the Gorilla taking damage, the shields and the hits the drone lands; the drone taking damage is not modelled|Die Simulation rechnet Truppen, den Schaden am Gorilla, die Schilde und die Treffer der Drohne mit; der Schaden an der Drohne ist nicht modelliert
 详细数据|Detailed data|Detaildaten`.split('\n').map(x=>x.split('|')))

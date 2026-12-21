@@ -56,7 +56,8 @@ const heroes = [
 ]
 const fixtures = fixtureNames.map((name, side) => ({
   v: 1, name, side, server: 98765, reportId: side ? '1000000000000000002' : '1000000000000000001',
-  power: 8100000 + side * 20000, soldiers: 2500, maxSoldierCount: 2500, drone: 0, gorilla: null,
+  power: 8100000 + side * 20000, soldiers: 2500, maxSoldierCount: 2500, drone: 1, gorilla: null,
+  droneUnit: { id: 1000, level: 1, attack: 0, skills: [] },
   heroes: heroes[side].map(([id, name, skillIds], slot) => ({
     id, name, level: 150, hp: 1250000 + slot * 45000, soldiers: 500, gear: [],
     skills: skillIds.map((skillId, k) => ({ skillId, skillLv: 30, slot: k + 1 })),
@@ -358,6 +359,18 @@ try {
     assert.match(row.troopNotes[0], troopUnavailable[row.locale])
     assert.equal(row.troopRows, 0, 'Simulated results must not show casualty buckets or pretend to be a real settlement')
   }
+  const droneCopy = {
+    zh: ['无人机命中伤害', '无人机承伤（未建模）'],
+    en: ['Drone hit damage', 'Drone damage taken (not modeled)'],
+    de: ['Trefferschaden der Drohne', 'Schaden an der Drohne (nicht modelliert)']
+  }
+  const checkDroneCopy = row => {
+    assert.deepEqual(row.droneStats.map(r => r.heading), droneCopy[row.locale])
+    for (const [i, expected] of ['0', '—'].entries()) {
+      assert.ok(row.droneStats[i].values.length > 0)
+      assert.ok(row.droneStats[i].values.every(v => v === expected))
+    }
+  }
   const ordinary = [], resultScreenshots = []
   const regular = async (version, expectDva = false, expectMarshall = false) => {
     if(expectDva)await selectValue('#language','zh')
@@ -385,6 +398,8 @@ try {
         locale:document.documentElement.lang,
         troopNotes:[...document.querySelectorAll('[data-sim-stats] [data-sim-troop-settlement="unavailable"]')].map(e=>e.textContent),
         troopRows:document.querySelectorAll('[data-sim-stats] .gs-units, [data-sim-stats] [data-troop-settlement]').length,
+        droneStats:[...document.querySelectorAll('[data-sim-stats] .gs-sub')].map(e=>({heading:e.textContent,
+          values:[...e.nextElementSibling.querySelectorAll('.gs-body b')].map(b=>b.textContent)})),
         wins:[...area.querySelectorAll('[data-sim-win-count]')].map(e=>Number(e.dataset.simWinCount)),
         widths:[...area.querySelectorAll('.sim-result-bar i')].map(e=>Number.parseFloat(e.style.width)),
         draws:Number(area.querySelector('[data-sim-draw-count]').textContent),
@@ -393,6 +408,7 @@ try {
     })()`)
     const initial=await snapshot()
     checkTroopNote(initial)
+    checkDroneCopy(initial)
     assert.equal(initial.total,500)
     assert.equal(initial.max,500)
     assert.equal(initial.progress,'500 / 500')
@@ -411,6 +427,7 @@ try {
           const localized=await snapshot()
           assert.equal(localized.locale,lang)
           checkTroopNote(localized)
+          checkDroneCopy(localized)
           assert.deepEqual([localized.wins,localized.draws,localized.widths,localized.seed,localized.total],
             [initial.wins,initial.draws,initial.widths,initial.seed,initial.total])
           assert.equal(localized.omitted,name(lang))
@@ -451,7 +468,7 @@ try {
     }
     const stats = await evalJs('(() => {const e=document.querySelector("#result"); const row=e.querySelector(".result .score").parentElement;' +
       'return {score:row.textContent,modelLine:e.querySelector("[data-sim-model-id]").textContent,' +
-      'stats:[...e.querySelectorAll(".gs .gs-body")].map(el=>[el.querySelector("b").textContent,el.querySelector("i").style.width])};})()')
+      'stats:[...e.querySelectorAll(".gs .gs-row:not(.gs-sub + .gs-row) .gs-body")].map(el=>[el.querySelector("b").textContent,el.querySelector("i").style.width])};})()')
     assert.equal(stats.stats.length, 20, 'Missing the ten heroes’ damage/damage-taken statistics')
     assert.ok(stats.stats.some(([_, bar]) => Number.parseFloat(bar) > 0), 'Synthetic fixture did not exercise nonzero damage')
     ordinary.push({ version, completed: row.progress, effectiveVersion: row.label.split(' · ')[0], model: row.model, stats })

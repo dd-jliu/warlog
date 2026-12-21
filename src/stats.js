@@ -114,10 +114,13 @@ const recordedTroopFields = (report, language) => {
     }).join('')+'</div>'
 }
 
-// A side without a drone, as a simulated fight has, shows no drone band at all. The troops keep
+const REPORT_DRONE_LABELS = ['无人机等价输出', '无人机等价承伤']
+const SIM_DRONE_LABELS = ['无人机命中伤害', '无人机承伤（未建模）']
+
+// If neither side has a drone, omit the drone bands. The troops keep
 // the whole width; damage and damage taken sit side by side under them, so the panel is half as
 // tall and can be read in one look.
-const statsHtml = (sides, note, drawTroops, summaries = null) => {
+const statsHtml = (sides, note, drawTroops, summaries = null, droneLabels = REPORT_DRONE_LABELS) => {
   const drone = sides.some(s => s.drone)
   const column = (band, pick, kind, sub) => '<div class=gs-col>'
     + '<div class=gs-band>' + band + '</div>' + lines(sides, pick, kind)
@@ -133,8 +136,8 @@ const statsHtml = (sides, note, drawTroops, summaries = null) => {
     }).join('') + '</div>'
     + '<div class=gs-band>兵力</div>' + drawTroops(sides)
     + '<div class=gs-two>'
-    + column('输出', r => r.damage, 'd', '无人机等价输出')
-    + column('承伤', r => r.injured, 't', '无人机等价承伤')
+    + column('输出', r => r.damage, 'd', droneLabels[0])
+    + column('承伤', r => r.injured, 't', droneLabels[1])
     + '</div>'
     + (note ? '<small class=gs-note>' + note + '</small>' : '')
     + '</div>'
@@ -169,5 +172,5 @@ export function simStats(sides, sim, summaries = null) {
     ],
     drone: p.droneUnit ? { name: '无人机', label: '无人机', face: droneFace(p.droneUnit.level, p.droneSkin), level: p.droneUnit.level, damage: sim.damageSupport ? sim.damageSupport[j] : null, injured: null } : null
   }))
-  return statsHtml(model, '模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模', simulatedTroopsLine, summaries)
+  return statsHtml(model, '模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模', simulatedTroopsLine, summaries, SIM_DRONE_LABELS)
 }
