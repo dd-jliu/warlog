@@ -227,3 +227,29 @@ test('the browser can reuse already-open original bytes for Scarlett without Wil
     assert.equal(probe({williamsRank:12},'original',p=>{[p.heroes[0],p.heroes[2]]=[p.heroes[2],p.heroes[0]]}).estimated,false)
   }
 })
+
+test('browser reparse binds Scarlett to all regular slots and handles unreadable metadata', async () => {
+  const { v41BrowserOpenedReport } = await import('../src/sim41-browser-opening.js')
+  for (const side of [0, 1]) for (let slot = 1; slot <= 5; slot++) {
+    const bytes = make({ j: side * 5 + slot - 1 }), report = read(bytes)
+    const player = toPlayer(report, side)
+    const typed = v41BrowserOpenedReport(player, report, bytes)
+    assert.notEqual(typed, report, `side ${side}, slot ${slot}`)
+    assert.equal(proof(typed, player, slot)?.slot, slot)
+    const edited = structuredClone(player)
+    edited.heroes[slot - 1].hp++
+    assert.equal(v41BrowserOpenedReport(edited, report, bytes), report)
+    for (const field of ['type', 'version']) {
+      const malformed = Object.defineProperty({ ...report }, field, {
+        get() { throw new Error('unreadable report metadata') },
+      })
+      assert.equal(v41BrowserOpenedReport(player, malformed, bytes), malformed)
+    }
+  }
+  const bytes = make({ williamsRank: 12 }), report = read(bytes)
+  const player = toPlayer(report, 0)
+  const unreadableType = Object.defineProperty({ ...report }, 'type', {
+    get() { throw new Error('not needed by the Williams path') },
+  })
+  assert.notEqual(v41BrowserOpenedReport(player, unreadableType, bytes), unreadableType)
+})

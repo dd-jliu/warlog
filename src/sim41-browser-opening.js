@@ -11,10 +11,9 @@ const eligibleScarlettCarry = hero => hero?.id === 50026 && hero.weapon === 0 &&
 export function v41BrowserOpenedReport(player, openedReport, openedBytes) {
   if (!openedReport || openedReport.id !== player?.reportId || !openedBytes) return openedReport
   const williams = player.heroes?.some(h => h?.id === 50007 && h.weapon === 0 && isV41WilliamsBaseRank(h.star))
-  const scarlett = openedReport.type === 8 && openedReport.version === 8 &&
-    player.heroes?.some(eligibleScarlettCarry)
-  if (!williams && !scarlett) return openedReport
   try {
+    if (!williams && !(player.heroes?.some(eligibleScarlettCarry) &&
+      openedReport.type === 8 && openedReport.version === 8)) return openedReport
     const candidate = read(openedBytes, { openingWire: true })
     if (candidate.id !== openedReport.id) return openedReport
     // Keep the existing Williams entry point. For Scarlett alone, require
