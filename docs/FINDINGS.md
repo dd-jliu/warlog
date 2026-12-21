@@ -2139,3 +2139,13 @@ phase distinction only. It does not identify a causal speed modifier,
 a lower-rank schedule, an EW transition, an impact-time rule, or a reason
 to replace a simulator clock. No win/loss, damage amount or sealed cohort
 was used.
+
+## Tesla basic tactic: original actor and cooldown evidence
+
+The [scope of the original-actor receipt](FINDINGS-TESLA-ORIGINAL-CAST-OWNER.md)
+was documented in the reviewed proposal. The local integrated version
+(`09d8121`) also binds current HP, effects and equipment to a frozen decode-time
+projection to reject coherent edits in the parsed report and lineup. This
+receipt has no runtime caller and does not attest an impact, repeat clock,
+or complete effect export. The [separate direct-input Alpha estimate](V41-TESLA-BASE-TACTIC-CADENCE.md)
+does not consume it and does not apply to saved or report-linked inputs.
