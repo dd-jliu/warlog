@@ -2071,9 +2071,12 @@ expiry patch (artifact SHA-256
 `abfead4f89330211ae27d2c439e9a4576cdcea92b8bc3d00fbedc3a97e8dc381`)
 to a scratch export. Generator, V4 engine, V4.1 consumers and test code
 were unchanged between exports. At 16 runs per report with a common seed,
-all six embedded PvP fixtures differed in compiled lineup or skill state
-and all six differed in complete simulation output. The same-data offline
-Fit evaluation also differed. The five focused Vitest suites passed 57/57
+all six embedded PvP fixtures differed in compiled lineup data, and all six
+differed in complete simulation output. The compiled-data comparison ignores
+cross-module function identity while preserving scalar values, maps, sets and
+array shape. An independent build of the same baseline gave 0/6 compiled-data
+and 0/6 simulation differences, with identical offline Fit evaluation.
+The dictionary-only evaluation differed. The five focused Vitest suites passed 57/57
 on both exports; their success does not establish parity or accuracy.
 
 This proves a runtime behavior change, not whether the candidate is closer
