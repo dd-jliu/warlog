@@ -1,6 +1,8 @@
 # Gold Scarlett: base Inferno Strike scheduling
 
-The audited model and both selected engines dispatch only five-star
+## Stock baseline before the lower-rank Alpha projection
+
+The audited model and both selected engines dispatched only five-star
 `502605`, at 1,058 ms and every 4,000 ms thereafter in the stock synthetic
 case. The source lists 1,000 ms initial and 4,000 ms repeat. The two
 initial values describe different layers, not a proved 58 ms game delay.
@@ -22,7 +24,7 @@ inspected. See [the promoted-hero audit](V41-PROMOTED-ALL-SKILL-TARGETS.md).
 
 ## Bounded lower-rank Alpha projection
 
-The earlier audit above records the engine before this candidate.
+The stock audit above predates local commit `6046271`. The projection is not a report-confirmed behavior or a deployment claim.
 Only legal native Gold Scarlett carries `502600–502604`, exact
 exclusive-weapon level 0, skill slot 1 and matching star bands are
 eligible. The source clocks are 1,000/4,000 ms on these five ranks.

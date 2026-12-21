@@ -8,6 +8,14 @@ and must be run with that directory as cwd (relative imports).
 
 ---
 
+## V4.1 Alpha — Gold Scarlett Inferno Strike
+
+Local commit `6046271` preserves the fitted five-star clock (1,058/4,000 ms)
+and adds five lower-rank estimates at 1,000/4,000 ms in Alpha only, for legal
+Gold Scarlett slot-1 carries at explicit EW0. Payout and target weights are
+projected from the fitted same-family donor, not confirmed in battle reports.
+Default V4 is unchanged. See [the scoped evidence and gates](FINDINGS-SCARLETT-INFERNO-STRIKE.md).
+
 ## 1. LOCKED — per-soldier attribute formula
 
 ```
