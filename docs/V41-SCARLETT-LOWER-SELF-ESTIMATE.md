@@ -16,5 +16,6 @@ changed. The five-star carry, V4, the shared model and Fit are not changed.
 
 All verification here is synthetic, including physical/energy impact on the
 caster versus her ally at positive hit time. The duration, cadence and effect
-amount are not promoted to PvP facts. The browser does not opt additional
-Scarlett lineups into the typed report reader as part of this change.
+amount are not promoted to PvP facts. The browser can reuse an already-open ordinary-v8 report and its existing
+local bytes for an exact matching Scarlett even without Williams. It does
+not fetch any new reports or infer missing bytes.

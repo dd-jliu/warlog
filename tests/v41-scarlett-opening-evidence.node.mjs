@@ -187,7 +187,7 @@ test('modeled opposing cooldown speed refuses the Scarlett estimate', async () =
   assert.equal(run(),true)
 })
 
-test('mixed browser lineup reuses original bytes only through the existing Williams gate',async()=>{
+test('the browser can reuse already-open original bytes for Scarlett without Williams',async()=>{
   const { v41BrowserOpenedReport } = await import('../src/sim41-browser-opening.js')
   const { restoreSimulationInputs } = await import('../src/players.js')
   const { builtinModel4 } = await import('../src/sim4.js')
@@ -212,7 +212,16 @@ test('mixed browser lineup reuses original bytes only through the existing Willi
     for(const option of ['missing','invalid'])
       assert.deepEqual(probe({williamsRank:12},option),{estimated:false,williams:false,reparsed:false})
     for(const rank of [null,10,16])
-      assert.equal(probe({williamsRank:rank}).estimated,false)
+      assert.deepEqual(probe({williamsRank:rank}),{estimated:true,williams:false,reparsed:true})
+    for(const mode of [8,24]) for(const option of ['missing','invalid'])
+      assert.deepEqual(probe({mode},option),{estimated:false,williams:false,reparsed:false})
+    assert.deepEqual(probe({mode:24}),{estimated:false,williams:false,reparsed:false})
+    assert.deepEqual(probe({opening:identity(1,0,0)}),{estimated:false,williams:false,reparsed:false})
+    assert.deepEqual(probe({effect:[]}),{estimated:false,williams:false,reparsed:false})
+    assert.deepEqual(probe({fields:scalar(10,21)}),{estimated:false,williams:false,reparsed:false})
+    assert.deepEqual(probe({},'original',p=>{p.heroes[0].hp++}),{estimated:false,williams:false,reparsed:false})
+    assert.deepEqual(probe({},'original',p=>{[p.heroes[0],p.heroes[2]]=[p.heroes[2],p.heroes[0]]}),
+      {estimated:false,williams:false,reparsed:false})
     assert.equal(probe({williamsRank:12,mode:24}).estimated,false)
     assert.equal(probe({williamsRank:12},'original',p=>{p.heroes[0].hp++}).estimated,false)
     assert.equal(probe({williamsRank:12},'original',p=>{[p.heroes[0],p.heroes[2]]=[p.heroes[2],p.heroes[0]]}).estimated,false)
