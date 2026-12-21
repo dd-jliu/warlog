@@ -166,3 +166,41 @@ test('new result note coexists with Sarah, McGregor and Scarlett and renders the
  assert.deepEqual(v41AdamTeamDefenseWindowNotes(rows,'constructor'),v41AdamTeamDefenseWindowNotes(rows,'en'))
  assert.deepEqual(v41AdamTeamDefenseWindowNotes([{...rows[0],markerId:502255}], 'en'),[])
 })
+
+test('a unit compiled against the historical dictionary is repaired to the level window',()=>{
+ for(const [lv,toMs] of matches){
+  // The exclusive-weapon cap decides which skill levels are legal: EW29 tops
+  // out at level 39, so level 40 needs EW30.
+  const weapon=lv===40?30:29
+  const h=adam(lv,{weapon,skills:[sk(502245,1,lv),sk(502255,2,lv),sk(502265,3,lv),sk(502235,4,1)]})
+  const u=unit(h)
+  const legacy={...u,skills:u.skills.map(s=>s.id===502255
+    ?{...s,buffs:s.buffs.map(b=>b.id===502272?{...b,every:18754}:b)}:s)}
+  const snapshot=structuredClone(legacy)
+  const out=applyV41AdamTeamDefenseWindow(h,legacy)
+  const fixed=out.unit.skills.find(s=>s.id===502255)
+  assert.deepEqual(legacy,snapshot)
+  assert.deepEqual(out.applied,{kind:'adam-team-defense-window',basis:'observed-nominal-adam-team-defense-window',
+    heroId:50022,skillId:502255,effectId:5022550,markerId:502272,weaponLevel:weapon,skillLevel:lv,fromMs:18754,toMs})
+  assert.equal(out.reason,null)
+  assert.equal(fixed.buffs.find(b=>b.id===502272).every,toMs)
+  // Compare every unchanged field against the historical input.
+  const legacySkill=legacy.skills.find(s=>s.id===502255)
+  assert.deepEqual(fixed,{...legacySkill,buffs:legacySkill.buffs.map(b=>b.id===502272?{...b,every:toMs}:b)})
+ }
+ // The historical-dictionary path must fail closed on a contradictory pair:
+ // EW29 tops out at skill level 39, so a level-40 carry is never rewritten.
+ const illegal=adam(40,{weapon:29,skills:[sk(502245,1,40),sk(502255,2,40),sk(502265,3,40),sk(502235,4,1)]})
+ const stock=unit(illegal)
+ const drifted={...stock,skills:stock.skills.map(s=>s.id===502255
+   ?{...s,buffs:s.buffs.map(b=>b.id===502272?{...b,every:18754}:b)}:s)}
+ const snapshot=structuredClone(drifted)
+ for(const candidate of [drifted,{...drifted,skills:drifted.skills.map(s=>s.id===502255
+   ?{...s,buffs:s.buffs.map(b=>b.id===502272?{...b,every:9400}:b)}:s)}]){
+  const rejected=applyV41AdamTeamDefenseWindow(illegal,candidate)
+  assert.equal(rejected.unit,candidate)
+  assert.equal(rejected.applied,null)
+  assert.equal(rejected.reason,'unverified-adam-team-defense-carry')
+ }
+ assert.deepEqual(drifted,snapshot)
+})
