@@ -16,6 +16,15 @@ Gold Scarlett slot-1 carries at explicit EW0. Payout and target weights are
 projected from the fitted same-family donor, not confirmed in battle reports.
 Default V4 is unchanged. See [the scoped evidence and gates](FINDINGS-SCARLETT-INFERNO-STRIKE.md).
 
+## V4.1 Alpha — Gold Scarlett Flame Barrier
+
+Local commit `9428d80` estimates only the caster’s nine-second self mitigation
+for `502610–502614`, at 9,090 ms initial/repeat. It requires a matching typed
+ordinary-v8 original opening, not a saved screenshot or edited lineup.
+No shield, adjacent ally reduction, browser admission expansion, or change
+to V4 is included. See [scope and synthetic controls](V41-SCARLETT-LOWER-SELF-ESTIMATE.md).
+This is a local estimate, not a report-confirmed mechanic or a deployment.
+
 ## 1. LOCKED — per-soldier attribute formula
 
 ```

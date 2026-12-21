@@ -39,7 +39,7 @@ The notes describe **model weights**, not server rules. A listed predominant slo
 | Adam | `502205 / 502245` | Broad weighted spreads including rear slots. The larger EW row favors slot 2 only modestly. |
 | Lucius | `502104 / 502105 / 502145` | Two distinct base rows, one has four total declarations; EW pooling strongly favors both fronts, then Gorilla. |
 | Sarah | `502705` | Conditional lane above, not a five-slot universal rule. Her Aircraft ally tactic is outside this audit. |
-| Scarlett | `502605` | Weighted pool favors slot 1; the 76.4% learned own-slot rule is not used. |
+| Scarlett | `502605` | Weighted pool favors slot 1; the 76.4% learned own-slot rule is not used. Local Alpha additionally projects the same weighted pool to eligible EW0 slot-1 carries `502600–502604`; these are [unverified estimates](FINDINGS-SCARLETT-INFERNO-STRIKE.md), not newly measured targeting. |
 
 Pinned 1.0.328 exact linked PvP source rows confirm that the **configuration is not uniform**: most use position code `3`; Marshall `5008450` uses `12`, McGregor EW `5013450/5013750` and Lucius `5021040/5021050/5021450` use `9`, Adam `5022050/5022450` use `4`, and Swift `5015050/5015450` use `0`. Williams `500745` links to the same `5007050` row as base `500705`. None of those code numbers alone establishes a tested 1/3/4→1 cross-map, an impact target, or the behavior when a front or Gorilla dies. A source cast count of one is not independent proof of a hit.
 

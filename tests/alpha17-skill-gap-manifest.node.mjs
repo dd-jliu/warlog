@@ -70,7 +70,7 @@ test('manifest facts match the reviewed exact variant assessments',()=>{
    variants:g.variants.map(({names,...variant})=>variant),
    assessment:g.assessment.map(({scope,reason,next,...entry})=>entry)}))}
  assert.equal(createHash('sha256').update(JSON.stringify(facts)).digest('hex'),
-   '07a3aefca1abe247df575be8a7c335e1b026d9232f92acff221b251b574e69df')
+   'bfe9451ff65710ca037c41c586f4f4721c5f2663890e2b2a79235138a18337f7')
 })
 
 test('generated documents use English display names and no Han-script prose',()=>{
@@ -199,4 +199,14 @@ test('Carlie Aircraft Specialist records verified opening inputs but unresolved 
  assert.match(g.assessment[0].scope,/without a separate Aircraft Specialist cast/)
  assert.match(g.assessment[1].reason,/selector 5019620 uses troop code 1/)
  assert.ok(g.variants.every(v=>!v.v4.payload&&!v.alphaBasicEstimate))
+})
+
+test('Gold Scarlett lower-star Inferno Strike is estimate-only, not native or report-confirmed',()=>{
+ const g=buildAlpha17Plan(sh).groups.find(g=>g.heroId===50026&&g.groupId===502600)
+ const ids=[502600,502601,502602,502603,502604]
+ const review=g.assessment.filter(a=>a.origin==='review'&&a.variantIds?.some(v=>ids.includes(v)))
+ assert.deepEqual(review.map(a=>[a.status,a.variantIds]),[['estimate-only',ids]])
+ const estimates=g.variants.filter(v=>v.alphaBasicEstimate)
+ assert.deepEqual(estimates.map(v=>v.skillId),ids)
+ assert.ok(estimates.every(v=>!v.v4.payload&&v.alphaBasicEstimate.donorSkillId===502605))
 })

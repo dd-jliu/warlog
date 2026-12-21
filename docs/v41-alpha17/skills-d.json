@@ -608,7 +608,7 @@
         "next": "Verify the nominal 1000 and the evidence required to approve an opening attack clock. Do not use the purple variant as an equivalent sample."
       },
       {
-        "status": "missing",
+        "status": "estimate-only",
         "variantIds": [
           502600,
           502601,
@@ -616,9 +616,9 @@
           502603,
           502604
         ],
-        "scope": "Exact dispatch for lower-star gold basic attacks",
-        "reason": "They are neither natively scheduled nor among the 33 table-based estimates.",
-        "next": "Check targeting and the main branch of the lower-star `pvp effect` in the same family. First establish exact carry and level controls."
+        "scope": "V4.1 Alpha estimate for five lower-star Gold Scarlett basic attacks",
+        "reason": "The local Alpha schedules these legal EW0 slot-1 variants at 1000/4000 ms. Magnitude and weighted target selection are estimated from same-family fitted 502605; V4 remains unscheduled.",
+        "next": "Verify exact lower-star carry, timing, recipient and damage using comparable real reports. Do not equate the projected distribution with an observed lane rule."
       },
       {
         "status": "needs-evidence",

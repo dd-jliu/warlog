@@ -48,6 +48,19 @@ Estimates are separate from targeted corrections. Each row represents a skill gr
 | 50022 | Adam | 502240 | 502240–502244 | 502245 | Same-group estimate for exclusive-weapon levels 1–30; 5 |
 | 50027 | Sarah | 502700 | 502700–502704 | 502705 | Targeted correction + table-derived; 5 |
 
+### Later local update: Gold Scarlett Inferno Strike
+
+The 33 variants above belong to the historical release audit, not the current
+local total. Local V4.1 Alpha commit `6046271` adds five Inferno Strike basic
+attacks (`502600–502604`), bringing this basic-attack estimate set to **38 variants
+across 8 families**. The addition uses the existing five-star donor `502605`,
+requires a legal Gold Scarlett base carry at slot 1 and explicit EW0, and is
+not report-confirmed. See [the scoped finding](FINDINGS-SCARLETT-INFERNO-STRIKE.md).
+This later local update does not revise the historical released counts.
+
+The following inherited-only table describes the original audit, not the
+current local branch.
+
 ## Five Heroes That Only Inherit V4 Behavior
 
 | Hero ID | Hero |
@@ -91,7 +104,13 @@ const exact=table.flatMap(([hero,,group,range,peer])=>{
   const [lo,hi]=range.split('–').map(Number)
   return Array.from({length:hi-lo+1},(_,i)=>[+hero,+group,lo+i,+peer].join(':'))
 }).sort()
-assert.deepEqual(exact,v41BasicStarCandidates().map(x=>[x.heroId,x.groupId,x.skillId,x.donorSkillId].join(':')).sort())
+const candidates=v41BasicStarCandidates()
+const tuple=x=>[x.heroId,x.groupId,x.skillId,x.donorSkillId].join(':')
+const isLaterScarlett=x=>x.heroId===50026&&x.groupId===502600
+assert.deepEqual(exact,candidates.filter(x=>!isLaterScarlett(x)).map(tuple).sort())
+assert.deepEqual(candidates.filter(isLaterScarlett).map(tuple).sort(),
+  [502600,502601,502602,502603,502604].map(skill=>[50026,502600,skill,502605].join(':')))
+assert.equal(candidates.length,38)
 const expected=[50006,50007,50008,50009,50010,50013,50014,50015,50016,50017,50018,50019,50020,50021,50022,50026,50027]
 const newer=new Set([...special,...table].map(([hero])=>+hero))
 const old=inherited.map(([hero])=>+hero)
