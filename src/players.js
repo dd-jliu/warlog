@@ -179,7 +179,7 @@ export function fillSquadFromReport(saved, original) {
 }
 
 export function restoreSimulationInputs(player, report) {
-  if (report?.id !== player.reportId || !report.sides?.[player.side]?.heroes) return player
+  if (report?.id == null || report.id !== player.reportId || !report.sides?.[player.side]?.heroes) return player
   return fillSquadFromReport(player, toPlayer(report, player.side))
 }
 
