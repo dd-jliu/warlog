@@ -2095,3 +2095,30 @@ the original in-memory v8 PvP report by exact report ID and original side,
 slot and hero. It does not survive copying, JSON import or squad restoration.
 The speed observation still explicitly does **not** certify completeness.
 The simulator does not use this evidence yet.
+
+## 34. Tesla and McGregor: opening declarations versus follow-up effects
+
+In four ordinary PvP v8 reports already used for investigation (IDs ending
+64544, 06626, 10520 and 94835), the original opening packet identifies ten
+regular actors at raw rank 26. The five Tesla actors carried EW30 and
+level-40 skills; four McGregor actors carried EW21 and level-37 skills,
+and one carried EW30 and level-40 skills. The actor/slot, typed EW field,
+exact carried skill and locally known level cap were checked together.
+These are repeated builds, not ten independent builds.
+
+In the first 25 seconds the exact phase-1 declaration timestamps were
+1,350/2,700/4,050 ms for the first three normal attacks (Tesla 501645;
+McGregor 501345 or 501375) and 9,090/18,180 ms for the first two tactics
+(Tesla 501655; McGregor 501355). At 9,090 ms McGregor's tactic produced
+three distinct declaration keys per actor. All fifteen 9,100 ms rows
+were phase-3 effects joined to those declarations by original action ID,
+caster index, skill ID and effect ID. They were not extra casts. Counting
+same-ID records without checking phase also misstates normal cadence.
+
+The typed opening attack-speed field was unobserved, not explicitly zero,
+for all ten actors. The report does not certify complete opening effects.
+This evidence supports the listed declaration times and the local
+phase distinction only. It does not identify a causal speed modifier,
+a lower-rank schedule, an EW transition, an impact-time rule, or a reason
+to replace a simulator clock. No win/loss, damage amount or sealed cohort
+was used.
