@@ -4,12 +4,13 @@ const originals = new WeakMap()
 const fields = {
   '.protobuf.LwBattleReport': { 1: 0, 2: 0, 6: 2, 8: 2, 20: 0 },
   '.protobuf.LwBattlePlayerStat': { 1: 2 },
-  '.protobuf.LwBattleUnit': { 1: 0, 3: 0, 6: 2, 16: 0, 18: 0, 20: 0, 25: 0 },
-  '.protobuf.BattleEffectInfo': { 1: 0, 2: 5 }
+  '.protobuf.LwBattleUnit': { 1: 0, 3: 0, 5: 2, 6: 2, 10: 0, 16: 0, 18: 0, 20: 0, 25: 0 },
+  '.protobuf.BattleEffectInfo': { 1: 0, 2: 5 },
+  '.protobuf.HeroSkillInfoProto': { 1: 0, 2: 0, 3: 0 }
 }
 const containers = {
   '.protobuf.LwBattleReport': [6, 8],
-  '.protobuf.LwBattleUnit': [6]
+  '.protobuf.LwBattleUnit': [5, 6]
 }
 
 export function openingWireObserver() {
@@ -73,11 +74,29 @@ export function openingWireObserver() {
           if (matches.length === 1) return field(matches[0], 2)
           return Object.freeze({ status: matches.length > 1 ? 'duplicate' : 'unobserved' })
         }
+        const carryState = seen.get(unit)?.get(5)
+        const carry = unit.skillInfos ?? []
+        const typedCarry = carryState === 'present' && carry.length && carry.every(row =>
+          !invalid(row) && [1, 2, 3].every(n => field(row, n).status === 'present'))
+        const skillCarry = Object.freeze(typedCarry ? { status: 'present', rows: Object.freeze(carry.map(row =>
+          Object.freeze({ skillId: field(row, 1).value, skillLv: field(row, 2).value, slot: field(row, 3).value }))) } :
+          { status: carryState === undefined ? 'unobserved' : 'indeterminate' })
+        // Snapshot the canonical opening projection without retaining mutable
+        // parser arrays. This is separate from typed wire proof of any field.
+        const side = Math.floor((unit.index - 1) / 5), slot = (unit.index - 1) % 5 + 1
+        const original = report.sides[side]?.heroes?.[slot - 1]
+        const snapshotRows = (items, keys) => !Array.isArray(items) ? null :
+          Object.freeze(items.map(row => Object.freeze(Object.fromEntries(keys.map(key => [key, row?.[key]])))))
+        const projection = original?.id === unit.heroId && original.unitIndex === unit.index
+          ? Object.freeze({ hp: original.hp,
+            gear: snapshotRows(original.gear, ['equipId', 'equipLv', 'promote']),
+            effects: snapshotRows(original.effects, ['effectId', 'value']) })
+          : null
         actors.set(unit.index, Object.freeze({
           reportId: report.id, side: Math.floor((unit.index - 1) / 5),
           slot: (unit.index - 1) % 5 + 1, heroId: unit.heroId,
-          weapon: field(unit, 18), summon: field(unit, 20), awakening: field(unit, 25),
-          attackSpeed: speedOf(75650), tacticSpeed: speedOf(75750), completeEffects: false
+          rank: field(unit, 10), skillCarry, weapon: field(unit, 18), summon: field(unit, 20), awakening: field(unit, 25),
+          attackSpeed: speedOf(75650), tacticSpeed: speedOf(75750), projection, completeEffects: false
         }))
       }
       originals.set(report, actors)

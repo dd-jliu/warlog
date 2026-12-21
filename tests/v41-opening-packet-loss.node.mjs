@@ -171,3 +171,78 @@ test('the original tactic speed preserves invalid and ambiguous field states wit
   assert.deepEqual(unresolvedTactic.attackSpeed, { status: 'present', value: Math.fround(.2) })
   assert.deepEqual(unresolvedTactic.tacticSpeed, { status: 'malformed' })
 })
+
+test('typed Tesla tactic evidence binds original rank, carry, stage and unchanged selected owner', async () => {
+  const { openedTeslaTacticEvidence } = await import('../src/sim41-tesla-opening-evidence.js')
+  const tactic = (lv = 33, slot = 2, trailing = []) => message(5,
+    [...scalar(1, 501615), ...scalar(2, lv), ...scalar(3, slot), ...trailing])
+  const make = ({ level = 33, stage = 9, rank = 26, skills, fields = [], mode = 8, j = 0 } = {}) => Uint8Array.from([
+    ...scalar(1, 1234567890123456789n), ...scalar(2, mode), ...scalar(20, 8),
+    ...message(6, message(1, [])), ...message(6, message(1, [])),
+    ...Array.from({ length: 10 }, (_, k) => message(8, [
+      ...scalar(1, k === j ? 50016 : 50001 + k), ...scalar(3, k + 1), ...scalar(16, 1),
+      ...scalar(7, 100000 + k), ...scalar(9, 90000 + k),
+      ...(k === j ? [...identity(stage, 0, 0), ...scalar(10, rank),
+        ...(skills ?? tactic(level)), ...speed(float(2, .1), 75750), ...fields] : []),
+    ])).flat(),
+  ])
+  const positive = decode(make()), player = toPlayer(positive, 0)
+  assert.deepEqual(openedTeslaTacticEvidence(positive, player, 1),
+    { reportId: positive.id, side: 0, slot: 1, heroId: 50016, weaponLevel: 9, rank: 26,
+      skillId: 501615, skillLevel: 33, cooldownSpeed: Math.fround(.1) })
+  const rear = decode(make({ j: 9 }))
+  assert.equal(openedTeslaTacticEvidence(rear, toPlayer(rear, 1), 5)?.skillId, 501615)
+  for (const changes of [{ level: 34 }, { stage: 10 }, { stage: 0 }, { rank: 25 }, { mode: 24 },
+    { skills: [] }, { skills: tactic(33, 1) }, { skills: tactic(33, 2, scalar(3, 2)) },
+    { skills: [...tactic(), ...tactic()] }, { fields: scalar(10, 26) }]) {
+    const report = decode(make(changes))
+    assert.equal(openedTeslaTacticEvidence(report, toPlayer(report, 0), 1), null, JSON.stringify(changes))
+  }
+  // Construct the selected player from the coherently edited parsed objects.
+  // Some parser paths alias the unit and side effect arrays.
+  for (const j of [0, 9]) {
+    const side = Math.floor(j / 5), slot = j % 5 + 1
+    for (const change of [
+      (hero, unit) => { hero.effects[0].value = 0; unit.effects[0].value = 0 },
+      (hero, unit) => { hero.hp = 777; unit.hp = 777 },
+      hero => { hero.gear.push({ equipId: 1, equipLv: 1, promote: 0 }) },
+      (_hero, unit) => { unit.awakenLv = 1 },
+      (_hero, unit) => { unit.summonId = 1 },
+      () => {},
+      () => {},
+    ].entries()) {
+      const [edit, mutate] = change
+      const changed = decode(make({ j })), hero = changed.sides[side].heroes[slot - 1]
+      const unit = changed.units.find(u => u.index === j + 1)
+      const lookup = { reportId: changed.id, side, slot, heroId: 50016 }
+      const original = originalOpeningWire(changed, lookup)
+      assert.ok(Object.isFrozen(original.projection) && Object.isFrozen(original.projection.gear))
+      assert.ok(Object.isFrozen(original.projection.effects) && Object.isFrozen(original.projection.effects[0]))
+      mutate(hero, unit)
+      const selected = toPlayer(changed, side)
+      if (edit === 5) selected.heroes[slot - 1].awakenLv = 1
+      if (edit === 6) selected.heroes[slot - 1].summonId = 1
+      assert.equal(openedTeslaTacticEvidence(changed, selected, slot), null, `side ${side}, edit ${edit}`)
+      assert.equal(original.projection.effects[0].value, Math.fround(.1))
+    }
+  }
+  assert.equal(openedTeslaTacticEvidence(structuredClone(positive), player, 1), null)
+  for (const edit of [
+    p => p.reportId = '9999999999999999999',
+    p => p.side = 1,
+    p => p.heroes.reverse(),
+    p => p.heroes[0].unitIndex = 5,
+    p => p.heroes[0].star = 25,
+    p => p.heroes[0].weapon = 8,
+    p => p.heroes[0].hp++,
+    p => p.heroes[0].effects[0].value = 0,
+    p => p.heroes[0].gear.push({ equipId: 1, equipLv: 1 }),
+    p => p.heroes[0].skills[0].skillLv = 32,
+    p => { delete p.heroes[0].skills[0] },
+    p => p.heroes[1] = structuredClone(p.heroes[0])
+  ]) {
+    const changed = structuredClone(player)
+    edit(changed)
+    assert.equal(openedTeslaTacticEvidence(positive, changed, 1), null)
+  }
+})
