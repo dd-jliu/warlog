@@ -1,5 +1,7 @@
 # Gold 17: full skill implementation, not first-patch coverage
 
+For the repeatable synthetic count of compiled and cast paths, see the [Gold17 runtime audit](V41-GOLD17-RUNTIME-AUDIT.md).
+
 The goal is to simulate every applicable skill for all 17 priority gold heroes: original and exclusive-weapon variants, exact star/rank and skill level, first and repeated release times, triggers, eligible targets, payload, level scaling and expiry/stacking. This is a staged engine project. The 12/17 count is historical rollout reach (at least one Alpha change), not this goal's completion metric.
 
 The [source and target audit](V41-GOLD17-ALL-SKILL-TARGET-AUDIT.md) inventories 168 families and 718 definitions, with exact family and effect boundaries. Those numbers count source records, not independent deployable casts. The [runtime census](V41-GOLD17-TARGET-RUNTIME-CENSUS.md) includes synthetic compiler paths, not proven production rules. Neither audit implicitly passes an implementation candidate.

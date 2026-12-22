@@ -1,0 +1,53 @@
+# Gold17: measure scheduled paths, not “fully implemented skills”
+
+From the checkout, run `node scripts/gold17-runtime-audit.mjs` with Node
+24.24.0. It prints a JSON receipt to stdout; no install, network, player
+reports, database model, or credentials are required. The receipt includes
+the current Git HEAD and whether tracked changes were present (null for a
+source archive), the compact hero table and frozen manifest hashes, the
+real Node version, fixed model options and per-owner/ID engine traces
+summarized as counts. No report or fit job is run. Execute from a clean
+checkout for a reproducible engine revision.
+
+The [planning manifest](v41-alpha17/skill-gaps.json) remains frozen. Its
+718 definitions have been classified; that does not make them playable.
+For the same 17 owners the audit independently compiles each current
+definition at Lv1 in isolation using V4's loadout compiler. “Modeled”
+means the compiled row has a direct attack with a positive ratio and
+target count, a shield, or a marker effect with a recognized reader; it
+does **not** prove that an actual battle invoked the effect.
+
+| Counting unit | Reference at b2aab9c |
+| --- | ---: |
+| Current source definitions / families / heroes | 718 / 168 / 17 |
+| Native modeled / inert timers / marker writes with no modeled reader / not scheduled | 69 / 13 / 5 / 631 |
+| Additional observed Alpha-only basics / partial support tactics | 38 / 6 |
+| Native modeled or observed extra, distinct owner/IDs | 113 (65 families) |
+| Any native timer or observed extra, including inert/unread entries | 131 (80 families) |
+
+**What the runtime probe does.** For each registered Alpha basic projection
+it runs the public simulator once per engine, for one opponent and then
+five. It carries that exact variant at Lv1 with the selected rank and
+weapon listed in the receipt. Five additional base Scarlett variants and
+one base Williams variant use separately specified original-opening gates:
+the packet is assembled in memory, decoded, and passed through normal player
+projection. The probe counts exact side-A actor/skill casts; it does not
+count every effect on any unit present. One battle per case with builtin
+model, seed 777, 19 s cap, buffs on, spread/counter/defScale/scale zero.
+A basic is called “extra” only when both rosters cast in Alpha and neither
+does in V4; the six support IDs have one five-a-side opening fixture each.
+
+**A cast is not a hit.** Of the 38 extra basics, 34 had a positive hit
+on the one-opponent fixture; all 38 had one with five opponents. Four
+McGregor variants (501300–501303) still issued casts in the one-opponent
+case. That is a synthetic distinction, not an observed game retarget law.
+Support rows report casts, not positive damage, and do not certify every
+part of the tactic or its recipients. Neither 113 nor 131 measures all
+passives, trigger timing, target correctness, or full skill coverage.
+Fixing the duration or recipient of an existing variant need not change
+either count. New conditional Alpha paths outside the basic registry and
+six support cases need a separately documented fixture to be counted.
+
+For regression, run `node --test tests/gold17-runtime-audit.node.mjs`.
+When intended engine changes move the numbers, inspect the owner/ID rows
+before revising assertions. Do not edit the frozen manifest to match.
