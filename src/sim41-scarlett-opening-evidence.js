@@ -1,4 +1,5 @@
 // Verify a selected Scarlett carry against an immutable ordinary-PvP opening.
+import {admitsSupportUnlock} from './sim41-support-slot-unlock.js'
 import { hasNoncombinedOpening } from './read.js'
 import { originalOpeningWire } from './opening-wire.js'
 
@@ -72,7 +73,8 @@ function openingEvidence(report, player, slot, top) {
 }
 
 export function openedScarlettFlameBarrierEvidence(report, player, slot) {
-  return openingEvidence(report, player, slot, false)
+  const proof=openingEvidence(report, player, slot, false)
+  return proof&&admitsSupportUnlock(player.heroes[slot-1],player,report)?proof:null
 }
 
 // The top rank already casts; unlike the low-star projection it does not

@@ -77,7 +77,7 @@ test('missing, ambiguous, malformed, mixed, rearranged or edited opening evidenc
  for(const star of [0,1]){
   const id=ids[star],rank=1+star*5
   for(const cfg of [{rank:rank-1},{rank:rank+5},{mode:24},{version:7},{opening:[]},{opening:identity(10,0,0)},
-   {opening:identity(0,1,0)},{opening:identity(0,0,1)},{fields:scalar(18,0)},{carries:carry(id,2)},
+   {opening:identity(0,1,0)},{opening:identity(0,0,1)},{fields:[...scalar(2,150),...scalar(18,0)]},{carries:carry(id,2)},
    {carries:carry(id,1,1)},{carries:[...carry(id,1),...carry(id,1)]},{carries:[...carry(id,1),...carry(500755,1,3)]},
    {carries:[...carry(id,1),...carry(500701-star,1,1)]},{effect:[]},{effect:speed([],75750)},
    {effect:[...speed(float(2,0),75750),...speed(float(2,0),75750)]},{effect:speed(float(2,.10002),75750)},

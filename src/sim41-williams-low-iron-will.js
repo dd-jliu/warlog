@@ -1,5 +1,6 @@
 // Source-estimated zero-/one-star base Iron Will. This is not a projection
 // from the two-star marker: both low-rank PvP rows name their own buff.
+import {admitsSupportUnlock} from './sim41-support-slot-unlock.js'
 import { heroSkills } from './dict/heroskills.js'
 import { skillOf } from './skillmodel.js'
 import { matchBaseOpening } from './sim41-base-marker-opening.js'
@@ -31,7 +32,7 @@ export function openedWilliamsLow(roster,report) {
  if(!h)return null
  const p=matchBaseOpening(roster,report,isWilliamsLowCarry,{
   expectedRank:h.star,explicitZeroAwakening:true,expectMeasuredTacticSpeed:true})
- if(!p)return null
+ if(!p||!admitsSupportUnlock(h,roster,report))return null
  const wire=originalOpeningWire(report,{reportId:roster.reportId,side:roster.side,slot:p.slot,heroId:HERO})
  const speed=wire?.tacticSpeed?.value, rows=h.effects?.filter(x=>x.effectId===75750)
  if(rows?.length!==1||!Object.is(rows[0].value,speed))return null

@@ -27,7 +27,7 @@ test('rejects original mode, scope, incorrect ranks and absent or ambiguous wire
     { effect: speed(scalar(2, 0), 75750) }, { opening: identity(1, 0, 0) },
     { opening: [...scalar(20, 0), ...scalar(25, 0)] }, { opening: identity(0, 1, 0) },
     { opening: identity(0, 0, 1) }, { carries: carry(502614, 20, 1) },
-    { carries: [...carry(502614, 20), ...carry(502615, 20)] }, { fields: scalar(10, 21) }]) {
+    { carries: [...carry(502614, 20), ...carry(502615, 20)] }, { fields: [...scalar(2,150),...scalar(10, 21)] }]) {
     const r = decode(make(state))
     assert.equal(proof(r, toPlayer(r, 0), 1), null, JSON.stringify(state))
   }
@@ -185,7 +185,7 @@ test('the browser can reuse already-open original bytes for Scarlett without Wil
     assert.deepEqual(probe({mode:24}),{estimated:false,williams:false,reparsed:false})
     assert.deepEqual(probe({opening:identity(1,0,0)}),{estimated:false,williams:false,reparsed:false})
     assert.deepEqual(probe({effect:[]}),{estimated:false,williams:false,reparsed:false})
-    assert.deepEqual(probe({fields:scalar(10,21)}),{estimated:false,williams:false,reparsed:false})
+    assert.deepEqual(probe({fields:[...scalar(2,150),...scalar(10,21)]}),{estimated:false,williams:false,reparsed:false})
     assert.deepEqual(probe({},'original',p=>{p.heroes[0].hp++}),{estimated:false,williams:false,reparsed:false})
     assert.deepEqual(probe({},'original',p=>{[p.heroes[0],p.heroes[2]]=[p.heroes[2],p.heroes[0]]}),
       {estimated:false,williams:false,reparsed:false})

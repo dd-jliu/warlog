@@ -2,6 +2,7 @@
 // The PvP effect projects a live 75251 marker, not a second damage multiplier.
 import { isWilliamsLowEstimate } from './sim41-williams-low-iron-will.js'
 import { heroSkills } from './dict/heroskills.js'
+import {admitsSupportUnlock} from './sim41-support-slot-unlock.js'
 import { proveV41OpeningNonAwakening } from './sim41-opening-awakening.js'
 
 const HERO=50007, SKILL=500712, EFFECT=5007120, DEFENSE=75251, SPEED=75750
@@ -69,6 +70,8 @@ export function applyV41WilliamsBaseIronWill(raw,unit,{fiveRegularSlots=false,st
     return unchanged(unit,'outside-verified-iron-will-clock-input')
   const proof=proveV41OpeningNonAwakening(raw,roster,openedReport)
   if(!proof)return unchanged(unit,'unverified-iron-will-awakening')
+  if(!admitsSupportUnlock(raw,roster,openedReport,proof==='explicit-non-report-zero'))
+    return unchanged(unit,'unverified-iron-will-slot-unlock')
   const clockMs=speed===0?CLOCK:9090, bps=defenseBps(lv)
   return {
     unit:{...unit,skills:[...unit.skills,{

@@ -4,12 +4,12 @@ import {checkMarkerInBrowser} from './simulator-scarlett-top.browser-cases.mjs'
 // Fresh in-memory protobuf only. Compare exact speed zero and +10% with the
 // absent-speed control under the same cached-BIN browser path as normal users.
 export function makeWilliamsLowBrowserCases({u,l,f,read,toPlayer,fixtures}){
- return ['zero-star','one-star','missing-speed'].map((key,i)=>{
+ return ['zero-star','one-star','missing-speed','locked-slot'].map((key,i)=>{
   const one=key==='one-star',id=String(1000000000000000051n+BigInt(i)),name='Synthetic Williams '+key
   const pack=Buffer.concat([u(1,id),u(2,8),u(20,8),u(23,0),
    ...[name,'Synthetic Williams opponent'].map(n=>l(6,l(1,l(2,Buffer.from(n)),u(4,98765)),u(6,8100000),u(14,2500))),
    ...[50006,50009,50022,50007,50027,50008,50010,50016,50017,50014].map((h,k)=>
-     l(8,u(1,h),u(2,150),u(3,k+1),u(7,30000000),u(9,30000000),u(10,k===3?(one?6:1):26),u(13,500),u(16,1),
+     l(8,u(1,h),u(2,k===3&&key==='locked-slot'?4:150),u(3,k+1),u(7,30000000),u(9,30000000),u(10,k===3?(one?6:1):26),u(13,500),u(16,1),
        ...(k===3?[u(18,0),u(25,0),u(20,0),l(5,u(1,one?500711:500710),u(2,1),u(3,2)),
          ...(key==='missing-speed'?[]:[l(6,u(1,75750),f(2,one?.1:0))])]:[]),
        l(24,u(1,7),l(2,u(6,500))),l(6,u(1,50015),f(2,10000))))])
@@ -21,7 +21,7 @@ export function makeWilliamsLowBrowserCases({u,l,f,read,toPlayer,fixtures}){
  })
 }
 export const williamsLowNotes={
- eligible:({key})=>key!=='missing-speed',
+ eligible:({key})=>key==='zero-star'||key==='one-star',
  matches:({key})=>{
   const n=key==='one-star'?'25':'15'
   return {en:new RegExp('^A .+living front-row heroes gain \\+'+n+'\\.5% defense for 6 seconds'),

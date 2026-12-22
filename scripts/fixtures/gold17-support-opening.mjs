@@ -20,7 +20,7 @@ const carry = (id, level, slot = 2) => message(5, [
 ])
 const cd = speed(float(2, .1), 75750)
 function make({ j = 0, heroId = 50026, mode = 8, version = 8, rank = 21,
-  hpOffset = 0, opening = identity(0, 0, 0), effect = cd, carries = carry(502614, 20), fields = [], unitIds = null, williamsRank = null } = {}) {
+  hpOffset = 0, opening = identity(0, 0, 0), effect = cd, carries = carry(502614, 20), fields = scalar(2, 150), unitIds = null, williamsRank = null } = {}) {
   return Uint8Array.from([
     ...scalar(1, 1234567890123456789n), ...scalar(2, mode), ...scalar(20, version),
     ...message(6, message(1, [])), ...message(6, message(1, [])),
@@ -29,7 +29,7 @@ function make({ j = 0, heroId = 50026, mode = 8, version = 8, rank = 21,
       ...scalar(7, 100000 + hpOffset + k), ...scalar(9, 90000 + hpOffset + k),
       ...(k === j ? [...opening, ...scalar(10, rank), ...carries, ...effect, ...fields] :
         williamsRank !== null && k === j + 1 ? [...identity(0,0,0),
-          ...scalar(10,williamsRank), ...carry(500712,5), ...speed(float(2,0),75750)] : []),
+          ...scalar(2,150), ...scalar(10,williamsRank), ...carry(500712,5), ...speed(float(2,0),75750)] : []),
     ])).flat(),
   ])
 }

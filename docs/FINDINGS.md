@@ -2277,3 +2277,9 @@ bytes, and edited formations keep the old calculation. No counts are guessed
 by subtraction. No forecast of survival, availability or injury classes is
 added: the ending-HP-weighted troop number remains a simulator proxy. Neither
 V4, Fit, the saved record nor the existing zero-troop fallback changes.
+
+### WL-363: hero levels gate eight estimated support casts (V4.1 Alpha only)
+
+- Source: `lw_hero.lua` in 1.0.328, SHA-256 `aeeb35c7c215e10d6117e5979336876165acb92fb6b922a793e18cfcb2f59d05`. Williams (50007) and promoted Gold Scarlett (50026) unlock their four standard skill slots at hero levels **1 / 5 / 21 / 31**. Hero level, skill level, and the rank that chooses a star variant are separate inputs.
+- The synthetic opening previously produced Williams Iron Will (500710–500712) or Scarlett Flame Barrier (502610–502614) with a hero below level 5, including a display projection of missing or multiply encoded hero level. V4.1 now requires the original actor’s typed, single unit field 2 to agree with the selected, original-side and decoded-unit hero levels. Every carried standard skill must occupy its own unlocked slot; an uncarried later slot is not required. The check is actor-local and does not attest or reject unrelated support units. A missing original cannot be replaced with a manually edited level.
+- Preserve the existing explicitly non-report two-star Williams input: a stated level must be legal; a genuinely omitted level remains unknown under that legacy path. Saved report-linked entries cannot use this exception. No target, clock, duration, amount, fitted cast, V4, Fit, or coverage count changed. The evidence is from the pinned client and synthetic checked openings, not fresh battle outcomes.
