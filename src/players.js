@@ -103,7 +103,11 @@ export function toPlayer(report, side) {
   const p = { v: 1, reportId: report.id, side }
   if (report.battleTime != null) p.battleTime = report.battleTime
   for (const f of SIDE_FIELDS) if (x[f] !== undefined) p[f] = structuredClone(x[f])
-  if (p.gorilla) delete p.gorilla.damage
+  if (p.gorilla) {
+    // Both the summary and the per-skill settlement belong to the finished fight.
+    delete p.gorilla.damage
+    delete p.gorilla.stat
+  }
   const unitOf = type => (report.units || []).find(u => u.unitType === type && sideOfIndex(u.index) === side)
   // The side fields carry the drone level only; its skills are what the simulator replays its
   // buffs and its hits from, and a hit is measured per point of the drone's own attack, so both
