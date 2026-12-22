@@ -34,3 +34,20 @@ node --test tests/gorilla-riot-outgoing-contrast.node.mjs
 ```
 
 This uses authored inputs only; no battle file, result, or server is read. The diagnostic has no runtime hook. An independently verified exact consumer for the two named properties could replace the paired observation; display names and the source coefficients cannot.
+
+## What the simulator does
+
+At baseline `aa561e2`, the checked-in fit records 1,145 positive hits from 1,279 casts of four-star Riot Shot (`800004`), and 417 from 470 casts of five-star Riot Shot (`800005`). Both rows have a 1,500 ms first/repeat clock, but no attack-normalized damage samples (`damageOverAttack.n=0`, median null) or prospective target rule. These are aggregate observations, **not scheduled attacks**: the simulator's Gorilla support unit compiles with zero attack and an empty skill list even when the input carries `800004`.
+
+A fixed-seed synthetic comparison varied **one field at a time**. Each of 16 controls (two engines × two defense-scale settings × four field settings) produced 16 incoming slot-6 hits and no outgoing Gorilla cast. Both engines gave the same gross incoming damage:
+
+| Recipient field changed from absent to +20,000 | Stock defense scale 0 | Diagnostic defense scale 20,000 |
+|---|---:|---:|
+| None (reference) | 998,712.90182 | 998,712.90182 |
+| Current Overlord Defense (52022) | 998,712.90182 | 998,712.90182 |
+| Overlord Defense (52024) | 998,712.90182 | 998,712.90182 |
+| Hero Defense (50017), positive control | 998,712.90182 | 499,356.45091 |
+
+The dictionary labels all three fields as type 0 (points, not percentages). Only 50017 reached the support unit's compiled defense; it halved each positive hit **only at the diagnostic scale**. This does not identify which defense the game uses or justify turning on defense scaling for the fitted model. The outgoing attack denominator (52012 versus 52014), prospective recipient and meaning of effect 8000040's marker condition 8 remain unresolved.
+
+Run `node scripts/probe-gorilla-schuyler-boundaries.mjs` with Node 24.24.0 to reproduce the fit counts and controls. The original probe at `35bc3c9f2ce62669b0d7f9bb8775b7da968993a8` also records zero outgoing casts; its script SHA-256 is `fa0586b08b4cc68ee6b7445403cecd48fe790c2444be3a9077c39495c860987a`, and its captured stdout SHA-256 is `b66203bbe0e48afd8a18b5ddf8e4ccf96f3820d3d9950050bbc73afd8a402440`. No new reports were opened.
