@@ -13,7 +13,9 @@ import { setTimeout as wait } from 'node:timers/promises'
 
 const wantsScreenshot = process.argv[2] === '--screenshot' && process.argv.length === 3
 const luciusOnly = process.argv[2] === '--lucius-base' && process.argv.length === 3
-assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly, 'Only --screenshot or --lucius-base is accepted')
+const mcgregorEw30Only = process.argv[2] === '--mcgregor-ew30' && process.argv.length === 3
+assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only,
+  'Only --screenshot, --lucius-base or --mcgregor-ew30 is accepted')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const chrome = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -112,6 +114,51 @@ const luciusCases = luciusOnly ? ['eligible','omitted-ew','edited-roster','combi
   fixtures.push(player)
   return {id,name,key,bin:pack.toString('base64')}
 }) : []
+const mcgregorOpponent='Synthetic EW30 McGregor wire opponent'
+const mcgregorCases=[]
+if(mcgregorEw30Only){
+  const { originalOpeningWire }=await import('../src/opening-wire.js')
+  const { openedMcgregorEw30FirstNormal }=await import('../src/sim41-mcgregor-ew30-first-normal.js')
+  for(const [i,key] of ['cold-complete','eligible','other-pvp-mode','explicit-speed-zero','edited-position'].entries()){
+    const id=String(1000000000000000020n+BigInt(i)), name='Synthetic EW30 McGregor '+key
+    const actionRows=[[501375,40,1],[501355,40,2],[501325,40,3],[501330,1,4],[501360,1,5],[501361,1,6],[501362,1,7]]
+    const pack=Buffer.concat([u(1,id),u(2,key==='other-pvp-mode'?24:8),u(20,8),u(23,0),
+      ...[name,mcgregorOpponent].map(n=>l(6,l(1,l(2,Buffer.from(n)),u(4,98765)),u(6,8100000),u(14,2500))),
+      ...[[50006,50009,50013,50022,50021],[50007,50010,50016,50017,50027]].flat().map((h,k)=>{
+        const exact=k===2, enemyNormal=k===6
+        const carries=exact?actionRows:enemyNormal?[[501005,30,1]]:[]
+        return l(8,u(1,h),u(2,150),u(3,k+1),u(7,30000000),u(9,30000000),u(10,26),u(13,500),u(16,1),
+          ...(exact?[u(18,30)]:[]),l(24,u(1,7),l(2,u(6,500))),
+          ...carries.map(([skill,lv,slot])=>l(5,u(1,skill),u(2,lv),u(3,slot))),l(6,u(1,50015),f(2,10000)),
+          ...(exact&&key==='explicit-speed-zero'?[l(6,u(1,75650),f(2,0))]:[]))
+      })])
+    const plain=read(pack), original=read(pack,{openingWire:true})
+    const player=toPlayer(plain,0)
+    const raw=originalOpeningWire(original,{reportId:id,side:0,slot:3,heroId:50013})
+    assert.equal(plain.id,id);assert.equal(player.heroes[2].id,50013)
+    if(key==='other-pvp-mode'){
+      assert.equal(plain.type,24);assert.equal(raw,null)
+    }else{
+      assert.equal(raw.weapon.value,30)
+      assert.deepEqual(raw.skillCarry.rows.map(x=>[x.skillId,x.skillLv,x.slot]),actionRows)
+      assert.equal(raw.attackSpeed.status,key==='explicit-speed-zero'?'present':'unobserved')
+      if(key==='explicit-speed-zero')assert.equal(raw.attackSpeed.value,0)
+    }
+    if(key==='edited-position')[player.heroes[1],player.heroes[2]]=[player.heroes[2],player.heroes[1]]
+    const shouldMatch=key==='cold-complete'||key==='eligible'
+    assert.deepEqual(openedMcgregorEw30FirstNormal(player,original),shouldMatch?{slot:3}:null)
+    if(key==='cold-complete'){
+      assert.ok(player.heroes.every(hero=>hero.soldiers>0))
+      assert.ok(!player.drone&&!player.droneUnit&&!player.gorilla)
+    }else{
+      // The normal Simulator loads already cached bytes to restore missing soldiers.
+      for(const hero of player.heroes)delete hero.soldiers
+    }
+    fixtures.push(player)
+    if(key==='eligible')fixtures.push(toPlayer(plain,1))
+    mcgregorCases.push({id,name,key,bin:pack.toString('base64')})
+  }
+}
 const api = key => JSON.stringify(key === '/players'
   ? { v: 1, mode: 'rows', players: [] }
   : { v: 1, model: fixtureModel, id: FIXTURE_MODEL_ID, metrics: null })
@@ -184,7 +231,7 @@ try {
   const worker = (await import(pathToFileURL(workerPath).href)).default
   const get = path => worker.fetch(new Request('https://warlog.invalid' + path))
   let artifact
-  if(luciusOnly){
+  if(luciusOnly||mcgregorEw30Only){
     const sha256=bytes=>createHash('sha256').update(bytes).digest('hex')
     const home=await get('/'), app=await get('/app.js'), invented=await get('/simulator')
     assert.equal(home.status,200);assert.equal(app.status,200);assert.equal(invented.status,404)
@@ -215,8 +262,9 @@ try {
   // Exercise the real legacy-cache migration into IndexedDB. The empty mock
   // server library in rows mode does not delete these browser-only squads.
   const seededCache = JSON.stringify(JSON.stringify({ v: 1, players: fixtures }))
-  const seededReports = JSON.stringify(JSON.stringify({reports:[{ id:marshalId,side:0,at:1,bin:marshalBin.toString('base64') },
-    ...luciusCases.map(({id,bin},i)=>({id,bin,side:0,at:i+2}))]}))
+  const seededReports = JSON.stringify(JSON.stringify({reports:[
+    ...(mcgregorEw30Only?[]:[{ id:marshalId,side:0,at:1,bin:marshalBin.toString('base64') }]),
+    ...[...luciusCases,...mcgregorCases].map(({id,bin},i)=>({id,bin,side:0,at:i+2}))]}))
   const html = template.replace(appTag, match =>
     '<script>localStorage.setItem("warlog.players.seeded","1");' +
     'if(!localStorage.getItem("warLang"))localStorage.setItem("warLang","en");' +
@@ -512,7 +560,96 @@ try {
     assert.ok(stats.stats.some(([_, bar]) => Number.parseFloat(bar) > 0), 'Synthetic fixture did not exercise nonzero damage')
     ordinary.push({ version, completed: row.progress, effectiveVersion: row.label.split(' · ')[0], model: row.model, stats })
   }
-  if(luciusOnly){
+  if(mcgregorEw30Only){
+    stage='read synthetic EW30 McGregor IndexedDB keys'
+    const keys=await waitUntil(()=>evalJs(`new Promise((resolve,reject)=>{
+      const r=indexedDB.open('warlog.reports')
+      r.onupgradeneeded=()=>{r.transaction.abort();reject(Error('Report DB not initialized'))}
+      r.onerror=()=>reject(r.error)
+      r.onsuccess=()=>{const db=r.result,q=db.transaction('bins','readonly').objectStore('bins').getAllKeys();
+        q.onerror=()=>{db.close();reject(q.error)};q.onsuccess=()=>{db.close();resolve(q.result)}}
+    })`),'real IndexedDB cache')
+    assert.deepEqual([...keys].sort(),mcgregorCases.map(x=>x.id).sort())
+    assert.equal(await evalJs('localStorage.getItem("warlog.reports.v1")'),null)
+    assert.equal(await evalJs('location.pathname'),'/')
+    await evalJs(`(()=>{
+      const old=IDBObjectStore.prototype.get
+      window.__mcgregorBinReads=[]
+      window.__restoreMcgregorBinProbe=()=>{IDBObjectStore.prototype.get=old}
+      IDBObjectStore.prototype.get=function(key){
+        if(this.name==='bins')window.__mcgregorBinReads.push(key)
+        return old.call(this,key)
+      }
+    })()`)
+    const copy={
+      zh:/^A 麦格雷戈：.*技能表估算：若释放普攻，首发为 1\.35 秒，后续间隔仍为 1\.35 秒。.*不是命中时间。$/,
+      en:/^A McGregor: Estimate.*if he attacks.*first basic attack is issued at 1\.35 s.*repeat interval stays 1\.35 s.*dispatch time, not impact time\.$/,
+      de:/^A McGregor: Schätzung.*Falls er angreift.*Standardangriff nach 1,35 s.*Intervall bleibt 1,35 s.*Startzeitpunkt, nicht der Trefferzeitpunkt\.$/
+    }
+    const noteLines=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),x=>x.textContent)')
+    const scores=()=>evalJs(`(() => {
+      const area=document.querySelector('[data-sim-run-battles]')
+      return {total:Number(area.dataset.simRunBattles),seed:Number(area.querySelector('.sim-result-meta > div:last-child dd').textContent.replace(/[^0-9]/g,'')),max:document.querySelector('#simProgressBar').max,
+        wins:[...area.querySelectorAll('[data-sim-win-count]')].map(e=>Number(e.dataset.simWinCount)),draws:Number(area.querySelector('[data-sim-draw-count]').textContent)}
+    })()`)
+    const cases=[]
+    const chooseMcgregor=async (side,name)=>{
+      const selector='#playerSelect'+side
+      const option=await waitUntil(()=>evalJs('Array.from(document.querySelector('+JSON.stringify(selector)+').options)'+
+        '.find(o=>o.textContent.startsWith('+JSON.stringify(name+' #')+'))?.value'),name+' selector')
+      assert.equal(await selectValue(selector,option),option)
+      await waitUntil(()=>evalJs('document.querySelectorAll("#versus .vside")['+side+'].textContent.includes('+
+        JSON.stringify(name)+')'),name+' lineup')
+    }
+    async function mcgregorTrial({key},version,timing){
+      stage='actual Simulator / McGregor '+key+' '+version
+      assert.equal(await selectValue('#language','en'),'en')
+      assert.equal(await selectValue('#simEngine',version),version)
+      await evalJs('(() => {window.__smokeSeedReads=0;const original=Math.random;'+
+        'window.__smokeRestoreSeed=()=>{Math.random=original;delete window.__smokeRestoreSeed};'+
+        'Math.random=()=>{window.__smokeSeedReads++;return 1397/4294967296};return true;})()')
+      try{await click('#simRun')}finally{await evalJs('window.__smokeRestoreSeed?.()')}
+      const want=version==='v4'?/^V4(?:$|[ ·(])/:/^V4\.1(?:$|[ ·(])/
+      const row=await waitUntil(async()=>{const x=await result();return x&&want.test(x.label)&&
+        !x.stale&&x.done&&x.progress===500&&x},stage,25000)
+      assert.equal(row.model,FIXTURE_MODEL_ID)
+      assert.equal(row.scopeHidden,version==='v4')
+      const score=await scores()
+      assert.equal(score.total,500);assert.equal(score.seed,1397);assert.equal(score.max,500)
+      assert.equal(score.wins[0]+score.wins[1]+score.draws,500)
+      assert.equal(await evalJs('window.__smokeSeedReads'),1)
+      const notes={}
+      if(timing)for(const [lang,regex] of Object.entries(copy)){
+        assert.equal(await selectValue('#language',lang),lang)
+        await waitUntil(()=>evalJs('document.documentElement.lang === '+JSON.stringify(lang)),'McGregor locale '+lang)
+        const found=(await noteLines()).filter(x=>regex.test(x))
+        assert.equal(found.length,1,(await noteLines()).join(' | '))
+        assert.deepEqual(await scores(),score)
+        assert.equal(await evalJs('window.__smokeSeedReads'),1,'language change must not start another trial')
+        notes[lang]=found[0]
+      }
+      else assert.doesNotMatch((await noteLines()).join(' | '),/McGregor.*(?:first basic attack|if he attacks|Standardangriff)|麦格雷戈.*首发/i,
+        'The EW30 first-dispatch note leaked into a nonadmitted case')
+      cases.push({key,version,completed:row.progress,scopeHidden:row.scopeHidden,notes})
+    }
+    await chooseMcgregor(1,mcgregorOpponent)
+    for(const fixture of mcgregorCases){
+      await chooseMcgregor(0,fixture.name)
+      if(fixture.key==='eligible')await mcgregorTrial(fixture,'v4',false)
+      await mcgregorTrial(fixture,'v4.1',fixture.key==='eligible')
+    }
+    stage='McGregor synthetic-only network and cached-original receipt'
+    const binReads=await evalJs('window.__restoreMcgregorBinProbe();window.__mcgregorBinReads')
+    assert.deepEqual([...new Set(binReads)].sort(),mcgregorCases.filter(x=>x.key!=='cold-complete').map(x=>x.id).sort())
+    assert.deepEqual([...forbiddenLocal],[])
+    assert.deepEqual([...appOutside],[])
+    const freshBinRequests=[...requestedLocal].filter(path=>/^\/(?:data|reports?)(?:\/|$)/.test(path))
+    assert.deepEqual(freshBinRequests,[])
+    console.log(JSON.stringify({ok:true,browser:product,route:'/',artifact,cases,indexedDbFixtureBins:keys.length,
+      network:{browserDenyProxyProven:proxyProof,appExternalRequests:appOutside.size,
+        forbiddenLocalRoutes:forbiddenLocal.size,freshBinRequests,requestedLocal:[...requestedLocal].sort()},
+      indexedDbBinReads:mcgregorCases.map(({id,key})=>({key,reads:binReads.filter(x=>x===id).length}))}))
+  }else if(luciusOnly){
     stage='verify migrated synthetic Lucius BINs without an HTTP route'
     const keys=await waitUntil(()=>evalJs(`new Promise((resolve,reject)=>{
       const r=indexedDB.open('warlog.reports')
