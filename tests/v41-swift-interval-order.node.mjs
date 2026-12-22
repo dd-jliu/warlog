@@ -26,8 +26,9 @@ function checkedNativeCore(source) {
   // WL-343 adds an opt-in drone receipt only. This fixture does not request it.
   // Removing the four display-hook lines reproduces the previous core byte for byte.
   // WL-344: optional Scarlett self-grant scope only. The Swift probe does not supply it.
+  // WL-264 adds an optional ordinary Marshall grant scope, not supplied by this fixture.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '4becc4cb6e9a6267a2fe5ff6e75c22b689d68c0e7e9a7b14b4b8385db0bcd281','native core drift; review fixture transform before running')
+    'ad6badf2fb7611f8290fc193ac081159590338e728c213377ed58444f0e45d44','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

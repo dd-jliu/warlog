@@ -4,6 +4,7 @@ import { hasNoncombinedOpening, read } from './read.js'
 import { isMcgregorEw30FirstNormalCarry, openedMcgregorEw30FirstNormal } from './sim41-mcgregor-ew30-first-normal.js'
 import { murphyBarrierAmountStage } from './sim41-murphy-barrier-window.js'
 import { openedMurphyBarrierAmount } from './sim41-opened-report.js'
+import { openedMarshallBase, isMarshallBaseCarry } from './sim41-marshall-base-window.js'
 import { isLuciusBasePrimaryCarry, openedLuciusBasePrimary } from './sim41-lucius-base-primary-window.js'
 import { isV41WilliamsBaseRank } from './sim41-williams-base-iron-will.js'
 
@@ -104,5 +105,17 @@ export function v41BrowserScarlettTopReport(player,report,bytes) {
     if (!bytes) return null
     const candidate=read(bytes,{openingWire:true})
     return candidate.id===report.id && openedScarlettTopSelf(candidate,player)?candidate:null
+  } catch { return null }
+}
+
+// Keep this typed reparse private to the base Marshall estimate.
+export function v41BrowserMarshallBaseReport(player,report,bytes) {
+  try {
+    if (!report || report.id!==player?.reportId || report.type!==8 || report.version!==8 ||
+        player.heroes?.length!==5 || !player.heroes.some(isMarshallBaseCarry)) return null
+    if (openedMarshallBase(player,report)) return report
+    if (!bytes) return null
+    const candidate=read(bytes,{openingWire:true})
+    return candidate.id===report.id && openedMarshallBase(player,candidate)?candidate:null
   } catch { return null }
 }

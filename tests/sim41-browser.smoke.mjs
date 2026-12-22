@@ -13,11 +13,12 @@ import { setTimeout as wait } from 'node:timers/promises'
 
 const wantsScreenshot = process.argv[2] === '--screenshot' && process.argv.length === 3
 const droneInputOnly = process.argv[2] === '--drone-input' && process.argv.length === 3
+const marshallBaseOnly = process.argv[2] === '--marshall-base' && process.argv.length === 3
 const scarlettTopOnly = process.argv[2] === '--scarlett-top' && process.argv.length === 3
 const luciusOnly = process.argv[2] === '--lucius-base' && process.argv.length === 3
 const mcgregorEw30Only = process.argv[2] === '--mcgregor-ew30' && process.argv.length === 3
-assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly,
-  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top or --drone-input is accepted')
+assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly,
+  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base or --drone-input is accepted')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const chrome = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -104,7 +105,7 @@ if (droneInputOnly) {
   for (const [j,[name,drone]] of cases.entries()) fixtures.push({...fixtures[0],name,reportId:'100000000000000001'+j,
     droneUnit:{id:1000,level:1,...drone}})
 }
-const scarlettCases = scarlettTopOnly ? (await import('./simulator-scarlett-top.browser-cases.mjs')).makeScarlettBrowserCases({u,l,f,read,toPlayer,fixtures}) : []
+const scarlettCases = scarlettTopOnly || marshallBaseOnly ? (await import('./simulator-scarlett-top.browser-cases.mjs')).makeScarlettBrowserCases({u,l,f,read,toPlayer,fixtures},marshallBaseOnly) : []
 const luciusCases = luciusOnly ? ['eligible','omitted-ew','edited-roster','combined'].map((key,i)=>{
   const id='100000000000000000'+(5+i), name='Synthetic base Lucius '+key
   const pack=Buffer.concat([u(1,id),u(2,8),u(20,8),...(key==='combined'?[u(23,1)]:[]),
@@ -242,7 +243,7 @@ try {
   const worker = (await import(pathToFileURL(workerPath).href)).default
   const get = path => worker.fetch(new Request('https://warlog.invalid' + path))
   let artifact
-  if(luciusOnly||mcgregorEw30Only||droneInputOnly||scarlettTopOnly){
+  if(luciusOnly||mcgregorEw30Only||droneInputOnly||scarlettTopOnly||marshallBaseOnly){
     const sha256=bytes=>createHash('sha256').update(bytes).digest('hex')
     const home=await get('/'), app=await get('/app.js'), invented=await get('/simulator')
     assert.equal(home.status,200);assert.equal(app.status,200);assert.equal(invented.status,404)
@@ -571,9 +572,9 @@ try {
     assert.ok(stats.stats.some(([_, bar]) => Number.parseFloat(bar) > 0), 'Synthetic fixture did not exercise nonzero damage')
     ordinary.push({ version, completed: row.progress, effectiveVersion: row.label.split(' · ')[0], model: row.model, stats })
   }
-  if(scarlettTopOnly){
+  if(scarlettTopOnly||marshallBaseOnly){
     const {checkScarlettInBrowser}=await import('./simulator-scarlett-top.browser-cases.mjs')
-    const cases=await checkScarlettInBrowser({selectValue,click,evalJs,result,waitUntil,fixtures:scarlettCases})
+    const cases=await checkScarlettInBrowser({selectValue,click,evalJs,result,waitUntil,fixtures:scarlettCases},marshallBaseOnly)
     assert.deepEqual([...forbiddenLocal],[]);assert.deepEqual([...appOutside],[])
     const freshBinRequests=[...requestedLocal].filter(path=>/^\/(?:data|reports?)(?:\/|$)/.test(path))
     assert.deepEqual(freshBinRequests,[])

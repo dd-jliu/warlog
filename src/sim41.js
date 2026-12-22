@@ -9,6 +9,7 @@ import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
 import { applyV41BasicStar } from './sim41-basic-star-rules.js'
 import { openedLuciusAirOnlyScopes } from './sim41-lucius-aircraft-scope.js'
 import { applyV41LuciusTeamMarkerWindows } from './sim41-lucius-team-window.js'
+import { marshallBaseScopes, marshallBaseReceipt } from './sim41-marshall-base-window.js'
 import { luciusBasePrimaryScopes, luciusBasePrimaryWindowReceipt, luciusBaseRecipientReceipt } from './sim41-lucius-base-primary-window.js'
 import { applyV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-window.js'
 import { applyV41LuciusAidShieldWindow } from './sim41-lucius-aid-shield-window.js'
@@ -274,14 +275,16 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 }
 
 function trialOptions(opts, lineups, sides, applied) {
-  const { openedReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettTopReports,
+  const { openedReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettTopReports, marshallBaseReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp4)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
   const teamAttackScopes = openedMarshallTeamAttackWindows(sides, marshallOpenedReports, compiled, marshallSides)
   const baseScopes=luciusBasePrimaryScopes(sides,luciusBasePrimaryReports??openedReports,compiled)
   const topScopes=scarlettTopScopes(sides,scarlettTopReports??openedReports,compiled)
-  return { ...usable, demoLineups: lineups??(topScopes.some(Boolean)?compiled:lineups), scarlettTopScopes:topScopes,
+  const baseMarshall=marshallBaseScopes(sides,marshallBaseReports??openedReports,compiled)
+  return { ...usable, demoLineups: lineups??(topScopes.some(Boolean)||baseMarshall.some(Boolean)?compiled:lineups), scarlettTopScopes:topScopes,
+    marshallBaseScopes:baseMarshall,
     // Override caller-supplied internals. No observer unless a verified exact
     // grant is possible and the caller explicitly requests offline trace data.
     murphyWriters: opts.trace === true && opts.offlineMurphyTypedTrace === true
@@ -299,13 +302,18 @@ function withMeasuredGrants(result, meta, trial) {
   const primary = result.engineRules?.luciusBasePrimaryGrantsBySide
   const secondary = result.engineRules?.luciusBaseExclusionsBySide
   const top=result.engineRules?.scarlettTopGrantsBySide
-  if (!counts && !primary && !secondary && !top) return { ...result, engineExperiment: meta }
+  const baseMarshall=result.engineRules?.marshallBaseGrantsBySide
+  if (!counts && !primary && !secondary && !top && !baseMarshall) return { ...result, engineExperiment: meta }
   const applied = [...meta.applied]
   for (const [side, grants] of (counts??[]).entries()) {
     const scope = trial.marshallTeamAttackScopes[side]
     if (scope && grants > 0) applied.push({ kind: 'marshall-first-team-attack-window',
       side, slot: scope.casterSlot, heroId: 50008, skillId: 500855, markerId: 500815,
       statId: 75151, nominalMs: 8000, grants })
+  }
+  for (const [side, grants] of (baseMarshall??[]).entries()) {
+    const receipt=marshallBaseReceipt(trial.marshallBaseScopes[side],grants)
+    if(receipt)applied.push(receipt)
   }
   for (const [side, grants] of (primary??[]).entries()) {
     const receipt=luciusBasePrimaryWindowReceipt(trial.luciusBasePrimaryScopes[side],grants)

@@ -2179,3 +2179,11 @@ has an explicit time-zero grant of that same marker. Empty action deltas are
 not proof that the marker was absent. [Evidence, controls and admission
 requirements](FINDINGS-ADAM-BASE-COUNTER-DEFENSE-ADMISSION.md). No runtime
 schedule or change to skill coverage.
+
+### Marshall: base Command Strategy attack window (V4.1 estimate, WL-264)
+
+Command Strategy without the exclusive weapon (50008 / 500815, raw rank 26, slot 2, skill level 30) already casts. Version 1.0.328's PvP effect 5008150 grants the attack marker 500815 and critical-hit marker 5008105. The buff source gives the former 8,000 ms and 0.12 + 0.0015 × 30 = 0.165 for attack stat 75151. The compiled attack magnitude matches; its stock lifetime is 16,971 ms. Version 1.0.328 Lua archive member SHA-256: hero skill `8dfe281cbd63960bd9635f9d1ffa76716a18c2ca90ce84076f4539d44f3152f5`; PvP effect `5043a8953061a3d9b1c6f1121a9373af0a86a416cf963b36dfdbb4cf673d0a1a`; buff `9c52e9374da41f516d161c3c13b1e53b4af847938df9497eb8dc8b21869601d8`.
+
+For an unchanged original, noncombined ordinary v8 PvP formation, V4.1 applies that estimate only when the matching base caster actually grants the attack marker to a living regular recipient. It retains the existing draw, magnitude, stock 8,571 ms opener and 12,000 ms repeats. The critical-hit marker retains its own draw, 10% value and 16,771 ms lifetime. No shield, exclusive-weapon, V4 or Fit change. A present tactic-speed row (including zero), malformed/duplicate evidence or an edited/ambiguous carry abstains: there is no verified common speed rule for both retained clocks. A genuinely unobserved speed is not an assumption that speed equals zero.
+
+Synthetic grant and hit probes cover the first two expiry boundaries, both orientations, repeated grants and competing writers. These prove simulator behavior, **not** a real base-stage recipient selector, observed 8-second removal, or measured exact-stage timing. No battle outcome was used.
