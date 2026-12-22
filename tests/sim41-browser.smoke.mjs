@@ -820,6 +820,15 @@ try {
     assert.match(row.history, expected.history)
     assert.match(row.history, expected.v4Only)
     assert.match(row.history, /V4(?!\.1)/)
+    const candidateNotes = await evalJs(`(() => {
+      const group = document.querySelector('section[aria-labelledby="progress-stage-developing"] [data-progress-candidates]');
+      return group && { title: group.querySelector('h4').textContent, heroes: [...group.querySelectorAll('li strong')].map(e => e.textContent) };
+    })()`)
+    assert.ok(candidateNotes, 'Pending notes stay outside Shipped changes: ' + lang)
+    assert.match(candidateNotes.title, { zh: /尚未发布/, en: /not yet released/, de: /noch nicht veröffentlicht/ }[lang])
+    assert.equal(candidateNotes.heroes.length, 2)
+    assert.match(candidateNotes.heroes[0], lang === 'zh' ? /麦格雷戈/ : /McGregor/)
+    assert.match(candidateNotes.heroes[1], lang === 'zh' ? /卢修斯/ : /Lucius/)
     const expectedSupport = supportCopy[lang]
     const notes = await evalJs('(() => { const header = [...document.querySelectorAll("main section.card > h2")]' +
       '.find(el => el.textContent === ' + JSON.stringify(expectedSupport.heading) + ');' +

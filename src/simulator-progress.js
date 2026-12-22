@@ -29,6 +29,14 @@ const releaseGroups = {
 
 const copy = {
   zh: {
+    candidates: {
+      title: '候选改动（尚未发布）',
+      scope: '只适用于已打开且阵容未修改的特定普通 PvP 战报；不改变默认 V4。',
+      heroes: [
+        ['麦格雷戈（专武 30 级，3 号位，40 级普攻）', '首次普攻从开场后 1.00 秒改为 1.35 秒发起，后续间隔仍是 1.35 秒。这里指发起攻击，不是命中。'],
+        ['卢修斯（无专武，30 级基础战技）', '主减伤生效后，模拟时长从 17.49 秒改为 8 秒。这是技能表估算，不是护盾时长，也不是战报实测的失效时间。'],
+      ],
+    },
     murphyWindow: '仅在原普通 PvP 阵容核实、墨菲的专武和战技分别为 15 级／35 级或 30 级／40 级时，钢铁壁垒Ⅱ型的原有减伤生效后持续 8 秒。目标、减伤量、护盾和施放间隔不变。专武 30 级的实战中，首次减伤晚于施放；本次不调整模拟中的减伤生效时点，专武的其他效果也不变。',
     luciusAircraft: '原普通 PvP 阵容核实后，卢修斯「骑士精神Ⅱ」的额外空军减伤不再发给已确认的坦克或导弹英雄。主减伤、护盾和持续时间不变；未核实的阵容沿用原规则。',
     luciusShieldWindow: '卢修斯的「骑士精神Ⅱ型」团队护盾生效后持续 8 秒。只调整团队护盾时长，不改变护盾量或对象。',
@@ -76,6 +84,14 @@ const copy = {
     }
   },
   en: {
+    candidates: {
+      title: 'Candidate changes (not yet released)',
+      scope: 'Only for specific already-opened, unedited regular PvP lineups. Default V4 is unchanged.',
+      heroes: [
+        ['McGregor (exclusive weapon Lv. 30, position 3, Lv. 40 basic attack)', 'The first basic attack starts at 1.35 s instead of 1.00 s. Later attacks are still spaced 1.35 s apart. This is the start of the attack, not the hit.'],
+        ['Lucius (no exclusive weapon, Lv. 30 base tactic)', 'Once the primary damage reduction is granted, its modeled duration changes from 17.49 s to 8 s. This skill-table estimate is neither a shield duration nor an expiry observed in a battle report.'],
+      ],
+    },
     murphyWindow: 'With a matching original ordinary PvP lineup and Murphy’s exclusive weapon and tactic at levels 15/35 or 30/40, Ironclad Barrier II’s existing damage reduction lasts 8 seconds after application. At weapon level 30, the first observed grant followed the cast declaration. This change does not adjust the modeled application time or separate exclusive-weapon effects. Recipients, strength, shields and cast timing are unchanged.',
     luciusAircraft: 'Only with an authenticated original ordinary PvP lineup, Lucius’s extra Knight’s Spirit II protection no longer applies to known Tank or Missile allies. The main reduction, shields and durations are unchanged.',
     luciusShieldWindow: 'The Knight’s Spirit II team shield lasts 8 seconds after application. Its amount and recipients are unchanged.',
@@ -123,6 +139,14 @@ const copy = {
     }
   },
   de: {
+    candidates: {
+      title: 'Geplante Änderungen (noch nicht veröffentlicht)',
+      scope: 'Nur für bestimmte bereits geöffnete, unveränderte Aufstellungen aus regulären PvP-Berichten. V4 bleibt unverändert.',
+      heroes: [
+        ['McGregor (Spezialwaffe Stufe 30, Position 3, Standardangriff Stufe 40)', 'Der erste Standardangriff startet nach 1,35 s statt nach 1,00 s. Der Abstand zwischen späteren Angriffen bleibt bei 1,35 s. Gemeint ist der Angriffsbeginn, nicht der Treffer.'],
+        ['Lucius (ohne Spezialwaffe, Basistaktik Stufe 30)', 'Sobald die primäre Schadensminderung greift, beträgt ihre modellierte Dauer 8 s statt 17,49 s. Diese Schätzung aus der Fertigkeitstabelle ist weder eine Schilddauer noch ein im Kampfbericht beobachtetes Ende.'],
+      ],
+    },
     murphyWindow: 'Bei passender Originalaufstellung eines normalen PvP-Kampfs und Murphys Spezialwaffe und Taktik auf den Stufen 15/35 oder 30/40 hält die bestehende Schadensreduktion von Eiserne Festung II nach der Anwendung 8 Sekunden. Bei Spezialwaffenstufe 30 setzte die erstmals beobachtete Reduktion nach dem Einsatz ein. Der modellierte Anwendungszeitpunkt und separate Spezialwaffeneffekte bleiben unverändert. Empfänger, Stärke, Schilde und Einsatzzeitpunkt bleiben unverändert.',
     luciusAircraft: 'Nur bei passender Originalaufstellung eines normalen PvP-Kampfs wirkt Lucius’ zusätzlicher Schutz von Ritterlichkeit II nicht mehr auf bestätigte Panzer- oder Raketenhelden. Hauptreduktion, Schilde und Dauer bleiben unverändert.',
     luciusShieldWindow: 'Der Teamschild von Ritterlichkeit II hält nach der Anwendung 8 Sekunden. Schildstärke und Empfänger bleiben unverändert.',
@@ -211,7 +235,14 @@ export function progressEngineHtml(language) {
       </details>
     </section>
     <div class="progress-block progress-followup">
-      <section aria-labelledby="progress-stage-developing">${stage(2)}</section>
+      <section aria-labelledby="progress-stage-developing">
+        ${stage(2)}
+        <div class="progress-release-group" data-progress-candidates>
+          <h4>${esc(c.candidates.title)}</h4>
+          <p>${esc(c.candidates.scope)}</p>
+          <ul class="notes">${c.candidates.heroes.map(([hero, note]) => `<li><strong>${esc(hero)}</strong><p>${esc(note)}</p></li>`).join('')}</ul>
+        </div>
+      </section>
       <section aria-labelledby="progress-stage-plan">${stage(3)}</section>
     </div>
     <p class="progress-history">${esc(c.history)}</p>
