@@ -92,7 +92,7 @@ test('real scheduler: eligible Aircraft hit changes only after grant; same-clock
 test('exact original ordinary PvP skill, identity, stage, formation and typed opening only',()=>{
  const field=value=>speed(value,75750)
  for(const bad of [{rank:25},{rank:27},{heroId:40019},{opening:[]},{opening:[...scalar(18,0),...scalar(20,0)]},
-  {opening:identity(10,0,0)},{opening:identity(0,1,0)},{opening:identity(0,0,3)},{fields:scalar(25,0)},
+  {opening:identity(10,0,0)},{opening:identity(0,1,0)},{opening:identity(0,0,3)},{fields:[...scalar(2,150),...scalar(25,0)]},
   {effect:field(float(2,.1))},{effect:field(float(2,0))},{effect:field([])},{effect:field(scalar(2,1))},
   {effect:[...field(float(2,0)),...field(float(2,0))]},{mode:24},{version:7},{carries:carry(CAST,0)},
   {carries:carry(CAST,30)},{carries:carry(CAST,31)},{carries:carry(CAST,20,1)},{carries:carry(502714,20)},

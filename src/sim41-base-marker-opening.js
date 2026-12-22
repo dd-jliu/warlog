@@ -1,3 +1,4 @@
+import {admitsSupportUnlock} from './sim41-support-slot-unlock.js'
 import { originalOpeningWire } from './opening-wire.js'
 import { hasNoncombinedOpening } from './read.js'
 
@@ -8,7 +9,7 @@ const sameRows=(a,b,keys)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.leng
  Array.from(a).every((x,i)=>x&&b[i]&&keys.every(k=>Object.is(x[k],b[i][k])))
 // All five selected slots must still be the original formation. Opening-wire
 // receipts cannot be recreated from JSON; no replay or outcome is inspected.
-export function matchBaseOpening(input,report,eligible,{explicitZeroAwakening=false,expectedRank=26,expectMeasuredTacticSpeed=false}={}){
+export function matchBaseOpening(input,report,eligible,{explicitZeroAwakening=false,expectedRank=26,expectMeasuredTacticSpeed=false,requireUnlocked=false}={}){
  if(!hasNoncombinedOpening(report)||report.type!==8||report.version!==8||typeof input?.reportId!=='string'||
   report.id!==input.reportId||![0,1].includes(input.side)||input.heroes?.length!==5||
   new Set(input.heroes.map(h=>h?.id)).size!==5||report.sides?.length!==2||
@@ -40,5 +41,5 @@ export function matchBaseOpening(input,report,eligible,{explicitZeroAwakening=fa
    wire.skillCarry.status==='present'&&(expectMeasuredTacticSpeed
     ? typed(wire.tacticSpeed,0)||typed(wire.tacticSpeed,Math.fround(.1)) : wire.tacticSpeed?.status==='unobserved')
  })
- return matched?{slot:i+1}:null
+ return matched&&(!requireUnlocked||admitsSupportUnlock(input.heroes[i],input,report))?{slot:i+1}:null
 }

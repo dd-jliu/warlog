@@ -33,7 +33,7 @@ function packet({ side=0,formation=3,rank=26,weapon=0,skills=rows,combine=[],mod
   const exact=j===side&&id===HERO, i=j*5+k+1, enemy=id===50010
   const carries=exact?skills:enemy?enemyRows:[], hp=exact?luciusHp:30_000_000
   return ['units',[
-   ['heroId',id],['index',i],['unitType',1],['hpBeforeStart',hp],['maxHp',hp],
+   ['heroId',id],['heroLevel',150],['index',i],['unitType',1],['hpBeforeStart',hp],['maxHp',hp],
    ['rankLv',exact?rank:26],['effects',[['effectId',50015],['value',enemy?enemyAttack:10000]]],
    ...carries.map(([skillId,skillLv,slot])=>['skillInfos',[['skillId',skillId],['skillLv',skillLv],['slot',slot]]]),
    ...(exact?[

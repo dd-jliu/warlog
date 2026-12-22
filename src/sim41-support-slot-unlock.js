@@ -1,15 +1,17 @@
-// 1.0.328 lw_hero: Williams (50007) and promoted Gold Scarlett (50026).
+// Pinned 1.0.328 ordinary/EW0 support rows sharing the four hero unlock levels.
 // A rank admits a variant; it does not unlock the hero's skill slot.
 import {originalOpeningActorLevel,originalOpeningWire} from './opening-wire.js'
 
 const unlock=[1,5,21,31]
+const baseByHero=new Map([[50007,500700],[50008,500800],[50021,502100],
+ [50022,502200],[50026,502600],[50027,502700]])
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 
 // Called only AFTER the existing stage, actor, skill-rank, clock and speed proofs.
 // Lookup by original identity, not current fight position: Williams 500712
 // supports a deliberately rearranged selection from an otherwise matching report.
 export function admitsSupportUnlock(actor,player,report,manual=false){
- const id=own(actor,'id'),base=id===50007?500700:id===50026?502600:0
+ const id=own(actor,'id'),base=baseByHero.get(id)
  const rank=own(actor,'star'),star=Math.floor((rank-1)/5),rows=own(actor,'skills')
  if(!base||!Number.isSafeInteger(rank)||!Array.isArray(rows)||!rows.length||rows.length>4)return false
  const slots=new Set()

@@ -30,7 +30,7 @@ export function isWilliamsTopCarry(h){
  return slots.has(2)
 }
 export function openedWilliamsTop(input,report){
- return matchBaseOpening(input,report,isWilliamsTopCarry,{explicitZeroAwakening:true})
+ return matchBaseOpening(input,report,isWilliamsTopCarry,{explicitZeroAwakening:true,requireUnlocked:true})
 }
 const weights=[[1,3],[2,1],[3,4],[4,4],[5,4]]
 const exactMap=(m,entries)=>m instanceof Map&&m.size===entries.length&&entries.every(([key,v])=>m.get(key)===v)

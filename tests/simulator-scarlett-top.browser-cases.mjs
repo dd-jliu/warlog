@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
 
 // Tiny nonproduction ordinary PvP inputs. Both participants have five real
-// unit slots, and only the positive encodes an explicit zero weapon level.
+// unit slots. The missing-EW and locked-level controls invalidate separate proofs.
 export function makeScarlettBrowserCases({u,l,f,read,toPlayer,fixtures},marshall=false,adam=false){
- return ['eligible','omitted-ew'].map((key,i)=>{
+ return ['eligible','omitted-ew','locked-level'].map((key,i)=>{
   const id=String(1000000000000000041n+BigInt(i)), name=(adam?'Synthetic Adam base ':marshall?'Synthetic Marshall base ':'Synthetic Scarlett top ')+key
   const pack=Buffer.concat([u(1,id),u(2,8),u(20,8),u(23,0),
    ...[name,'Synthetic Scarlett opponent'].map(n=>l(6,l(1,l(2,Buffer.from(n)),u(4,98765)),u(6,8100000),u(14,2500))),
    ...[adam?[50006,50017,50010,50022,50027]:[50006,50009,50022,marshall?50008:50026,50027],[50007,50010,50016,50017,50014]].flat().map((h,k)=>
-    l(8,u(1,h),u(2,150),u(3,k+1),u(7,30000000),u(9,30000000),u(10,26),u(13,500),u(16,1),
-     ...(k===3&&adam?[u(25,0)]:[]),...(k===3&&key==='eligible'?[u(18,0)]:[]),l(24,u(1,7),l(2,u(6,500))),
+    l(8,u(1,h),u(2,k===3&&key==='locked-level'?4:150),u(3,k+1),u(7,30000000),u(9,30000000),u(10,26),u(13,500),u(16,1),
+     ...(k===3&&adam?[u(25,0)]:[]),...(k===3&&key!=='omitted-ew'?[u(18,0)]:[]),l(24,u(1,7),l(2,u(6,500))),
      ...(k===3?[l(5,u(1,adam?502215:marshall?500815:502615),u(2,30),u(3,2))]:[]),l(6,u(1,50015),f(2,10000))))])
   const player=toPlayer(read(pack),0)
   assert.equal(player.heroes[3].weapon,0)

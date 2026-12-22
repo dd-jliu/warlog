@@ -45,7 +45,7 @@ test('actual grants only; both original sides and battle orientations, localized
 test('only exact original rank, weapon, explicit-zero awakening, unobserved (not empty) speed, and level qualify',()=>{
  const field=value=>speed(value,75750)
  for(const cfg of [{rank:25},{rank:27},{opening:[]},{opening:[...scalar(18,0),...scalar(20,0)]},
-  {opening:identity(10,0,0)},{opening:identity(0,1,0)},{opening:identity(0,0,3)},{fields:scalar(25,0)},
+  {opening:identity(10,0,0)},{opening:identity(0,1,0)},{opening:identity(0,0,3)},{fields:[...scalar(2,150),...scalar(25,0)]},
   {effect:field(float(2,.1))},{effect:field(float(2,0))},{effect:field([])},{effect:field(scalar(2,1))},
   {effect:[...field(float(2,0)),...field(float(2,0))]},{mode:24},{version:7},{carries:carry(cast,29)},
   {carries:carry(cast,31)},{carries:carry(cast,30,1)},{carries:[...carry(cast,30),...carry(cast,30)]},
@@ -65,8 +65,8 @@ test('only exact original rank, weapon, explicit-zero awakening, unobserved (not
 })
 const shot=(id,at,slot,ratio=1)=>({id,at,every:Infinity,ratio,enemyCount:ratio?1:0,slots:{[slot]:1},gorilla:0,
  rule:null,state:{dealt:1,taken:1,staticDealt:1,countered:0},buffs:[],shield:null})
-function nativeCase({dead=false,compete=false,drift,seed=1}={}){
- const x=sample(), units=x.pair.map(lineUp4), caster=units[0][0], enemy=units[1][0], probes=[18000,19089,19090,19091,21000,28479,28480,29091]
+function nativeCase({dead=false,compete=false,drift,seed=1,heroLevel=150}={}){
+ const x=sample({fields:scalar(2,heroLevel)}), units=x.pair.map(lineUp4), caster=units[0][0], enemy=units[1][0], probes=[18000,19089,19090,19091,21000,28479,28480,29091]
  enemy.attack=1000;enemy.critRate=0
  enemy.skills=[...(dead?[shot(901001,12000,1,1e9)]:[]),...probes.map((t,i)=>shot(901010+i,t,2))]
  if(compete){const sk=shot(901002,11000,2,0);sk.buffs=[{id:901003,every:30000,count:5,onEnemy:false,selfWeight:0,
@@ -109,4 +109,12 @@ test('compiled guard drift or a forged scope never rewrites an existing grant',(
   (u,c)=>c.buffs[0].slots.set(1,4),(u,c)=>{c.buffs[0].selfWeight=3},(u,c)=>{c.buffs[0].count=4},(u,c)=>{c.at=10000}]){
   const {stock,out,scopes}=nativeCase({drift});assert.deepEqual(scopes,[null,null]);assert.deepEqual(out,stock)
  }
+})
+
+test('locked source slot cannot shorten an existing grant after its caster dies; eligible slot still can',()=>{
+ const locked=nativeCase({seed:19,dead:true,heroLevel:4}),valid=nativeCase({seed:19,dead:true,heroLevel:5})
+ assert.equal(locked.scopes[0],null);assert.ok(valid.scopes[0]);assert.deepEqual(locked.out,locked.stock)
+ assert.deepEqual(times(locked.out),times(valid.out));assert.equal(hit(locked.out,12000).hpAfter,0)
+ assert.equal(hit(locked.out,21000).damage,hit(valid.stock,21000).damage)
+ assert.ok(hit(locked.out,21000).damage<1000);assert.equal(hit(valid.out,21000).damage,1000)
 })

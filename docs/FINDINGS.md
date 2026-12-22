@@ -2300,3 +2300,15 @@ is asserted. Living Gorilla inputs include legacy decimal HP and max-HP-only
 saves already accepted by the engine; an explicit zero current HP does not
 fall back to max HP. A zero saved entry total is not taken as proof of
 defeat or a troop discrepancy. No battle, Fit, import or persistence logic changes.
+
+### WL-364: valid hero slot, not mere presence, admits six optional Alpha corrections
+
+The 1.0.328 `lw_hero.lua` records for Williams (50007), Marshall (50008), Lucius (50021), Adam (50022), Gold Scarlett (50026) and Gold Sarah (50027) all reference `skills_unlock_lv = vExt[78]`: **1 / 5 / 21 / 31**. The first combat tactic is skill slot 2, not hero formation slot 2. Source SHA-256: `aeeb35c7c215e10d6117e5979336876165acb92fb6b922a793e18cfcb2f59d05`.
+
+A grade/rank-26 actor carrying a slot-2 tactic below hero level 5 previously received the same optional Alpha correction as a legal actor. The same issue occurred with an extra locked slot-3 or slot-4 carry. For these six original-backed entrances, reuse the single, typed original hero-level receipt and exact immutable model of the four carried slots. Mutable player/side/unit projections must agree. An unrelated support unit does not invalidate this actor-level proof.
+
+- Williams 500715: shorten the existing defense window only when eligible. Marshall 500815: likewise for the existing attack window.
+- Adam 502215: the 502225 same-cast Missile recipient restriction, amount, and expiry all require the same proof. Lucius 502115: its existing primary expiry and the 502119 secondary Aircraft-only recipient restriction share their proof.
+- Gold Sarah 502715: gate only the source-estimated submaximal Aircraft attack amount. Gold Scarlett 502615: gate only her source-estimated **self** mitigation expiry. Their independent existing 10-second Aircraft buff and 9-second shield paths are unchanged.
+
+Ineligible or unknown actors keep the fitted cast and its existing marker behavior; this is not a blanket test for dropping skills from a saved squad. Synthetic comparisons preserve the dispatch sequence and show actual HP differences on matched hits. In a separate controlled scenario where Williams dies after casting, the eligible 10-second window expires before a 21-second hit on the surviving ally; the locked-level control keeps the original marker instead. These are engine regressions and not observations from real reports. Default V4, Fit, the learned dictionaries, and the 117/718 bounded modeled/conditional count do not change.

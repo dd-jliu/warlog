@@ -86,7 +86,7 @@ export function openedScarlettTopSelf(report, player) {
       !Array.isArray(report.units)) return null
   const slot = player.heroes.findIndex(h => h?.id === SCARLETT) + 1
   const proof = openingEvidence(report, player, slot, true)
-  if (!proof || !player.heroes.every((hero, k) => {
+  if (!proof || !admitsSupportUnlock(player.heroes[slot-1],player,report) || !player.heroes.every((hero, k) => {
     const index = player.side * 5 + k + 1, raw = report.sides[player.side].heroes[k]
     const rows = report.units.filter(u => u?.index === index), u = rows[0]
     const original = originalOpeningWire(report, { reportId: player.reportId, side: player.side, slot:k+1, heroId:hero?.id })

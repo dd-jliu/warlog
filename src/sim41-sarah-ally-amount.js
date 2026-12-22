@@ -31,7 +31,7 @@ export function isSarahSubmaxCarry(hero) {
   return seen.has(2)
 }
 export const openedSarahSubmax = (player, report) =>
-  matchBaseOpening(player, report, isSarahSubmaxCarry, {explicitZeroAwakening:true})
+  matchBaseOpening(player, report, isSarahSubmaxCarry, {explicitZeroAwakening:true,requireUnlocked:true})
 
 function isStockWindow(c) {
   const b = c?.buffs?.[0]

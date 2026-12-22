@@ -20,7 +20,7 @@ function sample({ids=allyIds,side=0,mode=8,version=8,combined=[],rank=26,opening
  const order=side?[...foeIds,...ids]:[...ids,...foeIds]
  const bytes=Uint8Array.from([...scalar(1,1234567890123456789n),...scalar(2,mode),...scalar(20,version),...combined,
   ...msg(6,msg(1,[])),...msg(6,msg(1,[])),
-  ...order.flatMap((id,k)=>msg(8,[...scalar(1,id),...scalar(3,k+1),...scalar(16,1),...scalar(7,30000000),...scalar(9,30000000),
+  ...order.flatMap((id,k)=>msg(8,[...scalar(1,id),...scalar(2,150),...scalar(3,k+1),...scalar(16,1),...scalar(7,30000000),...scalar(9,30000000),
    ...id===50022?[...opening,...scalar(10,rank),...carries,...effect,...extra]:[]]))])
  const p=read(bytes),original=read(bytes,{openingWire:true})
  return {bytes,p,original,pair:[0,1].map(s=>restoreSimulationInputs(toPlayer(p,s),p))}

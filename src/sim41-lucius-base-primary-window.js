@@ -4,6 +4,7 @@ import { heroSkills } from './dict/heroskills.js'
 import { heroArmy } from './lookup.js'
 import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
+import {admitsSupportUnlock} from './sim41-support-slot-unlock.js'
 import { originalOpeningWire } from './opening-wire.js'
 import { hasNoncombinedOpening } from './read.js'
 
@@ -90,7 +91,7 @@ export function openedLuciusBasePrimary(input,report) {
       absentOrZero(opened.awakening)&&opened.skillCarry.status==='present'&&
       source.star===RANK&&unit.rankLv===RANK&&[hero,source,unit].every(h=>h.weapon===0&&allowedZero(h.awakenLv))
   })
-  return matched?{slot:i+1}:null
+  return matched&&admitsSupportUnlock(selected[i],input,report)?{slot:i+1}:null
 }
 
 const isStockPrimary=b=>b?.id===CARRY&&b.every===STOCK&&b.onEnemy===false&&b.count===5&&b.selfWeight===5&&

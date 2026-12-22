@@ -60,7 +60,7 @@ test('typed opening, independent original slots, unique legal non-EW carry, exac
  }
  for(const [cfg,extra] of [
   [{rank:25}],[{rank:27}],[{opening:[]}],[{opening:identity(10,0,0)}],[{opening:identity(0,1,0)}],
-  [{opening:identity(0,0,3)}],[{fields:scalar(18,0)}],[{mode:24}],[{version:7}],
+  [{opening:identity(0,0,3)}],[{fields:[...scalar(2,150),...scalar(18,0)]}],[{mode:24}],[{version:7}],
   [{carries:carry(CAST,29)}],[{carries:carry(CAST,30,1)}],[{carries:[...carry(CAST,30),...carry(CAST,30)]}],
   [{carries:[...carry(CAST,30),...carry(500855,30,3)]}],[{},scalar(23,1)],[{},[...scalar(23,0),...scalar(23,0)]]
  ]){

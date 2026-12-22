@@ -50,7 +50,7 @@ export function isAdamBaseCarry(h){
 }
 // Deliberately use the strict zero-awakening variant of the common proof.
 export function openedAdamBase(input,report){
- return matchBaseOpening(input,report,isAdamBaseCarry,{explicitZeroAwakening:true})
+ return matchBaseOpening(input,report,isAdamBaseCarry,{explicitZeroAwakening:true,requireUnlocked:true})
 }
 function stockCast(u){
  const possible=u?.skills?.filter(s=>(s.id>=502210&&s.id<=502215)||(s.id>=502250&&s.id<=502255))

@@ -51,7 +51,7 @@ test('selected V4.1 uses only the actual top-rank self grant, both original and 
 test('unproven original/stage/carry/formation, saved edits and a forged internal scope never admit the rule',()=>{
  for(const [cfg,extra] of [
   [{rank:25}], [{rank:27}], [{opening:[]}], [{opening:identity(10,0,0)}], [{opening:identity(0,1,0)}],
-  [{opening:identity(0,0,4)}], [{fields:scalar(18,0)}], [{mode:24}], [{version:7}],
+  [{opening:identity(0,0,4)}], [{fields:[...scalar(2,150),...scalar(18,0)]}], [{mode:24}], [{version:7}],
   [{carries:carry(C,29)}],[{carries:carry(C,30,1)}],[{carries:[...carry(C,30),...carry(C,30)]}],
   [{carries:[...carry(C,30),...carry(502614,20,3)]}], [{},scalar(23,1)], [{},[...scalar(23,0),...scalar(23,0)]]
  ]){
@@ -112,8 +112,8 @@ test('no grant before cap or with dynamic buffs disabled; no independent shield 
 const timeline=[9089,9091,18089,18090,18179,18181,27179,27180,27269,27271]
 const oneShot=(at,ratio,targets)=>({id:990000+at,at,every:Infinity,ratio,enemyCount:targets.length,slots:Object.fromEntries(targets.map(x=>[x,1])),
  gorilla:0,rule:null,state:{dealt:1,taken:1,staticDealt:1,countered:0},buffs:[],shield:null})
-function nativeCase(side,{collide=false,kill=false,drift=null,seed=1397}={}){
- const {pair,original}=sample({j:side*5})
+function nativeCase(side,{collide=false,kill=false,drift=null,seed=1397,heroLevel=150}={}){
+ const {pair,original}=sample({j:side*5,fields:scalar(2,heroLevel)})
  const compiled=pair.map(lineUp4), caster=compiled[side][0], enemy=compiled[1-side][0]
  enemy.attack=10000;enemy.critRate=0
  enemy.skills=(kill?[1,...timeline]:timeline).map(at=>oneShot(at,at===1?150:1,at===1?[1]:[1,2,3,4,5]))
@@ -158,5 +158,14 @@ test('later competing taken-stat writer retains precedence after refresh, pre-gr
   }
   const genuine=nativeCase(side);assert.ok(genuine.scopes[side])
   assert.deepEqual(genuine.trial(genuine.scopes.map(x=>x&&{...x})),genuine.stock)
+ }
+})
+
+test('unlocked-only self duration leaves stock protection intact for a locked caster during each refresh gap',()=>{
+ for(const side of [0,1]){
+  const locked=nativeCase(side,{heroLevel:4}),valid=nativeCase(side,{heroLevel:5})
+  assert.equal(locked.scopes[side],null);assert.ok(valid.scopes[side]);assert.deepEqual(locked.out,locked.stock)
+  assert.deepEqual(times(locked.out),times(valid.out));near(hit(valid.out,18090,1).damage,10000)
+  near(hit(locked.out,18090,1).damage,10000*Math.pow(.76,.098))
  }
 })

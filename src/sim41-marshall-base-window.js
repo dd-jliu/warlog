@@ -31,7 +31,7 @@ export function isMarshallBaseCarry(h){
  return slots.has(2)
 }
 export function openedMarshallBase(input,report){
- return matchBaseOpening(input,report,isMarshallBaseCarry)
+ return matchBaseOpening(input,report,isMarshallBaseCarry,{requireUnlocked:true})
 }
 const weights=[[1,1],[2,1],[3,1],[4,3]]
 const exactMap=(m,entries)=>m instanceof Map&&m.size===entries.length&&entries.every(([key,v])=>m.get(key)===v)
