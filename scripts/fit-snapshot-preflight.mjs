@@ -1,4 +1,5 @@
-// Offline metadata preflight only. Payload bytes are never buffered as fields or JSON-decoded.
+// Offline metadata preflight never buffers payload fields or decodes JSON.
+// An explicitly separate consumer can request the complete verified CSV as immutable text.
 import { createHash } from 'node:crypto'
 import { constants } from 'node:fs'
 import { open } from 'node:fs/promises'
@@ -10,7 +11,8 @@ const MAX_MANIFEST = 1024 * 1024
 const MAX_CSV = 256 * 1024 * 1024
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 
-class Rejected extends Error {}
+export class PreflightRejected extends Error {}
+const Rejected = PreflightRejected
 function reject (code) { throw new Rejected(code) }
 
 // A line format deliberately avoids JSON's implicit "last duplicate key wins".
@@ -141,14 +143,36 @@ async function scan (blocks, { allow, deny, digest }) {
 
 // Both paths and the independently supplied manifest digest are mandatory. No discovery, defaults,
 // subprocesses, network, JSON payload decoder, or write paths.
-export async function preflight ({ manifestPath, csvPath, manifestSha256 }) {
+async function checkedManifest ({ manifestPath, csvPath, manifestSha256 }) {
   if (!manifestPath || !csvPath || !HASH.test(manifestSha256)) reject('arguments')
-  const manifest = await withFile(manifestPath, MAX_MANIFEST, async blocks => {
+  return withFile(manifestPath, MAX_MANIFEST, async blocks => {
     const parts = []
     for await (const chunk of blocks) parts.push(Buffer.from(chunk))
     return readManifest(Buffer.concat(parts), manifestSha256)
   })
-  return withFile(csvPath, MAX_CSV, blocks => scan(blocks, manifest))
+}
+
+export async function preflight (options) {
+  const manifest = await checkedManifest(options)
+  return withFile(options.csvPath, MAX_CSV, blocks => scan(blocks, manifest))
+}
+
+// Extraction only. The scanner verifies the *same private copies* returned as immutable text.
+// Neither path is reopened; a later rename, in-place write or stale preflight receipt is irrelevant.
+export async function verifiedCsvText (options) {
+  const manifest = await checkedManifest(options)
+  return withFile(options.csvPath, MAX_CSV, async blocks => {
+    const parts = []
+    async function * capture () {
+      for await (const chunk of blocks) {
+        const part = Buffer.from(chunk)
+        parts.push(part)
+        yield part
+      }
+    }
+    await scan(capture(), manifest)
+    return Buffer.concat(parts).toString('utf8')
+  })
 }
 
 async function main (argv) {
