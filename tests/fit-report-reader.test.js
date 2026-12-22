@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'vitest'
+import { test, vi } from 'vitest'
 import { createFitDbRequest } from '../scripts/fit-db-request.mjs'
 import { readFitReports } from '../scripts/fit-report-reader.mjs'
 
@@ -148,13 +148,59 @@ test('stops streaming an oversized individual metadata response',async()=>{
  await assert.rejects(s.run(),e=>e.info.kind==='response-byte-limit'&&e.info.attempt===1)
  assert(cancelled);assert(n<=3);assert.deepEqual(s.calls,['manifest'])
 })
+// Control only elapsed time and the whole-cohort timeout. The reader's real
+// abort composition, request path and error checks still run. A 20 ms clock
+// starts before the manifest, not when the first payload page begins.
+const deadlineMs=20
+function controlCohortDeadline(){
+ let now=0
+ const deadline=new AbortController()
+ const nativeTimeout=AbortSignal.timeout
+ const clock=vi.spyOn(performance,'now').mockImplementation(()=>now)
+ const timer=vi.spyOn(AbortSignal,'timeout').mockImplementation(ms=>
+  ms===deadlineMs?deadline.signal:nativeTimeout.call(AbortSignal,ms))
+ return {
+  reachDeadline:()=>{now=deadlineMs},
+  fireTimeout:()=>deadline.abort(new DOMException('Synthetic cohort deadline','TimeoutError')),
+  assertArmed:()=>assert.deepEqual(timer.mock.calls.filter(([ms])=>ms===deadlineMs),[[deadlineMs]]),
+  restore:()=>{timer.mockRestore();clock.mockRestore()}
+ }
+}
+test('elapsed cohort deadline during the manifest refuses to start any payload page',async()=>{
+ const time=controlCohortDeadline()
+ try{
+  const s=fixture(rowsOf(2),{manifest:rows=>{
+   time.reachDeadline()
+   return manifests(rows)
+  }})
+  await rejects(s,'cohort-read-deadline-or-cancelled',{deadlineMs})
+  time.assertArmed()
+  assert.deepEqual(s.calls,['manifest'])
+  assert.deepEqual(s.sleeps,[])
+ }finally{time.restore()}
+})
 test('one stalled page cannot outrun the whole-cohort deadline',async()=>{
- const s=fixture(rowsOf(2),{page:()=>new Promise(()=>{})})
- // AbortSignal.timeout is deliberately unref'd by Node; keep this test awake.
- const live=setTimeout(()=>{},250)
- try {await rejects(s,'cohort-read-deadline-or-cancelled',{deadlineMs:20})}
- finally{clearTimeout(live)}
- assert.deepEqual(s.calls,['manifest',2])
+ const time=controlCohortDeadline()
+ const entered=Promise.withResolvers()
+ try{
+  // Deliberately never resolve the mocked transport, even on abort. The
+  // reader's whole-cohort watchdog must reject without waiting for it.
+  const s=fixture(rowsOf(2),{page:()=>{
+   entered.resolve()
+   return new Promise(()=>{})
+  }})
+  const failure=rejects(s,'cohort-read-deadline-or-cancelled',{deadlineMs})
+  await Promise.race([
+   entered.promise,
+   failure.then(()=>assert.fail('the reader stopped before entering the first payload page'))
+  ])
+  time.assertArmed()
+  assert.deepEqual(s.calls,['manifest',2])
+  time.fireTimeout()
+  await failure
+  assert.deepEqual(s.calls,['manifest',2])
+  assert.deepEqual(s.sleeps,[])
+ }finally{time.restore()}
 })
 test('already-cancelled caller makes zero requests; invalid bounds cannot override limits',async()=>{
  const s=fixture(rowsOf(2)), controller=new AbortController();controller.abort()
