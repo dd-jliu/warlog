@@ -5,13 +5,15 @@ import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { setTimeout as wait } from 'node:timers/promises'
 
 const wantsScreenshot = process.argv[2] === '--screenshot' && process.argv.length === 3
-assert.ok(process.argv.length === 2 || wantsScreenshot, 'Only the fixed --screenshot option is accepted')
+const luciusOnly = process.argv[2] === '--lucius-base' && process.argv.length === 3
+assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly, 'Only --screenshot or --lucius-base is accepted')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const chrome = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -90,6 +92,26 @@ assert.equal(marshalReport.id, marshalId)
 const marshalPlayer = toPlayer(marshalReport,0)
 for(const hero of marshalPlayer.heroes)delete hero.soldiers // existing UI restoration loads the cached original
 fixtures.push(marshalPlayer)
+const luciusCases = luciusOnly ? ['eligible','omitted-ew','edited-roster','combined'].map((key,i)=>{
+  const id='100000000000000000'+(5+i), name='Synthetic base Lucius '+key
+  const pack=Buffer.concat([u(1,id),u(2,8),u(20,8),...(key==='combined'?[u(23,1)]:[]),
+    ...[name,'Synthetic base Lucius wire opponent'].map(n=>l(6,l(1,l(2,Buffer.from(n)),u(4,98765)),u(6,8100000),u(14,2500))),
+    ...[[50006,50009,50022,50021,50027],[50007,50010,50016,50017,50014]].flat().map((h,k)=>{
+      const lucius=k===3, skills=lucius?[[502105,25],[502115,30],[502125,28],[502135,1]]:[]
+      return l(8,u(1,h),u(2,150),u(3,k+1),u(7,30000000),u(9,30000000),u(10,26),u(13,500),u(16,1),
+        ...(lucius&&key!=='omitted-ew'?[u(18,0)]:[]),l(24,u(1,7),l(2,u(6,500))),
+        ...skills.map(([skill,lv],slot)=>l(5,u(1,skill),u(2,lv),u(3,slot+1))),l(6,u(1,50015),f(2,10000)))
+    })])
+  const report=read(pack)
+  assert.equal(report.id,id)
+  const player=toPlayer(report,0)
+  assert.equal(player.heroes[3]?.id,50021)
+  assert.equal(player.heroes[3]?.weapon,0,'wire absence must stay a genuine normalized zero negative')
+  if(key==='edited-roster')[player.heroes[0],player.heroes[3]]=[player.heroes[3],player.heroes[0]]
+  for(const hero of player.heroes)delete hero.soldiers // open already cached bytes through the app’s normal restoration
+  fixtures.push(player)
+  return {id,name,key,bin:pack.toString('base64')}
+}) : []
 const api = key => JSON.stringify(key === '/players'
   ? { v: 1, mode: 'rows', players: [] }
   : { v: 1, model: fixtureModel, id: FIXTURE_MODEL_ID, metrics: null })
@@ -158,8 +180,19 @@ try {
   assert.equal(built.status, 0, built.stderr || built.error?.message || 'Isolated build failed')
   const bundle = readFileSync(join(scratch, 'src/.build/client.txt'))
   const template = readFileSync(join(scratch, 'src/page.html'), 'utf8')
-  const worker = (await import(pathToFileURL(join(scratch, 'dist/server/index.js')).href)).default
+  const workerPath=join(scratch,'dist/server/index.js')
+  const worker = (await import(pathToFileURL(workerPath).href)).default
   const get = path => worker.fetch(new Request('https://warlog.invalid' + path))
+  let artifact
+  if(luciusOnly){
+    const sha256=bytes=>createHash('sha256').update(bytes).digest('hex')
+    const home=await get('/'), app=await get('/app.js'), invented=await get('/simulator')
+    assert.equal(home.status,200);assert.equal(app.status,200);assert.equal(invented.status,404)
+    assert.equal(await home.text(),template,'Serve the compiled app template, with only synthetic bootstrap added')
+    assert.deepEqual(Buffer.from(await app.arrayBuffer()),bundle,'Loopback serves exactly the compiled client bytes')
+    artifact={ workerSha256:sha256(readFileSync(workerPath)),clientSha256:sha256(bundle),
+      pinnedBuiltHomeSha256:sha256(template),reportPayloadSourcesExcluded:true }
+  }
   const labDocument = await get(labPath)
   assert.equal(labDocument.status, 200)
   assert.match(labDocument.headers.get('x-robots-tag'), /noindex/i)
@@ -182,7 +215,8 @@ try {
   // Exercise the real legacy-cache migration into IndexedDB. The empty mock
   // server library in rows mode does not delete these browser-only squads.
   const seededCache = JSON.stringify(JSON.stringify({ v: 1, players: fixtures }))
-  const seededReports = JSON.stringify(JSON.stringify({reports:[{ id:marshalId,side:0,at:1,bin:marshalBin.toString('base64') }]}))
+  const seededReports = JSON.stringify(JSON.stringify({reports:[{ id:marshalId,side:0,at:1,bin:marshalBin.toString('base64') },
+    ...luciusCases.map(({id,bin},i)=>({id,bin,side:0,at:i+2}))]}))
   const html = template.replace(appTag, match =>
     '<script>localStorage.setItem("warlog.players.seeded","1");' +
     'if(!localStorage.getItem("warLang"))localStorage.setItem("warLang","en");' +
@@ -262,11 +296,16 @@ try {
   const session = await attach(target.targetId)
   const send = (method, params) => rpc(method, params, session)
   let labSession = false
+  const requestedLocal=new Set()
   subscribers.add(row => {
     if (row.sessionId !== session || row.method !== 'Network.requestWillBeSent') return
     const url = row.params.request.url
     if (/^https?:/.test(url) && !url.startsWith(origin + '/')) appOutside.add(url)
-    if (labSession && url.startsWith(origin + '/')) labRequests.add(new URL(url).pathname)
+    if(url.startsWith(origin+'/')){
+      const path=new URL(url).pathname
+      requestedLocal.add(path)
+      if(labSession)labRequests.add(path)
+    }
   })
   await send('Network.enable', {})
   const evalJs = async expression => {
@@ -473,6 +512,98 @@ try {
     assert.ok(stats.stats.some(([_, bar]) => Number.parseFloat(bar) > 0), 'Synthetic fixture did not exercise nonzero damage')
     ordinary.push({ version, completed: row.progress, effectiveVersion: row.label.split(' · ')[0], model: row.model, stats })
   }
+  if(luciusOnly){
+    stage='verify migrated synthetic Lucius BINs without an HTTP route'
+    const keys=await waitUntil(()=>evalJs(`new Promise((resolve,reject)=>{
+      const r=indexedDB.open('warlog.reports')
+      r.onupgradeneeded=()=>{r.transaction.abort();reject(Error('Report DB not initialized'))}
+      r.onerror=()=>reject(r.error)
+      r.onsuccess=()=>{const db=r.result,q=db.transaction('bins','readonly').objectStore('bins').getAllKeys();
+        q.onerror=()=>{db.close();reject(q.error)};q.onsuccess=()=>{db.close();resolve(q.result)}}
+    })`),'real IndexedDB cache')
+    assert.deepEqual([...keys].sort(),[marshalId,...luciusCases.map(x=>x.id)].sort())
+    assert.equal(await evalJs('localStorage.getItem("warlog.reports.v1")'),null)
+    assert.equal(await evalJs('location.pathname'),'/')
+    // Observe BIN keys only, never inspect or modify stored values.
+    await evalJs(`(()=>{
+      const old=IDBObjectStore.prototype.get
+      window.__luciusBinReads=[]
+      window.__restoreLuciusBinProbe=()=>{IDBObjectStore.prototype.get=old}
+      IDBObjectStore.prototype.get=function(key){
+        if(this.name==='bins')window.__luciusBinReads.push(key)
+        return old.call(this,key)
+      }
+    })()`)
+    const copy={
+      zh:/^A 卢修斯 · 骑士精神：若施加主减伤，按技能表估算持续 8 秒。战报未确认实际移除时间。$/,
+      en:/^A Lucius · Knight's Spirit: when granted, the primary damage reduction is modeled to last 8 seconds, based on the skill table. Actual removal timing is not verified by reports.$/,
+      de:/^A Lucius · Ritterlichkeit: Bei Anwendung hält die primäre Schadensreduktion nach Schätzung aus der Fähigkeitstabelle 8 Sekunden. Der tatsächliche Zeitpunkt der Entfernung ist nicht durch Berichte bestätigt.$/
+    }
+    const noteLines=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),x=>x.textContent)')
+    const scores=()=>evalJs(`(() => {
+      const area=document.querySelector('[data-sim-run-battles]')
+      return {total:Number(area.dataset.simRunBattles),seed:Number(area.querySelector('.sim-result-meta > div:last-child dd').textContent.replace(/[^0-9]/g,'')),max:document.querySelector('#simProgressBar').max,
+        wins:[...area.querySelectorAll('[data-sim-win-count]')].map(e=>Number(e.dataset.simWinCount)),draws:Number(area.querySelector('[data-sim-draw-count]').textContent)}
+    })()`)
+    const cases=[]
+    const chooseLucius=async fixture=>{
+      const option=await waitUntil(()=>evalJs('Array.from(document.querySelector("#playerSelect0").options)' +
+        '.find(o=>o.textContent.startsWith('+JSON.stringify(fixture.name+' #')+'))?.value'),fixture.key+' selector')
+      assert.equal(await selectValue('#playerSelect0',option),option)
+      await waitUntil(()=>evalJs('document.querySelector("#versus .vside").textContent.includes('+JSON.stringify(fixture.name)+')'),fixture.key+' lineup')
+    }
+    async function luciusTrial(key,version,eligible){
+      stage='actual Simulator / '+key+' '+version
+      assert.equal(await selectValue('#language','en'),'en')
+      assert.equal(await selectValue('#simEngine',version),version)
+      await evalJs('(() => {window.__smokeSeedReads=0;const original=Math.random;' +
+        'window.__smokeRestoreSeed=()=>{Math.random=original;delete window.__smokeRestoreSeed};' +
+        'Math.random=()=>{window.__smokeSeedReads++;return 1397/4294967296};return true;})()')
+      try{await click('#simRun')}finally{await evalJs('window.__smokeRestoreSeed?.()')}
+      const want=version==='v4'?/^V4(?:$|[ ·(])/:/^V4\.1(?:$|[ ·(])/
+      const row=await waitUntil(async()=>{const x=await result();return x&&want.test(x.label)&&
+        !x.stale&&x.done&&x.progress===500&&x},stage,25000)
+      assert.equal(row.model,FIXTURE_MODEL_ID)
+      assert.equal(row.scopeHidden,version==='v4')
+      const score=await scores()
+      assert.equal(score.total,500);assert.equal(score.seed,1397);assert.equal(score.max,500)
+      assert.equal(score.wins[0]+score.wins[1]+score.draws,500)
+      assert.equal(await evalJs('window.__smokeSeedReads'),1)
+      const notes={}
+      if(eligible) for(const [lang,regex] of Object.entries(copy)){
+        assert.equal(await selectValue('#language',lang),lang)
+        await waitUntil(()=>evalJs('document.documentElement.lang === '+JSON.stringify(lang)),'Lucius locale '+lang)
+        const found=(await noteLines()).filter(x=>regex.test(x))
+        assert.equal(found.length,1,(await noteLines()).join(' | '))
+        assert.deepEqual(await scores(),score)
+        assert.equal(await evalJs('window.__smokeSeedReads'),1,'language change must not start another trial')
+        notes[lang]=found[0]
+      }
+      else {
+        assert.doesNotMatch((await noteLines()).join(' | '),/Lucius.*(?:Knight.s Spirit|primary damage reduction)|卢修斯.*主减伤|Lucius.*Ritterlichkeit/i)
+        if(version==='v4.1')assert.match(row.scope,/(?:no.*(?:rules?|changes?).*(?:applied|changed)|nothing changed)/i)
+      }
+      cases.push({key,version,completed:row.progress,scopeHidden:row.scopeHidden,notes})
+    }
+    await chooseLucius(luciusCases[0])
+    await luciusTrial('eligible','v4',false)
+    await luciusTrial('eligible','v4.1',true)
+    for(const fixture of luciusCases.slice(1)){
+      await chooseLucius(fixture)
+      await luciusTrial(fixture.key,'v4.1',false)
+    }
+    stage='synthetic-only Lucius network receipt'
+    const binReads=await evalJs('window.__restoreLuciusBinProbe();window.__luciusBinReads')
+    assert.deepEqual([...new Set(binReads)].sort(),luciusCases.map(x=>x.id).sort())
+    assert.deepEqual([...forbiddenLocal],[])
+    assert.deepEqual([...appOutside],[])
+    const freshBinRequests=[...requestedLocal].filter(path=>/^\/(?:data|reports?)(?:\/|$)/.test(path))
+    assert.deepEqual(freshBinRequests,[])
+    console.log(JSON.stringify({ok:true,browser:product,route:'/',artifact,cases,indexedDbFixtureBins:keys.length,
+      network:{browserDenyProxyProven:proxyProof,appExternalRequests:appOutside.size,
+        forbiddenLocalRoutes:forbiddenLocal.size,freshBinRequests,requestedLocal:[...requestedLocal].sort()},
+      indexedDbBinReads:luciusCases.map(({id,key})=>({key,reads:binReads.filter(x=>x===id).length}))}))
+  }else{
   await regular('v4')
   const selectedStock = (await result()).label
   assert.equal(await selectValue('#simEngine', 'v4.1'), 'v4.1')
@@ -674,6 +805,7 @@ try {
   console.log(JSON.stringify({ ok: true, browser: product, fixture: 'synthetic demos and migrated cached players; backup excluded; no real reports',
     network: { browserDenyProxyProven: proxyProof, appExternalRequests: appOutside.size, forbiddenLocalRoutes: forbiddenLocal.size },
     trials, lab:{ deterministicRepeat:true, requests:[...labRequests], locales:labLocales, screenshots }, ordinary: acceptedOrdinary, resultScreenshots, ordinaryAlpha: { version: ordinaryAlpha.effectiveVersion, completed: ordinaryAlpha.completed }, sameSeedDisplayedStats: true, staleChecks: 3, narrowSimulator, locales }))
+  }
   await rpc('Browser.close').catch(() => {})
 } catch (error) {
   console.error(stage + ': ' + error.message)
