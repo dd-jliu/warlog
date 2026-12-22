@@ -2338,3 +2338,13 @@ than 550 against 600 reversed the outcome in both orientations; the damage
 and hit traces did not change. This is an input correction, not a measured
 win rate, a casualty formula or an assertion about Duel buffs. V4, Fit,
 hero-skill admission and persisted player records are unchanged.
+
+### WL-365: an original can contradict a projected basic without being required to estimate it
+
+The 38 conditional Alpha basic-star definitions belong to Stetmann, McGregor, Morrison, Lucius, Adam (base and exclusive), Gold Scarlett and Gold Sarah. In 1.0.328 `lw_hero.lua` (SHA-256 `aeeb35c7c215e10d6117e5979336876165acb92fb6b922a793e18cfcb2f59d05`), rows at lines 10509, 10890, 11778, 11905, 12032, 12540 and 12667 share `skills_unlock_lv = vExt[78]`; lines 37160–37168 and 37406 encode 1/5/21/31. A typed hero level zero is below the basic-slot minimum; an absent level is not zero.
+
+For these estimates alone, Alpha skips an extra basic when an ordinary v8 noncombined original identifies a unique regular actor at the original address, and the selected, side and unit views agree on that basic and hero level, **but** (a) the original hero-level field is explicitly zero or (b) the original slot-1 basic is a different, unambiguous same-family variant. A fitted cast is never removed or replaced. A selected-only skill or level change in an imported custom snapshot is not this contradiction. Same-side movement and gear changes do not change the original address; unrelated Gorilla participation does not invalidate it.
+
+No original is required: old saves, manual squads and absent, ambiguous or unreadable proof retain the prior estimate. The browser only reuses an already opened original or its locally available bytes, via a private channel; it never fetches a report for this check. Evidence is synthetic, not a game damage or timing measurement. Across 38 definitions × two sides, 314 projected damaging casts in five seconds in total were suppressed for each proven-contradiction series (example: Sarah 502701 at 1/2/3/4/5 seconds). Matched valid cases, unknowns and deliberately different selections keep their traces, and the fitted donors keep all 304 native casts. The definition census, default V4, Fit and existing projected magnitudes and clocks do not change.
+
+A separate reparse cannot overwrite the selected original's normalized identity: selected hero and original hero may omit type/summon, but if stated they must be own numeric regular/zero; the addressed decoded unit must own regular type and zero summon. A conflicting, inherited or malformed identity means no veto, even if the other view and source bytes look ordinary.

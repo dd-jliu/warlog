@@ -10,6 +10,7 @@ import { heroSkills } from './dict/heroskills.js'
 import { applyV41MarshallTacticClock, noModeledTacticSpeedChanges } from './sim41-marshall-tactic-clock.js'
 import { marshallRapidStartSides } from './v41-marshall-rapid-start.js'
 import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
+import { contradictsBasicStarOrigin } from './sim41-basic-star-origin.js'
 import { applyV41BasicStar } from './sim41-basic-star-rules.js'
 import { openedLuciusAirOnlyScopes } from './sim41-lucius-aircraft-scope.js'
 import { applyV41LuciusTeamMarkerWindows } from './sim41-lucius-team-window.js'
@@ -147,12 +148,16 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   const useBuffs = typeof model?.buffs === 'number' && Number.isFinite(model.buffs) && model.buffs !== 0
   if (!isDemo) for(const [side, roster] of pair.entries()) {
     const raw = heroesOf(roster)
+    const basicProof = Object.hasOwn(opts,'basicStarOriginReports') ? opts.basicStarOriginReports?.[side] : opts.openedReports?.[side]
+    const basicView = Object.hasOwn(opts,'basicStarOriginViews') ? opts.basicStarOriginViews?.[side] ?? null : basicProof
     lineups[side] = lineups[side].map((unit,i) => {
       const trial = applyV41DvaFirstNormal(raw[i], unit)
       if (trial.applied) applied.push({ side, slot:unit.slot, ...trial.applied })
       // Only the detached allowlist can add a missing basic. Keep older Alpha
       // treatments and do not invent a cast when any scope guard fails.
-      const star = applyV41BasicStar(raw[i], trial.unit)
+      const proposed = applyV41BasicStar(raw[i], trial.unit)
+      const star = proposed.applied && contradictsBasicStarOrigin(raw[i],roster,basicProof,proposed.applied,basicView)
+        ? {unit:trial.unit,applied:null} : proposed
       if (star.applied) applied.push({ side, slot:unit.slot, ...star.applied,
         kind:'basic-star-addition', evidence:'skill-table-estimate', reportVerified:false, sourceVersion:'1.0.328' })
       const team = useBuffs ? applyV41LuciusTeamMarkerWindows(raw[i], star.unit) : null
