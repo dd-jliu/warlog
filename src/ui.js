@@ -13,7 +13,7 @@ import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase6
 import { builtinModel4, isV4 } from './sim4.js'
 import { isV41BasicStarAddition, v41BasicStarNotes, v41KimberlyTriggerNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
 import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
-import { v41BrowserOpenedReport } from './sim41-browser-opening.js'
+import { v41BrowserOpenedReport, v41BrowserMurphyAmountReport } from './sim41-browser-opening.js'
 import { isV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js'
 import { isV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
 import { isV41LuciusTeamMarkerWindow } from './sim41-lucius-team-window.js'
@@ -912,7 +912,9 @@ export async function run(){
   // Reuse already-opened originals only; these Alpha rules do not initiate a read.
   const openedReports=requestedEngine==='v4.1'?selected.map(({player},i)=>
   v41BrowserOpenedReport(player,reports[i]??cache.get(player.reportId)??null,binaries.get(player.reportId))):null
-  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,marshallOpenedReports:openedReports}:{})},{
+  const murphyAmountReports=openedReports?.map((report,i)=>
+    v41BrowserMurphyAmountReport(sides[i],report,binaries.get(sides[i].reportId)))
+  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,marshallOpenedReports:openedReports,murphyAmountReports}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
   })
   if(!sim||!job.isCurrent())return

@@ -1,6 +1,7 @@
 // Reuse an already opened report and its local bytes. Never fetch for an
 // Alpha provenance rule; missing or invalid bytes leave the old input alone.
 import { hasNoncombinedOpening, read } from './read.js'
+import { openedMurphyBarrierAmount } from './sim41-opened-report.js'
 import { isV41WilliamsBaseRank } from './sim41-williams-base-iron-will.js'
 
 import { openedScarlettFlameBarrierEvidence } from './sim41-scarlett-opening-evidence.js'
@@ -41,5 +42,21 @@ export function v41BrowserOpenedReport(player, openedReport, openedBytes) {
       ? candidate : openedReport
   } catch {
     return openedReport
+  }
+}
+
+// Dedicated receipt: never supply a reparse done for Murphy to the other
+// Alpha rules. Reuse an existing opening receipt, and never fetch anything.
+export function v41BrowserMurphyAmountReport(player, openedReport, openedBytes) {
+  if (!openedReport || openedReport.id !== player?.reportId) return null
+  try {
+    if (openedMurphyBarrierAmount(player,openedReport)) return openedReport
+    if (!openedBytes || openedReport.type !== 8 || openedReport.version !== 8 ||
+        player.heroes?.length !== 5 || !player.heroes.some(h=>h?.id===50006&&h.star===26&&h.weapon===15&&
+          Array.isArray(h.skills)&&h.skills.some(row=>row?.skillId===500655&&row.skillLv===35))) return null
+    const candidate=read(openedBytes,{openingWire:true})
+    return candidate.id===openedReport.id&&openedMurphyBarrierAmount(player,candidate)?candidate:null
+  } catch {
+    return null
   }
 }

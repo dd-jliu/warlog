@@ -2,6 +2,8 @@
 // simulator host, not arbitrary stored player claims. No reading or parsing of
 // a file, replay action, result, or terminal HP here.
 import { isV41MurphyBarrierBuild } from './sim41-murphy-barrier-window.js'
+import { originalOpeningWire } from './opening-wire.js'
+import { hasNoncombinedOpening } from './read.js'
 import { weaponSkillCaps } from './dict/weaponcaps.js'
 
 const heroKeys = new Map([[50017, 'dva'], [50013, 'mcgregor']])
@@ -153,4 +155,25 @@ export function openedMurphyBarrierScopes(sides, openedReports) {
     }
   }
   return rows
+}
+
+// The duration also accepts its original normalized path. The new amount is
+// independent and refuses edited original bytes, including matching edits in
+// all normalized views. A parsed clone cannot certify an ordinary envelope.
+export function openedMurphyBarrierAmount(input, report) {
+  if (!hasNoncombinedOpening(report)) return false
+  const [scope] = openedMurphyBarrierScopes([input, null], [report, null])
+  if (scope?.weaponLevel !== 15 || scope.skillLevel !== 35) return false
+  const typed = (field,value) => field?.status === 'present' && Object.is(field.value,value)
+  return input.heroes.every((hero,i) => {
+    const row = originalOpeningWire(report,{reportId:input.reportId,side:input.side,slot:i+1,heroId:hero.id})
+    const p = row?.projection
+    if (!p || hero.hp !== p.hp || !sameRows(hero.effects,p.effects,effectFields) ||
+        !sameRows(hero.gear,p.gear,gearFields) ||
+        !((row.skillCarry.status === 'unobserved' && hero.skills.length === 0) ||
+          (row.skillCarry.status === 'present' && sameRows(hero.skills,row.skillCarry.rows,skillFields)))) return false
+    if (i+1!==scope.slot) return true
+    return typed(row.rank,26) && typed(row.weapon,15) &&
+      (typed(row.summon,0) || row.summon.status==='absent')
+  })
 }

@@ -5,10 +5,12 @@ import { schema } from '../src/schema.js'
 import { read } from '../src/read.js'
 import { init } from '../src/player-card.js'
 import { toPlayer,restoreSimulationInputs } from '../src/players.js'
+import { simulate4 as nativeAlpha } from '../src/sim41-core.js'
+import { v41BrowserOpenedReport, v41BrowserMurphyAmountReport } from '../src/sim41-browser-opening.js'
 import { builtinModel4,lineUp4 } from '../src/sim4.js'
 import { simulate4WithEngine,simulate4AsyncWithEngine } from '../src/sim41.js'
-import { openedMurphyBarrierScopes } from '../src/sim41-opened-report.js'
-import { applyV41MurphyBarrierWindow,isV41MurphyBarrierWindow } from '../src/sim41-murphy-barrier-window.js'
+import { openedMurphyBarrierScopes,openedMurphyBarrierAmount } from '../src/sim41-opened-report.js'
+import { applyV41MurphyBarrierWindow,isV41MurphyBarrierWindow,isV41MurphyBarrierAmount } from '../src/sim41-murphy-barrier-window.js'
 import { v41MurphyBarrierWindowNotes } from '../src/sim41-murphy-barrier-window-output.js'
 import { progressEngineHtml } from '../src/simulator-progress.js'
 import { TAKEN_STATE_EXPONENT } from '../src/buffmodel.js'
@@ -24,23 +26,26 @@ const msg=(name,rows)=>rows.flatMap(([field,v])=>{
  assert.ok(wire===3||wire===5)
  return [...uint(+tag*8),...uint(v)]
 })
-function input({weapon=15,level=35,carrySlot=2,variant=SKILL,extra=[],mirror=false}={}){
+function input({weapon=15,level=35,carrySlot=2,variant=SKILL,extra=[],mirror=false,
+ typed=false,combine=[],mode=8,rank=26,duplicateWeapon,duplicateRank}={}){
  const player=[['user',[]],['totalHeroPower',2_000_000]]
  const entries=[[50009,500925],[50007,500725],[HERO,variant],[50010,501025],[50008,500830],
   [50027,502705],[50017,501755],[50018,501825],[50019,501925],[50020,502025]]
  const skills=([id,skill])=>id===HERO?[[skill,level,carrySlot],...extra]:[[skill,30,1]]
  const units=entries.map((entry,i)=>['units',[
-  ['heroId',entry[0]],['index',i+1],['unitType',1],['rankLv',26],
+  ['heroId',entry[0]],['index',i+1],['unitType',1],
+  ...(entry[0]===HERO&&duplicateRank!=null?[['rankLv',duplicateRank]]:[]),['rankLv',entry[0]===HERO?rank:26],
+  ...(entry[0]===HERO&&duplicateWeapon!=null?[['weaponLevel',duplicateWeapon]]:[]),
   ['hpBeforeStart',30_000_000],['maxHp',30_000_000],['weaponLevel',entry[0]===HERO?weapon:0],
   ['effects',[['effectId',50015],['value',1000]]],['effects',[['effectId',50011],['value',.42]]],
   ['effects',[['effectId',50012],['value',1.65]]],
   ...skills(entry).map(([skillId,lv,slot])=>['skillInfos',[...(skillId===null?[]:[['skillId',skillId]]),['skillLv',lv],['slot',slot]]])
  ]])
- const bytes=Uint8Array.from(msg('LwBattleReport',[['uuid',1111111111111111111n],['type',8],['version',8],['player',player],['player',player],...units]))
- const original=read(bytes), order=mirror?[1,0]:[0,1], side=Number(mirror)
+ const bytes=Uint8Array.from(msg('LwBattleReport',[['uuid',1111111111111111111n],['type',mode],['version',8],['player',player],['player',player],...units,...combine.map(flag=>['isCombineReport',flag])]))
+ const original=read(bytes,{openingWire:typed}), order=mirror?[1,0]:[0,1], side=Number(mirror)
  const selected=order.map(i=>init(toPlayer(original,i)))
  const pair=selected.map(({player,h},i)=>restoreSimulationInputs({...player,heroes:h.slice()},i===side?original:null))
- return {pair,side,original, opened:mirror?[null,original]:[original,null]}
+ return {pair,side,original,bytes, opened:mirror?[null,original]:[original,null]}
 }
 const defaults={engineVersion:'v4.1',taken:true,trace:true}
 const model={...builtinModel4,cap:27}
@@ -199,4 +204,169 @@ test('matching object copies with non-numeric or missing companion IDs do not au
   for(const row of [h,orig,unit])row.skills=[...row.skills,{...bad}]
   assert.deepEqual(openedMurphyBarrierScopes(f.pair,f.opened),[])
  }
+})
+
+test('the compiled .305 keeps the exact stage, marker targets, clock, duration and all fitted state',()=>{
+ for(const b of builds)for(const mirror of [false,true]){
+  const f=input({...b,mirror,typed:true}), roster=f.pair[f.side], scope=openedMurphyBarrierScopes(f.pair,f.opened)[0]
+  assert.equal(openedMurphyBarrierAmount(roster,f.original),b.weapon===15)
+  const base=lineUp4(roster)[2], old=applyV41MurphyBarrierWindow(base,scope)
+  const changed=applyV41MurphyBarrierWindow(base,scope,{backedAmount:true})
+  const from=old.unit.skills[0].buffs[0], to=changed.unit.skills[0].buffs[0]
+  if(b.weapon===30){assert.deepEqual(changed,old);continue}
+  assert.ok(isV41MurphyBarrierAmount(changed.applied))
+  assert.equal(from.effects.get(76051),.311)
+  assert.deepEqual(to.effects,new Map([[76051,.305]]))
+  assert.equal(to.slots,from.slots)
+  assert.deepEqual({...to,effects:from.effects},from)
+  const restore={...changed.unit,skills:[{...changed.unit.skills[0],buffs:[from]},...changed.unit.skills.slice(1)]}
+  assert.deepEqual(restore,old.unit)
+  assert.equal(changed.unit.skills[0].state,base.skills[0].state)
+  assert.equal(to.every,8000)
+ }
+})
+
+test('public same-seed Alpha changes only the live in-window effect; the pinned pooled reference cancels in paired ratios',async()=>{
+ for(const mirror of [false,true])for(const seed of [1397,2137,3929,7907]){
+  const f=input({mirror}), prepared=f.pair[f.side], raw=read(f.bytes,{openingWire:true})
+  for(const field of ['actions','fightResult'])
+   Object.defineProperty(raw,field,{get(){throw Error('not an input to amount eligibility')}})
+  assert.ok(openedMurphyBarrierAmount(prepared,raw))
+  const dedicated=f.side===0?[raw,null]:[null,raw], params={...model,seed}
+  const before=run(f,{openedReports:f.opened},params)
+  const revisedOptions={...defaults,openedReports:f.opened,murphyAmountReports:dedicated}
+  const after=run(f,revisedOptions,params)
+  assert.ok(isV41MurphyBarrierAmount(notes(after)[0]))
+  assert.ok(!isV41MurphyBarrierAmount(notes(before)[0]))
+  assert.deepEqual(await simulate4AsyncWithEngine(...f.pair,params,1,revisedOptions,{pause:async()=>{}}),after)
+  const shape=r=>r.trace.map(e=>[e.t,e.side,e.heroId,e.skillId,e.hits.map(h=>[h.slot,h.crit])])
+  assert.deepEqual(shape(before),shape(after))
+  assert.deepEqual(after.trace.filter(e=>e.heroId===HERO&&e.skillId===SKILL).map(e=>e.t),[9090,18180])
+  let first=0, repeat=0, outside=0
+  after.trace.forEach((row,i)=>row.hits.forEach((hit,j)=>{
+    const prior=before.trace[i].hits[j], t=row.t, hostile=row.side!==f.side
+    if(hostile&&(t>=9090&&t<17090||t>=18180&&t<26180)){
+     near(hit.damage/prior.damage,(.695/.689)**TAKEN_STATE_EXPONENT)
+     if(t<17090)first++;else repeat++
+    }else{
+     assert.equal(hit.damage,prior.damage)
+     outside++
+    }
+  }))
+  assert.ok(first>0&&repeat>0&&outside>0)
+  sameBytes(run(f,{...revisedOptions,engineVersion:'v4'},params),run(f,{engineVersion:'v4'},params))
+ }
+})
+
+test('detached same-input pulses distinguish both exact expiries, keep the same untyped consumer and do not touch Gorilla',()=>{
+ const f=input({typed:true}), a=f.pair[0], [l,r]=f.pair.map(lineUp4)
+ // No real report data, new targeting or reference reset. These are authored
+ // synthetic pulse times; a separate team member can receive the stock buff.
+ const withSupport={...a,gorilla:{id:800004,hp:30_000_000,skills:[],effects:[]}}
+ const [scope]=openedMurphyBarrierScopes(f.pair,f.opened)
+ const old=applyV41MurphyBarrierWindow(l[2],scope).unit
+ const exact=applyV41MurphyBarrierWindow(l[2],scope,{backedAmount:true}).unit
+ const foe=lineUp4({heroes:[{id:50006,effects:[{effectId:50015,value:1000}],hp:30_000_000,
+  skills:[{skillId:500645,skillLv:30,slot:1}]},{id:50016,effects:[{effectId:50015,value:1000}],hp:30_000_000,
+  skills:[{skillId:501645,skillLv:30,slot:1}]}]})
+ assert.ok(foe.every(u=>u.skills.length===1))
+ const windows=[9089,9091,17089,17090,18179,18181,26179,26180]
+ const timeRows=windows.map(t=>[t,1]).concat([[9092,6],[18182,6]])
+ for(const [i,source] of foe.entries()){
+  const data=source.skills[0]
+  r[i]={...source,skills:timeRows.map(([at,target])=>({...data,at:at+i*0.1,every:Infinity,
+   slots:{[target]:1},gorilla:target===6?1:0,rule:null}))}
+ }
+ for(let i=foe.length;i<r.length;i++)r[i]={...r[i],skills:[]}
+ const runMurphy=unit=>nativeAlpha(withSupport,f.pair[1],{...model,seed:1397,spread:0,shields:0},1,
+   {trace:true,demoLineups:[l.map((u,i)=>i===2?unit:{...u,skills:[]}),r]})
+ const before=runMurphy(old), after=runMurphy(exact)
+ const hits=o=>o.trace.flatMap(e=>e.hits.map(h=>({t:e.t,skill:e.skillId,...h})))
+ const oldHits=hits(before), newHits=hits(after)
+ assert.equal(newHits.length,timeRows.length*2)
+ assert.deepEqual(newHits.map(h=>[h.t,h.slot,h.skill,h.crit]),oldHits.map(h=>[h.t,h.slot,h.skill,h.crit]))
+ for(const [i,h] of newHits.entries()){
+  const inWindow=h.slot===1&&(h.t>=9090&&h.t<17090||h.t>=18180&&h.t<26180)
+  near(h.damage/oldHits[i].damage,inWindow?(.695/.689)**TAKEN_STATE_EXPONENT:1)
+  assert.equal(h.absorbed,0)
+ }
+})
+
+test('separate browser receipt keeps other Alpha inputs unchanged and refuses old-policy-only authorizations',()=>{
+ for(const fields of [{},{combine:[0]},EW30,{weapon:14},{weapon:15,level:36},{rank:25},{mode:24},
+  {combine:[1]},{combine:[0,1]},{combine:[0,0]},{duplicateWeapon:15},{duplicateRank:26},
+  {extra:[[500662,1,6]]}]){
+  const f=input(fields), initial=f.pair[0], result=v41BrowserMurphyAmountReport(initial,f.original,f.bytes)
+  const positive=!fields.weapon&&fields.level==null&&fields.rank==null&&fields.mode==null&&
+   fields.duplicateWeapon==null&&fields.duplicateRank==null&&fields.extra==null&&
+   (fields.combine==null||fields.combine.length===1&&fields.combine[0]===0)
+  assert.equal(result!=null,positive,JSON.stringify(fields))
+  assert.equal(v41BrowserOpenedReport(initial,f.original,f.bytes),f.original)
+  const admit=run(f,{openedReports:f.opened,murphyAmountReports:[result,null]})
+  assert.equal(notes(admit).some(isV41MurphyBarrierAmount),positive)
+  if(!positive)assert.deepEqual(admit,run(f,{openedReports:f.opened}))
+  assert.equal(v41BrowserMurphyAmountReport(initial,f.original,null),null)
+  assert.equal(v41BrowserMurphyAmountReport(initial,{...f.original,id:'other'},f.bytes),null)
+  if(positive)assert.equal(v41BrowserMurphyAmountReport(initial,result,null),result)
+ }
+})
+
+test('missing immutable receipt, coherent edits, alternative stages, direct sides and disabled buffs do not change the amount',()=>{
+ for(const [fields,edits] of [
+  [{rank:25},(h,u)=>{h[u?'rankLv':'star']=26}],
+  [{weapon:14},h=>{h.weapon=15}],
+  [{level:34},h=>{h.skills=[{skillId:SKILL,skillLv:35,slot:2}]}],
+  [{},h=>{h.effects=[{effectId:50015,value:11200}]}],
+  [{},h=>{h.hp=12345678}]
+ ]){
+  const f=input({...fields,typed:true}), a=f.pair[0], o=f.original
+  for(const [h,u] of [[a.heroes[2],false],[o.sides[0].heroes[2],false],[o.units[2],true]])edits(h,u)
+  assert.equal(openedMurphyBarrierScopes(f.pair,f.opened).length,1,'legacy duration gate unchanged')
+  assert.equal(openedMurphyBarrierAmount(a,o),false)
+  assert.equal(notes(run(f,{openedReports:f.opened})).some(isV41MurphyBarrierAmount),false)
+ }
+ const f=input({typed:true}), a=f.pair[0], r=f.original
+ for(const invalid of [{...r},read(f.bytes),null])assert.equal(openedMurphyBarrierAmount(a,invalid),false)
+ const tweaked=input({typed:true});for(const h of [tweaked.pair[0].heroes[1],tweaked.original.sides[0].heroes[1],tweaked.original.units[1]])
+  h.hp=1001
+ assert.equal(openedMurphyBarrierAmount(tweaked.pair[0],tweaked.original),false)
+ const plain=input(), source=read(plain.bytes,{openingWire:true}), saved=[{...plain.pair[0]},plain.pair[1]]
+ delete saved[0].reportId
+ assert.deepEqual(simulate4WithEngine(...saved,model,1,{...defaults,openedReports:[source,null],
+  murphyAmountReports:[source,null]}),simulate4WithEngine(...saved,model,1,defaults))
+ const abled=run(f,{openedReports:f.opened,murphyAmountReports:f.opened},{...model,buffs:0})
+ const disabled=run(f,{}, {...model,buffs:0})
+ assert.deepEqual(abled,disabled)
+ const note=notes(run(f,{openedReports:f.opened}))[0]
+ for(const [lang,p] of [['zh','30.5%'],['en','30.5%'],['de','30,5 %']]){
+  assert.ok(v41MurphyBarrierWindowNotes([note],lang)[0].includes(p))
+  assert.ok(!v41MurphyBarrierWindowNotes([{...note,amountBasis:undefined}],lang)[0].includes(p))
+ }
+})
+
+test('independent shield still absorbs the same authored amount and Murphy grants no shield himself',()=>{
+ const f=input({typed:true}), a=f.pair[0], b=f.pair[1], [left,right]=[a,b].map(lineUp4)
+ const [scope]=openedMurphyBarrierScopes(f.pair,f.opened)
+ const before=applyV41MurphyBarrierWindow(left[2],scope).unit
+ const after=applyV41MurphyBarrierWindow(left[2],scope,{backedAmount:true}).unit
+ const attack=right[0].skills[0]
+ const shield={slots:new Map([[5,1]]),perCast:100,perAttack:null,every:900,total:1}
+ const peer={...attack,id:502155,at:9000,every:Infinity,ratio:0,enemyCount:0,slots:{},gorilla:0,
+  rule:null,shield,buffs:[]}
+ const shot={...attack,at:9091,every:Infinity,ratio:10_000/right[0].attack,enemyCount:1,
+  slots:{5:1},gorilla:0,rule:null,shield:null,buffs:[],state:{dealt:1,taken:1,staticDealt:1,countered:0}}
+ const run=u=>nativeAlpha(a,b,{...model,cap:10,seed:1397,spread:0,shields:1},1,{trace:true,
+  demoLineups:[left.map((h,i)=>i===2?u:{...h,skills:i===0?[peer]:[]}),
+   right.map((h,i)=>({...h,skills:i===0?[shot]:[]}))]})
+ const quiet=run(before), adjusted=run(after)
+ const pick=o=>o.trace.find(e=>e.t===9091)?.hits?.[0]
+ assert.equal(quiet.trace.find(e=>e.skillId===502155).t,9000)
+ assert.equal(adjusted.trace.find(e=>e.skillId===502155).t,9000)
+ assert.equal(pick(quiet).slot,5)
+ assert.equal(pick(adjusted).slot,5)
+ assert.equal(pick(quiet).absorbed,100)
+ assert.equal(pick(adjusted).absorbed,100)
+ near(pick(adjusted).damage/pick(quiet).damage,(.695/.689)**TAKEN_STATE_EXPONENT)
+ assert.equal(before.skills[0].shield,null)
+ assert.equal(after.skills[0].shield,null)
 })

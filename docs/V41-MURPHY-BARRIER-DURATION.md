@@ -33,3 +33,37 @@ bounded by the carried weapon cap. Unknown IDs, malformed levels or slot
 duplicates leave native output unchanged. Optional rows may be omitted.
 This is a proof boundary for the existing override, not a catalog of
 every legal live-game loadout, and it does not schedule companion effects.
+
+## Separate exact EW15/Lv35 nominal value
+
+The duration-only change above did not alter amount. A later narrow
+V4.1 change uses the exact EW15/Lv35 nominal **0.305** instead of the
+pooled **0.311** for the same compiled 500615/76051 grant, only on the
+verified raw rank-26 ordinary PvP original. The pinned 1.0.328
+`5006550 → 500615` row has raw `lw_buff.para=76051;0.2;0.003`
+([Findings §§22.5 and 30](FINDINGS.md)); the raw property uses a
+one-based level, so 0.2 + 0.003 × 35 = 0.305. The already-checked
+float32 writes in the first two EW15 casts agree. This is one original
+lineage: a known nominal status value, not evidence that every registered
+packet is reduced by 30.5% or that .305 is independently fitted.
+
+This amount requires a separate parser-bound original noncombined-v8
+receipt: exact actor, stage and intact supplied lineup and frozen
+HP/carry/effect/gear projection. Missing, stale, copied, combined,
+edited, nonordinary and unmatched receipts preserve the prior numerical
+model; the older duration gate remains unchanged. The simulator may
+reparse only bytes already in memory for this receipt; those bytes do
+not upgrade another hero's receipt. Exact EW30/Lv40 retains .311 and
+its existing 8 seconds; no other stage, stat or child is changed.
+
+Own-side target pool and draws, modeled grant clock, 8-second first and
+repeat expiry, shield handling and Gorilla behavior are unchanged. The
+existing live 76051 reader still has no physical/energy discriminator.
+The same-seed synthetic comparison keeps the existing pooled reference
+and finds identical gross before, between and after the active windows.
+Within either window a matched, unchanged attack to an affected target
+has ratio `((1−.305)/(1−.311))^.098 ≈ 1.00085008` versus the prior
+Alpha duration and amount. This measured simulator ratio is not a game
+fit, and shield absorption can still respond normally to a changed gross
+hit. V4 and shared Fit/model remain byte-unchanged. No real or sealed
+report was opened for this change.

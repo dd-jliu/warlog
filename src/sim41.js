@@ -18,7 +18,7 @@ import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
 import { builtinModel4, lineUp4, supportOf, simulate4, simulate4Async } from './sim4.js'
 import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-core.js'
-import { openedClockCandidates, openedKimberlyTriggerScopes, openedMurphyBarrierScopes } from './sim41-opened-report.js'
+import { openedClockCandidates, openedKimberlyTriggerScopes, openedMurphyBarrierScopes, openedMurphyBarrierAmount } from './sim41-opened-report.js'
 import { applyV41MurphyBarrierWindow } from './sim41-murphy-barrier-window.js'
 import { applyV41KimberlyTriggerSafety } from './sim41-kimberly-trigger-safety.js'
 import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
@@ -183,7 +183,10 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   }
   if (!isDemo && useBuffs) for (const scope of openedMurphyBarrierScopes(pair, opts.openedReports)) {
     const { side, slot } = scope
-    const result = applyV41MurphyBarrierWindow(lineups[side][slot - 1], scope)
+    const amountReport = opts.murphyAmountReports?.[side] ?? opts.openedReports?.[side]
+    const backedAmount = scope.weaponLevel === 15 && scope.skillLevel === 35 &&
+      openedMurphyBarrierAmount(pair[side], amountReport)
+    const result = applyV41MurphyBarrierWindow(lineups[side][slot - 1], scope, { backedAmount })
     if (!result.applied) continue
     lineups[side][slot - 1] = result.unit
     applied.push(result.applied)
@@ -261,7 +264,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 }
 
 function trialOptions(opts, lineups, sides) {
-  const { openedReports, marshallOpenedReports, allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
+  const { openedReports, marshallOpenedReports, murphyAmountReports, allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp4)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
   const teamAttackScopes = openedMarshallTeamAttackWindows(sides, marshallOpenedReports, compiled, marshallSides)
