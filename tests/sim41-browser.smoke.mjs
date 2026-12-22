@@ -13,10 +13,11 @@ import { setTimeout as wait } from 'node:timers/promises'
 
 const wantsScreenshot = process.argv[2] === '--screenshot' && process.argv.length === 3
 const droneInputOnly = process.argv[2] === '--drone-input' && process.argv.length === 3
+const scarlettTopOnly = process.argv[2] === '--scarlett-top' && process.argv.length === 3
 const luciusOnly = process.argv[2] === '--lucius-base' && process.argv.length === 3
 const mcgregorEw30Only = process.argv[2] === '--mcgregor-ew30' && process.argv.length === 3
-assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly,
-  'Only --screenshot, --lucius-base, --mcgregor-ew30 or --drone-input is accepted')
+assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly,
+  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top or --drone-input is accepted')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const chrome = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -103,6 +104,7 @@ if (droneInputOnly) {
   for (const [j,[name,drone]] of cases.entries()) fixtures.push({...fixtures[0],name,reportId:'100000000000000001'+j,
     droneUnit:{id:1000,level:1,...drone}})
 }
+const scarlettCases = scarlettTopOnly ? (await import('./simulator-scarlett-top.browser-cases.mjs')).makeScarlettBrowserCases({u,l,f,read,toPlayer,fixtures}) : []
 const luciusCases = luciusOnly ? ['eligible','omitted-ew','edited-roster','combined'].map((key,i)=>{
   const id='100000000000000000'+(5+i), name='Synthetic base Lucius '+key
   const pack=Buffer.concat([u(1,id),u(2,8),u(20,8),...(key==='combined'?[u(23,1)]:[]),
@@ -240,7 +242,7 @@ try {
   const worker = (await import(pathToFileURL(workerPath).href)).default
   const get = path => worker.fetch(new Request('https://warlog.invalid' + path))
   let artifact
-  if(luciusOnly||mcgregorEw30Only||droneInputOnly){
+  if(luciusOnly||mcgregorEw30Only||droneInputOnly||scarlettTopOnly){
     const sha256=bytes=>createHash('sha256').update(bytes).digest('hex')
     const home=await get('/'), app=await get('/app.js'), invented=await get('/simulator')
     assert.equal(home.status,200);assert.equal(app.status,200);assert.equal(invented.status,404)
@@ -273,7 +275,7 @@ try {
   const seededCache = JSON.stringify(JSON.stringify({ v: 1, players: fixtures }))
   const seededReports = JSON.stringify(JSON.stringify({reports:[
     ...(mcgregorEw30Only?[]:[{ id:marshalId,side:0,at:1,bin:marshalBin.toString('base64') }]),
-    ...[...luciusCases,...mcgregorCases].map(({id,bin},i)=>({id,bin,side:0,at:i+2}))]}))
+    ...[...luciusCases,...mcgregorCases,...scarlettCases].map(({id,bin},i)=>({id,bin,side:0,at:i+2}))]}))
   const html = template.replace(appTag, match =>
     '<script>localStorage.setItem("warlog.players.seeded","1");' +
     'if(!localStorage.getItem("warLang"))localStorage.setItem("warLang","en");' +
@@ -569,7 +571,15 @@ try {
     assert.ok(stats.stats.some(([_, bar]) => Number.parseFloat(bar) > 0), 'Synthetic fixture did not exercise nonzero damage')
     ordinary.push({ version, completed: row.progress, effectiveVersion: row.label.split(' · ')[0], model: row.model, stats })
   }
-  if(droneInputOnly){
+  if(scarlettTopOnly){
+    const {checkScarlettInBrowser}=await import('./simulator-scarlett-top.browser-cases.mjs')
+    const cases=await checkScarlettInBrowser({selectValue,click,evalJs,result,waitUntil,fixtures:scarlettCases})
+    assert.deepEqual([...forbiddenLocal],[]);assert.deepEqual([...appOutside],[])
+    const freshBinRequests=[...requestedLocal].filter(path=>/^\/(?:data|reports?)(?:\/|$)/.test(path))
+    assert.deepEqual(freshBinRequests,[])
+    console.log(JSON.stringify({ok:true,browser:product,route:'/',artifact,cases,
+      network:{browserDenyProxyProven:proxyProof,appExternalRequests:appOutside.size,freshBinRequests}}))
+  }else if(droneInputOnly){
     const {checkDroneInputInBrowser}=await import('./simulator-drone-input.browser-cases.mjs')
     const cases=await checkDroneInputInBrowser({selectValue,click,evalJs,result,waitUntil,marshalName})
     assert.deepEqual([...forbiddenLocal],[]);assert.deepEqual([...appOutside],[])

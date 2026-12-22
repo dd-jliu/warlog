@@ -1,3 +1,4 @@
+import { SCARLETT_TOP_WINDOW, usesScarlettTopWindow } from './sim41-scarlett-top-self.js'
 // Isolated V4.1 local-demo scheduler. Keep the archived V4 source byte-
 // identical. This body is the stock scheduler at e5b68085, with one optional
 // prepared-lineup seam before dispatch. sim41.js is the only application caller.
@@ -100,6 +101,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   let marshallAttackWindowsShortened = 0
   const marshallTeamGrantsBySide = [0, 0]
   const luciusBaseExclusionsBySide = [0, 0]
+  const scarlettTopGrantsBySide = [0, 0]
   const luciusBasePrimaryGrantsBySide = [0, 0]
   const wins = [0, 0, 0]
   const dealt = [base[0].map(() => 0), base[1].map(() => 0)]
@@ -186,9 +188,9 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       const out = new Map()
       for (const [id, buff] of list) {
         if (buff.until <= at) {
-          // The admitted base Lucius primary stops affecting hits now. Keep
+          // An admitted shortened marker stops affecting hits now. Keep
           // only its existing insertion order until stock would clean it
-          // up; otherwise an earlier regrant can move it past 502119 and
+          // up; otherwise an earlier regrant can move it past a competing marker and
           // accidentally change which identical stat wins after regrant.
           if ((buff.primaryStockOrderUntil??buff.until) <= at) list.delete(id)
           continue
@@ -398,6 +400,12 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 // recipient draw, the value and every later application stay stock.
                 marshallTeamGrantsBySide[side]++
                 carried[side][selected].set(buff.id, { until: at + MARSHALL_TEAM_ATTACK_WINDOW_MS, effects: buff.effects })
+              } else if (buff.id === 502615 && side === aj && selected === ak && ak < heroes[aj] &&
+                heroes[side] === 5 && opts.scarlettTopScopes?.[side]?.side===side &&
+                usesScarlettTopWindow(opts.scarlettTopScopes[side],me,sk,buff)) {
+                scarlettTopGrantsBySide[side]++
+                carried[side][selected].set(buff.id, { until:at+SCARLETT_TOP_WINDOW,
+                  primaryStockOrderUntil:at+buff.every, effects:buff.effects })
               } else if (buff.id === 502115 && side === aj && ak < heroes[aj] &&
                 heroes[side] === 5 && selected < heroes[side] &&
                 opts.luciusBasePrimaryScopes?.[side]?.side===side&&
@@ -466,7 +474,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
   const marshallTeamAttackWindowsShortened = marshallTeamGrantsBySide[0] + marshallTeamGrantsBySide[1]
   const luciusBasePrimaryWindowsShortened = luciusBasePrimaryGrantsBySide[0] + luciusBasePrimaryGrantsBySide[1]
-  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0 || luciusBasePrimaryWindowsShortened > 0 || luciusBaseExclusionsBySide.some(Boolean)) result.engineRules = {
+  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0 || luciusBasePrimaryWindowsShortened > 0 || luciusBaseExclusionsBySide.some(Boolean) || scarlettTopGrantsBySide.some(Boolean)) result.engineRules = {
     ...(adamExcludedRecipients > 0 ? { adamExcludedRecipients } : {}),
     ...(sarahExcludedRecipients > 0 ? { sarahExcludedRecipients } : {}),
     ...(scarlettExcludedRecipients > 0 ? { scarlettExcludedRecipients } : {}),
@@ -476,6 +484,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     ...(marshallRapidStartRedirects > 0 ? { marshallRapidStartRedirects } : {}),
     ...(marshallAttackWindowsShortened > 0 ? { marshallAttackWindowsShortened } : {}),
     ...(marshallTeamAttackWindowsShortened > 0 ? { marshallTeamAttackWindowsShortened, marshallTeamGrantsBySide } : {}),
+    ...(scarlettTopGrantsBySide.some(Boolean) ? { scarlettTopGrantsBySide } : {}),
     ...(luciusBaseExclusionsBySide.some(Boolean) ? { luciusBaseExclusionsBySide } : {}),
     ...(luciusBasePrimaryWindowsShortened > 0 ? { luciusBasePrimaryGrantsBySide } : {})
   }

@@ -25,6 +25,12 @@ No shield, adjacent ally reduction, browser admission expansion, or change
 to V4 is included. See [scope and synthetic controls](V41-SCARLETT-LOWER-SELF-ESTIMATE.md).
 This is a local estimate, not a report-confirmed mechanic or a deployment.
 
+The [separate five-star self-grant estimate](V41-SCARLETT-TOP-SELF-WINDOW.md)
+keeps the existing cast, value and allied effects, but gives the caster's
+502615 marker a nominal 9,000 ms lifetime at exact original rank 26,
+level 30 and EW0. The localized note requires an actual grant. This is
+a source-table estimate, not independent PvP confirmation or a new skill.
+
 ## 1. LOCKED — per-soldier attribute formula
 
 ```

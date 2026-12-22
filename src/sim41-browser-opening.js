@@ -7,7 +7,7 @@ import { openedMurphyBarrierAmount } from './sim41-opened-report.js'
 import { isLuciusBasePrimaryCarry, openedLuciusBasePrimary } from './sim41-lucius-base-primary-window.js'
 import { isV41WilliamsBaseRank } from './sim41-williams-base-iron-will.js'
 
-import { openedScarlettFlameBarrierEvidence } from './sim41-scarlett-opening-evidence.js'
+import { openedScarlettFlameBarrierEvidence, openedScarlettTopSelf } from './sim41-scarlett-opening-evidence.js'
 const eligibleScarlettCarry = hero => hero?.id === 50026 && hero.weapon === 0 &&
   hero.skills?.some(s => s?.slot === 2 && Number.isSafeInteger(s.skillId) &&
     s.skillId >= 502610 && s.skillId <= 502614)
@@ -92,4 +92,17 @@ export function v41BrowserLuciusBasePrimaryReport(player, openedReport, openedBy
   } catch {
     return null
   }
+}
+
+// Private reparse: admitting this marker must not admit another Alpha rule.
+export function v41BrowserScarlettTopReport(player,report,bytes) {
+  try {
+    if (!report || report.id!==player?.reportId || report.type!==8 || report.version!==8 ||
+        player.heroes?.length!==5 || !player.heroes.some(h=>h?.id===50026 && h.star===26 && h.weapon===0 &&
+          h.skills?.some(s=>s?.skillId===502615 && s.slot===2 && s.skillLv===30))) return null
+    if (openedScarlettTopSelf(report,player)) return report
+    if (!bytes) return null
+    const candidate=read(bytes,{openingWire:true})
+    return candidate.id===report.id && openedScarlettTopSelf(candidate,player)?candidate:null
+  } catch { return null }
 }

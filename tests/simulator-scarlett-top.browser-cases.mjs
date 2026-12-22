@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict'
+
+// Tiny nonproduction ordinary PvP inputs. Both participants have five real
+// unit slots, and only the positive encodes an explicit zero weapon level.
+export function makeScarlettBrowserCases({u,l,f,read,toPlayer,fixtures}){
+ return ['eligible','omitted-ew'].map((key,i)=>{
+  const id=String(1000000000000000041n+BigInt(i)), name='Synthetic Scarlett top '+key
+  const pack=Buffer.concat([u(1,id),u(2,8),u(20,8),u(23,0),
+   ...[name,'Synthetic Scarlett opponent'].map(n=>l(6,l(1,l(2,Buffer.from(n)),u(4,98765)),u(6,8100000),u(14,2500))),
+   ...[[50006,50009,50022,50026,50027],[50007,50010,50016,50017,50014]].flat().map((h,k)=>
+    l(8,u(1,h),u(2,150),u(3,k+1),u(7,30000000),u(9,30000000),u(10,26),u(13,500),u(16,1),
+     ...(k===3&&key==='eligible'?[u(18,0)]:[]),l(24,u(1,7),l(2,u(6,500))),
+     ...(k===3?[l(5,u(1,502615),u(2,30),u(3,2))]:[]),l(6,u(1,50015),f(2,10000))))])
+  const player=toPlayer(read(pack),0)
+  assert.equal(player.heroes[3].weapon,0)
+  for(const hero of player.heroes)delete hero.soldiers // normal cached BIN restoration
+  fixtures.push(player)
+  return {id,name,key,bin:pack.toString('base64')}
+ })
+}
+export async function checkScarlettInBrowser({selectValue,click,evalJs,result,waitUntil,fixtures}){
+ const cases=[]
+ const notes=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),r=>r.textContent)')
+ const score=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-win-count]"),x=>x.dataset.simWinCount)')
+ const match={zh:/^A .+自身减伤已生效.*9 秒.*实战时长尚未验证/,en:/^A .+Self damage reduction was applied.*9 seconds.*unverified/,de:/^A .+Eigene Schadensreduktion wurde gewährt.*9 Sekunden.*nicht bestätigt/}
+ for(const fixture of fixtures){
+  const option=await waitUntil(()=>evalJs('Array.from(document.querySelector("#playerSelect0").options).find(o=>o.textContent.startsWith('+JSON.stringify(fixture.name+' #')+'))?.value'),fixture.key+' selector')
+  assert.equal(await selectValue('#playerSelect0',option),option)
+  await waitUntil(()=>evalJs('document.querySelector("#versus .vside").textContent.includes('+JSON.stringify(fixture.name)+')'),fixture.key+' lineup')
+  for(const version of (fixture.key==='eligible'?['v4','v4.1']:['v4.1'])){
+   assert.equal(await selectValue('#simEngine',version),version)
+   await selectValue('#language','en')
+   await click('#simRun')
+   const ready=await waitUntil(async()=>{const r=await result();return r&&r.done&&!r.stale&&r.progress===500&&r},fixture.key+' '+version,30000)
+   assert.equal(ready.model,'synthetic-fit-v4-smoke')
+   assert.match(ready.label,version==='v4'?/^V4(?:$|[ ·(])/:/^V4\.1(?:$|[ ·(])/)
+   const eligible=version==='v4.1'&&fixture.key==='eligible', wins=await score()
+   const found={}
+   for(const [lang,re] of Object.entries(match)){
+    await selectValue('#language',lang)
+    await waitUntil(()=>evalJs('document.documentElement.lang === '+JSON.stringify(lang)),lang+' rendering')
+    const hits=(await notes()).filter(x=>re.test(x))
+    assert.equal(hits.length,eligible?1:0,(await notes()).join(' | '))
+    assert.deepEqual(await score(),wins)
+    if(eligible)found[lang]=hits[0]
+   }
+   cases.push({key:fixture.key,version,completed:ready.progress,notes:found})
+  }
+ }
+ return cases
+}

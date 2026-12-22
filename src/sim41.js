@@ -1,3 +1,4 @@
+import { scarlettTopScopes, scarlettTopReceipt } from './sim41-scarlett-top-self.js'
 // Narrow V4.1 local experiment. Stored players never qualify on carries
 // alone. Use a fixed synthetic pair or a host-provided opened report, with
 // a separate opt-in for the latter's opening-state assumptions.
@@ -273,13 +274,14 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 }
 
 function trialOptions(opts, lineups, sides, applied) {
-  const { openedReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports,
+  const { openedReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettTopReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp4)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
   const teamAttackScopes = openedMarshallTeamAttackWindows(sides, marshallOpenedReports, compiled, marshallSides)
   const baseScopes=luciusBasePrimaryScopes(sides,luciusBasePrimaryReports??openedReports,compiled)
-  return { ...usable, demoLineups: lineups,
+  const topScopes=scarlettTopScopes(sides,scarlettTopReports??openedReports,compiled)
+  return { ...usable, demoLineups: lineups??(topScopes.some(Boolean)?compiled:lineups), scarlettTopScopes:topScopes,
     // Override caller-supplied internals. No observer unless a verified exact
     // grant is possible and the caller explicitly requests offline trace data.
     murphyWriters: opts.trace === true && opts.offlineMurphyTypedTrace === true
@@ -296,7 +298,8 @@ function withMeasuredGrants(result, meta, trial) {
   const counts = result.engineRules?.marshallTeamGrantsBySide
   const primary = result.engineRules?.luciusBasePrimaryGrantsBySide
   const secondary = result.engineRules?.luciusBaseExclusionsBySide
-  if (!counts && !primary && !secondary) return { ...result, engineExperiment: meta }
+  const top=result.engineRules?.scarlettTopGrantsBySide
+  if (!counts && !primary && !secondary && !top) return { ...result, engineExperiment: meta }
   const applied = [...meta.applied]
   for (const [side, grants] of (counts??[]).entries()) {
     const scope = trial.marshallTeamAttackScopes[side]
@@ -306,6 +309,10 @@ function withMeasuredGrants(result, meta, trial) {
   }
   for (const [side, grants] of (primary??[]).entries()) {
     const receipt=luciusBasePrimaryWindowReceipt(trial.luciusBasePrimaryScopes[side],grants)
+    if(receipt)applied.push(receipt)
+  }
+  for (const [side,grants] of (top??[]).entries()) {
+    const receipt=scarlettTopReceipt(trial.scarlettTopScopes[side],grants)
     if(receipt)applied.push(receipt)
   }
   for (const [side, exclusions] of (secondary??[]).entries()) {
