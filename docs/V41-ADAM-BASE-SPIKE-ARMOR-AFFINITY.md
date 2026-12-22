@@ -36,3 +36,14 @@ After the existing draw, skip only the new 502225 write to a proven non-self reg
 `node tests/sim41-browser.smoke.mjs --adam-base` exercises cached synthetic reports, switching languages and engines without fetching a new report. It expects no note in V4 or when explicit base identity is absent.
 
 The recipient-only change described above retained the fitted amount. A [separate nominal amount correction](FINDINGS.md#adam-magnitude-of-the-existing-base-counter-defense-mitigation-grant) now applies to an existing eligible grant when both original base skill slots are exactly level 30; the scope and lifetime of the recipient filter do not change.
+
+
+## Twin-level-30 numerical grant: when mitigation ends
+
+The original target-only change did not alter durations. On the narrower five-star base gate described above, Alpha now ends an already-granted **502225 numerical modifier** after **8,800 ms**, instead of keeping it for the fitted **16,954 ms**. This changes neither who receives the grant nor when Adam acts. It does not time the other columns of 5022150, establish the lifetime of the entire counter state, or affect exclusive-weapon variants.
+
+Pinned 1.0.328 `lw_buff.lua`: `buff_time` is the array field mapped at line 67. The 502225 numerical row begins at 18820 and selects extension 115 at 18831. The `[7000,60]` pair is built at 50631–50635 and assigned as `vExt[115]` at 50669. At level 30: **7,000 + 60 × 30 = 8,800 ms**. The base 502215 description pair `[7,0.06]` seconds independently agrees. This is a source-table estimate, not a measured game duration. The parser does not equate every event with a grant.
+
+The runtime proof is the same exact, already-retained, ordinary v8 base grant used for the nominal .13 amount: five original regulars, Adam rank 26, weapon and awakening explicitly zero, no observed tactic-speed field, original slots 2 and 3 both level 30, verified self or a regular Missile hero, intact fitted caster and marker identity. A mismatch in the separate duration source guard leaves the existing amount and fitted window alone as appropriate. Other skills or owners writing 502225 keep their own duration. A shortened entry ceases contributing at its deadline but keeps its original ordering position until stock cleanup, so a refresh cannot leapfrog a later marker writing the same stat.
+
+Tests use synthetic player openings, not real battle data. `node --test tests/sim41-adam-base-affinity.node.mjs` compares the same retained .13 grant under both windows, with Adam alive/dead, across both sides and 32 seeds. It covers the inclusive expiry boundary, reselected and non-reselected allies, equal-time casts, same-marker ownership changes, and independent same-stat writers. Browser: `node tests/sim41-browser.smoke.mjs --sarah-submax` exercises the combined amount and duration note for the qualified Adam in the mixed fixture, in three languages.

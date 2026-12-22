@@ -29,6 +29,8 @@ export const checkSarahInBrowser=opts=>checkMarkerInBrowser(opts,
     // Both original Adam carries are Lv30 only in the positive mixed case.
     const amount={zh:/30 级减伤标记取 13% 而非 11%/,en:/13% mitigation modifier instead of 11%/,de:/13 % statt 11 %/}[lang]
     assert.equal(lines.filter(x=>amount.test(x)).length,version==='v4.1'&&key==='eligible'?1:0,'Adam amount '+lang+' '+key)
+    const window={zh:/减伤持续 8\.8 秒，而非 16\.954 秒/,en:/mitigation window at 8\.8 seconds instead of 16\.954/,de:/Schadensminderung 8,8 statt 16,954 Sekunden/}[lang]
+    assert.equal(lines.filter(x=>window.test(x)).length,version==='v4.1'&&key==='eligible'?1:0,'Adam window '+lang+' '+key)
     const old={zh:/空军友军的攻击增益生效后持续 10 秒/,en:/When applied, the Aircraft ally attack buff lasts 10 seconds/,de:/Wird der Angriffsbonus für Luftwaffen-Verbündete gewährt/}[lang]
     assert.equal(lines.filter(x=>old.test(x)).length,version==='v4.1'&&key!=='eligible'?1:0,'old Sarah window '+key)
   })

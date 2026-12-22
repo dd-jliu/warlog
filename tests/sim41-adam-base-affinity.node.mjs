@@ -6,7 +6,7 @@ import {toPlayer,restoreSimulationInputs} from '../src/players.js'
 import {lineUp4,builtinModel4,simulate4} from '../src/sim4.js'
 import {simulate4 as native} from '../src/sim41-core.js'
 import {simulate4WithEngine,simulate4AsyncWithEngine} from '../src/sim41.js'
-import {openedAdamBase,adamBaseScopes,adamBaseNotes,isAdamBaseReceipt,isAdamBaseAmountReceipt} from '../src/sim41-adam-base-affinity.js'
+import {openedAdamBase,adamBaseScopes,adamBaseNotes,isAdamBaseReceipt,isAdamBaseAmountReceipt,isAdamBaseWindowReceipt} from '../src/sim41-adam-base-affinity.js'
 import {v41BrowserAdamBaseReport} from '../src/sim41-browser-opening.js'
 
 const CAST=502215, MARKER=502225
@@ -52,7 +52,14 @@ function frames(config={},control={}){
  const proof=adamBaseScopes(x.pair,args(x.original,side).adamBaseReports,teams)
  if(control.after)control.after(caster,teams)
  const trial=scopes=>native(...x.pair,{...m,...control.model},1,{...opt,demoLineups:teams,adamBaseScopes:scopes})
- return {proof,stock:trial([null,null]),out:trial(proof),trial,side,teams}
+ const result={proof,stock:trial([null,null]),out:trial(proof),trial,side,teams}
+ // Independent fixed-amount/old-duration reference; only requested with an all-Missile draw pool.
+ if(control.nominalStock){
+  const copy=structuredClone(teams), marker=copy[side][2].skills.find(s=>s.id===CAST).buffs[0]
+  assert.equal(marker.every,16954);assert.equal(marker.effects.get(76050),.11);marker.effects.set(76050,.13)
+  result.nominalStock=native(...x.pair,{...m,...control.model},1,{...opt,demoLineups:copy})
+ }
+ return result
 }
 test('real Alpha selector, actual exclusions, both orientations, pre-grant/buffs disabled, default V4 parity',async()=>{
  for(const originalSide of [0,1])for(const selectedSide of [0,1]){
@@ -161,7 +168,7 @@ test('dual original levels: only a retained grant on self/Missile changes downst
 })
 test('same-ID writers, lifetime and a dead caster: never scale pre-buff, later overwrite or an expired grant',()=>{
  const ids=[50013,50014,50022,50017,50018],cfg={ids,carries:dual}
- const events={probes:[9089,9091,10001,26043,26044,26045],deathAt:12000,model:{cap:27,seed:1}}
+ const events={probes:[9089,9091,10001,17889,17890,17891,26043,26044,26045],deathAt:12000,model:{cap:27,seed:1}}
  const prev=frames({ids},events),curr=frames(cfg,events),prior=frames({...cfg},{...events,prior:true}),
   later=frames(cfg,{...events,later:true})
  assert.deepEqual(order(curr.out),order(prev.out))
@@ -174,7 +181,10 @@ test('same-ID writers, lifetime and a dead caster: never scale pre-buff, later o
   assert.ok(close(hit(prev.out,9091,k),fitted))
   assert.ok(close(hit(prior.out,9091,k),nominal),'same-ID earlier grant is replaced, not stacked')
   assert.ok(close(hit(later.out,10001,k),other),'another writer after the cast keeps its .40')
-  assert.ok(close(hit(curr.out,26043,k),nominal));assert.equal(hit(curr.out,26044,k),10000);assert.equal(hit(curr.out,26045,k),10000)
+  assert.ok(close(hit(curr.out,17889,k),nominal));assert.equal(hit(curr.out,17890,k),10000);assert.equal(hit(curr.out,17891,k),10000)
+  assert.ok(close(hit(prev.out,26043,k),fitted),'the old unqualified fit retains its original lifetime')
+  for(const time of [26043,26044,26045])assert.equal(hit(curr.out,time,k),10000)
+  assert.equal(hit(prev.out,26044,k),10000);assert.equal(hit(prev.out,26045,k),10000)
   assert.ok(close(hit(later.out,26045,k),other),'later writer keeps its own duration')
  }
  assert.ok(n>0)
@@ -238,4 +248,95 @@ test('base opening resistance remains the independent stock input, not another g
   const a=hit(prev.out,9091,3)/prior, b=hit(curr.out,9091,3)/prior
   if(close(a,Math.pow(.89,.098))){assert.ok(close(b,Math.pow(.87,.098)));self++}else assert.ok(close(a,b))
  }assert.ok(self>0)
+})
+
+const windowPool=[50013,50014,50022,50017,50018] // stock can draw only slots 1/2 or self, all verified Missile
+const probeAt=(r,t,k)=>r.trace.find(e=>e.t===t&&e.skillId===990000+t)?.hits.find(h=>h.slot===k)?.damage
+const signature=r=>r.trace.map(e=>[e.t,e.side,e.slot,e.skillId,e.hits.map(h=>[h.slot,h.crit])])
+test('base duration: true 1.2-second gap even with a living caster; exact boundaries, draws and equal-time arbitration',()=>{
+ let regrants=0,misses=0,gaps=0,early=0,late=0
+ const probes=[9089,9091,17889,17890,17891,19089,19090,19091,26043,26044,27889,27890]
+ for(const side of [0,1])for(let seed=1;seed<=32;seed++)for(const dies of [false,true]){
+  const x=frames({side,ids:windowPool,carries:dual},{nominalStock:true,probes,
+   deathAt:dies?12000:null,model:{cap:28,seed}})
+  assert.deepEqual(signature(x.out),signature(x.nominalStock))
+  assert.deepEqual(x.out.trace.filter(e=>e.skillId===CAST).map(e=>e.t),dies?[9090]:[9090,19090])
+  const same=x.out.trace.filter(e=>e.t===19090)
+  const before=!dies&&same[0].skillId!==CAST
+  for(const k of [1,2,3]){
+   if(dies&&k===3)continue
+   const first=close(probeAt(x.out,9091,k),nominal)
+   assert.equal(probeAt(x.out,9089,k),10000)
+   assert.equal(probeAt(x.out,17889,k),probeAt(x.nominalStock,17889,k))
+   for(const at of [17890,17891,19089]){
+    assert.equal(probeAt(x.out,at,k),10000);assert.ok(close(probeAt(x.nominalStock,at,k),first?nominal:10000))
+   }
+   if(first)gaps++
+   const next=close(probeAt(x.out,19091,k),nominal)
+   if(next){assert.ok(!dies);regrants++}else if(first&&!dies){misses++}
+   if(!dies&&next){if(before)early++;else late++}
+   assert.ok(close(probeAt(x.out,19090,k),!dies&&!before&&next?nominal:10000))
+   assert.ok(close(probeAt(x.out,27889,k),next?nominal:10000))
+   assert.equal(probeAt(x.out,27890,k),10000)
+   assert.ok(close(probeAt(x.nominalStock,26044,k),next?nominal:10000))
+   if(dies&&first){assert.ok(close(probeAt(x.nominalStock,26043,k),nominal));assert.equal(probeAt(x.out,26043,k),10000)}
+  }
+ }
+ assert.ok(regrants&&misses&&gaps&&early&&late,'exercise non-reselected survivors and both stock event orders')
+})
+test('overlap: never reorder a rewritten marker, erase another owner, or change the same-stat winner after regrant',()=>{
+ const probes=[9091,17889,17890,19089,19091,26043,26044]
+ let witnesses=0
+ for(const side of [0,1])for(let seed=1;seed<=32;seed++)for(const writer of ['earlier-id','later-id','prior-same','later-same']){
+  const competitor=(caster,teams)=>{
+   if(!writer.endsWith('-id'))return
+   const b=shot(writer==='earlier-id'?100:11000,0)
+   b.buffs=[{id:980077,every:30000,count:5,onEnemy:false,selfWeight:0,
+    slots:new Map([1,2,3,4,5].map(k=>[k,1])),effects:new Map([[76050,.40]])}]
+   teams[side][4].skills.push(b)
+  }
+  const opts={nominalStock:true,probes,prior:writer==='prior-same',later:writer==='later-same',
+   mutate:competitor,model:{cap:27,seed}}
+  const x=frames({side,ids:windowPool,carries:dual},opts)
+  assert.deepEqual(signature(x.out),signature(x.nominalStock))
+  for(const k of [1,2,3]){
+   const first=close(probeAt(x.out,9091,k),nominal)
+   for(const t of [9091,17889,26044])assert.equal(probeAt(x.out,t,k),probeAt(x.nominalStock,t,k))
+   if(!first)continue
+   if(writer==='later-id'){
+    for(const t of [17889,17890,19089,19091,26043])assert.ok(close(probeAt(x.out,t,k),other))
+    // Removing primaryStockOrderUntil lets the later Adam regrant jump after the .40 writer.
+    witnesses++
+   }else if(writer==='earlier-id'){
+    assert.ok(close(probeAt(x.out,17890,k),other));assert.ok(close(probeAt(x.nominalStock,17890,k),nominal))
+   }else if(writer==='prior-same'){
+    // Replacing an earlier .40 grant does not let it reappear at early expiry.
+    assert.equal(probeAt(x.out,17890,k),10000)
+   }else{
+    assert.ok(close(probeAt(x.out,17890,k),other));assert.ok(close(probeAt(x.nominalStock,17890,k),other))
+   }
+  }
+ }
+ assert.ok(witnesses>0)
+})
+test('duration receipt is distinct, only counts actual qualified writes, and shares one localized amount/window line',()=>{
+ for(const side of [0,1]){
+  const x=sample({side,ids:windowPool,carries:dual})
+  const selected=run(x.pair,m,args(x.original,side),10)
+  const rows=selected.engineExperiment.applied
+  const windows=rows.filter(isAdamBaseWindowReceipt),amount=rows.filter(isAdamBaseAmountReceipt)
+  assert.equal(windows.length,1);assert.equal(amount.length,1)
+  const [w]=windows;assert.equal(w.side,side);assert.equal(w.grants,numGrants(selected,side));assert.equal(w.grants,amount[0].grants)
+  assert.equal(w.stockMs,16954);assert.equal(w.nominalMs,8800);assert.equal(w.reportVerified,false)
+  for(const [lang,re]of [['zh',/减伤持续 8\.8 秒/],['en',/window at 8\.8 seconds/],['de',/8,8 statt 16,954 Sekunden/]]){
+   const lines=adamBaseNotes(rows,lang);assert.equal(lines.length,1);assert.match(lines[0],re)
+   assert.match(adamBaseNotes([w],lang)[0],re)
+  }
+  for(const bad of [{...w,nominalMs:8801},{...w,stockMs:8800},{...w,grants:0},{...w,reportVerified:true}])assert.equal(isAdamBaseWindowReceipt(bad),false)
+  for(const model of [{...m,cap:9},{...m,buffs:0}])assert.equal(run(x.pair,model,args(x.original,side)).engineExperiment.applied.filter(isAdamBaseWindowReceipt).length,0)
+  for(const cfg of [{carries:carry(CAST,30)},{carries:[...carry(CAST,30),...carry(MARKER,29,3)]},{rank:25},{opening:identity(10,0,0)},
+   {opening:identity(0,1,0)},{effect:speed(float(2,0),75750)},{mode:24}]){
+   const bad=sample({side,ids:windowPool,carries:dual,...cfg});assert.equal(run(bad.pair,m,args(bad.original,side)).engineExperiment.applied.filter(isAdamBaseWindowReceipt).length,0)
+  }
+ }
 })

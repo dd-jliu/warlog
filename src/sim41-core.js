@@ -10,7 +10,7 @@ import { droneReceipt } from './sim-drone-receipt.js'
 import { marshallRapidStartRecipient } from './v41-marshall-rapid-start.js'
 import { MARSHALL_ATTACK_WINDOW_MS, usesMarshallAttackWindow } from './sim41-marshall-attack-window.js'
 import { MARSHALL_TEAM_ATTACK_WINDOW_MS, usesMarshallTeamAttackWindow } from './sim41-marshall-team-attack-window.js'
-import { excludesAdamBaseAlly, usesAdamBaseAmount, ADAM_BASE_NOMINAL } from './sim41-adam-base-affinity.js'
+import { excludesAdamBaseAlly, usesAdamBaseAmount, ADAM_BASE_NOMINAL, ADAM_BASE_WINDOW_MS } from './sim41-adam-base-affinity.js'
 import { allowsAdamEwRecipient, isAdamEwSpikeWrite } from './sim41-adam-scope.js'
 import { excludesScarlettAllyWrite } from './v41-scarlett-ally-scope.js'
 import { SCARLETT_NO_SELF_SHIELD } from './sim41-scarlett-shield-window.js'
@@ -423,7 +423,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 // Replace this retained write only. Never edit the compiled .11 map or a previous owner's grant.
                 const effects=new Map(buff.effects)
                 effects.set(76050,ADAM_BASE_NOMINAL)
-                carried[side][selected].set(buff.id,{until:at+buff.every,effects})
+                // End only this owner's numerical effect early; until stock expiry,
+                // preserve its Map position if another marker writes the same stat.
+                const grant=ADAM_BASE_WINDOW_MS===null?{until:at+buff.every,effects}:
+                  {until:at+ADAM_BASE_WINDOW_MS,primaryStockOrderUntil:at+buff.every,effects}
+                carried[side][selected].set(buff.id,grant)
                 adamBaseAmountGrantsBySide[side]++
               } else if (buff.id === 500715 && side === aj && ak < heroes[aj] &&
                 heroes[side] === 5 && selected < heroes[side] &&

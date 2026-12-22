@@ -1,6 +1,7 @@
 // V4.1: deny only 5022150's existing 502225 numerical write to a known
-// non-self regular Tank/Air. The PvP effect has two writes to this ID:
-// positional Missile and unfiltered self. Never redirect, grant or retime.
+// non-self regular Tank/Air. A narrower twin-Lv30 gate also corrects the
+// retained numerical grant's amount and duration. The PvP effect has two writes to this ID:
+// positional Missile and unfiltered self. Never redirect, invent a grant or retime the cast.
 import { heroSkills } from './dict/heroskills.js'
 import { heroes } from './dict/heroes.js'
 import { skillName } from './dict/skillnames.js'
@@ -20,7 +21,12 @@ const tuple=passive?.pp?.[0]
 const amountSourceOK=passive?.g===502220&&passive.s===5&&passive.nr===26&&passive.ml===30&&passive.at===3&&
  passive.tt===3&&passive.apt===1&&passive.pp?.length===1&&tuple?.length===3&&
  tuple[0]===STAT&&tuple[1]===.1&&tuple[2]===.001&&!skillOf(MARKER)
-const AMOUNT_KIND='adam-base-mitigation-amount'
+const AMOUNT_KIND='adam-base-mitigation-amount', WINDOW_KIND='adam-base-mitigation-window'
+// Pinned 1.0.328 lw_buff[502225].buff_time -> vExt[115] = [7000,60] ms.
+// The base action independently declares the same (seconds) pair. Fail closed
+// for duration alone if the compact row drifts; do not disable the amount rule.
+export const ADAM_BASE_WINDOW_MS=def?.dp?.length===1&&def.dp[0]?.length===2&&
+ def.dp[0][0]===7&&def.dp[0][1]===.06 ? 7000+60*30 : null
 export const ADAM_BASE_NOMINAL=(100+30)/1000
 // The compact hero row is NOT the expanded PvP effect; pin against drift
 // but never read its alternate marker IDs as the actual recipient clauses.
@@ -65,7 +71,7 @@ export function adamBaseScopes(players,reports,compiled){
   if(!cast)return null
   const scope=Object.freeze({side,slot:receipt.slot})
   // The action and the identically numbered passive/marker could supply the level.
-  // Change magnitude only where both original level readings give the same answer.
+  // Correct only where both original level readings give the same answer.
   const amount=amountSourceOK&&player.heroes[receipt.slot-1].skills.some(s=>s.slot===3&&s.skillId===MARKER&&s.skillLv===30)&&
    !caster.skills.some(s=>s.id>=502220&&s.id<=MARKER)
   admitted.set(scope,{caster,cast,marker:cast.buffs[0],recipients:[...team],ids:team.map(u=>u.id),amount})
@@ -108,6 +114,21 @@ export function isAdamBaseAmountReceipt(r){
   (r.side===0||r.side===1)&&Number.isInteger(r.slot)&&r.slot>=1&&r.slot<=5&&Number.isSafeInteger(r.grants)&&r.grants>0&&
   r.stockBps===1100&&r.nominalBps===1300&&r.evidence==='skill-table-estimate'&&r.reportVerified===false&&r.sourceVersion==='1.0.328'
 }
+export function adamBaseWindowReceipt(scope,grants){
+ if(ADAM_BASE_WINDOW_MS===null||admitted.get(scope)?.amount!==true||!Number.isSafeInteger(grants)||grants<=0)return null
+ return {kind:WINDOW_KIND,side:scope.side,slot:scope.slot,heroId:HERO,skillId:CAST,effectId:5022150,markerId:MARKER,
+  statId:STAT,stockMs:16954,nominalMs:ADAM_BASE_WINDOW_MS,grants,sourceVersion:'1.0.328',evidence:'skill-table-estimate',reportVerified:false}
+}
+export function isAdamBaseWindowReceipt(r){
+ return r?.kind===WINDOW_KIND&&r.heroId===HERO&&r.skillId===CAST&&r.effectId===5022150&&r.markerId===MARKER&&r.statId===STAT&&
+  (r.side===0||r.side===1)&&Number.isInteger(r.slot)&&r.slot>=1&&r.slot<=5&&Number.isSafeInteger(r.grants)&&r.grants>0&&
+  r.stockMs===16954&&r.nominalMs===8800&&r.evidence==='skill-table-estimate'&&r.reportVerified===false&&r.sourceVersion==='1.0.328'
+}
+const windowNotes={
+ zh:'按技能表估算，该减伤持续 8.8 秒，而非 16.954 秒。',
+ en:'The skill table puts the mitigation window at 8.8 seconds instead of 16.954.',
+ de:'Laut Fähigkeitstabelle wirkt die Schadensminderung 8,8 statt 16,954 Sekunden lang.'
+}
 const amountNotes={
  zh:'按技能表估算，本次已授予的 30 级减伤标记取 13% 而非 11%。这不是最终承伤直接减少 13%。',
  en:'For the level 30 grant, the skill table gives a nominal 13% mitigation modifier instead of 11%. This is not a flat 13% cut to incoming damage.',
@@ -126,8 +147,10 @@ const notes={
 export function adamBaseNotes(rows,language){
  const lang=Object.hasOwn(notes,language)?language:'en'
  const marked=new Set((rows??[]).filter(isAdamBaseAmountReceipt).map(r=>r.side))
- return (rows??[]).filter(r=>isAdamBaseReceipt(r)||isAdamBaseAmountReceipt(r)).map(r=>{
-  const copy=isAdamBaseAmountReceipt(r)?amountNotes:marked.has(r.side)?targetingNotes:notes
-  return 'AB'[r.side]+' '+(heroes[HERO][lang]??heroes[HERO].name)+' · '+skillName(CAST,lang)+(lang==='zh'?'：':': ')+copy[lang]
+ const windows=new Set((rows??[]).filter(isAdamBaseWindowReceipt).map(r=>r.side))
+ return (rows??[]).filter(r=>isAdamBaseReceipt(r)||isAdamBaseAmountReceipt(r)||(isAdamBaseWindowReceipt(r)&&!marked.has(r.side))).map(r=>{
+  const copy=isAdamBaseWindowReceipt(r)?windowNotes:isAdamBaseAmountReceipt(r)?amountNotes:marked.has(r.side)?targetingNotes:notes
+  const window=isAdamBaseAmountReceipt(r)&&windows.has(r.side)?' '+windowNotes[lang]:''
+  return 'AB'[r.side]+' '+(heroes[HERO][lang]??heroes[HERO].name)+' · '+skillName(CAST,lang)+(lang==='zh'?'：':': ')+copy[lang]+window
  })
 }

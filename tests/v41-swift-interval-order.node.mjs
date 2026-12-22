@@ -31,9 +31,10 @@ function checkedNativeCore(source) {
   // This fixture supplies no Williams scope, and its Swift/Lucius transforms are unchanged.
   // WL-351 rejects a proven other non-Missile Adam base marker only after the
   // existing draw; no Adam scope is present in this Swift/Lucius fixture.
-  // WL-353 replaces only a proven Adam twin-Lv30 numerical write; this probe supplies no such scope.
+  // WL-353 and WL-354 correct only a proven Adam twin-Lv30 numerical write and its lifetime;
+  // no such scope or changed ordering branch is present in this Swift/Lucius probe.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'bee92fe7047b22b10306301dc2b4dc1b67880bbe03b33b4049a3f4c168317686','native core drift; review fixture transform before running')
+    'a1e512da0749166da08f7b2d082b88daef0ef617407ab5b1fefe5650329c7a7c','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

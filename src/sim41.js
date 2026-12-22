@@ -24,7 +24,7 @@ import { skillOf } from './skillmodel.js'
 import { builtinModel4, lineUp4, supportOf, simulate4, simulate4Async } from './sim4.js'
 import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-core.js'
 import { openedClockCandidates, openedKimberlyTriggerScopes, openedMurphyBarrierScopes, openedMurphyBarrierAmount } from './sim41-opened-report.js'
-import { adamBaseScopes, adamBaseReceipt, adamBaseAmountReceipt } from './sim41-adam-base-affinity.js'
+import { adamBaseScopes, adamBaseReceipt, adamBaseAmountReceipt, adamBaseWindowReceipt } from './sim41-adam-base-affinity.js'
 import { murphyTraceWriters } from './sim41-murphy-barrier-trace.js'
 import { applyV41MurphyBarrierWindow } from './sim41-murphy-barrier-window.js'
 import { applyV41KimberlyTriggerSafety } from './sim41-kimberly-trigger-safety.js'
@@ -326,8 +326,11 @@ function withMeasuredGrants(result, meta, trial) {
     if(receipt)applied.push(receipt)
   }
   for(const [side,n] of (adamAmounts??[]).entries()){
-    const receipt=adamBaseAmountReceipt(trial.adamBaseScopes[side],n)
+    const scope=trial.adamBaseScopes[side]
+    // Both rules apply to the very same counted, retained numerical grants.
+    const receipt=adamBaseAmountReceipt(scope,n),window=adamBaseWindowReceipt(scope,n)
     if(receipt)applied.push(receipt)
+    if(window)applied.push(window)
   }
   for (const [side, grants] of (counts??[]).entries()) {
     const scope = trial.marshallTeamAttackScopes[side]
