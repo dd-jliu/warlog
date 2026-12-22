@@ -17,8 +17,11 @@ trigger. The proxy still first issues at 2,000 ms and repeats at 1,000 ms;
 the amount, living-regular-ally distribution (which may include self),
 same-ID refresh and older-layer absorption order are untouched. It does
 not model the true attack/impact trigger, lowest-HP rule, conversion,
-shield amount, or game cleanup when the caster dies. EW1–29 aid
-`502180 → 5021451 → 502121`, both team shields, V4 and Fit are untouched.
+shield amount, or game cleanup when the caster dies.
+For the separate EW1–29 Lv.1 aid proxy `502180 → 5021451 → 502121`,
+Alpha also sets the nominal lifetime to 3,000 ms (from 21,200 ms; see
+[Findings §30.2](FINDINGS.md#302-lucius-pre-ew30-aid-shield-expires-three-seconds-after-application)).
+These aid-window adjustments leave both team shields, V4 and the fitted data unchanged.
 
 The exact-duration fixture and a public selected-lineup fixture verify
 shield absorption separately from incoming gross damage. A fixture
