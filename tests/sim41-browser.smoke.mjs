@@ -12,10 +12,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { setTimeout as wait } from 'node:timers/promises'
 
 const wantsScreenshot = process.argv[2] === '--screenshot' && process.argv.length === 3
+const droneInputOnly = process.argv[2] === '--drone-input' && process.argv.length === 3
 const luciusOnly = process.argv[2] === '--lucius-base' && process.argv.length === 3
 const mcgregorEw30Only = process.argv[2] === '--mcgregor-ew30' && process.argv.length === 3
-assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only,
-  'Only --screenshot, --lucius-base or --mcgregor-ew30 is accepted')
+assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly,
+  'Only --screenshot, --lucius-base, --mcgregor-ew30 or --drone-input is accepted')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const chrome = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -88,12 +89,20 @@ const marshalBin = Buffer.concat([u(1,marshalId),u(2,8),u(20,8),
     return l(8,u(1,id),u(2,150),u(3,k+1),u(7,1500000),u(9,1500000),u(13,500),u(16,1),l(24,u(1,7),l(2,u(6,500))),
       ...abilities.map((skill,j)=>l(5,u(1,skill),u(2,30),u(3,j+1))),
       l(6,u(1,50015),f(2,k===3?49000:20000+k*1000)))
-  })])
+  }), ...(droneInputOnly ? [l(8,u(1,1000),u(2,1),u(3,11),u(16,2),l(5,u(1,700105),u(2,34),u(3,1)),l(6,u(1,50082),f(2,5000)))] : [])])
 const marshalReport = read(marshalBin)
 assert.equal(marshalReport.id, marshalId)
 const marshalPlayer = toPlayer(marshalReport,0)
 for(const hero of marshalPlayer.heroes)delete hero.soldiers // existing UI restoration loads the cached original
 fixtures.push(marshalPlayer)
+if (droneInputOnly) {
+  assert.equal(marshalPlayer.droneUnit.attack,5000)
+  delete marshalPlayer.droneUnit.attack // recovered from the original synthetic BIN by the real run()
+  const cases=[['Missing',{skills:[{skillId:700105,skillLv:34}]}],
+    ['No attack skill',{skills:[],attack:5000}],['Explicit zero',{skills:[{skillId:700105,skillLv:34}],attack:0}]]
+  for (const [j,[name,drone]] of cases.entries()) fixtures.push({...fixtures[0],name,reportId:'100000000000000001'+j,
+    droneUnit:{id:1000,level:1,...drone}})
+}
 const luciusCases = luciusOnly ? ['eligible','omitted-ew','edited-roster','combined'].map((key,i)=>{
   const id='100000000000000000'+(5+i), name='Synthetic base Lucius '+key
   const pack=Buffer.concat([u(1,id),u(2,8),u(20,8),...(key==='combined'?[u(23,1)]:[]),
@@ -231,7 +240,7 @@ try {
   const worker = (await import(pathToFileURL(workerPath).href)).default
   const get = path => worker.fetch(new Request('https://warlog.invalid' + path))
   let artifact
-  if(luciusOnly||mcgregorEw30Only){
+  if(luciusOnly||mcgregorEw30Only||droneInputOnly){
     const sha256=bytes=>createHash('sha256').update(bytes).digest('hex')
     const home=await get('/'), app=await get('/app.js'), invented=await get('/simulator')
     assert.equal(home.status,200);assert.equal(app.status,200);assert.equal(invented.status,404)
@@ -560,7 +569,13 @@ try {
     assert.ok(stats.stats.some(([_, bar]) => Number.parseFloat(bar) > 0), 'Synthetic fixture did not exercise nonzero damage')
     ordinary.push({ version, completed: row.progress, effectiveVersion: row.label.split(' · ')[0], model: row.model, stats })
   }
-  if(mcgregorEw30Only){
+  if(droneInputOnly){
+    const {checkDroneInputInBrowser}=await import('./simulator-drone-input.browser-cases.mjs')
+    const cases=await checkDroneInputInBrowser({selectValue,click,evalJs,result,waitUntil,marshalName})
+    assert.deepEqual([...forbiddenLocal],[]);assert.deepEqual([...appOutside],[])
+    console.log(JSON.stringify({ok:true,browser:product,route:'/',artifact,cases,
+      network:{browserDenyProxyProven:proxyProof,appExternalRequests:appOutside.size,forbiddenLocalRoutes:forbiddenLocal.size}}))
+  }else if(mcgregorEw30Only){
     stage='read synthetic EW30 McGregor IndexedDB keys'
     const keys=await waitUntil(()=>evalJs(`new Promise((resolve,reject)=>{
       const r=indexedDB.open('warlog.reports')

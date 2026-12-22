@@ -23,8 +23,10 @@ function checkedNativeCore(source) {
   // clock, shield grant/debit, direct payout and RNG boundaries are unchanged.
   // WL-337 adds read-only observation after a booked hit/grant. This fixture
   // does not request the observer; its ordering and transform are unchanged.
+  // WL-343 adds an opt-in drone receipt only. This fixture does not request it.
+  // Removing the four display-hook lines reproduces the previous core byte for byte.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '1357beb495a5e3c662ce0693cd9b3881db36d037a450adb49afe81bd5ff3346d','native core drift; review fixture transform before running')
+    '58200e97264e44e92b6349e49a33eff258b42c66a7777bbe6360637391a5b430','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

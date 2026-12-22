@@ -45,6 +45,7 @@ import { skillLevels } from './dict/skilllevels.js'
 import { droneSkills } from './dict/droneskills.js'
 import { castIntervalOf } from './castinterval.js'
 import { targetRules, pickTarget } from './targetrules.js'
+import { droneReceipt } from './sim-drone-receipt.js'
 import { DEALT_STATE_EXPONENT, TAKEN_STATE_EXPONENT, dealtModifier, stateScale, takenModifier } from './buffmodel.js'
 import { CRIT_CHANCE_TAKEN, CRIT_DAMAGE_TAKEN, critChanceCut, critDamageShare } from './critmodel.js'
 import { counterStateOf, counterOver } from './counterstate.js'
@@ -394,6 +395,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const useBuffs = num(m.buffs) !== 0
   const useShields = m.shields !== 0
   const useDrone = m.drone !== 0
+  const droneNote = droneReceipt([a, b], opts.droneInputNote && useDrone)
   // The scale turns on the power of both sides, so a record that carries none is left unscaled.
   const power = [num(a?.power), num(b?.power)]
   const useScale = m.scale !== 0 && power[0] > 0 && power[1] > 0
@@ -556,6 +558,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       // Everything on the other side that can be hit: the five heroes and the Gorilla.
       const live = units[foeSide].map((u, k) => k).filter(k => units[foeSide][k].target !== false && hp[foeSide][k] > 0)
       const heroLive = live.filter(k => k < heroes[foeSide])
+      if (droneNote && me.slot === 7) droneNote.observe(aj, me, sk, live, heroLive, units[foeSide], hp[foeSide])
       const hits = []
       // A hero hits whenever its skill has a ratio; the drone only when the model lets it and the
       // record carries an attack for it, so a record without one fights exactly as it did before.
@@ -681,6 +684,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   }
 
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
+  if (droneNote?.skipped.some(Boolean)) result.droneDirectDamageSkipped = droneNote.skipped
   if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
   if (wantTaken) {
     result.taken = taken.map(s => s.map(v => v / runs))

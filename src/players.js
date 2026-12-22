@@ -19,9 +19,12 @@ const DRONE_ATTACK_BASE = 50099
 const droneAttack = u => {
   const of = id => {
     const e = (u?.effects || []).find(x => x.effectId === id)
-    return e ? num(e.value) : 0
+    return e?.value
   }
-  return of(DRONE_ATTACK) || of(DRONE_ATTACK_BASE)
+  const final = of(DRONE_ATTACK), base = of(DRONE_ATTACK_BASE)
+  const effective = num(final) || num(base)
+  // Preserve a recorded zero for display without changing the engine's existing positive fallback.
+  return effective > 0 || (effective === 0 && (final === 0 || base === 0)) ? effective : undefined
 }
 
 const SEEDED = 'warlog.players.seeded'
@@ -109,7 +112,7 @@ export function toPlayer(report, side) {
   if (drone) {
     p.droneUnit = { id: drone.heroId, level: drone.level, skills: structuredClone(drone.skills || []) }
     const attack = droneAttack(drone)
-    if (attack > 0) p.droneUnit.attack = attack
+    if (attack !== undefined) p.droneUnit.attack = attack
     // The skin the drone wears is read off the unit itself. A report parsed before the side
     // carried it has the skin on the unit only, and a record without it shows the level skin.
     if (drone.skinId != null) p.droneSkin = drone.skinId

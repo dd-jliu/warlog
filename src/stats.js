@@ -124,7 +124,10 @@ const statsHtml = (sides, note, drawTroops, summaries = null, droneLabels = REPO
   const drone = sides.some(s => s.drone)
   const column = (band, pick, kind, sub) => '<div class=gs-col>'
     + '<div class=gs-band>' + band + '</div>' + lines(sides, pick, kind)
-    + (drone ? '<div class=gs-sub>' + sub + '</div>' + droneLine(sides, pick, kind) : '')
+    + (drone ? '<div class=gs-sub>' + sub + '</div>' + droneLine(sides, pick, kind)
+      + (kind === 'd' ? sides.map((s, j) => s.drone?.skipped
+        ? '<small class=gs-note data-drone-missing-attack="' + (j ? 'b' : 'a') + '">' + (j ? 'B' : 'A')
+          + ' · 无人机攻击力未知，本次未计算其技能的直接伤害。</small>' : '').join('') : '') : '')
     + '</div>'
   return '<div class=gs' + (summaries ? ' data-sim-stats' : '') + '>'
     + '<div class=gs-head' + (summaries ? ' data-sim-side-head' : '') + '>' + sides.map((s, j) => {
@@ -170,7 +173,7 @@ export function simStats(sides, sim, summaries = null) {
       ...(p.heroes || []).map((u, k) => ({ name: u.name, face: face(u.id, u.weapon), level: u.level, damage: sim.damage[j][k], injured: sim.taken[j][k] })),
       ...(p.gorilla && sim.takenSupport ? [{ name: p.gorilla.name, face: face(p.gorilla.id), damage: null, injured: gorillaHp(p.gorilla) > 0 ? sim.takenSupport[j] : null }] : [])
     ],
-    drone: p.droneUnit ? { name: '无人机', label: '无人机', face: droneFace(p.droneUnit.level, p.droneSkin), level: p.droneUnit.level, damage: sim.damageSupport ? sim.damageSupport[j] : null, injured: null } : null
+    drone: p.droneUnit ? { name: '无人机', label: '无人机', face: droneFace(p.droneUnit.level, p.droneSkin), skipped: sim.droneDirectDamageSkipped?.[j], level: p.droneUnit.level, damage: sim.damageSupport ? sim.damageSupport[j] : null, injured: null } : null
   }))
   return statsHtml(model, '模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模', simulatedTroopsLine, summaries, SIM_DRONE_LABELS)
 }

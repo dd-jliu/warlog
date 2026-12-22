@@ -296,6 +296,7 @@ phrases.push(...`阵亡|Killed|Gefallen
 存活|Survive|Überlebt
 无人机等价输出|Drone equivalent damage|Äquivalenter Drohnenschaden
 无人机等价承伤|Drone equivalent damage taken|Äquivalenter erlittener Drohnenschaden
+无人机攻击力未知，本次未计算其技能的直接伤害。|Drone attack power is unknown. Its direct skill damage was not calculated.|Der Angriffswert der Drohne ist unbekannt. Der direkte Schaden ihrer Fähigkeiten wurde nicht berechnet.
 无人机命中伤害|Drone hit damage|Trefferschaden der Drohne
 无人机承伤（未建模）|Drone damage taken (not modeled)|Schaden an der Drohne (nicht modelliert)
 战斗统计|Battle statistics|Kampfstatistik
