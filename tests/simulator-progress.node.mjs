@@ -287,17 +287,26 @@ test('All existing hero notes appear once in three named native disclosure group
   }
 })
 
-test('unreleased McGregor and Lucius estimates appear under development, not as shipped rules', () => {
-  for (const [locale, title, scope, first, second] of [
+test('unreleased estimates and scoped marker correction appear under development, not as shipped rules', () => {
+  for (const [locale, title, scope, first, second, third, fourth, historical] of [
     ['en', 'not yet released', 'already-opened, unedited regular PvP',
       ['McGregor', 'Lv. 30', 'position 3', 'Lv. 40', '1.35 s instead of 1.00 s', 'still spaced 1.35 s apart', 'not the hit'],
-      ['Lucius', 'no exclusive weapon', 'Lv. 30', 'primary damage reduction is granted', '17.49 s to 8 s', 'skill-table estimate', 'neither a shield duration nor an expiry observed']],
+      ['Lucius', 'no exclusive weapon', 'Lv. 30', 'primary damage reduction is granted', '17.49 s to 8 s', 'skill-table estimate', 'neither a shield duration nor an expiry observed'],
+      ['no exclusive weapon', 'Lv. 30', 'skill table', 'Aircraft', 'verified Tank or Missile', 'without drawing again', 'Primary protection is unchanged', 'have not confirmed'],
+      ['Murphy', 'Lv. 30', 'Lv. 40', 'skill slot 2', '0.320 instead of 0.311', '8 seconds', 'nominal value', 'not a flat 32% cut to final damage'],
+      'That earlier duration change did not alter recipients, strength'],
     ['zh', '尚未发布', '已打开且阵容未修改的特定普通 PvP',
       ['麦格雷戈', '专武 30 级', '3 号位', '40 级普攻', '1.00 秒改为 1.35 秒', '间隔仍是 1.35 秒', '不是命中'],
-      ['卢修斯', '无专武', '30 级', '主减伤生效后', '17.49 秒改为 8 秒', '技能表估算', '不是护盾时长', '不是战报实测的失效时间']],
+      ['卢修斯', '无专武', '30 级', '主减伤生效后', '17.49 秒改为 8 秒', '技能表估算', '不是护盾时长', '不是战报实测的失效时间'],
+      ['无专武', '30 级', '按技能表', '仅限空军', '已核实的坦克或导弹', '也不重抽', '主减伤不变', '不是战报证实的选人规则'],
+      ['墨菲', '专武 30 级', '技能槽 2', '40 级', '名义值从 0.311 改为 0.320', '仍是 8 秒', '不代表每次实际受到的伤害都减少 32%'],
+      '当时只调整了时长，没有调整目标、减伤量'],
     ['de', 'noch nicht veröffentlicht', 'bereits geöffnete, unveränderte Aufstellungen aus regulären PvP',
       ['McGregor', 'Spezialwaffe Stufe 30', 'Position 3', 'Standardangriff Stufe 40', '1,35 s statt nach 1,00 s', 'bleibt bei 1,35 s', 'nicht der Treffer'],
-      ['Lucius', 'ohne Spezialwaffe', 'Stufe 30', 'primäre Schadensminderung greift', '8 s statt 17,49 s', 'Schätzung aus der Fertigkeitstabelle', 'weder eine Schilddauer noch ein im Kampfbericht beobachtetes Ende']],
+      ['Lucius', 'ohne Spezialwaffe', 'Stufe 30', 'primäre Schadensminderung greift', '8 s statt 17,49 s', 'Schätzung aus der Fertigkeitstabelle', 'weder eine Schilddauer noch ein im Kampfbericht beobachtetes Ende'],
+      ['ohne Spezialwaffe', 'Stufe 30', 'Laut Fertigkeitstabelle', 'nur für Flugzeuge', 'bestätigten Panzer- oder Raketenhelden', 'kein Ersatzziel', 'Hauptschutz bleibt unverändert', 'bestätigen diese Zielwahl nicht'],
+      ['Murphy', 'Spezialwaffe Stufe 30', 'Stufe 40', 'Fertigkeitsplatz 2', 'Nennwert', 'von 0,311 auf 0,320', '8 Sekunden', 'nicht pauschal um 32 %'],
+      'Die damalige Änderung der Dauer betraf weder Empfänger noch Stärke'],
   ]) {
     const html = progressEngineHtml(locale)
     const dev = html.match(/<section aria-labelledby="progress-stage-developing">([\s\S]*?)<\/section>/)?.[1] ?? ''
@@ -305,8 +314,10 @@ test('unreleased McGregor and Lucius estimates appear under development, not as 
     const group = dev.match(/data-progress-candidates>([\s\S]*?)<\/div>/)?.[1] ?? ''
     assert.ok(group.includes(title) && group.includes(scope), locale)
     const rows = [...group.matchAll(/<li><strong>([^<]+)<\/strong><p>([^<]+)<\/p><\/li>/g)]
-    assert.equal(rows.length, 2, locale)
-    for (const [index, terms] of [first, second].entries()) {
+    assert.equal(rows.length, 4, locale)
+    const durationCard = html.match(/data-progress-murphy-barrier-window>([^<]*)<\/p>/)?.[1] ?? ''
+    assert.ok(durationCard.includes(historical), locale + ': scope the earlier duration correction')
+    for (const [index, terms] of [first, second, third, fourth].entries()) {
       for (const term of terms) assert.ok(rows[index][0].includes(term), locale + ': ' + term)
     }
   }

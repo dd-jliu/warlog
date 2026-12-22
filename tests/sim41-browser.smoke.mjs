@@ -829,13 +829,17 @@ try {
     assert.match(row.history, /V4(?!\.1)/)
     const candidateNotes = await evalJs(`(() => {
       const group = document.querySelector('section[aria-labelledby="progress-stage-developing"] [data-progress-candidates]');
-      return group && { title: group.querySelector('h4').textContent, heroes: [...group.querySelectorAll('li strong')].map(e => e.textContent) };
+      return group && { title: group.querySelector('h4').textContent, heroes: [...group.querySelectorAll('li strong')].map(e => e.textContent), notes: [...group.querySelectorAll('li p')].map(e => e.textContent) };
     })()`)
     assert.ok(candidateNotes, 'Pending notes stay outside Shipped changes: ' + lang)
     assert.match(candidateNotes.title, { zh: /尚未发布/, en: /not yet released/, de: /noch nicht veröffentlicht/ }[lang])
-    assert.equal(candidateNotes.heroes.length, 2)
+    assert.equal(candidateNotes.heroes.length, 4)
     assert.match(candidateNotes.heroes[0], lang === 'zh' ? /麦格雷戈/ : /McGregor/)
     assert.match(candidateNotes.heroes[1], lang === 'zh' ? /卢修斯/ : /Lucius/)
+    assert.match(candidateNotes.heroes[2], lang === 'zh' ? /卢修斯/ : /Lucius/)
+    assert.match(candidateNotes.heroes[3], lang === 'zh' ? /墨菲/ : /Murphy/)
+    assert.match(candidateNotes.notes[2], {zh:/也不重抽/, en:/without drawing again/, de:/kein Ersatzziel/}[lang])
+    assert.match(candidateNotes.notes[3], {zh:/不代表.*减少 32%/, en:/not a flat 32% cut/, de:/nicht pauschal um 32 %/}[lang])
     const expectedSupport = supportCopy[lang]
     const notes = await evalJs('(() => { const header = [...document.querySelectorAll("main section.card > h2")]' +
       '.find(el => el.textContent === ' + JSON.stringify(expectedSupport.heading) + ');' +
