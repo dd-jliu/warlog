@@ -13,7 +13,8 @@ import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase6
 import { builtinModel4, isV4 } from './sim4.js'
 import { isV41BasicStarAddition, v41BasicStarNotes, v41KimberlyTriggerNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
 import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
-import { v41BrowserOpenedReport, v41BrowserMurphyAmountReport } from './sim41-browser-opening.js'
+import { isMcgregorEw30FirstNormal, mcgregorEw30FirstNormalNotes } from './sim41-mcgregor-ew30-first-normal.js'
+import { v41BrowserOpenedReport, v41BrowserMurphyAmountReport, v41BrowserMcgregorEw30Report } from './sim41-browser-opening.js'
 import { isV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js'
 import { isV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
 import { isV41LuciusTeamMarkerWindow } from './sim41-lucius-team-window.js'
@@ -119,7 +120,7 @@ function drawEngineResult(){
  note.hidden=last.engineEffective!=='v4.1'
  if(note.hidden)return
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isV41ScarlettSelfEstimate(x)&&!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x)&&!isMarshallTeamAttackWindow(x))
+ const timings=last.engineApplied.filter(x=>!isV41ScarlettSelfEstimate(x)&&!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isMcgregorEw30FirstNormal(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x)&&!isMarshallTeamAttackWindow(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
@@ -140,6 +141,7 @@ function drawEngineResult(){
  lines.push(...v41ScarlettSelfEstimateNotes(last.engineApplied,language))
  lines.push(...v41AdamTeamDefenseWindowNotes(last.engineApplied,language))
  lines.push(...v41McGregorSelfWindowNotes(last.engineApplied,language))
+ lines.push(...mcgregorEw30FirstNormalNotes(last.engineApplied,language))
  lines.push(...v41LuciusTeamShieldWindowNotes(last.engineApplied,language))
  lines.push(...v41LuciusAidShieldWindowNotes(last.engineApplied,language))
  lines.push(...marshallTeamAttackWindowNotes(last.engineApplied,language))
@@ -914,7 +916,9 @@ export async function run(){
   v41BrowserOpenedReport(player,reports[i]??cache.get(player.reportId)??null,binaries.get(player.reportId))):null
   const murphyAmountReports=openedReports?.map((report,i)=>
     v41BrowserMurphyAmountReport(sides[i],report,binaries.get(sides[i].reportId)))
-  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,marshallOpenedReports:openedReports,murphyAmountReports}:{})},{
+  const mcgregorEw30OpenedReports=openedReports?.map((report,i)=>
+    v41BrowserMcgregorEw30Report(sides[i],report,binaries.get(sides[i].reportId)))
+  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
   })
   if(!sim||!job.isCurrent())return

@@ -1,6 +1,7 @@
 // Reuse an already opened report and its local bytes. Never fetch for an
 // Alpha provenance rule; missing or invalid bytes leave the old input alone.
 import { hasNoncombinedOpening, read } from './read.js'
+import { isMcgregorEw30FirstNormalCarry, openedMcgregorEw30FirstNormal } from './sim41-mcgregor-ew30-first-normal.js'
 import { openedMurphyBarrierAmount } from './sim41-opened-report.js'
 import { isV41WilliamsBaseRank } from './sim41-williams-base-iron-will.js'
 
@@ -56,6 +57,21 @@ export function v41BrowserMurphyAmountReport(player, openedReport, openedBytes) 
           Array.isArray(h.skills)&&h.skills.some(row=>row?.skillId===500655&&row.skillLv===35))) return null
     const candidate=read(openedBytes,{openingWire:true})
     return candidate.id===openedReport.id&&openedMurphyBarrierAmount(player,candidate)?candidate:null
+  } catch {
+    return null
+  }
+}
+
+// Use a private, already-opened report channel for this exact rule. Reparsing
+// McGregor bytes must not activate any other hero's original-report condition.
+export function v41BrowserMcgregorEw30Report(player, openedReport, openedBytes) {
+  if (!openedReport || openedReport.id !== player?.reportId) return null
+  try {
+    if (openedMcgregorEw30FirstNormal(player,openedReport)) return openedReport
+    if (!openedBytes || openedReport.type!==8 || openedReport.version!==8 ||
+        player.heroes?.length!==5 || !player.heroes.some(isMcgregorEw30FirstNormalCarry)) return null
+    const candidate=read(openedBytes,{openingWire:true})
+    return candidate.id===openedReport.id&&openedMcgregorEw30FirstNormal(player,candidate)?candidate:null
   } catch {
     return null
   }

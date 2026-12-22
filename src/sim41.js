@@ -21,6 +21,7 @@ import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-
 import { openedClockCandidates, openedKimberlyTriggerScopes, openedMurphyBarrierScopes, openedMurphyBarrierAmount } from './sim41-opened-report.js'
 import { applyV41MurphyBarrierWindow } from './sim41-murphy-barrier-window.js'
 import { applyV41KimberlyTriggerSafety } from './sim41-kimberly-trigger-safety.js'
+import { mcgregorEw30FirstNormalChanges } from './sim41-mcgregor-ew30-first-normal.js'
 import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
 import { applyV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
 import { applyV41ScarlettSelfEstimate } from './sim41-scarlett-self-estimate.js'
@@ -259,12 +260,19 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       })
     }
   }
+  const mcgregorReports = opts.mcgregorEw30OpenedReports ?? opts.openedReports
+  if (!isDemo && mcgregorReports) for (const entry of mcgregorEw30FirstNormalChanges(pair,mcgregorReports,lineups,pair.map(supportOf))) {
+    const {side,slot,skillId,firstMs}=entry
+    const unit=lineups[side][slot-1]
+    lineups[side][slot-1]={...unit,skills:unit.skills.map(sk=>sk.id===skillId?{...sk,at:firstMs}:sk)}
+    applied.push(entry)
+  }
   if (!applied.length) return unchangedClocks(candidates.length ? 'stock-clock-drift' : 'unverified-opening-provenance')
   return { lineups, meta: { requested: 'v4.1', effective: 'v4.1', reason: null, applied } }
 }
 
 function trialOptions(opts, lineups, sides) {
-  const { openedReports, marshallOpenedReports, murphyAmountReports, allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
+  const { openedReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp4)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
   const teamAttackScopes = openedMarshallTeamAttackWindows(sides, marshallOpenedReports, compiled, marshallSides)
