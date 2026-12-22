@@ -27,6 +27,7 @@ import { applyV41ScarlettSelfEstimate } from './sim41-scarlett-self-estimate.js'
 import { prepareV41ScarlettSelectedShield } from './sim41-scarlett-shield-window.js'
 import { applyV41AdamTeamDefenseWindow } from './sim41-adam-team-defense-window.js'
 import { openedMarshallAttackWindows } from './sim41-marshall-attack-window.js'
+import { openedMarshallTeamAttackWindows } from './sim41-marshall-team-attack-window.js'
 import { applyV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js'
 import { applyV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
 
@@ -263,8 +264,26 @@ function trialOptions(opts, lineups, sides) {
   const { openedReports, marshallOpenedReports, allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp4)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
-  return { ...usable, demoLineups: lineups, luciusAirOnlyScopes: openedLuciusAirOnlyScopes(sides, openedReports),
-    marshallSides, marshallAttackWindows: openedMarshallAttackWindows(sides, marshallOpenedReports, compiled, marshallSides) }
+  const teamAttackScopes = openedMarshallTeamAttackWindows(sides, marshallOpenedReports, compiled, marshallSides)
+  return { ...usable, demoLineups: lineups,
+    luciusAirOnlyScopes: openedLuciusAirOnlyScopes(sides, openedReports),
+    marshallSides, marshallAttackWindows: openedMarshallAttackWindows(sides, marshallOpenedReports, compiled, marshallSides),
+    marshallTeamAttackScopes: teamAttackScopes }
+}
+
+// These rows come from actual grants across the completed batch, not from
+// candidate eligibility, trial count or the one optional retained trace.
+function withMeasuredTeamGrants(result, meta, trial) {
+  const counts = result.engineRules?.marshallTeamGrantsBySide
+  if (!counts) return { ...result, engineExperiment: meta }
+  const applied = [...meta.applied]
+  for (const [side, grants] of counts.entries()) {
+    const scope = trial.marshallTeamAttackScopes[side]
+    if (scope && grants > 0) applied.push({ kind: 'marshall-first-team-attack-window',
+      side, slot: scope.casterSlot, heroId: 50008, skillId: 500855, markerId: 500815,
+      statId: 75151, nominalMs: 8000, grants })
+  }
+  return { ...result, engineExperiment: { ...meta, reason: null, applied } }
 }
 
 export function simulate4WithEngine(a, b, model, runs, opts) {
@@ -272,13 +291,14 @@ export function simulate4WithEngine(a, b, model, runs, opts) {
   const { lineups, meta } = experimentFor(a, b, opts, model)
   // Engine selection is independent of per-actor rule admission. Always
   // call the V4.1 scheduler and overwrite any caller-supplied lineup seam.
-  const result = runTrial(a, b, model, runs, trialOptions(opts, lineups, [a, b]))
-  return { ...result, engineExperiment: meta }
+  const trial = trialOptions(opts, lineups, [a, b])
+  return withMeasuredTeamGrants(runTrial(a, b, model, runs, trial), meta, trial)
 }
 
 export function simulate4AsyncWithEngine(a, b, model, runs, opts, asyncOpts) {
   if (opts?.engineVersion !== 'v4.1') return simulate4Async(a, b, model, runs, opts, asyncOpts)
   const { lineups, meta } = experimentFor(a, b, opts, model)
-  const result = runTrialAsync(a, b, model, runs, trialOptions(opts, lineups, [a, b]), asyncOpts)
-  return result.then(value => value === null ? null : ({ ...value, engineExperiment: meta }))
+  const trial = trialOptions(opts, lineups, [a, b])
+  const result = runTrialAsync(a, b, model, runs, trial, asyncOpts)
+  return result.then(value => value === null ? null : withMeasuredTeamGrants(value, meta, trial))
 }

@@ -1,6 +1,6 @@
 // Reuse an already opened report and its local bytes. Never fetch for an
 // Alpha provenance rule; missing or invalid bytes leave the old input alone.
-import { read } from './read.js'
+import { hasNoncombinedOpening, read } from './read.js'
 import { isV41WilliamsBaseRank } from './sim41-williams-base-iron-will.js'
 
 import { openedScarlettFlameBarrierEvidence } from './sim41-scarlett-opening-evidence.js'
@@ -8,17 +8,35 @@ const eligibleScarlettCarry = hero => hero?.id === 50026 && hero.weapon === 0 &&
   hero.skills?.some(s => s?.slot === 2 && Number.isSafeInteger(s.skillId) &&
     s.skillId >= 502610 && s.skillId <= 502614)
 
+// Marshall Full Assault team attack: only the two reviewed weapon and skill
+// level pairs. This decides whether the already cached bytes are re-read; the
+// simulation boundary still requires the immutable opening receipt, so a
+// coherent view edit here can never activate the rule.
+const eligibleMarshallTeamAttackCarry = hero => hero?.id === 50008 &&
+  (hero.weapon === 20 || hero.weapon === 30) && Array.isArray(hero.skills) &&
+  hero.skills.some(s => s?.skillId === 500855 && Number.isSafeInteger(s.skillLv) &&
+    ((hero.weapon === 20 && s.skillLv === 36) || (hero.weapon === 30 && s.skillLv === 40)))
+
 export function v41BrowserOpenedReport(player, openedReport, openedBytes) {
   if (!openedReport || openedReport.id !== player?.reportId || !openedBytes) return openedReport
   const williams = player.heroes?.some(h => h?.id === 50007 && h.weapon === 0 && isV41WilliamsBaseRank(h.star))
+  let marshall = false
   try {
-    if (!williams && !(player.heroes?.some(eligibleScarlettCarry) &&
-      openedReport.type === 8 && openedReport.version === 8)) return openedReport
+    // The Williams path never reads the report metadata. Everything else reads
+    // it inside the guarded block, so an unreadable field leaves the old input
+    // alone instead of throwing.
+    if (!williams) {
+      const ordinaryV8 = openedReport.type === 8 && openedReport.version === 8
+      const scarlett = ordinaryV8 && player.heroes?.some(eligibleScarlettCarry)
+      marshall = ordinaryV8 && player.heroes?.length === 5 &&
+        player.heroes.filter(eligibleMarshallTeamAttackCarry).length === 1
+      if (!scarlett && !marshall) return openedReport
+    }
     const candidate = read(openedBytes, { openingWire: true })
     if (candidate.id !== openedReport.id) return openedReport
     // Keep the existing Williams entry point. For Scarlett alone, require
     // full byte-backed proof here as well as at the simulation boundary.
-    return williams || player.heroes.some((h,i) => eligibleScarlettCarry(h) &&
+    return williams || (marshall && hasNoncombinedOpening(candidate)) || player.heroes.some((h,i) => eligibleScarlettCarry(h) &&
       openedScarlettFlameBarrierEvidence(candidate, player, i + 1))
       ? candidate : openedReport
   } catch {

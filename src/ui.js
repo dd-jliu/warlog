@@ -35,6 +35,7 @@ import { isV41MarshallTacticClock } from './sim41-marshall-tactic-clock.js'
 import { isV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
 import { v41McGregorSelfWindowNotes } from './sim41-mcgregor-self-window-output.js'
 import { isV41MurphyBarrierWindow } from './sim41-murphy-barrier-window.js'
+import { isMarshallTeamAttackWindow, marshallTeamAttackWindowNotes } from './sim41-marshall-team-attack-window-output.js'
 import { v41MurphyBarrierWindowNotes } from './sim41-murphy-barrier-window-output.js'
 import { simulate4AsyncWithEngine } from './sim41.js'
 import { progressEngineHtml } from './simulator-progress.js'
@@ -118,7 +119,7 @@ function drawEngineResult(){
  note.hidden=last.engineEffective!=='v4.1'
  if(note.hidden)return
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isV41ScarlettSelfEstimate(x)&&!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x))
+ const timings=last.engineApplied.filter(x=>!isV41ScarlettSelfEstimate(x)&&!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x)&&!isMarshallTeamAttackWindow(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
@@ -141,6 +142,7 @@ function drawEngineResult(){
  lines.push(...v41McGregorSelfWindowNotes(last.engineApplied,language))
  lines.push(...v41LuciusTeamShieldWindowNotes(last.engineApplied,language))
  lines.push(...v41LuciusAidShieldWindowNotes(last.engineApplied,language))
+ lines.push(...marshallTeamAttackWindowNotes(last.engineApplied,language))
  lines.push(...v41MurphyBarrierWindowNotes(last.engineApplied,language))
  const luciusWindows=last.engineApplied.filter(isV41LuciusTeamMarkerWindow)
  if(luciusWindows.length){
