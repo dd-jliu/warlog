@@ -1,4 +1,5 @@
-import {isMarshallLowCarry,openedMarshallLow,marshalRegularPeer} from './sim41-marshall-low-command.js'
+import {sameOpeningSource,contradictsBoundOpening} from './gorilla-entry-source.js'
+import {isMarshallLowCarry,openedMarshallLow,marshalRegularPeer,ordinaryMarshallSource} from './sim41-marshall-low-command.js'
 import { openedWilliamsLow, isWilliamsLowCarry } from './sim41-williams-low-iron-will.js'
 import { isScarlettArmorCarry, openedScarlettArmor } from './sim41-scarlett-armor-amount.js'
 import { isSarahSubmaxCarry, openedSarahSubmax } from './sim41-sarah-ally-amount.js'
@@ -189,14 +190,27 @@ export function v41BrowserWilliamsLowReport(player,report,bytes) {
 
 // Re-decode already cached bytes only. Do not pass enriched originals to
 // unrelated rules or accept an edited selected lineup.
-export function v41BrowserMarshallLowReport(player,report,bytes){
+// A null input is absent and can use the same report already proved by its peer.
+// An explicit incompatible source must not silently become an absent input.
+export function marshallLowSourceInput(player,report,bytes,selected=player){
  try {
-  if(!report||report.id!==player?.reportId||report.type!==8||report.version!==8||
-     player.heroes?.length!==5)return null
+  if(typeof player?.reportId!=='string'||!player.reportId||selected?.reportId!==player.reportId||
+     ![0,1].includes(player.side)||selected.side!==player.side||player.heroes?.length!==5||
+     contradictsBoundOpening(selected,8)||contradictsBoundOpening(player,8))return false
+  if(!report&&!bytes)return null
+  if(report&&(!ordinaryMarshallSource(selected,report)||!ordinaryMarshallSource(player,report)))return false
+  if(!report){
+    // Known bytes can veto a different-mode peer, but cannot open a missing view.
+    const source=read(bytes)
+    return ordinaryMarshallSource(selected,source)&&ordinaryMarshallSource(player,source)?null:false
+  }
   const valid=player.heroes.some(isMarshallLowCarry)?openedMarshallLow:marshalRegularPeer
-  if(valid(player,report))return report
-  if(!bytes)return null
-  const candidate=read(bytes,{openingWire:true})
-  return candidate.id===report.id&&valid(player,candidate)?candidate:null
- }catch{return null}
+  if(!bytes)return valid(player,report)?report:hasNoncombinedOpening(report)?false:null
+  const source=read(bytes,{openingWire:true})
+  if(!sameOpeningSource(selected,report,source)||!sameOpeningSource(player,report,source)||
+     (hasNoncombinedOpening(report)&&!valid(player,report)))return false
+  return valid(player,source)?source:false
+ }catch{return false}
 }
+// Both entry points must preserve a hard veto all the way to peer resolution.
+export const v41BrowserMarshallLowReport=marshallLowSourceInput

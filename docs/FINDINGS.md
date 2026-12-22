@@ -2348,3 +2348,26 @@ For these estimates alone, Alpha skips an extra basic when an ordinary v8 noncom
 No original is required: old saves, manual squads and absent, ambiguous or unreadable proof retain the prior estimate. The browser only reuses an already opened original or its locally available bytes, via a private channel; it never fetches a report for this check. Evidence is synthetic, not a game damage or timing measurement. Across 38 definitions × two sides, 314 projected damaging casts in five seconds in total were suppressed for each proven-contradiction series (example: Sarah 502701 at 1/2/3/4/5 seconds). Matched valid cases, unknowns and deliberately different selections keep their traces, and the fitted donors keep all 304 native casts. The definition census, default V4, Fit and existing projected magnitudes and clocks do not change.
 
 A separate reparse cannot overwrite the selected original's normalized identity: selected hero and original hero may omit type/summon, but if stated they must be own numeric regular/zero; the addressed decoded unit must own regular type and zero summon. A conflicting, inherited or malformed identity means no veto, even if the other view and source bytes look ordinary.
+
+### Marshall: ordinary-only Command Strategy must not borrow a Duel opening
+
+The V4.1 source-table estimates for Marshall’s base Lv1 Command Strategy
+(500810/500811) are unchanged: a lawful ordinary opening casts at 12 and 24
+seconds in a 25-second synthetic fight. The same genuine Champions Duel opening
+does **not** license either schedule. Before this correction, pairing a
+Duel-selected player with an otherwise identical ordinary packet bearing the
+same report ID could incorrectly produce both casts. An already-certified
+ordinary view could also mask contradictory cached bytes. These differences
+were reproduced at both ranks, in both player positions, with synthetic packets
+only; they are not evidence of a different in-game Duel clock.
+
+The selected source, displayed report and any supplied cached packet must agree
+on the private original report ID, mode and protocol. An explicit contradiction
+on the opponent’s side cannot be replaced by the caster’s copy of the report.
+A saved player has no persisted mode: its ID alone is not evidence, but an
+otherwise matching, genuine ordinary opening still qualifies. No new Duel
+support, damage effect, timer, Fit parameter, stored field or network request.
+This includes the case where the opponent has no displayed report or cached
+bytes: before borrowing the other view of the same original, the browser checks
+the actual selected player's identity, side and any private original binding.
+A saved player with no private binding is not treated as a known contradiction.

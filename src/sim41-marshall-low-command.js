@@ -3,6 +3,7 @@
 import {heroSkills} from './dict/heroskills.js'
 import {skillOf} from './skillmodel.js'
 import {hasNoncombinedOpening} from './read.js'
+import {sameOpeningSource} from './gorilla-entry-source.js'
 import {matchBaseOpening} from './sim41-base-marker-opening.js'
 import {originalOpeningWire,levelInTenRegularOpening,hasTenRegularOpening} from './opening-wire.js'
 
@@ -10,8 +11,11 @@ const HERO=50008, ATK=75151, SPEED=75750, KIND='marshall-low-team-command'
 // The other selected player may originate from a different battle. Check
 // that player's own original topology too, not the historical opponent of
 // the caster. A saved or caller-edited lineup cannot certify omitted support.
+export function ordinaryMarshallSource(player,report){
+ return report?.type===8&&sameOpeningSource(player,report,report)
+}
 export function marshalRegularPeer(player,report) {
- if(!hasTenRegularOpening(report)||!hasNoncombinedOpening(report)||report.type!==8||report.version!==8||
+ if(!ordinaryMarshallSource(player,report)||!hasTenRegularOpening(report)||!hasNoncombinedOpening(report)||
     !plainSide(player)||report.id!==player.reportId||![0,1].includes(player.side)||
     report.sides?.length!==2||!report.sides.every(s=>plainSide(s)&&s.npc===false&&s.monster===0)||
     player.heroes?.length!==5||report.units?.length!==10||!report.units.every(u=>u.unitType===1))return false
@@ -29,6 +33,14 @@ export function marshalRegularPeer(player,report) {
     skills&&same(hero.skills??[],skills,['skillId','skillLv','slot'])&&same(hero.effects??[],p.effects??[],['effectId','value'])&&
     same(hero.gear??[],p.gear??[],['equipId','equipLv','promote'])
  })
+}
+// A peer without its own enhanced evidence may reuse the other side of the
+// *same* authenticated report. Never substitute for an explicit contradiction.
+export function marshallPeerFromSources(p,i,sources){
+ const r=sources[i]
+ if(marshalRegularPeer(p,r))return true
+ if(r!=null&&(!ordinaryMarshallSource(p,r)||hasNoncombinedOpening(r)))return false
+ return sources.some(other=>marshalRegularPeer(p,other))
 }
 const specs=new Map([[500810,{star:0,rank:1,window:6000}],[500811,{star:1,rank:6,window:7000}]])
 const rows=new Map(heroSkills[HERO].skills.map(s=>[s.id,s]))
@@ -54,7 +66,7 @@ function specFor(h) {
 export const isMarshallLowCarry=h=>!!specFor(h)
 export function openedMarshallLow(roster,report) {
  const h=roster?.heroes?.find(isMarshallLowCarry)
- if(!h||!plainSide(roster)||!Array.isArray(report?.units)||report.units.length!==10||
+ if(!h||!ordinaryMarshallSource(roster,report)||!plainSide(roster)||!Array.isArray(report?.units)||report.units.length!==10||
     !report.units.every(u=>u?.unitType===1)||!report.sides?.every(plainSide))return null
  const p=matchBaseOpening(roster,report,isMarshallLowCarry,{
   expectedRank:h.star,explicitZeroAwakening:true,expectMeasuredTacticSpeed:true})

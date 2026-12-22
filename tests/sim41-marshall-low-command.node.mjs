@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {skillModel} from '../src/dict/skillmodel.js'
 import {marshallLowNotes} from '../src/sim41-marshall-low-output.js'
-import {v41BrowserMarshallLowReport} from '../src/sim41-browser-opening.js'
+import {v41BrowserMarshallLowReport,marshallLowSourceInput} from '../src/sim41-browser-opening.js'
 import {simulationScheduleStatus} from '../src/sim41-basic-star-output.js'
 import {skillName} from '../src/dict/skillnames.js'
-import {make,carry,speed,float,scalar,identity} from '../scripts/fixtures/gold17-support-opening.mjs';import {read} from '../src/read.js';import {toPlayer} from '../src/players.js';import {builtinModel4,lineUp4} from '../src/sim4.js';import {simulate4WithEngine,simulate4AsyncWithEngine} from '../src/sim41.js';import {simulate4 as native} from '../src/sim41-core.js';import {isMarshallLowCarry,openedMarshallLow,safeMarshallLowBattle,applyMarshallLow} from '../src/sim41-marshall-low-command.js';
+import {make,carry,speed,float,scalar,identity} from '../scripts/fixtures/gold17-support-opening.mjs';import {read} from '../src/read.js';import {toPlayer,restoreSimulationInputs} from '../src/players.js';import {builtinModel4,lineUp4} from '../src/sim4.js';import {simulate4WithEngine,simulate4AsyncWithEngine} from '../src/sim41.js';import {simulate4 as native} from '../src/sim41-core.js';import {isMarshallLowCarry,openedMarshallLow,safeMarshallLowBattle,applyMarshallLow} from '../src/sim41-marshall-low-command.js';
 const ids=[50006,50009,50022,50021,50014,50010,50016,50017,50014,50012],zero=speed(float(2,0),75750);
 function fx(star=0,side=0,cfg={},extra=[]){const id=500810+star,j=5*side+2,bytes=Uint8Array.from([...make({heroId:50008,j,unitIds:ids,rank:1+5*star,carries:carry(id,1,2),effect:zero,fields:scalar(2,150),...cfg}),...extra]);const r=read(bytes,{openingWire:true}),pair=r.sides.map((_,k)=>toPlayer(r,k));return {id,j,side,star,bytes,r,pair,caster:pair[side].heroes[j%5]}}
 const m={...builtinModel4,buffs:1,shields:0,counter:0,defScale:0,scale:0,spread:0,cap:25,seed:19};
@@ -134,4 +134,83 @@ test('different-report ordinary type alone cannot launder a summoned actor or in
  for(const mutate of [(p)=>{p.heroes[2].summonId=20},(p)=>{p.heroes[2].unitIndex=9},(p)=>{p.heroes[2].unitType=2},
    (_,r)=>{r.sides[1].heroes[2].unitIndex=9},(_,r)=>{r.sides[1].heroes[2].summonId=20},(_,r)=>{r.units[7].index=9},
    (_,r)=>{r.units[7].heroId=50018},(_,r)=>{r.units[7].summonId=20}])check(external(scalar(20,0)),mutate,false)
+})
+
+test('ordinary-only Command Strategy: bound Duel players cannot borrow same-ID ordinary source on either side',()=>{
+ for(const star of [0,1])for(const side of [0,1]){
+  const a=fx(star,side),b=fx(star,side,{mode:24}),peer=1-side
+  const run=(pair,src,ver='v4.1')=>simulate4WithEngine(...pair,m,1,{...opt,engineVersion:ver,marshallLowReports:src})
+  const list=(owner,other)=>side===0?[owner,other]:[other,owner],ok=[12000,24000]
+  const times=o=>casts(o,a.id,side).map(e=>e.t)
+  assert.equal(a.r.id,b.r.id)
+  assert.deepEqual(times(run(a.pair,list(a.r,a.r))),ok)
+  // Genuine original with available evidence on only one side still works.
+  for(const other of [null,undefined,read(a.bytes)])assert.deepEqual(times(run(a.pair,list(a.r,other))),ok)
+  // Saved players lose private mode; a matching real opened ordinary source still works.
+  assert.deepEqual(times(run(structuredClone(a.pair),list(a.r,a.r))),ok)
+  for(const [pair,src] of [
+   [b.pair,list(b.r,b.r)], [b.pair,list(a.r,a.r)],
+   [list(b.pair[side],a.pair[peer]),list(a.r,a.r)],
+   [list(a.pair[side],b.pair[peer]),list(a.r,a.r)],
+   [a.pair,list(a.r,b.r)], [a.pair,list(a.r,false)],
+   [a.pair,list(a.r,{...a.r})], [a.pair,list(b.r,a.r)],
+   [list(a.pair[side],b.pair[peer]),list(a.r,null)],
+  ]){
+   assert.deepEqual(times(run(pair,src)),[])
+   assert.deepEqual(run(pair,src),run(pair,[null,null]))
+   assert.deepEqual(run(pair,src,'v4'),run(pair,[null,null],'v4'))
+  }
+ }
+})
+
+test('ordinary-only Command Strategy: current original, bytes and original selection cannot mask a conflicting mode',()=>{
+ for(const star of [0,1])for(const side of [0,1]){
+  const a=fx(star,side),b=fx(star,side,{mode:24})
+  for(const i of [side,1-side]){
+   const pa=a.pair[i],pb=b.pair[i],restored=structuredClone(pa)
+   assert.ok(marshallLowSourceInput(restored,read(a.bytes),a.bytes,pa))
+   assert.ok(marshallLowSourceInput(restored,a.r,null,pa))
+   assert.equal(marshallLowSourceInput(restored,read(a.bytes),null,pa),null)
+   assert.equal(marshallLowSourceInput(restored,null,null,pa),null)
+   assert.equal(marshallLowSourceInput(restored,null,a.bytes,pa),null)
+   for(const [p,display,bytes,selected] of [[pb,a.r,a.bytes,pb],[restored,a.r,a.bytes,pb],
+     [restored,b.r,a.bytes,pa],[restored,a.r,b.bytes,pa],[restored,read(a.bytes),b.bytes,pa],
+     [pb,a.r,null,pb],[restored,null,b.bytes,pa],[restored,{...a.r},a.bytes,pa],
+     [restored,read(a.bytes),Uint8Array.of(255),pa],[restored,a.r,a.bytes,a.pair[1-i]]]){
+    assert.equal(marshallLowSourceInput(p,display,bytes,selected),false)
+    assert.equal(v41BrowserMarshallLowReport(p,display,bytes,selected),false)
+   }
+   const forged=fx(star,side,{mode:24});forged.r.type=8
+   assert.equal(marshallLowSourceInput(restored,forged.r,a.bytes,pa),false)
+  }
+ }
+})
+
+test('no local bytes/view: an original selection still vetoes a contradictory peer after normal UI spread/restore',()=>{
+ for(const star of [0,1])for(const side of [0,1]){
+  const other=1-side,a=fx(star,side),b=fx(star,side,{mode:24})
+  const invalid=read(Uint8Array.from([...a.bytes,...scalar(2,8)]),{openingWire:true})
+  const genuine=a.pair[other],foreign=fx(star,side);foreign.bytes[1]^=1
+  const foreignPlayer=toPlayer(read(foreign.bytes),other)
+  // UI supplies the selected record separately from the stripped/restored runtime copy.
+  const runtime=restoreSimulationInputs({...genuine,heroes:genuine.heroes.slice()},null)
+  for(const [selected,shouldRun] of [
+    [genuine,true],[structuredClone(genuine),true],
+    [b.pair[other],false],[a.pair[side],false],[foreignPlayer,false],
+    [{...genuine,reportId:foreignPlayer.reportId},false],[toPlayer(invalid,other),false],
+  ]){
+   const proof=marshallLowSourceInput(runtime,null,null,selected)
+   assert.equal(proof,shouldRun?null:false)
+   assert.equal(v41BrowserMarshallLowReport(runtime,null,null,selected),proof)
+   const pair=[...a.pair];pair[other]=runtime
+   const reports=side===0?[a.r,proof]:[proof,a.r]
+   const cfg={...opt,engineVersion:'v4.1'}
+   const result=simulate4WithEngine(...pair,m,1,{...cfg,marshallLowReports:reports})
+   assert.deepEqual(casts(result,a.id,side).map(e=>e.t),shouldRun?[12000,24000]:[])
+   if(!shouldRun)assert.deepEqual(result,simulate4WithEngine(...pair,m,1,cfg))
+  }
+  // An altered ID on a genuine original is not repaired by making the unbound view match.
+  const edited=toPlayer(a.r,other);edited.reportId=foreignPlayer.reportId
+  assert.equal(marshallLowSourceInput({...runtime,reportId:edited.reportId},null,null,edited),false)
+ }
 })

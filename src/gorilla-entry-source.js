@@ -1,4 +1,4 @@
-// Private provenance for the Gorilla troop-input join only. The saved Player
+// Private opening-envelope provenance. The saved Player
 // has no mode field: its report ID is not a license to swap the opened source.
 const reports=new WeakMap(),players=new WeakMap()
 const supported=t=>t===8||t===24
@@ -37,8 +37,17 @@ function current(report){
 export function bindTroopPlayer(player,report){
   if(reports.has(report))players.set(player,current(report))
 }
-export function sameTroopSource(player,displayed,original){
+// A saved record is unbound (unknown), not contradictory. A player derived
+// from an invalid original is explicitly bound to null and cannot borrow proof.
+export function contradictsBoundOpening(player,expectedMode){
+  if(!players.has(player))return false
+  const p=players.get(player)
+  return !p||p.id!==player.reportId||p.mode!==expectedMode
+}
+export function sameOpeningSource(player,displayed,original){
   const a=current(displayed),b=current(original),p=players.get(player)
   return !!a&&!!b&&a.id===b.id&&a.mode===b.mode&&player?.reportId===a.id&&
     (!players.has(player)||(p?.id===a.id&&p.mode===a.mode))
 }
+// Backwards-compatible name for the separately guarded Gorilla troop-input lane.
+export const sameTroopSource=sameOpeningSource

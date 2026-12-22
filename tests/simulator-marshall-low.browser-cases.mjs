@@ -4,9 +4,9 @@ import {checkMarkerInBrowser} from './simulator-scarlett-top.browser-cases.mjs'
 // Fresh in-memory protobuf only. Compare two exact low ranks with explicit zero speed with the
 // absent-speed control under the same cached-BIN browser path as normal users.
 export function makeMarshallLowBrowserCases({u,l,f,read,toPlayer,fixtures}){
- return ['zero-star','one-star','missing-speed'].map((key,i)=>{
+ return ['zero-star','one-star','missing-speed','duel'].map((key,i)=>{
   const one=key==='one-star',id=String(1000000000000000061n+BigInt(i)),name='Synthetic Marshall '+key
-  const pack=Buffer.concat([u(1,id),u(2,8),u(20,8),u(23,0),
+  const pack=Buffer.concat([u(1,id),u(2,key==='duel'?24:8),u(20,8),u(23,0),
    ...[name,'Synthetic Marshall opponent'].map(n=>l(6,l(1,l(2,Buffer.from(n)),u(4,98765)),u(6,8100000),u(14,2500))),
    ...[50006,50009,50022,50008,50027,50006,50010,50016,50017,50014].map((h,k)=>
      l(8,u(1,h),u(2,150),u(3,k+1),u(7,30000000),u(9,30000000),u(10,k===3?(one?6:1):26),u(13,500),u(16,1),
@@ -22,7 +22,7 @@ export function makeMarshallLowBrowserCases({u,l,f,read,toPlayer,fixtures}){
  })
 }
 export const marshallLowNotes={
- eligible:({key})=>key!=='missing-speed',
+ eligible:({key})=>['zero-star','one-star'].includes(key),
  matches:({key})=>{
   const sec=key==='one-star'?7:6
   return {en:new RegExp('^A .+living allied heroes gain \\+6\\.15% attack for '+sec+' seconds'),

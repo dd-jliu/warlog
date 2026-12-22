@@ -18,7 +18,7 @@ import { isV41BasicStarAddition, v41BasicStarNotes, v41KimberlyTriggerNotes, v41
 import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
 import { isMcgregorEw30FirstNormal, mcgregorEw30FirstNormalNotes } from './sim41-mcgregor-ew30-first-normal.js'
 import { isAdamBaseReceipt, isAdamBaseAmountReceipt, isAdamBaseWindowReceipt, adamBaseNotes } from './sim41-adam-base-affinity.js'
-import { v41BrowserScarlettArmorReport, v41BrowserMarshallLowReport, v41BrowserWilliamsLowReport, v41BrowserAdamBaseReport, v41BrowserOpenedReport, v41BrowserMurphyAmountReport, v41BrowserMcgregorEw30Report, v41BrowserLuciusBasePrimaryReport, v41BrowserScarlettTopReport, v41BrowserMarshallBaseReport, v41BrowserWilliamsTopReport, v41BrowserSarahAmountReport } from './sim41-browser-opening.js'
+import { v41BrowserScarlettArmorReport, marshallLowSourceInput, v41BrowserWilliamsLowReport, v41BrowserAdamBaseReport, v41BrowserOpenedReport, v41BrowserMurphyAmountReport, v41BrowserMcgregorEw30Report, v41BrowserLuciusBasePrimaryReport, v41BrowserScarlettTopReport, v41BrowserMarshallBaseReport, v41BrowserWilliamsTopReport, v41BrowserSarahAmountReport } from './sim41-browser-opening.js'
 import { browserBasicStarOrigin } from './sim41-basic-star-origin.js'
 import { browserGorillaEntryReport, gorillaEntryNotes, isGorillaEntry } from './sim41-gorilla-entry.js'
 import { isMarshallBaseReceipt, marshallBaseNotes } from './sim41-marshall-base-window.js'
@@ -935,8 +935,8 @@ export async function run(){
   // Match the selected original itself, not a byte reparse performed by a hero rule.
   const basicStarOriginReports=selectedOriginals?.map((r,i)=>browserBasicStarOrigin(sides[i],r,binaries.get(sides[i].reportId)))
   const gorillaEntryReports=selectedOriginals?.map((r,i)=>browserGorillaEntryReport(sides[i],r,binaries.get(sides[i].reportId),selected[i].player))
-  const marshallLowReports=sides.some(p=>p?.heroes?.some(isMarshallLowCarry))?openedReports?.map((report,i)=>
-    v41BrowserMarshallLowReport(sides[i],report,binaries.get(sides[i].reportId))):undefined
+  const marshallLowReports=sides.some(p=>p?.heroes?.some(isMarshallLowCarry))?selectedOriginals?.map((report,i)=>
+    marshallLowSourceInput(sides[i],report,binaries.get(sides[i].reportId),selected[i].player)):undefined
   const williamsLowReports=openedReports?.map((report,i)=>
     v41BrowserWilliamsLowReport(sides[i],report,binaries.get(sides[i].reportId)))
   const adamBaseReports=openedReports?.map((report,i)=>
