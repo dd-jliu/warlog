@@ -869,13 +869,17 @@ try {
     })()`)
     assert.ok(candidateNotes, 'Pending notes stay outside Shipped changes: ' + lang)
     assert.match(candidateNotes.title, { zh: /尚未发布/, en: /not yet released/, de: /noch nicht veröffentlicht/ }[lang])
-    assert.equal(candidateNotes.heroes.length, 4)
+    assert.equal(candidateNotes.heroes.length, 7)
     assert.match(candidateNotes.heroes[0], lang === 'zh' ? /麦格雷戈/ : /McGregor/)
     assert.match(candidateNotes.heroes[1], lang === 'zh' ? /卢修斯/ : /Lucius/)
     assert.match(candidateNotes.heroes[2], lang === 'zh' ? /卢修斯/ : /Lucius/)
     assert.match(candidateNotes.heroes[3], lang === 'zh' ? /墨菲/ : /Murphy/)
     assert.match(candidateNotes.notes[2], {zh:/也不重抽/, en:/without drawing again/, de:/kein Ersatzziel/}[lang])
     assert.match(candidateNotes.notes[3], {zh:/不代表.*减少 32%/, en:/not a flat 32% cut/, de:/nicht pauschal um 32 %/}[lang])
+    assert.match(candidateNotes.heroes[4], /Scarlett/)
+    assert.match(candidateNotes.notes[4], { zh: /27\.18 秒改为 9 秒/, en: /9 s per grant instead of 27\.18 s/, de: /9 s statt 27,18 s/ }[lang])
+    assert.match(candidateNotes.heroes[5], { zh: /不等于零伤害/, en: /not zero damage/, de: /nicht null Schaden/ }[lang])
+    assert.match(candidateNotes.notes[6], { zh: /原始战报和历史存档保留/, en: /Raw reports and previous saves are retained/, de: /Originalberichte und frühere Speicherstände bleiben erhalten/ }[lang])
     const expectedSupport = supportCopy[lang]
     const notes = await evalJs('(() => { const header = [...document.querySelectorAll("main section.card > h2")]' +
       '.find(el => el.textContent === ' + JSON.stringify(expectedSupport.heading) + ');' +

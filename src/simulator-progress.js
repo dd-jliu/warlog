@@ -39,12 +39,19 @@ const copy = {
     },
     candidates: {
       title: '候选改动（尚未发布）',
+      heroesTitle: '英雄技能',
       scope: '只适用于已打开且阵容未修改的特定普通 PvP 战报；不改变默认 V4。',
       heroes: [
         ['麦格雷戈（专武 30 级，3 号位，40 级普攻）', '首次普攻从开场后 1.00 秒改为 1.35 秒发起，后续间隔仍是 1.35 秒。这里指发起攻击，不是命中。'],
         ['卢修斯（无专武，30 级基础战技）', '主减伤生效后，模拟时长从 17.49 秒改为 8 秒。这是技能表估算，不是护盾时长，也不是战报实测的失效时间。'],
         ['卢修斯（无专武，30 级基础战技）：额外保护', '按技能表，额外保护仅限空军。模拟抽到已核实的坦克或导弹英雄时，不给这份保护，也不重抽；主减伤不变。这不是战报证实的选人规则。'],
         ['墨菲（专武 30 级，技能槽 2 的 40 级钢铁壁垒Ⅱ型）', '减伤标记的名义值从 0.311 改为 0.320，持续时间仍是 8 秒。不代表每次实际受到的伤害都减少 32%。'],
+        ['金色 Scarlett：火焰壁垒', '仅限阶位 26、无专武、技能槽 2 的 30 级战技。按技能表，自身减伤每次从 27.18 秒改为 9 秒；该阶位的实战时长未验证。队友减伤和护盾不变。'],
+      ],
+      interfaceTitle: '模拟结果与玩家存档',
+      interfaceRows: [
+        ['无人机：未计算不等于零伤害', '普通模拟器仅在无人机已有可攻击目标，却因缺少自身攻击力而跳过已支持的直接攻击时提示。伤害公式不变。'],
+        ['Gorilla：区分开战数据与战后统计', '新保存的玩家阵容不再携带上一场的 Gorilla 技能结算统计。原始战报和历史存档保留；输出和承伤公式不变。'],
       ],
     },
     murphyWindow: '仅在原普通 PvP 阵容核实、墨菲的专武和战技分别为 15 级／35 级或 30 级／40 级时，钢铁壁垒Ⅱ型的原有减伤生效后持续 8 秒。当时只调整了时长，没有调整目标、减伤量、护盾或施放间隔。专武 30 级的实战中，首次减伤晚于施放；本次不调整模拟中的减伤生效时点，专武的其他效果也不变。',
@@ -104,12 +111,19 @@ const copy = {
     },
     candidates: {
       title: 'Candidate changes (not yet released)',
+      heroesTitle: 'Hero skills',
       scope: 'Only for specific already-opened, unedited regular PvP lineups. Default V4 is unchanged.',
       heroes: [
         ['McGregor (exclusive weapon Lv. 30, position 3, Lv. 40 basic attack)', 'The first basic attack starts at 1.35 s instead of 1.00 s. Later attacks are still spaced 1.35 s apart. This is the start of the attack, not the hit.'],
         ['Lucius (no exclusive weapon, Lv. 30 base tactic)', 'Once the primary damage reduction is granted, its modeled duration changes from 17.49 s to 8 s. This skill-table estimate is neither a shield duration nor an expiry observed in a battle report.'],
         ['Lucius (no exclusive weapon, Lv. 30 base tactic): extra protection', 'The skill table limits extra protection to Aircraft. If the draw picks a verified Tank or Missile ally, the simulator skips the extra protection without drawing again. Primary protection is unchanged. Battle reports have not confirmed this selection rule.'],
         ['Murphy (exclusive weapon Lv. 30, Lv. 40 Ironclad Barrier II in skill slot 2)', 'The reduction marker uses 0.320 instead of 0.311 for the same 8 seconds. That is its nominal value, not a flat 32% cut to final damage.'],
+        ['Gold Scarlett: Flame Barrier', 'Rank 26 only, no exclusive weapon, Lv. 30 tactic in skill slot 2. The skill table gives her own damage reduction 9 s per grant instead of 27.18 s. That duration is unverified in battles at this rank. Ally protection and shields are unchanged.'],
+      ],
+      interfaceTitle: 'Simulation results and saved lineups',
+      interfaceRows: [
+        ['Drone: not calculated is not zero damage', 'The regular Simulator shows a notice only when a supported direct attack has a target but is skipped because the drone’s own attack power is missing. The damage formula is unchanged.'],
+        ['Gorilla: keep post-battle totals out of starting data', 'Newly saved lineups omit the Gorilla’s per-skill totals from the finished fight. Raw reports and previous saves are retained. Damage dealt and damage taken formulas are unchanged.'],
       ],
     },
     murphyWindow: 'With a matching original ordinary PvP lineup and Murphy’s exclusive weapon and tactic at levels 15/35 or 30/40, Ironclad Barrier II’s existing damage reduction lasts 8 seconds after application. At weapon level 30, the first observed grant followed the cast declaration. This change does not adjust the modeled application time or separate exclusive-weapon effects. That earlier duration change did not alter recipients, strength, shields or cast timing.',
@@ -169,12 +183,19 @@ const copy = {
     },
     candidates: {
       title: 'Geplante Änderungen (noch nicht veröffentlicht)',
+      heroesTitle: 'Heldenfähigkeiten',
       scope: 'Nur für bestimmte bereits geöffnete, unveränderte Aufstellungen aus regulären PvP-Berichten. V4 bleibt unverändert.',
       heroes: [
         ['McGregor (Spezialwaffe Stufe 30, Position 3, Standardangriff Stufe 40)', 'Der erste Standardangriff startet nach 1,35 s statt nach 1,00 s. Der Abstand zwischen späteren Angriffen bleibt bei 1,35 s. Gemeint ist der Angriffsbeginn, nicht der Treffer.'],
         ['Lucius (ohne Spezialwaffe, Basistaktik Stufe 30)', 'Sobald die primäre Schadensminderung greift, beträgt ihre modellierte Dauer 8 s statt 17,49 s. Diese Schätzung aus der Fertigkeitstabelle ist weder eine Schilddauer noch ein im Kampfbericht beobachtetes Ende.'],
         ['Lucius (ohne Spezialwaffe, Basistaktik Stufe 30): Zusatzschutz', 'Laut Fertigkeitstabelle ist der Zusatzschutz nur für Flugzeuge vorgesehen. Fällt die Wahl auf einen bestätigten Panzer- oder Raketenhelden, vergibt die Simulation den Zusatzschutz nicht und zieht kein Ersatzziel. Der Hauptschutz bleibt unverändert. Kampfberichte bestätigen diese Zielwahl nicht.'],
         ['Murphy (Spezialwaffe Stufe 30, Eiserne Festung II Stufe 40 in Fertigkeitsplatz 2)', 'Der Nennwert der Schadensminderung steigt von 0,311 auf 0,320. Die Dauer bleibt bei 8 Sekunden. Der erlittene Schaden sinkt dadurch nicht pauschal um 32 %.'],
+        ['Goldene Scarlett: Flammenbarriere', 'Nur Rang 26, ohne Spezialwaffe, Taktik auf Stufe 30 in Fertigkeitsplatz 2. Laut Fertigkeitstabelle hält die eigene Schadensreduktion je Anwendung 9 s statt 27,18 s. Für diesen Rang ist die Dauer im Kampf nicht bestätigt. Schutz für Verbündete und Schilde bleiben unverändert.'],
+      ],
+      interfaceTitle: 'Simulationsergebnisse und gespeicherte Aufstellungen',
+      interfaceRows: [
+        ['Drohne: nicht berechnet bedeutet nicht null Schaden', 'Der reguläre Simulator zeigt den Hinweis nur, wenn ein unterstützter Direktangriff ein Ziel hat, aber wegen des fehlenden eigenen Angriffswerts der Drohne ausfällt. Die Schadensformel bleibt unverändert.'],
+        ['Gorilla: Kampfstatistiken gehören nicht zu den Startwerten', 'Neu gespeicherte Aufstellungen enthalten keine Fertigkeitsstatistik des Gorillas aus dem abgeschlossenen Kampf. Originalberichte und frühere Speicherstände bleiben erhalten. Die Formeln für verursachten und erlittenen Schaden ändern sich nicht.'],
       ],
     },
     murphyWindow: 'Bei passender Originalaufstellung eines normalen PvP-Kampfs und Murphys Spezialwaffe und Taktik auf den Stufen 15/35 oder 30/40 hält die bestehende Schadensreduktion von Eiserne Festung II nach der Anwendung 8 Sekunden. Bei Spezialwaffenstufe 30 setzte die erstmals beobachtete Reduktion nach dem Einsatz ein. Der modellierte Anwendungszeitpunkt und separate Spezialwaffeneffekte bleiben unverändert. Die damalige Änderung der Dauer betraf weder Empfänger noch Stärke, Schilde oder Einsatzzeitpunkt.',
@@ -235,6 +256,7 @@ export function progressEngineHtml(language) {
     return `<ul class="progress-stage-list" role="list"><li data-progress-stage="${key}"><h3 id="progress-stage-${key}">${esc(label)}</h3><div class="progress-stage-copy">${paragraphs}</div></li></ul>`
   }
   const limits = (key, label) => `<div data-progress-limits="${key}"><h4>${esc(label)}</h4><ul class="notes">${c.limits[key].map(t => `<li data-progress-limit="${key}">${esc(t)}</li>`).join('')}</ul></div>`
+  const noteList = rows => `<ul class="notes">${rows.map(([label, note]) => `<li><strong>${esc(label)}</strong><p>${esc(note)}</p></li>`).join('')}</ul>`
   const heroChanges = Object.entries(releaseGroups).map(([group, entries]) => `<div class="progress-release-group" data-progress-release-group="${group}">
       <h4>${esc(c.groupTitles[group])}</h4>
       <ul class="notes">${entries.map(([key, name]) => {
@@ -274,8 +296,11 @@ export function progressEngineHtml(language) {
         </div>
         <div class="progress-release-group" data-progress-candidates>
           <h4>${esc(c.candidates.title)}</h4>
+          <h5>${esc(c.candidates.heroesTitle)}</h5>
           <p>${esc(c.candidates.scope)}</p>
-          <ul class="notes">${c.candidates.heroes.map(([hero, note]) => `<li><strong>${esc(hero)}</strong><p>${esc(note)}</p></li>`).join('')}</ul>
+          ${noteList(c.candidates.heroes)}
+          <h5>${esc(c.candidates.interfaceTitle)}</h5>
+          ${noteList(c.candidates.interfaceRows)}
         </div>
       </section>
       <section aria-labelledby="progress-stage-plan">${stage(3)}</section>
