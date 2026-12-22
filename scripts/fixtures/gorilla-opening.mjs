@@ -7,7 +7,7 @@ export const m=(k,...v)=>{const b=cat(v);return cat(vint(k*8+2),vint(b.length),b
 export const countRow=(id,n)=>cat(s(1,id),s(6,n))
 export const troop=(id,n)=>m(24,s(1,id),m(2,countRow(id,n)))
 export function gorillaOpening(opts={}){
-  const {id=1234567890123456789n,owner=0,actual=50,regular=100,cap=350,addG=true,optionalRows=true,
+  const {id=1234567890123456789n,owner=0,mode=8,actual=50,regular=100,cap=350,addG=true,optionalRows=true,
     unitFields=(j,slot,fields)=>fields,sideFields=(j,fields)=>fields,extraUnits=[],header=[]}=opts
   const side=j=>{const n=j===owner?regular*5+(addG?actual:0):600
     const f={identity:m(1,m(1,Buffer.from('synthetic-'+j)),m(2,Buffer.from('s'+j))),
@@ -20,5 +20,5 @@ export function gorillaOpening(opts={}){
     return m(8,...Object.values(unitFields(j,slot,f)))}
   const units=ids.map((id,k)=>unit(Math.floor(k/5),k%5+1,id,k+1,1,160,Math.floor(k/5)===owner?regular:120))
   if(addG)units.push(unit(owner,6,1000000,13+owner,4,cap,actual))
-  return cat(s(1,id),s(2,8),s(20,8),...header,side(0),side(1),units,extraUnits)
+  return cat(s(1,id),s(2,mode),s(20,8),...header,side(0),side(1),units,extraUnits)
 }

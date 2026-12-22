@@ -2,10 +2,12 @@ import assert from 'node:assert/strict'
 import {gorillaOpening,s,m,countRow} from '../scripts/fixtures/gorilla-opening.mjs'
 import {checkMarkerInBrowser} from './simulator-scarlett-top.browser-cases.mjs'
 
-export function makeGorillaEntryCases({read,toPlayer,fixtures}){
-  return ['eligible','ambiguous','edited','saved-only','equal','saved-hp-string','saved-max-only','saved-zero'].map((key,i)=>{
+export function makeGorillaEntryCases({read,toPlayer,fixtures},duel=false){
+  // The actual browser cache retains five reports. Each cohort runs in a fresh private profile.
+  const keys=duel?['champions-duel','duel-edited']:['eligible','ambiguous','edited','saved-only','equal','saved-hp-string','saved-max-only','saved-zero']
+  return keys.map((key,i)=>{
     const id=String(1000000000000000091n+BigInt(i)),name='Synthetic Gorilla entry '+key
-    const bin=gorillaOpening({id,cap:key==='equal'?50:350,sideFields:(j,f)=>({...f,
+    const bin=gorillaOpening({id,mode:['champions-duel','duel-edited'].includes(key)?24:8,cap:key==='equal'?50:350,sideFields:(j,f)=>({...f,
       identity:m(1,m(2,Buffer.from(j?'Synthetic bench opponent':name)),s(4,98765)),
       power:s(6,8100000),cap:null,
       types:!j&&key==='ambiguous'?m(12,countRow(3015,550)):f.types})})
@@ -13,11 +15,11 @@ export function makeGorillaEntryCases({read,toPlayer,fixtures}){
     // Existing local BIN restoration supplies these fields on the normal page.
     const saved=key.startsWith('saved-')
     if(!saved)for(const h of p.heroes)delete h.soldiers
-    if(key==='edited')p.heroes.reverse()
+    if(['edited','duel-edited'].includes(key))p.heroes.reverse()
     if(key==='saved-hp-string')p.gorilla.hp=String(p.gorilla.hp)
     if(key==='saved-max-only')delete p.gorilla.hp
     if(key==='saved-zero'){p.soldiers=0;for(const h of p.heroes)h.soldiers=0}
-    fixtures.push(p);return {id,name,key,bin:saved?null:bin.toString('base64')}
+    fixtures.push(p);return {id,name,key,eligible:['eligible','champions-duel'].includes(key),bin:saved?null:bin.toString('base64')}
   })
 }
 export async function checkGorillaEntryInBrowser(opts){
@@ -34,7 +36,7 @@ export async function checkGorillaEntryInBrowser(opts){
 },undefined,async({lang,version,fixture})=>{
     const cur=await readout(),run=fixture.key+':'+version
     assert.match(cur.seed,/^\d+$/);if(seeds.has(run))assert.equal(cur.seed,seeds.get(run));else seeds.set(run,cur.seed)
-    const expected=!['equal','saved-zero'].includes(fixture.key)&&(fixture.key!=='eligible'||version==='v4')
+    const expected=!['equal','saved-zero'].includes(fixture.key)&&(!fixture.eligible||version==='v4')
     assert.equal(cur.rows.length,expected?1:0,run+' '+lang+' '+JSON.stringify(cur.rows))
     if(expected){
       const [[side,line]]=cur.rows;assert.equal(side,'0')

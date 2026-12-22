@@ -6,14 +6,17 @@ import { dominatorTrain } from './dominator.js'
 import { reportHpFields } from './report-hp.js'
 import { openingWireObserver } from './opening-wire.js'
 import { captureDeployment, deploymentMatches } from './gorilla-deployment.js'
+import { troopEnvelope, sameTroopSource } from './gorilla-entry-source.js'
 const deployments = new WeakMap()
-export const gorillaEntryOf = (player, report, original=report) => deploymentMatches(player, report, deployments.get(original))
+export const gorillaEntryOf = (player, report, original=report) => sameTroopSource(player,report,original)
+  ? deploymentMatches(player,report,deployments.get(original)):null
 // Only an actual opt-in byte decode can attest to the original envelope;
 // never infer an omitted false from a saved or caller-supplied report.
 const noncombinedOpenings = new WeakSet()
 export const hasNoncombinedOpening = report => noncombinedOpenings.has(report)
 export function read(bytes, { openingWire = false, deploymentWire = false } = {}){
  const wireEvidence = openingWire ? openingWireObserver() : null
+ const envelope = troopEnvelope()
  const deploy = deploymentWire ? captureDeployment() : null
  let combinedFlagSeen=false, noncombined=true
  let i=0;const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.length),string=new TextDecoder()
@@ -41,6 +44,8 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
   noncombined=!combinedFlagSeen && w===0 && raw===0n && i-fieldStart===3
   combinedFlagSeen=true
  }
+ // Retain only the small root envelope, even on the ordinary UI cache decode.
+ if(level===0) envelope.field(rawTag,raw,tagEnd-fieldStart,i-tagEnd,i<=end)
  if(scope) deploy.observe(o,scope,rawTag,raw,v,i<=end,tagEnd-fieldStart,headerEnd-tagEnd,i-headerEnd)
  if(wireEvidence) wireEvidence.observe(o,name,rawTag,raw,v,i<=end)
  if(k&&v!==undefined){if(multi)(o[k]??=[]).push(v);else o[k]=v}
@@ -60,11 +65,12 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
  const reportHp=reportHpFields(u.hpBeforeStart,u.maxHp)
  return {id:u.heroId,...(reportHp?{reportHp}:{}),name:(heroes[u.heroId]||legacyHeroes[u.heroId])?.name||'#'+u.heroId,level:u.heroLevel,star:u.rankLv,hp:Number(u.hpBeforeStart||u.maxHp),weapon:u.weaponLevel||0,wp:u.weaponPower,gear:(u.equipInfos||[]).sort((a,b)=>slot(a)-slot(b)),skills:u.skillInfos,effects:u.effects,damage:u.stat?.damage||0,crit:u.stat?.critNum||0,stat:u.stat||null,unitIndex:u.index,soldiers:(u.soldierBeforeStart||[]).map(e=>e.value||e),maxHp:Number(u.maxHp||0),hpAfter:u.hp==null?null:Number(u.hp)}
  })}})}
+ const validTroopHeader=envelope.finish(report)
  if(wireEvidence){
   wireEvidence.finish(report,r)
   if(noncombined) noncombinedOpenings.add(report)
  }
- if(deploy && noncombined) deployments.set(report,deploy.finish(r,report))
+ if(deploy && noncombined && validTroopHeader) deployments.set(report,deploy.finish(r,report))
  return report
 }
 export const slot=gearSlot

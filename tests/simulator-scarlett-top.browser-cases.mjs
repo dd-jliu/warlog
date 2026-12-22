@@ -29,14 +29,15 @@ export async function checkMarkerInBrowser({selectValue,click,evalJs,result,wait
   const option=await waitUntil(()=>evalJs('Array.from(document.querySelector("#playerSelect0").options).find(o=>o.textContent.startsWith('+JSON.stringify(fixture.name+' #')+'))?.value'),fixture.key+' selector')
   assert.equal(await selectValue('#playerSelect0',option),option)
   await waitUntil(()=>evalJs('document.querySelector("#versus .vside").textContent.includes('+JSON.stringify(fixture.name)+')'),fixture.key+' lineup')
-  for(const version of (fixture.key==='eligible'?['v4','v4.1']:['v4.1'])){
+  const shouldApply=fixture.eligible??(fixture.key==='eligible')
+  for(const version of (shouldApply?['v4','v4.1']:['v4.1'])){
    assert.equal(await selectValue('#simEngine',version),version)
    await selectValue('#language','en')
    await click('#simRun')
    const ready=await waitUntil(async()=>{const r=await result();return r&&r.done&&!r.stale&&r.progress===500&&r},fixture.key+' '+version,30000)
    assert.equal(ready.model,'synthetic-fit-v4-smoke')
    assert.match(ready.label,version==='v4'?/^V4(?:$|[ ·(])/:/^V4\.1(?:$|[ ·(])/)
-   const eligible=version==='v4.1'&&fixture.key==='eligible', wins=await score()
+   const eligible=version==='v4.1'&&shouldApply, wins=await score()
    const found={}
    for(const [lang,re] of Object.entries(match)){
     await selectValue('#language',lang)

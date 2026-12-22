@@ -1,16 +1,18 @@
 // Selected-engine boundary: a dedicated original receipt can change one runtime-only input.
 import { gorillaEntryOf, read } from './read.js'
+import { sameTroopSource } from './gorilla-entry-source.js'
 const count=n=>Number.isSafeInteger(n)&&n>=0
 const kind='gorilla-deployed-opening'
 export const isGorillaEntry=x=>x?.kind===kind
-export function browserGorillaEntryReport(p,r,bytes){
+export function browserGorillaEntryReport(p,r,bytes,selected=p){
   try{
-    if(!r||p?.reportId!==r.id||r.version!==8||r.type!==8||!count(p.soldiers)||
+    if(!r||p?.reportId!==r.id||r.version!==8||![8,24].includes(r.type)||!count(p.soldiers)||
        !count(p.gorilla?.soldiers)||p.heroes?.length!==5)return null
-    if(gorillaEntryOf(p,r)!==null)return r
+    if(selected?.side!==p.side||!sameTroopSource(selected,r,r))return null
+    if(!bytes)return gorillaEntryOf(p,r)!==null?r:null
     // Do not touch the cache for full-capacity, unknown or edited inputs. Never fetch.
     const counts=p.heroes.map(h=>h.soldiers===undefined?0:h.soldiers)
-    if(!bytes||!counts.every(count)||counts.reduce((a,b)=>a+b,p.gorilla.soldiers)<=p.soldiers)return null
+    if(!counts.every(count)||counts.reduce((a,b)=>a+b,p.gorilla.soldiers)<=p.soldiers)return null
     const source=read(bytes,{deploymentWire:true})
     return source.id===r.id&&gorillaEntryOf(p,source)!==null&&gorillaEntryOf(p,r,source)!==null?source:null
   }catch{return null}

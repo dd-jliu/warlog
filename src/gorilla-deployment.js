@@ -120,7 +120,7 @@ export function captureDeployment() {
           [...sums].some(([id,n])=>declared.get(id)!==n))return null
     }
     return {entry:slots[5],capacity:get(decoded.units.find(u=>u.index===13+j),13),
-      key:fingerprint(side,slots,droneUnitOf(report.units.find(u=>u.index===11+j))),sourceKey:currentSourceKey(report,j,slots),id:report.id,side:j}
+      key:fingerprint(side,slots,droneUnitOf(report.units.find(u=>u.index===11+j))),sourceKey:currentSourceKey(report,j,slots),id:report.id,mode:report.type,side:j}
   }
   return {
     child(scope,k){const v=specs[scope]?.[k];return v?.startsWith('*')?v.slice(1):v==='count'?'count':null},
@@ -137,7 +137,7 @@ export function captureDeployment() {
       record.set(k,!good||prior===bad||prior!==undefined&&!many?bad:t==='u'||t==='i'||t==='f'?v:true)
     },
     finish(r,report){
-      if(!sane(r)||!same(r,1,report.id)||!same(r,2,8)||!same(r,20,8)||
+      if(!sane(r)||!same(r,1,report.id)||![8,24].includes(report.type)||!same(r,2,report.type)||!same(r,20,8)||
           get(r,6)!==true||get(r,8)!==true||r.player.length!==2||
           !r.player.every((p,i)=>sane(p)&&get(p,1)===true&&zeroOrAbsent(p,28)&&
             report.sides[i]?.npc===false&&report.sides[i].monster===0))return null
@@ -162,7 +162,7 @@ export function deploymentMatches(player,report,records) {
        (h.unitType!==undefined&&h.unitType!==1)||(h.summonId!==undefined&&h.summonId!==0)))return null
   // toPlayer omits a regular's zero; never accept an absent Gorilla count as an observed zero.
   const counts=player.heroes.map(h=>h.soldiers===undefined?0:h.soldiers)
-  if(!counts.every(validInt)||report.type!==8||report.version!==8||report.sides?.length!==2||
+  if(!counts.every(validInt)||r.mode!==report.type||report.version!==8||report.sides?.length!==2||
      !report.sides.every(s=>s?.npc===false&&s.monster===0)||
      fingerprint(player,counts,player.droneUnit)!==r.key||currentSourceKey(report,r.side,counts)!==r.sourceKey)return null
   return r.entry

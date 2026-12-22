@@ -929,9 +929,10 @@ export async function run(){
   if(!job.isCurrent())return
   sides=selected.map(({player},i)=>restoreSimulationInputs({...player,heroes:lineups[i]},reports[i]))
   // Reuse already-opened originals only; these Alpha rules do not initiate a read.
-  const openedReports=requestedEngine==='v4.1'?selected.map(({player},i)=>
-  v41BrowserOpenedReport(player,reports[i]??cache.get(player.reportId)??null,binaries.get(player.reportId))):null
-  const gorillaEntryReports=openedReports?.map((r,i)=>browserGorillaEntryReport(sides[i],r,binaries.get(sides[i].reportId)))
+  const selectedOriginals=requestedEngine==='v4.1'?selected.map(({player},i)=>reports[i]??cache.get(player.reportId)??null):null
+  const openedReports=selectedOriginals?.map((r,i)=>v41BrowserOpenedReport(selected[i].player,r,binaries.get(selected[i].player.reportId)))
+  // Match the selected original itself, not a byte reparse performed by a hero rule.
+  const gorillaEntryReports=selectedOriginals?.map((r,i)=>browserGorillaEntryReport(sides[i],r,binaries.get(sides[i].reportId),selected[i].player))
   const marshallLowReports=sides.some(p=>p?.heroes?.some(isMarshallLowCarry))?openedReports?.map((report,i)=>
     v41BrowserMarshallLowReport(sides[i],report,binaries.get(sides[i].reportId))):undefined
   const williamsLowReports=openedReports?.map((report,i)=>

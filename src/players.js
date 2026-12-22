@@ -5,6 +5,7 @@
 import { readPlayerCache, writePlayerCache } from './player-storage.js'
 import { heroArmy } from './lookup.js'
 import { sideOfIndex } from './analyze.js'
+import { bindTroopPlayer } from './gorilla-entry-source.js'
 import { droneUnitOf } from './drone-unit.js'
 import { reportHpOf, withValidReportHp } from './report-hp.js'
 import { simulatorSnapshotIdentity } from './sim-selection-memory.js'
@@ -120,6 +121,7 @@ export function toPlayer(report, side) {
     return o
   })
   p.key = playerKey(p)
+  bindTroopPlayer(p,report)
   return p
 }
 

@@ -2318,3 +2318,23 @@ Ineligible or unknown actors keep the fitted cast and its existing marker behavi
 The V4.1 Iron Will estimate for **500712** now requires the original Williams to carry the same raw rank (11–15), zero exclusive-weapon and awakening levels, and one explicit tactic-speed value (0 or +10%). A regular actor may omit its summon ID or explicitly record zero. Optional awakening on the selected and original side records may be absent, but any displayed value must be an actual numeric zero. The decoded unit must retain its zero awakening, and all three views must retain zero weapon level. Missing required fields, duplicates, malformed values or contradictory edits cannot authorize a cast, even when the edited player, report side and unit agree with each other.
 
 Synthetic checks exercise both sides and distinguish the original hero from his selected position. Legal position and gear changes preserve the 10.00/9.09-second clock, eight-second front-row defense effect, and original skill-level amount. Manual non-report lineups keep their existing explicit-zero-awakening contract. No newly modeled skill, observed PvP result, V4 change, or Fit adjustment is claimed.
+
+### Champions Duel: count the Gorilla's deployed troops, not its capacity
+
+For V4.1, an original, noncombined **Champions Duel** report (type 24, protocol
+version 8) can now verify the Gorilla's troop count under the same accounting
+checks as type 8. This compares opening fields, not battle statistics across
+modes: each original unit's soldier map (#24) must be well formed, within its
+known capacity, and add up to the side's reported entry count (#14); any
+available per-type side totals must agree. The selected original and the
+cached bytes must have the same immutable report ID, type and version. A
+Duel root containing combined-player (#21) or round (#22) data is not a
+single battle, even if its combined flag is omitted or zero. An
+unmatched or edited lineup, a save alone, or a malformed source is not proof.
+
+In a synthetic Duel, five heroes brought 100 troops each and the Gorilla
+brought 50 of a possible 350. At a one-second timeout, counting 850 rather
+than 550 against 600 reversed the outcome in both orientations; the damage
+and hit traces did not change. This is an input correction, not a measured
+win rate, a casualty formula or an assertion about Duel buffs. V4, Fit,
+hero-skill admission and persisted player records are unchanged.
