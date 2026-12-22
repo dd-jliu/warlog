@@ -1,6 +1,7 @@
 // Narrow V4.1 source-table estimate for the previously unscheduled base tactic.
 // The PvP effect projects a live 75251 marker, not a second damage multiplier.
 import { isWilliamsLowEstimate } from './sim41-williams-low-iron-will.js'
+import { originalOpeningWire } from './opening-wire.js'
 import { heroSkills } from './dict/heroskills.js'
 import {admitsSupportUnlock} from './sim41-support-slot-unlock.js'
 import { proveV41OpeningNonAwakening } from './sim41-opening-awakening.js'
@@ -32,6 +33,23 @@ export function isV41WilliamsBaseIronWill(row) {
     ['explicit-non-report-zero','matched-opened-original-zero'].includes(row.awakeningProof)&&
     levelOK(row.skillLv)&&row.defenseBps===defenseBps(row.skillLv)&&row.windowMs===WINDOW&&
     (row.clockMs===CLOCK||row.clockMs===9090)
+}
+
+// Called only after original identity, carry, slot unlock and awakening are proved.
+// Position and gear are editable: address Williams by his unique original slot.
+function matchesOriginalIronWillInputs(raw,roster,report,speed) {
+  const side=own(roster,'side'), heroes=report.sides[side].heroes
+  const i=heroes.findIndex(h=>h.id===HERO), unit=report.units.find(u=>u.index===side*5+i+1)
+  const wire=originalOpeningWire(report,{reportId:roster.reportId,side,slot:i+1,heroId:HERO})
+  const typed=(field,value)=>field?.status==='present'&&Object.is(field.value,value)
+  const presentZero=(h,k)=>Object.is(own(h,k),0)
+  const absentOrZero=(h,k)=>!(k in h)||presentZero(h,k)
+  return typed(wire?.rank,raw.star)&&typed(wire.weapon,0)&&typed(wire.awakening,0)&&
+    [raw,heroes[i],unit].every(h=>presentZero(h,'weapon'))&&
+    [raw,heroes[i]].every(h=>absentOrZero(h,'awakenLv'))&&presentZero(unit,'awakenLv')&&
+    (wire.summon.status==='absent'||typed(wire.summon,0))&&
+    [raw,heroes[i],unit].every(h=>!('summonId' in h)||Object.is(own(h,'summonId'),0))&&
+    (Object.is(speed,0)||Object.is(speed,Math.fround(.1)))&&typed(wire.tacticSpeed,speed)
 }
 
 export function applyV41WilliamsBaseIronWill(raw,unit,{fiveRegularSlots=false,stableTacticSpeed=false,roster,openedReport}={}) {
@@ -72,6 +90,8 @@ export function applyV41WilliamsBaseIronWill(raw,unit,{fiveRegularSlots=false,st
   if(!proof)return unchanged(unit,'unverified-iron-will-awakening')
   if(!admitsSupportUnlock(raw,roster,openedReport,proof==='explicit-non-report-zero'))
     return unchanged(unit,'unverified-iron-will-slot-unlock')
+  if(proof==='matched-opened-original-zero'&&!matchesOriginalIronWillInputs(raw,roster,openedReport,speed))
+    return unchanged(unit,'unverified-iron-will-original-inputs')
   const clockMs=speed===0?CLOCK:9090, bps=defenseBps(lv)
   return {
     unit:{...unit,skills:[...unit.skills,{
