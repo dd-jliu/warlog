@@ -1,3 +1,4 @@
+import { openedWilliamsTop, isWilliamsTopCarry } from './sim41-williams-top-window.js'
 // Reuse an already opened report and its local bytes. Never fetch for an
 // Alpha provenance rule; missing or invalid bytes leave the old input alone.
 import { hasNoncombinedOpening, read } from './read.js'
@@ -117,5 +118,17 @@ export function v41BrowserMarshallBaseReport(player,report,bytes) {
     if (!bytes) return null
     const candidate=read(bytes,{openingWire:true})
     return candidate.id===report.id && openedMarshallBase(player,candidate)?candidate:null
+  } catch { return null }
+}
+
+// Keep this typed reparse private to the five-star Williams base estimate.
+export function v41BrowserWilliamsTopReport(player,report,bytes) {
+  try {
+    if (!report || report.id!==player?.reportId || report.type!==8 || report.version!==8 ||
+        player.heroes?.length!==5 || !player.heroes.some(isWilliamsTopCarry)) return null
+    if (openedWilliamsTop(player,report)) return report
+    if (!bytes) return null
+    const candidate=read(bytes,{openingWire:true})
+    return candidate.id===report.id && openedWilliamsTop(player,candidate)?candidate:null
   } catch { return null }
 }

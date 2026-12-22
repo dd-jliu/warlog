@@ -1,3 +1,4 @@
+import { williamsTopScopes, williamsTopReceipt } from './sim41-williams-top-window.js'
 import { scarlettTopScopes, scarlettTopReceipt } from './sim41-scarlett-top-self.js'
 // Narrow V4.1 local experiment. Stored players never qualify on carries
 // alone. Use a fixed synthetic pair or a host-provided opened report, with
@@ -275,16 +276,17 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 }
 
 function trialOptions(opts, lineups, sides, applied) {
-  const { openedReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettTopReports, marshallBaseReports,
+  const { openedReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp4)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
   const teamAttackScopes = openedMarshallTeamAttackWindows(sides, marshallOpenedReports, compiled, marshallSides)
   const baseScopes=luciusBasePrimaryScopes(sides,luciusBasePrimaryReports??openedReports,compiled)
   const topScopes=scarlettTopScopes(sides,scarlettTopReports??openedReports,compiled)
+  const topWilliams=williamsTopScopes(sides,williamsTopReports??openedReports,compiled)
   const baseMarshall=marshallBaseScopes(sides,marshallBaseReports??openedReports,compiled)
-  return { ...usable, demoLineups: lineups??(topScopes.some(Boolean)||baseMarshall.some(Boolean)?compiled:lineups), scarlettTopScopes:topScopes,
-    marshallBaseScopes:baseMarshall,
+  return { ...usable, demoLineups: lineups??(topScopes.some(Boolean)||baseMarshall.some(Boolean)||topWilliams.some(Boolean)?compiled:lineups), scarlettTopScopes:topScopes,
+    marshallBaseScopes:baseMarshall, williamsTopScopes:topWilliams,
     // Override caller-supplied internals. No observer unless a verified exact
     // grant is possible and the caller explicitly requests offline trace data.
     murphyWriters: opts.trace === true && opts.offlineMurphyTypedTrace === true
@@ -302,14 +304,19 @@ function withMeasuredGrants(result, meta, trial) {
   const primary = result.engineRules?.luciusBasePrimaryGrantsBySide
   const secondary = result.engineRules?.luciusBaseExclusionsBySide
   const top=result.engineRules?.scarlettTopGrantsBySide
+  const topWilliams=result.engineRules?.williamsTopGrantsBySide
   const baseMarshall=result.engineRules?.marshallBaseGrantsBySide
-  if (!counts && !primary && !secondary && !top && !baseMarshall) return { ...result, engineExperiment: meta }
+  if (!counts && !primary && !secondary && !top && !baseMarshall && !topWilliams) return { ...result, engineExperiment: meta }
   const applied = [...meta.applied]
   for (const [side, grants] of (counts??[]).entries()) {
     const scope = trial.marshallTeamAttackScopes[side]
     if (scope && grants > 0) applied.push({ kind: 'marshall-first-team-attack-window',
       side, slot: scope.casterSlot, heroId: 50008, skillId: 500855, markerId: 500815,
       statId: 75151, nominalMs: 8000, grants })
+  }
+  for (const [side, grants] of (topWilliams??[]).entries()) {
+    const receipt=williamsTopReceipt(trial.williamsTopScopes[side],grants)
+    if(receipt)applied.push(receipt)
   }
   for (const [side, grants] of (baseMarshall??[]).entries()) {
     const receipt=marshallBaseReceipt(trial.marshallBaseScopes[side],grants)

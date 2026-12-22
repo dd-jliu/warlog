@@ -1,3 +1,4 @@
+import { WILLIAMS_TOP_WINDOW, usesWilliamsTopWindow } from './sim41-williams-top-window.js'
 import { SCARLETT_TOP_WINDOW, usesScarlettTopWindow } from './sim41-scarlett-top-self.js'
 // Isolated V4.1 local-demo scheduler. Keep the archived V4 source byte-
 // identical. This body is the stock scheduler at e5b68085, with one optional
@@ -102,6 +103,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   let marshallAttackWindowsShortened = 0
   const marshallTeamGrantsBySide = [0, 0]
   const luciusBaseExclusionsBySide = [0, 0]
+  const williamsTopGrantsBySide = [0, 0]
   const marshallBaseGrantsBySide = [0, 0]
   const scarlettTopGrantsBySide = [0, 0]
   const luciusBasePrimaryGrantsBySide = [0, 0]
@@ -408,6 +410,12 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 marshallBaseGrantsBySide[side]++
                 carried[side][selected].set(buff.id, { until:at+MARSHALL_BASE_WINDOW,
                   primaryStockOrderUntil:at+buff.every, effects:buff.effects })
+              } else if (buff.id === 500715 && side === aj && ak < heroes[aj] &&
+                heroes[side] === 5 && selected < heroes[side] &&
+                usesWilliamsTopWindow(opts.williamsTopScopes?.[side], side, me, sk, buff, recipient, selected)) {
+                williamsTopGrantsBySide[side]++
+                carried[side][selected].set(buff.id, { until:at+WILLIAMS_TOP_WINDOW,
+                  primaryStockOrderUntil:at+buff.every, effects:buff.effects })
               } else if (buff.id === 502615 && side === aj && selected === ak && ak < heroes[aj] &&
                 heroes[side] === 5 && opts.scarlettTopScopes?.[side]?.side===side &&
                 usesScarlettTopWindow(opts.scarlettTopScopes[side],me,sk,buff)) {
@@ -482,7 +490,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
   const marshallTeamAttackWindowsShortened = marshallTeamGrantsBySide[0] + marshallTeamGrantsBySide[1]
   const luciusBasePrimaryWindowsShortened = luciusBasePrimaryGrantsBySide[0] + luciusBasePrimaryGrantsBySide[1]
-  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0 || luciusBasePrimaryWindowsShortened > 0 || luciusBaseExclusionsBySide.some(Boolean) || marshallBaseGrantsBySide.some(Boolean) || scarlettTopGrantsBySide.some(Boolean)) result.engineRules = {
+  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0 || luciusBasePrimaryWindowsShortened > 0 || luciusBaseExclusionsBySide.some(Boolean) || williamsTopGrantsBySide.some(Boolean) || marshallBaseGrantsBySide.some(Boolean) || scarlettTopGrantsBySide.some(Boolean)) result.engineRules = {
     ...(adamExcludedRecipients > 0 ? { adamExcludedRecipients } : {}),
     ...(sarahExcludedRecipients > 0 ? { sarahExcludedRecipients } : {}),
     ...(scarlettExcludedRecipients > 0 ? { scarlettExcludedRecipients } : {}),
@@ -492,6 +500,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     ...(marshallRapidStartRedirects > 0 ? { marshallRapidStartRedirects } : {}),
     ...(marshallAttackWindowsShortened > 0 ? { marshallAttackWindowsShortened } : {}),
     ...(marshallTeamAttackWindowsShortened > 0 ? { marshallTeamAttackWindowsShortened, marshallTeamGrantsBySide } : {}),
+    ...(williamsTopGrantsBySide.some(Boolean) ? { williamsTopGrantsBySide } : {}),
     ...(marshallBaseGrantsBySide.some(Boolean) ? { marshallBaseGrantsBySide } : {}),
     ...(scarlettTopGrantsBySide.some(Boolean) ? { scarlettTopGrantsBySide } : {}),
     ...(luciusBaseExclusionsBySide.some(Boolean) ? { luciusBaseExclusionsBySide } : {}),

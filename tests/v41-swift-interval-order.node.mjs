@@ -27,8 +27,10 @@ function checkedNativeCore(source) {
   // Removing the four display-hook lines reproduces the previous core byte for byte.
   // WL-344: optional Scarlett self-grant scope only. The Swift probe does not supply it.
   // WL-264 adds an optional ordinary Marshall grant scope, not supplied by this fixture.
+  // WL-350 adds only an opt-in Williams 500715 defense-write window and its counter.
+  // This fixture supplies no Williams scope, and its Swift/Lucius transforms are unchanged.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'ad6badf2fb7611f8290fc193ac081159590338e728c213377ed58444f0e45d44','native core drift; review fixture transform before running')
+    '1956e9c3b1e8237dc2140d5ac67f1451e9fb44005cf1231208b7752507801f62','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)
