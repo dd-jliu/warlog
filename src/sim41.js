@@ -1,3 +1,4 @@
+import { applySarahSubmax } from './sim41-sarah-ally-amount.js'
 import { williamsTopScopes, williamsTopReceipt } from './sim41-williams-top-window.js'
 import { scarlettTopScopes, scarlettTopReceipt } from './sim41-scarlett-top-self.js'
 // Narrow V4.1 local experiment. Stored players never qualify on carries
@@ -160,7 +161,11 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       if (aidShield?.applied) applied.push({ side, slot:unit.slot, ...aidShield.applied })
       const fiona = applyV41FionaTacticCadence(raw[i], aidShield?.unit ?? afterTeamShield)
       if (fiona.applied) applied.push({ side, slot:unit.slot, ...fiona.applied })
-      const sarah = useBuffs ? applyV41SarahAllyWindow(raw[i], fiona.unit) : null
+      const window = useBuffs ? applyV41SarahAllyWindow(raw[i], fiona.unit) : null
+      const amountReports = opts.sarahAmountReports ?? opts.openedReports
+      const amount = window?.applied && Array.isArray(amountReports) && amountReports.length === 2
+        ? applySarahSubmax(roster, amountReports[side], window.unit) : null
+      const sarah = amount ? {unit:amount.unit,applied:{...window.applied,amount:amount.amount}} : window
       if (sarah?.applied) applied.push({ side, slot:unit.slot, ...sarah.applied })
       const pursuit = useBuffs ? applyV41McGregorSelfWindow(raw[i], sarah?.unit ?? fiona.unit) : null
       if (pursuit?.applied) applied.push({ side, slot:unit.slot, ...pursuit.applied })
@@ -277,7 +282,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 }
 
 function trialOptions(opts, lineups, sides, applied) {
-  const { openedReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
+  const { openedReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp4)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)

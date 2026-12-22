@@ -18,11 +18,13 @@ export function makeScarlettBrowserCases({u,l,f,read,toPlayer,fixtures},marshall
   return {id,name,key,bin:pack.toString('base64')}
  })
 }
-export async function checkScarlettInBrowser({selectValue,click,evalJs,result,waitUntil,fixtures},marshall=false,adam=false){
+export function checkScarlettInBrowser(opts,marshall=false,adam=false){
+ return checkMarkerInBrowser(opts,adam?{zh:/^A .+导弹专属减伤/,en:/^A .+Missile-only damage reduction/,de:/^A .+Raketen-Schadensreduktion/}:marshall?{zh:/^A .+攻击加成已生效.*8 秒.*实战时长尚未验证/,en:/^A .+Attack buff granted.*8 seconds.*unverified/,de:/^A .+Angriffsbonus gewährt.*8 Sekunden.*nicht bestätigt/}:{zh:/^A .+自身减伤已生效.*9 秒.*实战时长尚未验证/,en:/^A .+Self damage reduction was applied.*9 seconds.*unverified/,de:/^A .+Eigene Schadensreduktion wurde gewährt.*9 Sekunden.*nicht bestätigt/})
+}
+export async function checkMarkerInBrowser({selectValue,click,evalJs,result,waitUntil,fixtures},match,checkNotes){
  const cases=[]
  const notes=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),r=>r.textContent)')
  const score=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-win-count]"),x=>x.dataset.simWinCount)')
- const match=adam?{zh:/^A .+导弹专属减伤/,en:/^A .+Missile-only damage reduction/,de:/^A .+Raketen-Schadensreduktion/}:marshall?{zh:/^A .+攻击加成已生效.*8 秒.*实战时长尚未验证/,en:/^A .+Attack buff granted.*8 seconds.*unverified/,de:/^A .+Angriffsbonus gewährt.*8 Sekunden.*nicht bestätigt/}:{zh:/^A .+自身减伤已生效.*9 秒.*实战时长尚未验证/,en:/^A .+Self damage reduction was applied.*9 seconds.*unverified/,de:/^A .+Eigene Schadensreduktion wurde gewährt.*9 Sekunden.*nicht bestätigt/}
  for(const fixture of fixtures){
   const option=await waitUntil(()=>evalJs('Array.from(document.querySelector("#playerSelect0").options).find(o=>o.textContent.startsWith('+JSON.stringify(fixture.name+' #')+'))?.value'),fixture.key+' selector')
   assert.equal(await selectValue('#playerSelect0',option),option)
@@ -39,8 +41,9 @@ export async function checkScarlettInBrowser({selectValue,click,evalJs,result,wa
    for(const [lang,re] of Object.entries(match)){
     await selectValue('#language',lang)
     await waitUntil(()=>evalJs('document.documentElement.lang === '+JSON.stringify(lang)),lang+' rendering')
-    const hits=(await notes()).filter(x=>re.test(x))
-    assert.equal(hits.length,eligible?1:0,(await notes()).join(' | '))
+    const lines=await notes();checkNotes?.(lines,lang,version,fixture.key)
+    const hits=lines.filter(x=>re.test(x))
+    assert.equal(hits.length,eligible?1:0,lines.join(' | '))
     assert.deepEqual(await score(),wins)
     if(eligible)found[lang]=hits[0]
    }

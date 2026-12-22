@@ -1,3 +1,4 @@
+import { isSarahSubmaxCarry, openedSarahSubmax } from './sim41-sarah-ally-amount.js'
 import { openedWilliamsTop, isWilliamsTopCarry } from './sim41-williams-top-window.js'
 // Reuse an already opened report and its local bytes. Never fetch for an
 // Alpha provenance rule; missing or invalid bytes leave the old input alone.
@@ -143,5 +144,17 @@ export function v41BrowserAdamBaseReport(player,report,bytes) {
     if (!bytes) return null
     const candidate=read(bytes,{openingWire:true})
     return candidate.id===report.id && openedAdamBase(player,candidate)?candidate:null
+  } catch { return null }
+}
+
+// This optional, already-cached opening is private to the submax Sarah amount.
+export function v41BrowserSarahAmountReport(player,report,bytes) {
+  try {
+    if (!report || report.id !== player?.reportId || report.type !== 8 || report.version !== 8 ||
+        player.heroes?.length !== 5 || !player.heroes.some(isSarahSubmaxCarry)) return null
+    if (openedSarahSubmax(player,report)) return report
+    if (!bytes) return null
+    const candidate=read(bytes,{openingWire:true})
+    return candidate.id === report.id && openedSarahSubmax(player,candidate) ? candidate : null
   } catch { return null }
 }
