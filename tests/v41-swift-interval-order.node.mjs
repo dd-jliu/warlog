@@ -22,7 +22,7 @@ function checkedNativeCore(source) {
   // strips Lucius's buff writes; the native
   // clock, shield grant/debit, direct payout and RNG boundaries are unchanged.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'de200b2d0ec7c99844664c243d191bd4472a394a05de69e630ed774e1c51026e','native core drift; review fixture transform before running')
+    '4e1b8bb7a8af47ce0601b8c469539f33db09559a83ed1c052cc6a8864c14cb2d','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

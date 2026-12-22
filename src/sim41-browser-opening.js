@@ -3,6 +3,7 @@
 import { hasNoncombinedOpening, read } from './read.js'
 import { isMcgregorEw30FirstNormalCarry, openedMcgregorEw30FirstNormal } from './sim41-mcgregor-ew30-first-normal.js'
 import { openedMurphyBarrierAmount } from './sim41-opened-report.js'
+import { isLuciusBasePrimaryCarry, openedLuciusBasePrimary } from './sim41-lucius-base-primary-window.js'
 import { isV41WilliamsBaseRank } from './sim41-williams-base-iron-will.js'
 
 import { openedScarlettFlameBarrierEvidence } from './sim41-scarlett-opening-evidence.js'
@@ -72,6 +73,21 @@ export function v41BrowserMcgregorEw30Report(player, openedReport, openedBytes) 
         player.heroes?.length!==5 || !player.heroes.some(isMcgregorEw30FirstNormalCarry)) return null
     const candidate=read(openedBytes,{openingWire:true})
     return candidate.id===openedReport.id&&openedMcgregorEw30FirstNormal(player,candidate)?candidate:null
+  } catch {
+    return null
+  }
+}
+
+// Reinspect only bytes already associated with this selected report.
+// This receipt must not activate any other hero or Lucius variant rule.
+export function v41BrowserLuciusBasePrimaryReport(player, openedReport, openedBytes) {
+  if(!openedReport||openedReport.id!==player?.reportId)return null
+  try {
+    if(openedLuciusBasePrimary(player,openedReport))return openedReport
+    if(!openedBytes||openedReport.type!==8||openedReport.version!==8||
+       player.heroes?.length!==5||!player.heroes.some(isLuciusBasePrimaryCarry))return null
+    const candidate=read(openedBytes,{openingWire:true})
+    return candidate.id===openedReport.id&&openedLuciusBasePrimary(player,candidate)?candidate:null
   } catch {
     return null
   }

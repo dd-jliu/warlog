@@ -10,6 +10,7 @@ import { allowsAdamEwRecipient, isAdamEwSpikeWrite } from './sim41-adam-scope.js
 import { excludesScarlettAllyWrite } from './v41-scarlett-ally-scope.js'
 import { SCARLETT_NO_SELF_SHIELD } from './sim41-scarlett-shield-window.js'
 import { excludesLuciusAircraftMarker } from './sim41-lucius-aircraft-scope.js'
+import { LUCIUS_BASE_PRIMARY_MS, usesLuciusBasePrimaryWindow } from './sim41-lucius-base-primary-window.js'
 import { excludesWilliamsFrontWrite } from './v41-williams-front-scope.js'
 import { allowsSarahAircraftRecipient, isSarahAircraftAllyWrite } from './sim41-sarah-scope.js'
 import { DEALT_STATE_EXPONENT, TAKEN_STATE_EXPONENT, dealtModifier, stateScale, takenModifier } from './buffmodel.js'
@@ -95,6 +96,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   let marshallRapidStartRedirects = 0
   let marshallAttackWindowsShortened = 0
   const marshallTeamGrantsBySide = [0, 0]
+  const luciusBasePrimaryGrantsBySide = [0, 0]
   const wins = [0, 0, 0]
   const dealt = [base[0].map(() => 0), base[1].map(() => 0)]
   // What the drone of each side dealt, kept apart from the hero rows: a report counts a hero's
@@ -179,7 +181,14 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       const list = carried[j][k]
       const out = new Map()
       for (const [id, buff] of list) {
-        if (buff.until <= at) { list.delete(id); continue }
+        if (buff.until <= at) {
+          // The admitted base Lucius primary stops affecting hits now. Keep
+          // only its existing insertion order until stock would clean it
+          // up; otherwise an earlier regrant can move it past 502119 and
+          // accidentally change which identical stat wins after regrant.
+          if ((buff.primaryStockOrderUntil??buff.until) <= at) list.delete(id)
+          continue
+        }
         for (const [effectId, value] of buff.effects) out.set(effectId, value)
       }
       return out
@@ -373,6 +382,15 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 // recipient draw, the value and every later application stay stock.
                 marshallTeamGrantsBySide[side]++
                 carried[side][selected].set(buff.id, { until: at + MARSHALL_TEAM_ATTACK_WINDOW_MS, effects: buff.effects })
+              } else if (buff.id === 502115 && side === aj && ak < heroes[aj] &&
+                heroes[side] === 5 && selected < heroes[side] &&
+                opts.luciusBasePrimaryScopes?.[side]?.side===side&&
+                usesLuciusBasePrimaryWindow(opts.luciusBasePrimaryScopes?.[side],me,sk,buff)) {
+                // A nominal expiry for this retained primary only. No donor
+                // targeting, grant timing, secondary effect or redraw.
+                luciusBasePrimaryGrantsBySide[side]++
+                carried[side][selected].set(buff.id, { until: at + LUCIUS_BASE_PRIMARY_MS,
+                  primaryStockOrderUntil: at + buff.every, effects: buff.effects })
               } else carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })
             }
             pool.splice(i, 1)
@@ -427,7 +445,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
 
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
   const marshallTeamAttackWindowsShortened = marshallTeamGrantsBySide[0] + marshallTeamGrantsBySide[1]
-  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0) result.engineRules = {
+  const luciusBasePrimaryWindowsShortened = luciusBasePrimaryGrantsBySide[0] + luciusBasePrimaryGrantsBySide[1]
+  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0 || luciusBasePrimaryWindowsShortened > 0) result.engineRules = {
     ...(adamExcludedRecipients > 0 ? { adamExcludedRecipients } : {}),
     ...(sarahExcludedRecipients > 0 ? { sarahExcludedRecipients } : {}),
     ...(scarlettExcludedRecipients > 0 ? { scarlettExcludedRecipients } : {}),
@@ -436,7 +455,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     ...(williamsExcludedRecipients > 0 ? { williamsExcludedRecipients } : {}),
     ...(marshallRapidStartRedirects > 0 ? { marshallRapidStartRedirects } : {}),
     ...(marshallAttackWindowsShortened > 0 ? { marshallAttackWindowsShortened } : {}),
-    ...(marshallTeamAttackWindowsShortened > 0 ? { marshallTeamAttackWindowsShortened, marshallTeamGrantsBySide } : {})
+    ...(marshallTeamAttackWindowsShortened > 0 ? { marshallTeamAttackWindowsShortened, marshallTeamGrantsBySide } : {}),
+    ...(luciusBasePrimaryWindowsShortened > 0 ? { luciusBasePrimaryGrantsBySide } : {})
   }
   if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
   if (wantTaken) {

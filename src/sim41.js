@@ -8,6 +8,7 @@ import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
 import { applyV41BasicStar } from './sim41-basic-star-rules.js'
 import { openedLuciusAirOnlyScopes } from './sim41-lucius-aircraft-scope.js'
 import { applyV41LuciusTeamMarkerWindows } from './sim41-lucius-team-window.js'
+import { luciusBasePrimaryScopes, luciusBasePrimaryWindowReceipt } from './sim41-lucius-base-primary-window.js'
 import { applyV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-window.js'
 import { applyV41LuciusAidShieldWindow } from './sim41-lucius-aid-shield-window.js'
 import { applyV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
@@ -272,11 +273,13 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 }
 
 function trialOptions(opts, lineups, sides) {
-  const { openedReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
+  const { openedReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports,
+    allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp4)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
   const teamAttackScopes = openedMarshallTeamAttackWindows(sides, marshallOpenedReports, compiled, marshallSides)
   return { ...usable, demoLineups: lineups,
+    luciusBasePrimaryScopes: luciusBasePrimaryScopes(sides,luciusBasePrimaryReports??openedReports,compiled),
     luciusAirOnlyScopes: openedLuciusAirOnlyScopes(sides, openedReports),
     marshallSides, marshallAttackWindows: openedMarshallAttackWindows(sides, marshallOpenedReports, compiled, marshallSides),
     marshallTeamAttackScopes: teamAttackScopes }
@@ -284,15 +287,20 @@ function trialOptions(opts, lineups, sides) {
 
 // These rows come from actual grants across the completed batch, not from
 // candidate eligibility, trial count or the one optional retained trace.
-function withMeasuredTeamGrants(result, meta, trial) {
+function withMeasuredGrants(result, meta, trial) {
   const counts = result.engineRules?.marshallTeamGrantsBySide
-  if (!counts) return { ...result, engineExperiment: meta }
+  const primary = result.engineRules?.luciusBasePrimaryGrantsBySide
+  if (!counts && !primary) return { ...result, engineExperiment: meta }
   const applied = [...meta.applied]
-  for (const [side, grants] of counts.entries()) {
+  for (const [side, grants] of (counts??[]).entries()) {
     const scope = trial.marshallTeamAttackScopes[side]
     if (scope && grants > 0) applied.push({ kind: 'marshall-first-team-attack-window',
       side, slot: scope.casterSlot, heroId: 50008, skillId: 500855, markerId: 500815,
       statId: 75151, nominalMs: 8000, grants })
+  }
+  for (const [side, grants] of (primary??[]).entries()) {
+    const receipt=luciusBasePrimaryWindowReceipt(trial.luciusBasePrimaryScopes[side],grants)
+    if(receipt)applied.push(receipt)
   }
   return { ...result, engineExperiment: { ...meta, reason: null, applied } }
 }
@@ -303,7 +311,7 @@ export function simulate4WithEngine(a, b, model, runs, opts) {
   // Engine selection is independent of per-actor rule admission. Always
   // call the V4.1 scheduler and overwrite any caller-supplied lineup seam.
   const trial = trialOptions(opts, lineups, [a, b])
-  return withMeasuredTeamGrants(runTrial(a, b, model, runs, trial), meta, trial)
+  return withMeasuredGrants(runTrial(a, b, model, runs, trial), meta, trial)
 }
 
 export function simulate4AsyncWithEngine(a, b, model, runs, opts, asyncOpts) {
@@ -311,5 +319,5 @@ export function simulate4AsyncWithEngine(a, b, model, runs, opts, asyncOpts) {
   const { lineups, meta } = experimentFor(a, b, opts, model)
   const trial = trialOptions(opts, lineups, [a, b])
   const result = runTrialAsync(a, b, model, runs, trial, asyncOpts)
-  return result.then(value => value === null ? null : withMeasuredTeamGrants(value, meta, trial))
+  return result.then(value => value === null ? null : withMeasuredGrants(value, meta, trial))
 }
