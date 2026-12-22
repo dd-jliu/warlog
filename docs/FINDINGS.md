@@ -2163,3 +2163,13 @@ projection to reject coherent edits in the parsed report and lineup. This
 receipt has no runtime caller and does not attest an impact, repeat clock,
 or complete effect export. The [separate direct-input Alpha estimate](V41-TESLA-BASE-TACTIC-CADENCE.md)
 does not consume it and does not apply to saved or report-linked inputs.
+
+## Adam base Counter Defense: source window versus starting-status proof
+
+For three-star Adam (rank 16, no exclusive weapon), the Lv10 self marker from
+`502213` has a source value of +0.080 generic mitigation for 7.600 s. A pair
+of synthetic v8 originals produces identical opening receipts even when one
+has an explicit time-zero grant of that same marker. Empty action deltas are
+not proof that the marker was absent. [Evidence, controls and admission
+requirements](FINDINGS-ADAM-BASE-COUNTER-DEFENSE-ADMISSION.md). No runtime
+schedule or change to skill coverage.
