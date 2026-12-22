@@ -186,8 +186,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   if (!isDemo && useBuffs) for (const scope of openedMurphyBarrierScopes(pair, opts.openedReports)) {
     const { side, slot } = scope
     const amountReport = opts.murphyAmountReports?.[side] ?? opts.openedReports?.[side]
-    const backedAmount = scope.weaponLevel === 15 && scope.skillLevel === 35 &&
-      openedMurphyBarrierAmount(pair[side], amountReport)
+    const backedAmount = openedMurphyBarrierAmount(pair[side], amountReport)
     const result = applyV41MurphyBarrierWindow(lineups[side][slot - 1], scope, { backedAmount })
     if (!result.applied) continue
     lineups[side][slot - 1] = result.unit

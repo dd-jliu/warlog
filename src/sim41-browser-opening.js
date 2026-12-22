@@ -2,6 +2,7 @@
 // Alpha provenance rule; missing or invalid bytes leave the old input alone.
 import { hasNoncombinedOpening, read } from './read.js'
 import { isMcgregorEw30FirstNormalCarry, openedMcgregorEw30FirstNormal } from './sim41-mcgregor-ew30-first-normal.js'
+import { murphyBarrierAmountStage } from './sim41-murphy-barrier-window.js'
 import { openedMurphyBarrierAmount } from './sim41-opened-report.js'
 import { isLuciusBasePrimaryCarry, openedLuciusBasePrimary } from './sim41-lucius-base-primary-window.js'
 import { isV41WilliamsBaseRank } from './sim41-williams-base-iron-will.js'
@@ -54,8 +55,8 @@ export function v41BrowserMurphyAmountReport(player, openedReport, openedBytes) 
   try {
     if (openedMurphyBarrierAmount(player,openedReport)) return openedReport
     if (!openedBytes || openedReport.type !== 8 || openedReport.version !== 8 ||
-        player.heroes?.length !== 5 || !player.heroes.some(h=>h?.id===50006&&h.star===26&&h.weapon===15&&
-          Array.isArray(h.skills)&&h.skills.some(row=>row?.skillId===500655&&row.skillLv===35))) return null
+        player.heroes?.length !== 5 || !player.heroes.some(h=>h?.id===50006&&h.star===26&&
+          Array.isArray(h.skills)&&h.skills.some(row=>row?.skillId===500655&&murphyBarrierAmountStage(h.weapon,row.skillLv,row.slot)))) return null
     const candidate=read(openedBytes,{openingWire:true})
     return candidate.id===openedReport.id&&openedMurphyBarrierAmount(player,candidate)?candidate:null
   } catch {

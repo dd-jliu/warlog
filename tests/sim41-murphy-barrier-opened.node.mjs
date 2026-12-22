@@ -206,17 +206,20 @@ test('matching object copies with non-numeric or missing companion IDs do not au
  }
 })
 
-test('the compiled .305 keeps the exact stage, marker targets, clock, duration and all fitted state',()=>{
+test('the two exact compiled amounts keep the exact stage, marker targets, clock, duration and all fitted state',()=>{
  for(const b of builds)for(const mirror of [false,true]){
   const f=input({...b,mirror,typed:true}), roster=f.pair[f.side], scope=openedMurphyBarrierScopes(f.pair,f.opened)[0]
-  assert.equal(openedMurphyBarrierAmount(roster,f.original),b.weapon===15)
+  assert.equal(openedMurphyBarrierAmount(roster,f.original),true)
   const base=lineUp4(roster)[2], old=applyV41MurphyBarrierWindow(base,scope)
   const changed=applyV41MurphyBarrierWindow(base,scope,{backedAmount:true})
   const from=old.unit.skills[0].buffs[0], to=changed.unit.skills[0].buffs[0]
-  if(b.weapon===30){assert.deepEqual(changed,old);continue}
+  const expected=b.weapon===30?.32:.305
+  assert.ok(!isV41MurphyBarrierAmount({...changed.applied,toValue:b.weapon===30?.305:.32}))
+  assert.ok(!isV41MurphyBarrierAmount({...changed.applied,amountBasis:'not-certified'}))
+  if(b.weapon===30)assert.ok(!isV41MurphyBarrierAmount({...changed.applied,carrySlot:3}))
   assert.ok(isV41MurphyBarrierAmount(changed.applied))
   assert.equal(from.effects.get(76051),.311)
-  assert.deepEqual(to.effects,new Map([[76051,.305]]))
+  assert.deepEqual(to.effects,new Map([[76051,expected]]))
   assert.equal(to.slots,from.slots)
   assert.deepEqual({...to,effects:from.effects},from)
   const restore={...changed.unit,skills:[{...changed.unit.skills[0],buffs:[from]},...changed.unit.skills.slice(1)]}
@@ -227,8 +230,8 @@ test('the compiled .305 keeps the exact stage, marker targets, clock, duration a
 })
 
 test('public same-seed Alpha changes only the live in-window effect; the pinned pooled reference cancels in paired ratios',async()=>{
- for(const mirror of [false,true])for(const seed of [1397,2137,3929,7907]){
-  const f=input({mirror}), prepared=f.pair[f.side], raw=read(f.bytes,{openingWire:true})
+ for(const build of builds)for(const mirror of [false,true])for(const seed of [1397,2137,3929,7907]){
+  const f=input({...build,mirror}), prepared=f.pair[f.side], raw=read(f.bytes,{openingWire:true})
   for(const field of ['actions','fightResult'])
    Object.defineProperty(raw,field,{get(){throw Error('not an input to amount eligibility')}})
   assert.ok(openedMurphyBarrierAmount(prepared,raw))
@@ -246,7 +249,7 @@ test('public same-seed Alpha changes only the live in-window effect; the pinned 
   after.trace.forEach((row,i)=>row.hits.forEach((hit,j)=>{
     const prior=before.trace[i].hits[j], t=row.t, hostile=row.side!==f.side
     if(hostile&&(t>=9090&&t<17090||t>=18180&&t<26180)){
-     near(hit.damage/prior.damage,(.695/.689)**TAKEN_STATE_EXPONENT)
+     near(hit.damage/prior.damage,((build.weapon===30?.680:.695)/.689)**TAKEN_STATE_EXPONENT)
      if(t<17090)first++;else repeat++
     }else{
      assert.equal(hit.damage,prior.damage)
@@ -258,8 +261,8 @@ test('public same-seed Alpha changes only the live in-window effect; the pinned 
  }
 })
 
-test('detached same-input pulses distinguish both exact expiries, keep the same untyped consumer and do not touch Gorilla',()=>{
- const f=input({typed:true}), a=f.pair[0], [l,r]=f.pair.map(lineUp4)
+for(const build of builds)test(`EW${build.weapon} detached pulses distinguish both exact expiries, keep the untyped consumer and do not touch Gorilla`,()=>{
+ const f=input({...build,typed:true}), a=f.pair[0], [l,r]=f.pair.map(lineUp4)
  // No real report data, new targeting or reference reset. These are authored
  // synthetic pulse times; a separate team member can receive the stock buff.
  const withSupport={...a,gorilla:{id:800004,hp:30_000_000,skills:[],effects:[]}}
@@ -287,17 +290,19 @@ test('detached same-input pulses distinguish both exact expiries, keep the same 
  assert.deepEqual(newHits.map(h=>[h.t,h.slot,h.skill,h.crit]),oldHits.map(h=>[h.t,h.slot,h.skill,h.crit]))
  for(const [i,h] of newHits.entries()){
   const inWindow=h.slot===1&&(h.t>=9090&&h.t<17090||h.t>=18180&&h.t<26180)
-  near(h.damage/oldHits[i].damage,inWindow?(.695/.689)**TAKEN_STATE_EXPONENT:1)
+  near(h.damage/oldHits[i].damage,inWindow?((build.weapon===30?.680:.695)/.689)**TAKEN_STATE_EXPONENT:1)
   assert.equal(h.absorbed,0)
  }
 })
 
 test('separate browser receipt keeps other Alpha inputs unchanged and refuses old-policy-only authorizations',()=>{
- for(const fields of [{},{combine:[0]},EW30,{weapon:14},{weapon:15,level:36},{rank:25},{mode:24},
+ for(const fields of [{},{combine:[0]},EW30,{...EW30,carrySlot:3},
+  {...EW30,duplicateWeapon:30},{...EW30,duplicateRank:26},{...EW30,combine:[1]},
+  {...EW30,extra:[[500662,2,5]]},{...EW30,mode:24},{...EW30,level:39},{weapon:14},{weapon:15,level:36},{rank:25},{mode:24},
   {combine:[1]},{combine:[0,1]},{combine:[0,0]},{duplicateWeapon:15},{duplicateRank:26},
   {extra:[[500662,1,6]]}]){
   const f=input(fields), initial=f.pair[0], result=v41BrowserMurphyAmountReport(initial,f.original,f.bytes)
-  const positive=!fields.weapon&&fields.level==null&&fields.rank==null&&fields.mode==null&&
+  const positive=fields===EW30||!fields.weapon&&fields.level==null&&fields.rank==null&&fields.mode==null&&
    fields.duplicateWeapon==null&&fields.duplicateRank==null&&fields.extra==null&&
    (fields.combine==null||fields.combine.length===1&&fields.combine[0]===0)
   assert.equal(result!=null,positive,JSON.stringify(fields))
@@ -313,6 +318,9 @@ test('separate browser receipt keeps other Alpha inputs unchanged and refuses ol
 
 test('missing immutable receipt, coherent edits, alternative stages, direct sides and disabled buffs do not change the amount',()=>{
  for(const [fields,edits] of [
+  [{...EW30,weapon:29},h=>{h.weapon=30}],
+  [{...EW30,level:39},h=>{h.skills=h.skills.map(s=>s.skillId===SKILL?{...s,skillLv:40}:s)}],
+  [{...EW30,carrySlot:3},h=>{h.skills=h.skills.map(s=>s.skillId===SKILL?{...s,slot:2}:s)}],
   [{rank:25},(h,u)=>{h[u?'rankLv':'star']=26}],
   [{weapon:14},h=>{h.weapon=15}],
   [{level:34},h=>{h.skills=[{skillId:SKILL,skillLv:35,slot:2}]}],
@@ -337,15 +345,18 @@ test('missing immutable receipt, coherent edits, alternative stages, direct side
  const abled=run(f,{openedReports:f.opened,murphyAmountReports:f.opened},{...model,buffs:0})
  const disabled=run(f,{}, {...model,buffs:0})
  assert.deepEqual(abled,disabled)
- const note=notes(run(f,{openedReports:f.opened}))[0]
- for(const [lang,p] of [['zh','30.5%'],['en','30.5%'],['de','30,5 %']]){
-  assert.ok(v41MurphyBarrierWindowNotes([note],lang)[0].includes(p))
-  assert.ok(!v41MurphyBarrierWindowNotes([{...note,amountBasis:undefined}],lang)[0].includes(p))
+ for(const build of builds){
+  const probe=input({...build,typed:true}), note=notes(run(probe,{openedReports:probe.opened}))[0]
+  const percent=build.weapon===30?'32':'30.5'
+  for(const [lang,p] of [['zh',percent+'%'],['en',percent+'%'],['de',percent.replace('.',',')+' %']]){
+   assert.ok(v41MurphyBarrierWindowNotes([note],lang)[0].includes(p))
+   assert.ok(!v41MurphyBarrierWindowNotes([{...note,amountBasis:undefined}],lang)[0].includes(p))
+  }
  }
 })
 
-test('independent shield still absorbs the same authored amount and Murphy grants no shield himself',()=>{
- const f=input({typed:true}), a=f.pair[0], b=f.pair[1], [left,right]=[a,b].map(lineUp4)
+for(const build of builds)test(`EW${build.weapon} independent shield still absorbs the same amount and Murphy grants no shield himself`,()=>{
+ const f=input({...build,typed:true}), a=f.pair[0], b=f.pair[1], [left,right]=[a,b].map(lineUp4)
  const [scope]=openedMurphyBarrierScopes(f.pair,f.opened)
  const before=applyV41MurphyBarrierWindow(left[2],scope).unit
  const after=applyV41MurphyBarrierWindow(left[2],scope,{backedAmount:true}).unit
@@ -366,7 +377,7 @@ test('independent shield still absorbs the same authored amount and Murphy grant
  assert.equal(pick(adjusted).slot,5)
  assert.equal(pick(quiet).absorbed,100)
  assert.equal(pick(adjusted).absorbed,100)
- near(pick(adjusted).damage/pick(quiet).damage,(.695/.689)**TAKEN_STATE_EXPONENT)
+ near(pick(adjusted).damage/pick(quiet).damage,((build.weapon===30?.680:.695)/.689)**TAKEN_STATE_EXPONENT)
  assert.equal(before.skills[0].shield,null)
  assert.equal(after.skills[0].shield,null)
 })

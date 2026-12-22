@@ -53,8 +53,9 @@ HP/carry/effect/gear projection. Missing, stale, copied, combined,
 edited, nonordinary and unmatched receipts preserve the prior numerical
 model; the older duration gate remains unchanged. The simulator may
 reparse only bytes already in memory for this receipt; those bytes do
-not upgrade another hero's receipt. Exact EW30/Lv40 retains .311 and
-its existing 8 seconds; no other stage, stat or child is changed.
+not upgrade another hero's receipt. The EW15 change left EW30/Lv40 at .311 and 8 seconds. A [separate EW30
+amount correction](V41-MURPHY-EW30-MARKER-AMOUNT.md) now admits the
+slot-2 original at .320 without changing that duration.
 
 Own-side target pool and draws, modeled grant clock, 8-second first and
 repeat expiry, shield handling and Gorilla behavior are unchanged. The

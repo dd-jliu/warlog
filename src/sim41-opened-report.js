@@ -1,7 +1,7 @@
 // Read-only joins against ALREADY OPENED parser objects provided by the
 // simulator host, not arbitrary stored player claims. No reading or parsing of
 // a file, replay action, result, or terminal HP here.
-import { isV41MurphyBarrierBuild } from './sim41-murphy-barrier-window.js'
+import { isV41MurphyBarrierBuild, murphyBarrierAmountStage } from './sim41-murphy-barrier-window.js'
 import { originalOpeningWire } from './opening-wire.js'
 import { hasNoncombinedOpening } from './read.js'
 import { weaponSkillCaps } from './dict/weaponcaps.js'
@@ -163,7 +163,7 @@ export function openedMurphyBarrierScopes(sides, openedReports) {
 export function openedMurphyBarrierAmount(input, report) {
   if (!hasNoncombinedOpening(report)) return false
   const [scope] = openedMurphyBarrierScopes([input, null], [report, null])
-  if (scope?.weaponLevel !== 15 || scope.skillLevel !== 35) return false
+  if (!scope || !murphyBarrierAmountStage(scope.weaponLevel,scope.skillLevel,scope.carrySlot)) return false
   const typed = (field,value) => field?.status === 'present' && Object.is(field.value,value)
   return input.heroes.every((hero,i) => {
     const row = originalOpeningWire(report,{reportId:input.reportId,side:input.side,slot:i+1,heroId:hero.id})
@@ -173,7 +173,7 @@ export function openedMurphyBarrierAmount(input, report) {
         !((row.skillCarry.status === 'unobserved' && hero.skills.length === 0) ||
           (row.skillCarry.status === 'present' && sameRows(hero.skills,row.skillCarry.rows,skillFields)))) return false
     if (i+1!==scope.slot) return true
-    return typed(row.rank,26) && typed(row.weapon,15) &&
+    return typed(row.rank,26) && typed(row.weapon,scope.weaponLevel) &&
       (typed(row.summon,0) || row.summon.status==='absent')
   })
 }

@@ -6,10 +6,16 @@ import { castIntervalOf } from './castinterval.js'
 
 const HERO=50006, SKILL=500655, EFFECT=5006550, MARKER=500615, STAT=76051
 const BEFORE=26280, AFTER=8000, VALUE=.311
-// Pinned 1.0.328 lw_buff.para 76051;0.2;0.003 and the matching old EW15/Lv35
-// typed grants agree on the nominal value. Use the existing dynamic reader,
-// not the engineering shorthand of applying a flat 30.5% damage cut.
-const EW15_VALUE=(200+3*35)/1000
+// The pinned source row and prior same-owner grants agree at these two
+// discrete stages only. These are marker values, not flat final damage cuts.
+const EW15=Object.freeze({toValue:.305,amountBasis:'frozen-original-ew15-lv35'})
+const EW30=Object.freeze({toValue:.320,amountBasis:'frozen-original-ew30-lv40-slot2'})
+export function murphyBarrierAmountStage(weapon,level,carrySlot) {
+  if(!Number.isSafeInteger(carrySlot)||carrySlot<1)return null
+  if(weapon===15&&level===35)return EW15
+  if(weapon===30&&level===40&&carrySlot===2)return EW30
+  return null
+}
 const KIND='murphy-barrier-window', BASIS='opened-exact-murphy-barrier-duration'
 const definition=heroSkills[HERO]?.skills?.find(s=>s?.id===SKILL)
 const slotOK=n=>Number.isSafeInteger(n)&&n>=1&&n<=5
@@ -26,8 +32,9 @@ export function isV41MurphyBarrierWindow(row) {
 }
 
 export function isV41MurphyBarrierAmount(row) {
-  return isV41MurphyBarrierWindow(row)&&row.weaponLevel===15&&row.skillLevel===35&&
-    row.amountBasis==='frozen-original-ew15-lv35'&&row.fromValue===VALUE&&row.toValue===EW15_VALUE
+  if(!isV41MurphyBarrierWindow(row))return false
+  const stage=murphyBarrierAmountStage(row.weaponLevel,row.skillLevel,row.carrySlot)
+  return !!stage&&row.amountBasis===stage.amountBasis&&row.fromValue===VALUE&&row.toValue===stage.toValue
 }
 
 export function applyV41MurphyBarrierWindow(unit, scope, { backedAmount=false } = {}) {
@@ -45,10 +52,10 @@ export function applyV41MurphyBarrierWindow(unit, scope, { backedAmount=false } 
   const [b]=s.buffs
   if(b?.id!==MARKER||b.every!==BEFORE||b.onEnemy!==false||
      !(b.effects instanceof Map)||b.effects.size!==1||b.effects.get(STAT)!==VALUE) return unchanged
-  const useExactAmount=backedAmount===true&&scope.weaponLevel===15&&scope.skillLevel===35
+  const stage=backedAmount===true&&murphyBarrierAmountStage(scope.weaponLevel,scope.skillLevel,scope.carrySlot)
   const updated={...s,buffs:[{...b,every:AFTER,
-    ...(useExactAmount?{effects:new Map([[STAT,EW15_VALUE]])}:{})}]}
+    ...(stage?{effects:new Map([[STAT,stage.toValue]])}:{})}]}
   return {unit:{...unit,skills:unit.skills.map(row=>row===s?updated:row)},
     applied:{...scope,kind:KIND,basis:BASIS,effectId:EFFECT,markerId:MARKER,fromMs:BEFORE,toMs:AFTER,
-      ...(useExactAmount?{amountBasis:'frozen-original-ew15-lv35',fromValue:VALUE,toValue:EW15_VALUE}:{})}}
+      ...(stage?{...stage,fromValue:VALUE}:{})}}
 }
