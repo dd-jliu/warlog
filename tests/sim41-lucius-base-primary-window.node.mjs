@@ -9,7 +9,7 @@ import { builtinModel4, lineUp4, simulate4 } from '../src/sim4.js'
 import { simulate4WithEngine, simulate4AsyncWithEngine } from '../src/sim41.js'
 import { v41BrowserOpenedReport, v41BrowserLuciusBasePrimaryReport } from '../src/sim41-browser-opening.js'
 import { isLuciusBasePrimaryWindow, luciusBasePrimaryScopes, luciusBasePrimaryWindowNotes,
-  openedLuciusBasePrimary } from '../src/sim41-lucius-base-primary-window.js'
+  openedLuciusBasePrimary, excludesLuciusBaseRecipient, isLuciusBaseRecipient, luciusBaseRecipientNotes } from '../src/sim41-lucius-base-primary-window.js'
 const HERO=50021, CARRY=502115, EXTRA=502119
 const rows=[[502105,25,1],[CARRY,30,2],[502125,28,3],[502135,1,4]]
 const enemyRows=[[501005,30,1]]
@@ -87,7 +87,8 @@ test('public real-byte fixture accepts exact EW0 base only; first/repeat clocks,
     heroId:HERO,skillId:CARRY,effectId:5021150,markerId:CARRY,statId:76052,stockMs:17490,nominalMs:8000,
     grants:30,evidence:'skill-table-estimate',reportVerified:false,sourceVersion:'1.0.328'}])
   assert.deepEqual(after.engineRules.luciusBasePrimaryGrantsBySide,selectedSide===0?[30,0]:[0,30])
-  assert.ok(after.engineExperiment.applied.every(isLuciusBasePrimaryWindow))
+  assert.ok(after.engineExperiment.applied.every(x=>isLuciusBasePrimaryWindow(x)||isLuciusBaseRecipient(x)))
+  assert.deepEqual(after.engineExperiment.applied.filter(isLuciusBaseRecipient).map(x=>[x.side,x.slot]),[[selectedSide,4]])
   assert.deepEqual(simulate4WithEngine(...pair,model,1,{...opts,engineVersion:'v4',...options}),
     simulate4(...pair,model,1,opts))
   const async=await simulate4AsyncWithEngine(...pair,model,3,{...opts,...options},{pause:async()=>{}})
@@ -337,4 +338,80 @@ test('a permanently bound original scope cannot be moved to the other native sim
   assert.equal(misplaced.engineRules?.luciusBasePrimaryGrantsBySide,undefined)
   assert.deepEqual(misplaced,stock)
  }
+})
+
+test('exact mixed roster: only proven non-Aircraft secondary draws lose residual protection; valid draws remain',()=>{
+ // Six assertions per chosen slot per seed cover the exact first grant, not projected whole-battle wins.
+ const {pair,original}=scenario(), compiled=pair.map(lineUp4), right=compiled[1]
+ const times=[9000,9091,17089,17090,19089,19091,27089,27090,27500]
+ right[1].skills=times.map(at=>fired(right,at,400,[1,2,3,4,5]))
+ const scopes=luciusBasePrimaryScopes(pair,[original,null],compiled)
+ for(const [seed,drawn] of [[1397,[1,3]],[2137,[2,4]],[12,[3,5]]]){
+  const params={...model,seed,cap:18}
+  const before=asNative(pair,compiled,scopes,params)
+  const after=nativeAlpha(...pair,params,1,{...opts,demoLineups:compiled,luciusBasePrimaryScopes:scopes,luciusBaseRecipientScopes:scopes})
+  assert.deepEqual(clocks(after),[[3,9090]])
+  assert.deepEqual(before.engineRules.luciusBasePrimaryGrantsBySide,after.engineRules.luciusBasePrimaryGrantsBySide)
+  assert.deepEqual(after.trace.map(e=>[e.slot,e.t,e.hits.map(h=>h.slot)]),before.trace.map(e=>[e.slot,e.t,e.hits.map(h=>h.slot)]))
+  const rejected=drawn.filter(k=>[1,2,4].includes(k)).length
+  assert.deepEqual(after.engineRules.luciusBaseExclusionsBySide,rejected?[rejected,0]:undefined)
+  for(let k=1;k<=5;k++){
+   const normal=slotAttack(before,9000,k).damage
+   const drew=drawn.includes(k), air=[3,5].includes(k)
+   near(slotAttack(before,17090,k).damage,normal*Math.pow(drew?.85:1,.098))
+   near(slotAttack(after,17090,k).damage,normal*Math.pow(drew&&air?.85:1,.098))
+   for(const at of [9091,17089])
+    near(slotAttack(after,at,k).damage,normal*Math.pow(drew&&air?.85:1-.1561,.098))
+  }
+  if(!rejected)assert.deepEqual(before,after)
+ }
+})
+test('secondary proof resists forged/moved scopes, mismatched regular slots/types, drift, and unseen support',()=>{
+ const {pair,original}=scenario()
+ const compiled=pair.map(lineUp4), [scope]=luciusBasePrimaryScopes(pair,[original,null],compiled)
+ const [k,h]=[1,compiled[0][0]], owner=compiled[0][2], tactic=owner.skills.find(s=>s.id===CARRY), buff=tactic.buffs[1]
+ const rejects=(s=scope,o=owner,t=tactic,b=buff,r=h,i=k,side=0)=>excludesLuciusBaseRecipient(s,side,o,t,b,r,i)
+ assert.equal(rejects(),true)
+ for(const s of [null,{...scope}])assert.equal(rejects(s),false)
+ assert.equal(rejects(scope,owner,tactic,buff,h,k,1),false)
+ for(const r of [{...h,slot:2},{...h,id:50009},{...h,army:'missile'},{...h,army:null},
+  {...h,id:999999},{...h,gorilla:true},{...h,target:false},compiled[0][4]])
+  assert.equal(rejects(scope,owner,tactic,buff,r,k),false)
+ for(const i of [0,2,6,7,NaN])assert.equal(rejects(scope,owner,tactic,buff,h,i),false)
+ const wrongCast={...tactic,id:502155}
+ assert.equal(rejects(scope,owner,wrongCast,buff,h,k),false)
+ assert.equal(rejects(scope,owner,tactic,tactic.buffs[0],h,k),false)
+ assert.equal(rejects(scope,{...owner,slot:4},tactic,buff,h,k),false)
+ for(const apply of [b=>{b.every=17478},b=>{b.effects=new Map([[76052,.1561]])},
+  b=>{b.onEnemy=true},b=>{b.count++},b=>{b.id=CARRY}]){
+  const u=pair.map(lineUp4),o=u[0][2],t=o.skills.find(s=>s.id===CARRY),b=t.buffs[1]
+  apply(b)
+  assert.equal(rejects(scope,o,t,b,u[0][0],1),false)
+ }
+})
+test('secondary estimate in public wrapper is separately localized, counts only exclusions and refuses edited or untyped sides',async()=>{
+ const {pair,original}=scenario()
+ const full=run(pair,openingOptions(original))
+ const entries=full.engineExperiment.applied.filter(isLuciusBaseRecipient)
+ assert.equal(entries.length,1)
+ assert.deepEqual(entries[0],{kind:'lucius-base-aircraft-only',side:0,slot:3,heroId:HERO,skillId:CARRY,
+  effectId:5021150,markerId:EXTRA,exclusions:full.engineRules.luciusBaseExclusionsBySide[0],evidence:'skill-table-estimate',
+  reportVerified:false,sourceVersion:'1.0.328'})
+ assert.ok(entries[0].exclusions>0)
+ for(const [language,term] of [['zh','没有改选目标'],['de','ohne Ersatz'],['en','without choosing a replacement']])
+  assert.ok(luciusBaseRecipientNotes(full.engineExperiment.applied,language)[0].includes(term))
+ assert.deepEqual(luciusBaseRecipientNotes([{...entries[0],exclusions:0},{...entries[0],markerId:CARRY}],'en'),[])
+ for(const config of [{rank:25},{weapon:null},{mode:24},{combine:[1]},{weapon:9},{weapon:30},
+  {extra:[['weaponLevel',0]]},{skills:[[CARRY,29,2]]}]){
+  const s=scenario(config)
+  assert.deepEqual(run(s.pair,openingOptions(s.original)),run(s.pair))
+ }
+ const edited=structuredClone(pair); edited[0].heroes.reverse()
+ assert.deepEqual(run(edited,openingOptions(original)),run(edited))
+ assert.deepEqual(run(pair,{luciusBaseRecipientScopes:[{side:0,slot:3},null]}),run(pair))
+ for(const m of [{...model,cap:9},{...model,buffs:0}])
+  assert.deepEqual(run(pair,openingOptions(original),m),run(pair,{},m))
+ assert.deepEqual(simulate4WithEngine(...pair,model,1,{...opts,...openingOptions(original),engineVersion:'v4'}),simulate4(...pair,model,1,opts))
+ const async=await simulate4AsyncWithEngine(...pair,model,1,{...opts,...openingOptions(original)},{pause:async()=>{}})
+ assert.deepEqual(full,async)
 })

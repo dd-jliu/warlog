@@ -8,7 +8,7 @@ import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
 import { applyV41BasicStar } from './sim41-basic-star-rules.js'
 import { openedLuciusAirOnlyScopes } from './sim41-lucius-aircraft-scope.js'
 import { applyV41LuciusTeamMarkerWindows } from './sim41-lucius-team-window.js'
-import { luciusBasePrimaryScopes, luciusBasePrimaryWindowReceipt } from './sim41-lucius-base-primary-window.js'
+import { luciusBasePrimaryScopes, luciusBasePrimaryWindowReceipt, luciusBaseRecipientReceipt } from './sim41-lucius-base-primary-window.js'
 import { applyV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-window.js'
 import { applyV41LuciusAidShieldWindow } from './sim41-lucius-aid-shield-window.js'
 import { applyV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
@@ -278,8 +278,9 @@ function trialOptions(opts, lineups, sides) {
   const compiled = lineups ?? sides.map(lineUp4)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
   const teamAttackScopes = openedMarshallTeamAttackWindows(sides, marshallOpenedReports, compiled, marshallSides)
+  const baseScopes=luciusBasePrimaryScopes(sides,luciusBasePrimaryReports??openedReports,compiled)
   return { ...usable, demoLineups: lineups,
-    luciusBasePrimaryScopes: luciusBasePrimaryScopes(sides,luciusBasePrimaryReports??openedReports,compiled),
+    luciusBasePrimaryScopes:baseScopes, luciusBaseRecipientScopes:baseScopes,
     luciusAirOnlyScopes: openedLuciusAirOnlyScopes(sides, openedReports),
     marshallSides, marshallAttackWindows: openedMarshallAttackWindows(sides, marshallOpenedReports, compiled, marshallSides),
     marshallTeamAttackScopes: teamAttackScopes }
@@ -290,7 +291,8 @@ function trialOptions(opts, lineups, sides) {
 function withMeasuredGrants(result, meta, trial) {
   const counts = result.engineRules?.marshallTeamGrantsBySide
   const primary = result.engineRules?.luciusBasePrimaryGrantsBySide
-  if (!counts && !primary) return { ...result, engineExperiment: meta }
+  const secondary = result.engineRules?.luciusBaseExclusionsBySide
+  if (!counts && !primary && !secondary) return { ...result, engineExperiment: meta }
   const applied = [...meta.applied]
   for (const [side, grants] of (counts??[]).entries()) {
     const scope = trial.marshallTeamAttackScopes[side]
@@ -300,6 +302,10 @@ function withMeasuredGrants(result, meta, trial) {
   }
   for (const [side, grants] of (primary??[]).entries()) {
     const receipt=luciusBasePrimaryWindowReceipt(trial.luciusBasePrimaryScopes[side],grants)
+    if(receipt)applied.push(receipt)
+  }
+  for (const [side, exclusions] of (secondary??[]).entries()) {
+    const receipt=luciusBaseRecipientReceipt(trial.luciusBaseRecipientScopes[side],exclusions)
     if(receipt)applied.push(receipt)
   }
   return { ...result, engineExperiment: { ...meta, reason: null, applied } }

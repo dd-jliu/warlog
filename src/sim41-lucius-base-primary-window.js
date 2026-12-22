@@ -1,6 +1,7 @@
 // Nominal source-table estimate for one already compiled protection marker.
 // Exact ordinary five-star BASE Knight's Spirit only; not either EW tactic.
 import { heroSkills } from './dict/heroskills.js'
+import { heroArmy } from './lookup.js'
 import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
 import { originalOpeningWire } from './opening-wire.js'
@@ -103,20 +104,58 @@ function carriesExactStockTactic(unit,slot) {
     cast.enemyCount===0&&cast.gorilla===0&&cast.rule===null&&cast.shield===null&&cast.buffs?.length===2&&
     isStockPrimary(cast.buffs[0])&&isStockExtra(cast.buffs[1])
 }
-const admittedScopes=new WeakSet()
+// Bind each regular recipient to its typed original; a malformed summon field
+// leaves its secondary write untouched, without changing primary admission.
+const admittedScopes=new WeakMap()
 export function luciusBasePrimaryScopes(sides,reports,compiled) {
   if(!Array.isArray(reports)||reports.length!==2)return [null,null]
   return sides.map((input,side)=>{
     const proof=openedLuciusBasePrimary(input,reports[side]), units=compiled[side]
     if(!proof||units?.length!==5||!carriesExactStockTactic(units[proof.slot-1],proof.slot))return null
     const scope=Object.freeze({side,slot:proof.slot})
-    admittedScopes.add(scope)
+    admittedScopes.set(scope,input.heroes.map((h,k)=>{
+      const original=originalOpeningWire(reports[side],{reportId:input.reportId,side:input.side,slot:k+1,heroId:h.id})
+      return original&&absentOrZero(original.summon)?h.id:null
+    }))
     return scope
   })
 }
 export function usesLuciusBasePrimaryWindow(scope,caster,skill,buff) {
   return admittedScopes.has(scope)&&caster.id===HERO&&caster.slot===scope.slot&&
     skill.id===CARRY&&skill.at===FIRST&&skill.every===REPEAT&&isStockPrimary(buff)
+}
+
+// Apply the Q3 condition only to the separate 502119 lane after the stock
+// selection. Do not retry on Aircraft: the source does not specify a redraw.
+export function excludesLuciusBaseRecipient(scope,side,caster,skill,buff,target,slot) {
+  const ids=admittedScopes.get(scope)
+  if(!ids||scope.side!==side||!Number.isInteger(slot)||slot<1||slot>5||
+     target?.slot!==slot||target.target===false||target.gorilla!==false||
+     ids[slot-1]!==target.id||!carriesExactStockTactic(caster,scope.slot)||
+     skill!==caster.skills.find(s=>s.id===CARRY)||buff!==skill.buffs[1])return false
+  const army=heroArmy(target.id)
+  return (army==='tank'||army==='missile')&&target.army===army
+}
+
+export function luciusBaseRecipientReceipt(scope,exclusions) {
+  return admittedScopes.has(scope)&&Number.isSafeInteger(exclusions)&&exclusions>0
+    ? {kind:'lucius-base-aircraft-only',side:scope.side,slot:scope.slot,heroId:HERO,skillId:CARRY,
+       effectId:EFFECT,markerId:EXTRA,exclusions,evidence:'skill-table-estimate',reportVerified:false,
+       sourceVersion:'1.0.328'} : null
+}
+export function isLuciusBaseRecipient(row) {
+  return row?.kind==='lucius-base-aircraft-only'&&row.heroId===HERO&&row.skillId===CARRY&&row.effectId===EFFECT&&
+    row.markerId===EXTRA&&Number.isSafeInteger(row.exclusions)&&row.exclusions>0&&
+    isMatchedSide(row.side)&&Number.isSafeInteger(row.slot)&&row.slot>=1&&row.slot<=5&&
+    row.evidence==='skill-table-estimate'&&row.reportVerified===false&&row.sourceVersion==='1.0.328'
+}
+const recipientNotes={
+ zh:'卢修斯 · 骑士精神：按技能表估算，额外减伤仅限空军。模拟跳过了已选中的非空军英雄，没有改选目标。',
+ en:"Lucius · Knight's Spirit: the skill table limits the extra damage reduction to Aircraft. The simulation skipped a selected non-Aircraft hero without choosing a replacement.",
+ de:'Lucius · Ritterlichkeit: Laut Fähigkeitstabelle gilt die zusätzliche Schadensreduktion nur für Luftwaffenhelden. Die Simulation hat einen ausgewählten Helden einer anderen Truppengattung ohne Ersatz übersprungen.'
+}
+export function luciusBaseRecipientNotes(applied,lang) {
+  return (applied??[]).filter(isLuciusBaseRecipient).map(row=>'AB'[row.side]+' '+(recipientNotes[lang]??recipientNotes.en))
 }
 
 export function luciusBasePrimaryWindowReceipt(scope,grants) {

@@ -30,7 +30,7 @@ or mismatched report leaves stock behavior.
 
 Only successful existing primary applications receive the 8,000 ms
 modeled window; no recipient is substituted and no new cast is scheduled.
-The 0.15 extra marker and its 17,477 ms window, shields, Gorilla,
+The primary-window rule does not alter the 0.15 secondary marker or its 17,477 ms window. Shields, Gorilla,
 EW and other skill paths, default V4, model and Fit stay unchanged.
 With overlapping writes, the expired primary is excluded from effective
 state at once but keeps its original order only until stock would
@@ -49,3 +49,15 @@ allowing shield absorption to follow the amount of incoming damage.
 These controls do not assert identical complete battle histories after
 HP, target eligibility or event ordering diverges. No new or sealed
 battle report was opened.
+
+## Secondary recipient estimate
+
+Separately, on the same narrowly admitted Alpha carry, the second source lane
+has troop condition 3 (Aircraft). If its existing weighted draw selects an
+original regular Tank or Missile hero with verified slot, ID, and troop type,
+skip just that secondary write. No extra draw, target substitution, change to
+the stock secondary value/window, or guarantee that any Aircraft gets the
+buff. Missing/unknown identity or troop type keeps stock behavior. The result
+note counts actual exclusions only. This is a conservative simulator choice
+based on the source restriction, **not** a report-confirmed selection or
+redraw algorithm. The two exclusive-weapon variants have their own rule.

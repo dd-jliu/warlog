@@ -19,10 +19,10 @@ function checkedNativeCore(source) {
   // Marshall 500832 has an optional window; the Marshall 500815 team marker has an
   // optional first-grant window; Scarlett 502600 has a separate
   // non-self shield token. The fixture supplies none of these scopes and
-  // strips Lucius's buff writes; the native
+  // strips Lucius's buff writes, including the optional EW0 Aircraft sublane; the native
   // clock, shield grant/debit, direct payout and RNG boundaries are unchanged.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '4e1b8bb7a8af47ce0601b8c469539f33db09559a83ed1c052cc6a8864c14cb2d','native core drift; review fixture transform before running')
+    '88f991b3bebc2db97ad8714048006e17920c2110ad755978c4324c654ed3c4f5','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

@@ -676,6 +676,11 @@ try {
       en:/^A Lucius · Knight's Spirit: when granted, the primary damage reduction is modeled to last 8 seconds, based on the skill table. Actual removal timing is not verified by reports.$/,
       de:/^A Lucius · Ritterlichkeit: Bei Anwendung hält die primäre Schadensreduktion nach Schätzung aus der Fähigkeitstabelle 8 Sekunden. Der tatsächliche Zeitpunkt der Entfernung ist nicht durch Berichte bestätigt.$/
     }
+    const recipientCopy={
+      zh:/^A 卢修斯 · 骑士精神.*额外减伤仅限空军.*没有改选目标。$/,
+      en:/^A Lucius · Knight's Spirit: the skill table limits the extra damage reduction to Aircraft.*without choosing a replacement\.$/,
+      de:/^A Lucius · Ritterlichkeit: Laut Fähigkeitstabelle.*Luftwaffenhelden.*ohne Ersatz übersprungen\.$/
+    }
     const noteLines=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),x=>x.textContent)')
     const scores=()=>evalJs(`(() => {
       const area=document.querySelector('[data-sim-run-battles]')
@@ -714,7 +719,9 @@ try {
         assert.equal(found.length,1,(await noteLines()).join(' | '))
         assert.deepEqual(await scores(),score)
         assert.equal(await evalJs('window.__smokeSeedReads'),1,'language change must not start another trial')
-        notes[lang]=found[0]
+        const secondary=(await noteLines()).filter(x=>recipientCopy[lang].test(x))
+        assert.equal(secondary.length,1,(await noteLines()).join(' | '))
+        notes[lang]={primary:found[0],secondary:secondary[0]}
       }
       else {
         assert.doesNotMatch((await noteLines()).join(' | '),/Lucius.*(?:Knight.s Spirit|primary damage reduction)|卢修斯.*主减伤|Lucius.*Ritterlichkeit/i)

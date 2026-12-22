@@ -10,7 +10,7 @@ import { allowsAdamEwRecipient, isAdamEwSpikeWrite } from './sim41-adam-scope.js
 import { excludesScarlettAllyWrite } from './v41-scarlett-ally-scope.js'
 import { SCARLETT_NO_SELF_SHIELD } from './sim41-scarlett-shield-window.js'
 import { excludesLuciusAircraftMarker } from './sim41-lucius-aircraft-scope.js'
-import { LUCIUS_BASE_PRIMARY_MS, usesLuciusBasePrimaryWindow } from './sim41-lucius-base-primary-window.js'
+import { LUCIUS_BASE_PRIMARY_MS, usesLuciusBasePrimaryWindow, excludesLuciusBaseRecipient } from './sim41-lucius-base-primary-window.js'
 import { excludesWilliamsFrontWrite } from './v41-williams-front-scope.js'
 import { allowsSarahAircraftRecipient, isSarahAircraftAllyWrite } from './sim41-sarah-scope.js'
 import { DEALT_STATE_EXPONENT, TAKEN_STATE_EXPONENT, dealtModifier, stateScale, takenModifier } from './buffmodel.js'
@@ -96,6 +96,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   let marshallRapidStartRedirects = 0
   let marshallAttackWindowsShortened = 0
   const marshallTeamGrantsBySide = [0, 0]
+  const luciusBaseExclusionsBySide = [0, 0]
   const luciusBasePrimaryGrantsBySide = [0, 0]
   const wins = [0, 0, 0]
   const dealt = [base[0].map(() => 0), base[1].map(() => 0)]
@@ -369,7 +370,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 side, skillId: sk.id, marker: buff.id, onEnemy: buff.onEnemy, effects: buff.effects,
                 targetRegular: selected < heroes[side], targetHero: recipient.id, targetArmy: recipient.army, targetSlot: recipient.slot
               })) luciusAircraftExcludedRecipients++
-              else if (buff.id === 500832 && side === aj && ak < heroes[aj] &&
+              else if (buff.id === 502119 && side === aj && ak < heroes[aj] && me.slot === ak+1 &&
+                heroes[side] === 5 && selected < heroes[side] && opts.luciusBaseRecipientScopes?.[side] &&
+                excludesLuciusBaseRecipient(opts.luciusBaseRecipientScopes[side], side, me, sk, buff, recipient, selected+1)) {
+                luciusBaseExclusionsBySide[side]++
+              } else if (buff.id === 500832 && side === aj && ak < heroes[aj] &&
                 heroes[side] === 5 && selected < heroes[side] &&
                 usesMarshallAttackWindow(opts.marshallAttackWindows?.[side], me, recipient, sk, buff, at) &&
                 hp[side].slice(0, 5).every(value => value > 0)) {
@@ -446,7 +451,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
   const marshallTeamAttackWindowsShortened = marshallTeamGrantsBySide[0] + marshallTeamGrantsBySide[1]
   const luciusBasePrimaryWindowsShortened = luciusBasePrimaryGrantsBySide[0] + luciusBasePrimaryGrantsBySide[1]
-  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0 || luciusBasePrimaryWindowsShortened > 0) result.engineRules = {
+  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0 || luciusBasePrimaryWindowsShortened > 0 || luciusBaseExclusionsBySide.some(Boolean)) result.engineRules = {
     ...(adamExcludedRecipients > 0 ? { adamExcludedRecipients } : {}),
     ...(sarahExcludedRecipients > 0 ? { sarahExcludedRecipients } : {}),
     ...(scarlettExcludedRecipients > 0 ? { scarlettExcludedRecipients } : {}),
@@ -456,6 +461,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     ...(marshallRapidStartRedirects > 0 ? { marshallRapidStartRedirects } : {}),
     ...(marshallAttackWindowsShortened > 0 ? { marshallAttackWindowsShortened } : {}),
     ...(marshallTeamAttackWindowsShortened > 0 ? { marshallTeamAttackWindowsShortened, marshallTeamGrantsBySide } : {}),
+    ...(luciusBaseExclusionsBySide.some(Boolean) ? { luciusBaseExclusionsBySide } : {}),
     ...(luciusBasePrimaryWindowsShortened > 0 ? { luciusBasePrimaryGrantsBySide } : {})
   }
   if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
