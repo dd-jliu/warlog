@@ -1,4 +1,5 @@
 import { WILLIAMS_TOP_WINDOW, usesWilliamsTopWindow } from './sim41-williams-top-window.js'
+import { usesScarlettArmor } from './sim41-scarlett-armor-amount.js'
 import { SCARLETT_TOP_WINDOW, usesScarlettTopWindow } from './sim41-scarlett-top-self.js'
 // Isolated V4.1 local-demo scheduler. Keep the archived V4 source byte-
 // identical. This body is the stock scheduler at e5b68085, with one optional
@@ -107,6 +108,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const luciusBaseExclusionsBySide = [0, 0]
   const williamsTopGrantsBySide = [0, 0]
   const marshallBaseGrantsBySide = [0, 0]
+  const scarlettArmorGrantsBySide = [0, 0]
   const scarlettTopGrantsBySide = [0, 0]
   const luciusBasePrimaryGrantsBySide = [0, 0]
   const wins = [0, 0, 0]
@@ -435,6 +437,14 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 williamsTopGrantsBySide[side]++
                 carried[side][selected].set(buff.id, { until:at+WILLIAMS_TOP_WINDOW,
                   primaryStockOrderUntil:at+buff.every, effects:buff.effects })
+              } else if (buff.id===502625 && sk.id===502625 && side===aj && ak<heroes[aj] &&
+                heroes[side]===5 && selected<heroes[side] &&
+                usesScarlettArmor(opts.scarlettArmorScopes?.[side],side,me,sk,buff,recipient,selected)) {
+                // A retained, existing non-self grant. Keep Map insertion/replacement and stock lifetime.
+                const effects=new Map(buff.effects)
+                effects.set(75251,opts.scarlettArmorScopes[side].amountBps/10000)
+                carried[side][selected].set(buff.id,{until:at+buff.every,effects})
+                scarlettArmorGrantsBySide[side]++
               } else if (buff.id === 502615 && side === aj && selected === ak && ak < heroes[aj] &&
                 heroes[side] === 5 && opts.scarlettTopScopes?.[side]?.side===side &&
                 usesScarlettTopWindow(opts.scarlettTopScopes[side],me,sk,buff)) {
@@ -509,7 +519,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
   const marshallTeamAttackWindowsShortened = marshallTeamGrantsBySide[0] + marshallTeamGrantsBySide[1]
   const luciusBasePrimaryWindowsShortened = luciusBasePrimaryGrantsBySide[0] + luciusBasePrimaryGrantsBySide[1]
-  if (adamBaseAmountGrantsBySide.some(Boolean) || adamBaseExclusionsBySide.some(Boolean) || adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0 || luciusBasePrimaryWindowsShortened > 0 || luciusBaseExclusionsBySide.some(Boolean) || williamsTopGrantsBySide.some(Boolean) || marshallBaseGrantsBySide.some(Boolean) || scarlettTopGrantsBySide.some(Boolean)) result.engineRules = {
+  if (scarlettArmorGrantsBySide.some(Boolean) || adamBaseAmountGrantsBySide.some(Boolean) || adamBaseExclusionsBySide.some(Boolean) || adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0 || luciusBasePrimaryWindowsShortened > 0 || luciusBaseExclusionsBySide.some(Boolean) || williamsTopGrantsBySide.some(Boolean) || marshallBaseGrantsBySide.some(Boolean) || scarlettTopGrantsBySide.some(Boolean)) result.engineRules = {
+    ...(scarlettArmorGrantsBySide.some(Boolean)?{scarlettArmorGrantsBySide}:{}),
     ...(adamBaseAmountGrantsBySide.some(Boolean)?{adamBaseAmountGrantsBySide}:{}),
     ...(adamBaseExclusionsBySide.some(Boolean)?{adamBaseExclusionsBySide}:{}),
     ...(adamExcludedRecipients > 0 ? { adamExcludedRecipients } : {}),

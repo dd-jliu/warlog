@@ -33,8 +33,9 @@ function checkedNativeCore(source) {
   // existing draw; no Adam scope is present in this Swift/Lucius fixture.
   // WL-353 and WL-354 correct only a proven Adam twin-Lv30 numerical write and its lifetime;
   // no such scope or changed ordering branch is present in this Swift/Lucius probe.
+  // WL-360 changes only a proved post-draw Scarlett allied grant. No Scarlett scope here.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'a1e512da0749166da08f7b2d082b88daef0ef617407ab5b1fefe5650329c7a7c','native core drift; review fixture transform before running')
+    '9e185d208a0d8737a9ca65b4064acfb56cfad113e07e2f3c03018b36512d9ae5','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

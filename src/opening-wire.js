@@ -2,6 +2,7 @@
 // JSON persistence, or inference that the game exported every modifier.
 const originals = new WeakMap()
 const tenRegularLevels = new WeakMap()
+const originalActorLevels = new WeakMap()
 const fields = {
   '.protobuf.LwBattleReport': { 1: 0, 2: 0, 6: 2, 8: 2, 20: 0 },
   '.protobuf.LwBattlePlayerStat': { 1: 2 },
@@ -99,6 +100,7 @@ export function openingWireObserver() {
           rank: field(unit, 10), skillCarry, weapon: field(unit, 18), summon: field(unit, 20), awakening: field(unit, 25),
           attackSpeed: speedOf(75650), tacticSpeed: speedOf(75750), projection, completeEffects: false
         }))
+        originalActorLevels.set(actors.get(unit.index), field(unit, 2))
       }
       originals.set(report, actors)
       // A regular hero receipt does not, by itself, prove there were no support
@@ -118,6 +120,14 @@ export function originalOpeningWire(report, { reportId, side, slot, heroId } = {
   if ((side !== 0 && side !== 1) || !Number.isSafeInteger(slot) || slot < 1 || slot > 5) return null
   const row = originals.get(report)?.get(side * 5 + slot)
   return row && row.reportId === reportId && row.heroId === heroId ? row : null
+}
+
+// Original actor only: an unrelated support unit does not invalidate a skill unlock level.
+// Read the typed, nonduplicate scalar; never substitute a mutable/normalized hero level.
+export function originalOpeningActorLevel(report, identity) {
+  const who = originalOpeningWire(report, identity)
+  const level = who && originalActorLevels.get(who)
+  return level?.status === 'present' ? level.value : null
 }
 
 export function levelInTenRegularOpening(report, identity) {

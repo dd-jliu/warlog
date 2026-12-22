@@ -1,6 +1,7 @@
 import {applyMarshallLow,isMarshallLowCarry,safeMarshallLowBattle,marshalRegularPeer} from './sim41-marshall-low-command.js'
 import { applySarahSubmax } from './sim41-sarah-ally-amount.js'
 import { williamsTopScopes, williamsTopReceipt } from './sim41-williams-top-window.js'
+import { scarlettArmorScopes, scarlettArmorReceipt } from './sim41-scarlett-armor-amount.js'
 import { scarlettTopScopes, scarlettTopReceipt } from './sim41-scarlett-top-self.js'
 // Narrow V4.1 local experiment. Stored players never qualify on carries
 // alone. Use a fixed synthetic pair or a host-provided opened report, with
@@ -297,17 +298,18 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 }
 
 function trialOptions(opts, lineups, sides, applied) {
-  const { openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
+  const { openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp4)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
   const teamAttackScopes = openedMarshallTeamAttackWindows(sides, marshallOpenedReports, compiled, marshallSides)
   const adamBase=adamBaseScopes(sides,adamBaseReports??openedReports,compiled)
   const baseScopes=luciusBasePrimaryScopes(sides,luciusBasePrimaryReports??openedReports,compiled)
+  const armor=scarlettArmorScopes(sides,scarlettArmorReports??openedReports,compiled)
   const topScopes=scarlettTopScopes(sides,scarlettTopReports??openedReports,compiled)
   const topWilliams=williamsTopScopes(sides,williamsTopReports??openedReports,compiled)
   const baseMarshall=marshallBaseScopes(sides,marshallBaseReports??openedReports,compiled)
-  return { ...usable, adamBaseScopes:adamBase, demoLineups: lineups??(adamBase.some(Boolean)||topScopes.some(Boolean)||baseMarshall.some(Boolean)||topWilliams.some(Boolean)?compiled:lineups), scarlettTopScopes:topScopes,
+  return { ...usable, scarlettArmorScopes:armor, adamBaseScopes:adamBase, demoLineups: lineups??(armor.some(Boolean)||adamBase.some(Boolean)||topScopes.some(Boolean)||baseMarshall.some(Boolean)||topWilliams.some(Boolean)?compiled:lineups), scarlettTopScopes:topScopes,
     marshallBaseScopes:baseMarshall, williamsTopScopes:topWilliams,
     // Override caller-supplied internals. No observer unless a verified exact
     // grant is possible and the caller explicitly requests offline trace data.
@@ -325,13 +327,18 @@ function withMeasuredGrants(result, meta, trial) {
   const counts = result.engineRules?.marshallTeamGrantsBySide
   const primary = result.engineRules?.luciusBasePrimaryGrantsBySide
   const secondary = result.engineRules?.luciusBaseExclusionsBySide
+  const armor=result.engineRules?.scarlettArmorGrantsBySide
   const top=result.engineRules?.scarlettTopGrantsBySide
   const topWilliams=result.engineRules?.williamsTopGrantsBySide
   const baseMarshall=result.engineRules?.marshallBaseGrantsBySide
   const adamBase=result.engineRules?.adamBaseExclusionsBySide
   const adamAmounts=result.engineRules?.adamBaseAmountGrantsBySide
-  if (!adamAmounts && !adamBase && !counts && !primary && !secondary && !top && !baseMarshall && !topWilliams) return { ...result, engineExperiment: meta }
+  if (!armor && !adamAmounts && !adamBase && !counts && !primary && !secondary && !top && !baseMarshall && !topWilliams) return { ...result, engineExperiment: meta }
   const applied = [...meta.applied]
+  for(const [side,n] of (armor??[]).entries()){
+    const receipt=scarlettArmorReceipt(trial.scarlettArmorScopes[side],n)
+    if(receipt)applied.push(receipt)
+  }
   for(const [side,n] of (adamBase??[]).entries()){
     const receipt=adamBaseReceipt(trial.adamBaseScopes[side],n)
     if(receipt)applied.push(receipt)

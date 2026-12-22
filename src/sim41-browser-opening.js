@@ -1,5 +1,6 @@
 import {isMarshallLowCarry,openedMarshallLow,marshalRegularPeer} from './sim41-marshall-low-command.js'
 import { openedWilliamsLow, isWilliamsLowCarry } from './sim41-williams-low-iron-will.js'
+import { isScarlettArmorCarry, openedScarlettArmor } from './sim41-scarlett-armor-amount.js'
 import { isSarahSubmaxCarry, openedSarahSubmax } from './sim41-sarah-ally-amount.js'
 import { openedWilliamsTop, isWilliamsTopCarry } from './sim41-williams-top-window.js'
 // Reuse an already opened report and its local bytes. Never fetch for an
@@ -146,6 +147,18 @@ export function v41BrowserAdamBaseReport(player,report,bytes) {
     if (!bytes) return null
     const candidate=read(bytes,{openingWire:true})
     return candidate.id===report.id && openedAdamBase(player,candidate)?candidate:null
+  } catch { return null }
+}
+
+// A private re-decode of already-cached bytes only. Do not enrich unrelated rules.
+export function v41BrowserScarlettArmorReport(player,report,bytes) {
+  try {
+    if (!report || report.id!==player?.reportId || report.type!==8 || report.version!==8 ||
+        player.heroes?.length!==5 || !player.heroes.some(isScarlettArmorCarry)) return null
+    if (openedScarlettArmor(player,report)) return report
+    if (!bytes) return null
+    const candidate=read(bytes,{openingWire:true})
+    return candidate.id===report.id && openedScarlettArmor(player,candidate)?candidate:null
   } catch { return null }
 }
 
