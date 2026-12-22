@@ -21,8 +21,10 @@ function checkedNativeCore(source) {
   // non-self shield token. The fixture supplies none of these scopes and
   // strips Lucius's buff writes, including the optional EW0 Aircraft sublane; the native
   // clock, shield grant/debit, direct payout and RNG boundaries are unchanged.
+  // WL-337 adds read-only observation after a booked hit/grant. This fixture
+  // does not request the observer; its ordering and transform are unchanged.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '88f991b3bebc2db97ad8714048006e17920c2110ad755978c4324c654ed3c4f5','native core drift; review fixture transform before running')
+    '1357beb495a5e3c662ce0693cd9b3881db36d037a450adb49afe81bd5ff3346d','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

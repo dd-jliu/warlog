@@ -7,6 +7,7 @@ import { init } from '../src/player-card.js'
 import { toPlayer,restoreSimulationInputs } from '../src/players.js'
 import { simulate4 as nativeAlpha } from '../src/sim41-core.js'
 import { v41BrowserOpenedReport, v41BrowserMurphyAmountReport } from '../src/sim41-browser-opening.js'
+import { murphyTraceWriters } from '../src/sim41-murphy-barrier-trace.js'
 import { builtinModel4,lineUp4 } from '../src/sim4.js'
 import { simulate4WithEngine,simulate4AsyncWithEngine } from '../src/sim41.js'
 import { openedMurphyBarrierScopes,openedMurphyBarrierAmount } from '../src/sim41-opened-report.js'
@@ -27,10 +28,10 @@ const msg=(name,rows)=>rows.flatMap(([field,v])=>{
  return [...uint(+tag*8),...uint(v)]
 })
 function input({weapon=15,level=35,carrySlot=2,variant=SKILL,extra=[],mirror=false,
- typed=false,combine=[],mode=8,rank=26,duplicateWeapon,duplicateRank}={}){
+ typed=false,opponents,combine=[],mode=8,rank=26,duplicateWeapon,duplicateRank}={}){
  const player=[['user',[]],['totalHeroPower',2_000_000]]
  const entries=[[50009,500925],[50007,500725],[HERO,variant],[50010,501025],[50008,500830],
-  [50027,502705],[50017,501755],[50018,501825],[50019,501925],[50020,502025]]
+  ...(opponents ?? [[50027,502705],[50017,501755],[50018,501825],[50019,501925],[50020,502025]])]
  const skills=([id,skill])=>id===HERO?[[skill,level,carrySlot],...extra]:[[skill,30,1]]
  const units=entries.map((entry,i)=>['units',[
   ['heroId',entry[0]],['index',i+1],['unitType',1],
@@ -380,4 +381,104 @@ for(const build of builds)test(`EW${build.weapon} independent shield still absor
  near(pick(adjusted).damage/pick(quiet).damage,((build.weapon===30?.680:.695)/.689)**TAKEN_STATE_EXPONENT)
  assert.equal(before.skills[0].shield,null)
  assert.equal(after.skills[0].shield,null)
+})
+
+const typedFlag = { offlineMurphyTypedTrace: true }
+const observeHits = result => result.trace.flatMap(e => e.hits.filter(h => h.murphyTypedApplicability))
+const stripObservations = result => ({ ...result, trace: result.trace.map(e => ({
+ ...e, hits: e.hits.map(({murphyTypedApplicability, ...h}) => h)
+})) })
+
+test('opt-in Alpha trace requires genuine original amount admission; V4, default output and batch are unchanged', async () => {
+ for (const build of builds) for (const mirror of [false,true]) {
+  const f=input({...build,mirror,typed:true,opponents:[[50016,501645],[50017,501755],[50018,501825],[50019,501925],[50020,502025]]})
+  const opts={...defaults,openedReports:f.opened}, params={...model,seed:1397}
+  const go=extra=>simulate4WithEngine(...f.pair,params,3,{...opts,...extra})
+  const before=go({}), after=go(typedFlag)
+  assert.ok(observeHits(after).length>0)
+  assert.equal(observeHits(before).length,0)
+  assert.deepEqual(stripObservations(after),before)
+  assert.deepEqual(await simulate4AsyncWithEngine(...f.pair,params,3,{...opts,...typedFlag},{pause:async()=>{}}),after)
+  assert.deepEqual(go({...typedFlag,trace:false}),go({trace:false}))
+  assert.deepEqual(go({...typedFlag,engineVersion:'v4'}),go({engineVersion:'v4'}))
+  // Caller-provided scopes cannot carry a missing raw original past the public gate.
+  assert.deepEqual(go({...typedFlag,openedReports:[],murphyWriters:new WeakMap()}),go({openedReports:[]}))
+  assert.deepEqual(go({...typedFlag,murphyAmountReports:[{},{}]}),go({murphyAmountReports:[{},{}]}))
+ }
+})
+
+test('modeled packet applicability is bounded by the actual writer, recipient and half-open grant; no change to crit, shield, HP or RNG', () => {
+ const seeds=[1397,2137,3929,7907], observedCrit=new Set()
+ for (const build of builds) for (const mirror of [false,true]) for (const seed of seeds) {
+  const f=input({...build,mirror,typed:true}), side=f.side, other=1-side
+  const lines=f.pair.map(lineUp4).map(s=>s.map(u=>({...u,skills:[]})))
+  const original=lineUp4(f.pair[side])[2], scope=openedMurphyBarrierScopes(f.pair,f.opened)[0]
+  assert.equal(openedMurphyBarrierAmount(f.pair[side],f.original),true)
+  const exact=applyV41MurphyBarrierWindow(original,scope,{backedAmount:true})
+  const writer=exact.unit, buff=writer.skills[0].buffs[0]
+  lines[side][2]=writer
+  // Synthetic labeled slots/clocks, not claims about the source's target or delay.
+  const source=lineUp4({heroes:[[50016,501645],[50006,500645],[50017,501755]].map(([id,skillId])=>({
+   id,hp:3e7,effects:[{effectId:50015,value:1000}],skills:[{skillId,skillLv:30,slot:1}]
+  }))})
+  const times=[9089,9090,9091,17089,17090,18181]
+  source.forEach((u,i)=>{
+   const sk=u.skills[0];lines[other][i]={...u,critRate:.5,critMult:2,skills:times.map(at=>({...sk,at,every:Infinity,
+    enemyCount:1,rule:null,slots:{5:1},gorilla:0,buffs:[],shield:null}))}
+  })
+  const shield={...source[0].skills[0],id:502155,at:9090.5,every:Infinity,ratio:0,enemyCount:0,
+   buffs:[],shield:{slots:new Map([[5,1]]),perCast:1e6,perAttack:null,every:900,total:1}}
+  lines[side][0].skills=[shield]
+  const writers=murphyTraceWriters(lines,[exact.applied])
+  const go=(on,ls=lines)=>nativeAlpha(...f.pair,{...model,cap:19,seed},2,{
+   trace:true,taken:true,bucketMs:500, demoLineups:ls,...(on?{...typedFlag,murphyWriters:writers}:{})})
+  const before=go(false), result=go(true)
+  assert.deepEqual(stripObservations(result),before)
+  const sourceRows=result.trace.filter(e=>e.side===other&&[501645,500645,501755].includes(e.skillId))
+  assert.equal(sourceRows.length,18)
+  for(const e of sourceRows){
+   const h=e.hits[0]; assert.ok(h.damage>0);assert.equal(h.slot,5)
+   const d=h.murphyTypedApplicability
+   const beforeGrantAtTie=e.t===9090 && result.trace.indexOf(e)<result.trace.findIndex(r=>r.side===side&&r.skillId===SKILL&&r.t===9090)
+   if(e.skillId!==501645||[9089,17090].includes(e.t)||beforeGrantAtTie){assert.equal(d,undefined);continue}
+   assert.equal(d.interpretation,'counterfactual-live-numerator-only')
+   assert.deepEqual([d.source.heroId,d.source.slot,d.source.skillId,d.source.effectId,d.source.actionType,d.source.damageType],
+    [50016,1,501645,5016450,1,1])
+   assert.deepEqual([d.writer.side,d.writer.slot,d.writer.heroId,d.writer.skillId,d.writer.effectId,
+    d.writer.markerId,d.writer.statId,d.writer.weaponLevel,d.writer.skillLevel,d.writer.value],
+    [side,3,HERO,SKILL,5006550,500615,76051,build.weapon,build.level,build.weapon===15?.305:.320])
+   assert.equal(d.writer.grantedAt,e.t>=18180?18180:9090);assert.equal(d.writer.expiresAt,d.writer.grantedAt+8000)
+   near(d.legacyLiveNumerator,1-d.writer.value);near(d.counterfactualLiveNumerator,1)
+   observedCrit.add(h.crit)
+   if(e.t===9091){assert.equal(h.absorbed,h.damage);assert.equal(h.hpAfter,before.trace.find(x=>x.t===e.t&&x.skillId===e.skillId).hits[0].hpAfter)}
+   else assert.equal(h.absorbed,0)
+  }
+  if(seed!==seeds[0])continue
+  const zero=lines.map(s=>s.slice())
+  zero[other][0]={...zero[other][0],attack:0}
+  const zerohit=go(true,zero).trace.find(e=>e.t===9091&&e.skillId===501645).hits[0]
+  assert.equal(zerohit.damage,0); assert.equal(zerohit.murphyTypedApplicability,undefined)
+  // Removing the one candidate writer cannot also discard unrelated resistance.
+  const stacked=lines.map(s=>s.slice())
+  const generic={...buff,id:123456,every:500,slots:new Map([[5,1]]),selfWeight:0,count:1,
+    effects:new Map([[76050,.10]])}
+  stacked[side][1]={...stacked[side][1],skills:[{...writer.skills[0],id:12345,at:9090.75,every:Infinity,buffs:[generic]}]}
+  const stackedHit=go(true,stacked).trace.find(e=>e.t===9091&&e.skillId===501645).hits[0].murphyTypedApplicability
+  near(stackedHit.legacyLiveNumerator,.9*(1-stackedHit.writer.value));near(stackedHit.counterfactualLiveNumerator,.9)
+  // A second writer overwrites the same marker, or supplies the same stat on
+  // a different active marker. Neither a matching value nor a slot proves ownership.
+  for(const [id,at] of [[500615,9089.5],[500615,9090.75],[123456,9090.75]]){
+   const ls=lines.map(s=>s.slice())
+   const otherBuff={...buff,id,every:500,slots:new Map([[5,1]]),selfWeight:0,count:1}
+   ls[side][1]={...ls[side][1],skills:[{...writer.skills[0],id:12345,at,every:Infinity,buffs:[otherBuff]}]}
+   const collision=go(true,ls)
+   assert.deepEqual(stripObservations(collision),go(false,ls))
+   assert.equal(collision.trace.find(e=>e.t===9091&&e.skillId===501645).hits[0].murphyTypedApplicability,undefined)
+   // If the original was overwritten it doesn't silently reappear on foreign
+   // expiry; if it overwrote the short foreign writer the overlap has elapsed.
+   assert.equal(!!collision.trace.find(e=>e.t===17089&&e.skillId===501645).hits[0].murphyTypedApplicability,
+     !(id===500615&&at===9090.75))
+  }
+ }
+ assert.deepEqual(observedCrit,new Set([true,false]))
 })

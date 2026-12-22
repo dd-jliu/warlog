@@ -2,6 +2,7 @@
 // identical. This body is the stock scheduler at e5b68085, with one optional
 // prepared-lineup seam before dispatch. sim41.js is the only application caller.
 import { builtinModel4, lineUp4, supportOf, GORILLA_SLOT } from './sim4.js'
+import { murphyTraceObserver } from './sim41-murphy-barrier-trace.js'
 import { pickTarget } from './targetrules.js'
 import { marshallRapidStartRecipient } from './v41-marshall-rapid-start.js'
 import { MARSHALL_ATTACK_WINDOW_MS, usesMarshallAttackWindow } from './sim41-marshall-attack-window.js'
@@ -195,6 +196,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       return out
     }
     const events = wantTrace && run === 0 ? [] : null
+    const murphyObserver = events && opts.offlineMurphyTypedTrace === true && opts.murphyWriters instanceof WeakMap
+      ? murphyTraceObserver(opts.murphyWriters) : null
     for (;;) {
       if (outOf(0) || outOf(1)) break
       // The next cast anywhere in the fight.
@@ -312,6 +315,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           if (wantTaken) { if (k < heroes[foeSide]) taken[foeSide][k] += dmg; else takenSupport[foeSide] += dmg }
           if (bucketMs) dmgSum[aj][bucket] += dmg
           hits.push({ slot: foe.slot, damage: dmg, crit: crit > 1, absorbed, hpAfter: Math.max(0, hp[foeSide][k]) })
+          if (murphyObserver && ak < heroes[aj] && k < heroes[foeSide]) {
+            const hit = hits[hits.length - 1]
+            const observation = murphyObserver.inspect(carried[foeSide][k], live, at, me, sk, hit)
+            if (observation) hit.murphyTypedApplicability = observation
+          }
         }
       }
 
@@ -396,7 +404,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 luciusBasePrimaryGrantsBySide[side]++
                 carried[side][selected].set(buff.id, { until: at + LUCIUS_BASE_PRIMARY_MS,
                   primaryStockOrderUntil: at + buff.every, effects: buff.effects })
-              } else carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })
+              } else {
+                carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })
+                if (murphyObserver && buff.id === 500615)
+                  murphyObserver.wrote(carried[side][selected], aj, me, sk, buff, at)
+              }
             }
             pool.splice(i, 1)
           }

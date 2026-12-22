@@ -20,6 +20,7 @@ import { skillOf } from './skillmodel.js'
 import { builtinModel4, lineUp4, supportOf, simulate4, simulate4Async } from './sim4.js'
 import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-core.js'
 import { openedClockCandidates, openedKimberlyTriggerScopes, openedMurphyBarrierScopes, openedMurphyBarrierAmount } from './sim41-opened-report.js'
+import { murphyTraceWriters } from './sim41-murphy-barrier-trace.js'
 import { applyV41MurphyBarrierWindow } from './sim41-murphy-barrier-window.js'
 import { applyV41KimberlyTriggerSafety } from './sim41-kimberly-trigger-safety.js'
 import { mcgregorEw30FirstNormalChanges } from './sim41-mcgregor-ew30-first-normal.js'
@@ -271,7 +272,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   return { lineups, meta: { requested: 'v4.1', effective: 'v4.1', reason: null, applied } }
 }
 
-function trialOptions(opts, lineups, sides) {
+function trialOptions(opts, lineups, sides, applied) {
   const { openedReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp4)
@@ -279,6 +280,10 @@ function trialOptions(opts, lineups, sides) {
   const teamAttackScopes = openedMarshallTeamAttackWindows(sides, marshallOpenedReports, compiled, marshallSides)
   const baseScopes=luciusBasePrimaryScopes(sides,luciusBasePrimaryReports??openedReports,compiled)
   return { ...usable, demoLineups: lineups,
+    // Override caller-supplied internals. No observer unless a verified exact
+    // grant is possible and the caller explicitly requests offline trace data.
+    murphyWriters: opts.trace === true && opts.offlineMurphyTypedTrace === true
+      ? murphyTraceWriters(lineups, applied) : null,
     luciusBasePrimaryScopes:baseScopes, luciusBaseRecipientScopes:baseScopes,
     luciusAirOnlyScopes: openedLuciusAirOnlyScopes(sides, openedReports),
     marshallSides, marshallAttackWindows: openedMarshallAttackWindows(sides, marshallOpenedReports, compiled, marshallSides),
@@ -315,14 +320,14 @@ export function simulate4WithEngine(a, b, model, runs, opts) {
   const { lineups, meta } = experimentFor(a, b, opts, model)
   // Engine selection is independent of per-actor rule admission. Always
   // call the V4.1 scheduler and overwrite any caller-supplied lineup seam.
-  const trial = trialOptions(opts, lineups, [a, b])
+  const trial = trialOptions(opts, lineups, [a, b], meta.applied)
   return withMeasuredGrants(runTrial(a, b, model, runs, trial), meta, trial)
 }
 
 export function simulate4AsyncWithEngine(a, b, model, runs, opts, asyncOpts) {
   if (opts?.engineVersion !== 'v4.1') return simulate4Async(a, b, model, runs, opts, asyncOpts)
   const { lineups, meta } = experimentFor(a, b, opts, model)
-  const trial = trialOptions(opts, lineups, [a, b])
+  const trial = trialOptions(opts, lineups, [a, b], meta.applied)
   const result = runTrialAsync(a, b, model, runs, trial, asyncOpts)
   return result.then(value => value === null ? null : withMeasuredGrants(value, meta, trial))
 }
