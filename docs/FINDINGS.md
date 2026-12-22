@@ -2239,3 +2239,9 @@ This is an **estimated expiry of a previously implemented grant**, not a new ski
 ### Marshall Command Strategy at zero/one star: 12s clock, 6/7s team attack
 
 The two exact base Lv1 variants 500810/500811 have source-defined living-team attack grants: +6.15%, no direct damage or crit, under strict original ordinary-PvP and non-overlap gates. This is a V4.1 table estimate, not live-report validation. [Exact rows, timing, recipient evidence, exclusions and reproducible payout](V41-MARSHALL-LOW-COMMAND.md). Default V4 and Fit are unchanged.
+
+## Murphy: a single Mitigation charge is classifiable only with its linked decrement
+
+Type-20 500640 is the EW1–29 next-normal-hit charge, not the numerical 500615 physical reduction or a signed HP shield debit. An offline [synthetic ledger and capture contract](V41-MURPHY-SINGLE-CHARGE-LEDGER.md) now distinguishes an actual parent-triggered **0 → 1** application, the first eligible hostile direct normal packet, and its separately linked **1 → 0** consumption. Starting from a known empty state matters: a child timer, marker ID, lower damage or temporal proximity cannot establish that transition. Pre/post control rows are offered only when attacker, target, builds, live modifiers, source/ratio/Fit revisions and packet stratum also match.
+
+This adds no modeled cast, stack or damage adjustment and validates no historical battle. Missing attribution, overlapping charges, ambiguous packet counts, or a gap in the capture abstain. The existing pooled fitted ratios may already include protected hits; calibration remains a separate blocked task.
