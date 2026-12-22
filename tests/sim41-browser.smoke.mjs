@@ -13,14 +13,15 @@ import { setTimeout as wait } from 'node:timers/promises'
 
 const wantsScreenshot = process.argv[2] === '--screenshot' && process.argv.length === 3
 const droneInputOnly = process.argv[2] === '--drone-input' && process.argv.length === 3
+const williamsLowOnly = process.argv[2] === '--williams-low' && process.argv.length === 3
 const sarahSubmaxOnly = process.argv[2] === '--sarah-submax' && process.argv.length === 3
 const adamBaseOnly = process.argv[2] === '--adam-base' && process.argv.length === 3
 const marshallBaseOnly = process.argv[2] === '--marshall-base' && process.argv.length === 3
 const scarlettTopOnly = process.argv[2] === '--scarlett-top' && process.argv.length === 3
 const luciusOnly = process.argv[2] === '--lucius-base' && process.argv.length === 3
 const mcgregorEw30Only = process.argv[2] === '--mcgregor-ew30' && process.argv.length === 3
-assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly || adamBaseOnly || sarahSubmaxOnly,
-  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax or --drone-input is accepted')
+assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly || adamBaseOnly || sarahSubmaxOnly || williamsLowOnly,
+  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --williams-low or --drone-input is accepted')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const chrome = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -108,6 +109,7 @@ if (droneInputOnly) {
     droneUnit:{id:1000,level:1,...drone}})
 }
 const scarlettCases = scarlettTopOnly || marshallBaseOnly || adamBaseOnly ? (await import('./simulator-scarlett-top.browser-cases.mjs')).makeScarlettBrowserCases({u,l,f,read,toPlayer,fixtures},marshallBaseOnly,adamBaseOnly) : []
+const williamsCases = williamsLowOnly ? (await import('./simulator-williams-low.browser-cases.mjs')).makeWilliamsLowBrowserCases({u,l,f,read,toPlayer,fixtures}) : []
 const sarahCases = sarahSubmaxOnly ? (await import('./simulator-sarah-submax.browser-cases.mjs')).makeSarahBrowserCases({u,l,f,read,toPlayer,fixtures}) : []
 const luciusCases = luciusOnly ? ['eligible','omitted-ew','edited-roster','combined'].map((key,i)=>{
   const id='100000000000000000'+(5+i), name='Synthetic base Lucius '+key
@@ -246,7 +248,7 @@ try {
   const worker = (await import(pathToFileURL(workerPath).href)).default
   const get = path => worker.fetch(new Request('https://warlog.invalid' + path))
   let artifact
-  if(luciusOnly||mcgregorEw30Only||droneInputOnly||scarlettTopOnly||marshallBaseOnly||adamBaseOnly||sarahSubmaxOnly){
+  if(luciusOnly||mcgregorEw30Only||droneInputOnly||scarlettTopOnly||marshallBaseOnly||adamBaseOnly||sarahSubmaxOnly||williamsLowOnly){
     const sha256=bytes=>createHash('sha256').update(bytes).digest('hex')
     const home=await get('/'), app=await get('/app.js'), invented=await get('/simulator')
     assert.equal(home.status,200);assert.equal(app.status,200);assert.equal(invented.status,404)
@@ -279,7 +281,7 @@ try {
   const seededCache = JSON.stringify(JSON.stringify({ v: 1, players: fixtures }))
   const seededReports = JSON.stringify(JSON.stringify({reports:[
     ...(mcgregorEw30Only?[]:[{ id:marshalId,side:0,at:1,bin:marshalBin.toString('base64') }]),
-    ...[...luciusCases,...mcgregorCases,...scarlettCases,...sarahCases].map(({id,bin},i)=>({id,bin,side:0,at:i+2}))]}))
+    ...[...luciusCases,...mcgregorCases,...scarlettCases,...sarahCases,...williamsCases].map(({id,bin},i)=>({id,bin,side:0,at:i+2}))]}))
   const html = template.replace(appTag, match =>
     '<script>localStorage.setItem("warlog.players.seeded","1");' +
     'if(!localStorage.getItem("warLang"))localStorage.setItem("warLang","en");' +
@@ -575,10 +577,12 @@ try {
     assert.ok(stats.stats.some(([_, bar]) => Number.parseFloat(bar) > 0), 'Synthetic fixture did not exercise nonzero damage')
     ordinary.push({ version, completed: row.progress, effectiveVersion: row.label.split(' · ')[0], model: row.model, stats })
   }
-  if(scarlettTopOnly||marshallBaseOnly||adamBaseOnly||sarahSubmaxOnly){
+  if(scarlettTopOnly||marshallBaseOnly||adamBaseOnly||sarahSubmaxOnly||williamsLowOnly){
     const {checkScarlettInBrowser}=await import('./simulator-scarlett-top.browser-cases.mjs')
     const common={selectValue,click,evalJs,result,waitUntil}
-    const cases=sarahSubmaxOnly
+    const cases=williamsLowOnly
+      ? await (await import('./simulator-williams-low.browser-cases.mjs')).checkWilliamsLowInBrowser({...common,fixtures:williamsCases})
+      : sarahSubmaxOnly
       ? await (await import('./simulator-sarah-submax.browser-cases.mjs')).checkSarahInBrowser({...common,fixtures:sarahCases})
       : await checkScarlettInBrowser({...common,fixtures:scarlettCases},marshallBaseOnly,adamBaseOnly)
     assert.deepEqual([...forbiddenLocal],[]);assert.deepEqual([...appOutside],[])

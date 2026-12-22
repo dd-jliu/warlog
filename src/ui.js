@@ -16,7 +16,7 @@ import { isV41BasicStarAddition, v41BasicStarNotes, v41KimberlyTriggerNotes, v41
 import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
 import { isMcgregorEw30FirstNormal, mcgregorEw30FirstNormalNotes } from './sim41-mcgregor-ew30-first-normal.js'
 import { isAdamBaseReceipt, adamBaseNotes } from './sim41-adam-base-affinity.js'
-import { v41BrowserAdamBaseReport, v41BrowserOpenedReport, v41BrowserMurphyAmountReport, v41BrowserMcgregorEw30Report, v41BrowserLuciusBasePrimaryReport, v41BrowserScarlettTopReport, v41BrowserMarshallBaseReport, v41BrowserWilliamsTopReport, v41BrowserSarahAmountReport } from './sim41-browser-opening.js'
+import { v41BrowserWilliamsLowReport, v41BrowserAdamBaseReport, v41BrowserOpenedReport, v41BrowserMurphyAmountReport, v41BrowserMcgregorEw30Report, v41BrowserLuciusBasePrimaryReport, v41BrowserScarlettTopReport, v41BrowserMarshallBaseReport, v41BrowserWilliamsTopReport, v41BrowserSarahAmountReport } from './sim41-browser-opening.js'
 import { isMarshallBaseReceipt, marshallBaseNotes } from './sim41-marshall-base-window.js'
 import { isScarlettTopReceipt, scarlettTopNotes } from './sim41-scarlett-top-self.js'
 import { isLuciusBasePrimaryWindow, luciusBasePrimaryWindowNotes, isLuciusBaseRecipient, luciusBaseRecipientNotes } from './sim41-lucius-base-primary-window.js'
@@ -923,6 +923,8 @@ export async function run(){
   // Reuse already-opened originals only; these Alpha rules do not initiate a read.
   const openedReports=requestedEngine==='v4.1'?selected.map(({player},i)=>
   v41BrowserOpenedReport(player,reports[i]??cache.get(player.reportId)??null,binaries.get(player.reportId))):null
+  const williamsLowReports=openedReports?.map((report,i)=>
+    v41BrowserWilliamsLowReport(sides[i],report,binaries.get(sides[i].reportId)))
   const adamBaseReports=openedReports?.map((report,i)=>
     v41BrowserAdamBaseReport(sides[i],report,binaries.get(sides[i].reportId)))
   const murphyAmountReports=openedReports?.map((report,i)=>
@@ -939,7 +941,7 @@ export async function run(){
     v41BrowserScarlettTopReport(sides[i],report,binaries.get(sides[i].reportId)))
   const luciusBasePrimaryReports=openedReports?.map((report,i)=>
     v41BrowserLuciusBasePrimaryReport(sides[i],report,binaries.get(sides[i].reportId)))
-  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,adamBaseReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
+  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,williamsLowReports,adamBaseReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
   })
   if(!sim||!job.isCurrent())return

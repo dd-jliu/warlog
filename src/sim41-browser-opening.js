@@ -1,3 +1,4 @@
+import { openedWilliamsLow, isWilliamsLowCarry } from './sim41-williams-low-iron-will.js'
 import { isSarahSubmaxCarry, openedSarahSubmax } from './sim41-sarah-ally-amount.js'
 import { openedWilliamsTop, isWilliamsTopCarry } from './sim41-williams-top-window.js'
 // Reuse an already opened report and its local bytes. Never fetch for an
@@ -156,5 +157,18 @@ export function v41BrowserSarahAmountReport(player,report,bytes) {
     if (!bytes) return null
     const candidate=read(bytes,{openingWire:true})
     return candidate.id === report.id && openedSarahSubmax(player,candidate) ? candidate : null
+  } catch { return null }
+}
+
+// Keep the low-rank wire receipt private: the existing high-rank paths do
+// not gain broader evidence merely because this helper decoded the cache.
+export function v41BrowserWilliamsLowReport(player,report,bytes) {
+  try {
+    if (!report || report.id!==player?.reportId || report.type!==8 || report.version!==8 ||
+        player.heroes?.length!==5 || !player.heroes.some(isWilliamsLowCarry)) return null
+    if (openedWilliamsLow(player,report)) return report
+    if (!bytes) return null
+    const candidate=read(bytes,{openingWire:true})
+    return candidate.id===report.id && openedWilliamsLow(player,candidate)?candidate:null
   } catch { return null }
 }

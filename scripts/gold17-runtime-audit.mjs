@@ -13,7 +13,7 @@ import { isBuffEffect } from '../src/buffmodel.js'
 import { CRIT_CHANCE_TAKEN, CRIT_DAMAGE_TAKEN } from '../src/critmodel.js'
 import { read } from '../src/read.js'
 import { toPlayer } from '../src/players.js'
-import { make, carry } from './fixtures/gold17-support-opening.mjs'
+import { make, carry, speed, float } from './fixtures/gold17-support-opening.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -69,6 +69,14 @@ function runtimeCases() {
       carry: { level, slot: 2, rawRank: star * 5 + 1, weaponLevel: 0 }, supportFixture: sample(50026, skillId) })
     if (!star) cases.push({ kind: 'projectedFrontDefense', hero: 50007, skillId: 500712,
       carry: { level: 5, slot: 2, rawRank: 11, weaponLevel: 0 }, supportFixture: sample(50007, 500712) })
+  }
+  for (const [star, id] of [500710,500711].entries()) {
+    const rank=star*5+1
+    const original=read(make({heroId:50007,j:2,rank,carries:carry(id,1),effect:speed(float(2,0),75750)}),{openingWire:true})
+    const pair=original.sides.map((_,side)=>toPlayer(original,side))
+    cases.push({kind:'projectedFrontDefense',hero:50007,skillId:id,
+      carry:{level:1,slot:2,rawRank:rank,weaponLevel:0},
+      supportFixture:traceCase(50007,id,pair,[original,original])})
   }
   return cases.sort((a,b) => a.hero - b.hero || a.skillId - b.skillId)
 }

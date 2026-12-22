@@ -1,5 +1,6 @@
 // Narrow V4.1 source-table estimate for the previously unscheduled base tactic.
 // The PvP effect projects a live 75251 marker, not a second damage multiplier.
+import { isWilliamsLowEstimate } from './sim41-williams-low-iron-will.js'
 import { heroSkills } from './dict/heroskills.js'
 import { proveV41OpeningNonAwakening } from './sim41-opening-awakening.js'
 
@@ -24,6 +25,7 @@ const sourceMatches=source?.g===500710&&source.s===2&&source.nr===11&&source.ml=
 export const isV41WilliamsBaseRank = rank => Number.isSafeInteger(rank)&&rank>=11&&rank<=15
 
 export function isV41WilliamsBaseIronWill(row) {
+  if(isWilliamsLowEstimate(row))return true
   return row?.kind===KIND&&row.heroId===HERO&&row.skillId===SKILL&&row.effectId===EFFECT&&
     row.markerId===SKILL&&row.evidence==='skill-table-estimate'&&row.reportVerified===false&&
     ['explicit-non-report-zero','matched-opened-original-zero'].includes(row.awakeningProof)&&

@@ -8,7 +8,7 @@ const sameRows=(a,b,keys)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.leng
  Array.from(a).every((x,i)=>x&&b[i]&&keys.every(k=>Object.is(x[k],b[i][k])))
 // All five selected slots must still be the original formation. Opening-wire
 // receipts cannot be recreated from JSON; no replay or outcome is inspected.
-export function matchBaseOpening(input,report,eligible,{explicitZeroAwakening=false}={}){
+export function matchBaseOpening(input,report,eligible,{explicitZeroAwakening=false,expectedRank=26,expectMeasuredTacticSpeed=false}={}){
  if(!hasNoncombinedOpening(report)||report.type!==8||report.version!==8||typeof input?.reportId!=='string'||
   report.id!==input.reportId||![0,1].includes(input.side)||input.heroes?.length!==5||
   new Set(input.heroes.map(h=>h?.id)).size!==5||report.sides?.length!==2||
@@ -33,10 +33,12 @@ export function matchBaseOpening(input,report,eligible,{explicitZeroAwakening=fa
   const skills=wire.skillCarry.status==='present'?wire.skillCarry.rows:wire.skillCarry.status==='unobserved'?[]:null
   if(!skills||![hero,orig,unit].every(h=>sameRows(h.skills??[],skills,rowKeys.skills)))return false
   if(k!==i)return true
-  // The fitted opener and table repeat are not a validated pair for observed 75750. 'absent' can mean a *present row* without a value.
-  return typed(wire.rank,26)&&typed(wire.weapon,0)&&(explicitZeroAwakening?typed(wire.awakening,0):absentOrZero(wire.awakening))&&
+  // Keep each lane's provenance contract: legacy marker updates require genuinely unobserved
+  // speed; an opt-in new clock requires a present typed value. A row without a value is neither.
+  return typed(wire.rank,expectedRank)&&typed(wire.weapon,0)&&(explicitZeroAwakening?typed(wire.awakening,0):absentOrZero(wire.awakening))&&
    [hero,orig,unit].every(h=>h.awakenLv===undefined||h.awakenLv===0)&&
-   wire.skillCarry.status==='present'&&wire.tacticSpeed?.status==='unobserved'
+   wire.skillCarry.status==='present'&&(expectMeasuredTacticSpeed
+    ? typed(wire.tacticSpeed,0)||typed(wire.tacticSpeed,Math.fround(.1)) : wire.tacticSpeed?.status==='unobserved')
  })
  return matched?{slot:i+1}:null
 }
