@@ -1,13 +1,15 @@
-import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest'
-import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
+import { createRequire } from 'node:module'
 import { gunzipSync } from 'node:zlib'
 import { backup } from '../src/backup.js'
 
-let worker
+const loadBuiltWorker = createRequire(import.meta.url)('./helpers/built-worker.cjs')
+
+let fresh, worker
 beforeAll(async () => {
-  worker = (await import(pathToFileURL(resolve('dist/server/index.js')).href)).default
+  fresh = (await loadBuiltWorker()).createWorker
 })
+beforeEach(() => { worker = fresh() })
 
 const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_KEY: 'anon-key' }
 const player = { v: 1, reportId: '1447880402030460991', side: 0, name: 'J3ndou', power: 57810000, heroes: [1, 2, 3, 4, 5].map(id => ({ id, name: 'H' + id })) }

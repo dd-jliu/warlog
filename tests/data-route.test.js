@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest'
-import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { createRequire } from 'node:module'
 import { gunzipSync } from 'node:zlib'
 import { backup } from '../src/backup.js'
 import { prefix } from '../src/prefix.js'
+
+const loadBuiltWorker = createRequire(import.meta.url)('./helpers/built-worker.cjs')
 
 const ids = Object.keys(backup)
 const bin = id => new Uint8Array(gunzipSync(Buffer.from(backup[id], 'base64')))
@@ -13,7 +14,7 @@ const get = path => new Request('https://warlog.test' + path)
 // Load the built Worker once; create genuinely independent route state for each test.
 let fresh
 beforeAll(async () => {
-  const { createWorker } = await import(pathToFileURL(resolve('dist/server/index.js')).href)
+  const { createWorker } = await loadBuiltWorker()
   fresh = createWorker
 })
 

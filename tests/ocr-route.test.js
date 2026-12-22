@@ -1,12 +1,14 @@
-import { describe, it, expect, beforeAll } from 'vitest'
-import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
+import { createRequire } from 'node:module'
 
-let worker
+const loadBuiltWorker = createRequire(import.meta.url)('./helpers/built-worker.cjs')
+
+let fresh, worker
 
 beforeAll(async () => {
-  worker = (await import(pathToFileURL(resolve('dist/server/index.js')).href)).default
+  fresh = (await loadBuiltWorker()).createWorker
 })
+beforeEach(() => { worker = fresh() })
 
 describe('ocr assets', () => {
   it('serves the worker script', async () => {

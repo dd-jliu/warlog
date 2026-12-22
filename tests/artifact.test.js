@@ -1,11 +1,12 @@
 import { describe, it, expect, beforeAll } from 'vitest'
-import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { createRequire } from 'node:module'
+
+const loadBuiltWorker = createRequire(import.meta.url)('./helpers/built-worker.cjs')
 
 let worker
 
 beforeAll(async () => {
-  const mod = await import(pathToFileURL(resolve('dist/server/index.js')).href)
+  const mod = await loadBuiltWorker()
   worker = mod.default
 })
 
