@@ -2,15 +2,15 @@ import assert from 'node:assert/strict'
 
 // Tiny nonproduction ordinary PvP inputs. Both participants have five real
 // unit slots, and only the positive encodes an explicit zero weapon level.
-export function makeScarlettBrowserCases({u,l,f,read,toPlayer,fixtures},marshall=false){
+export function makeScarlettBrowserCases({u,l,f,read,toPlayer,fixtures},marshall=false,adam=false){
  return ['eligible','omitted-ew'].map((key,i)=>{
-  const id=String(1000000000000000041n+BigInt(i)), name=(marshall?'Synthetic Marshall base ':'Synthetic Scarlett top ')+key
+  const id=String(1000000000000000041n+BigInt(i)), name=(adam?'Synthetic Adam base ':marshall?'Synthetic Marshall base ':'Synthetic Scarlett top ')+key
   const pack=Buffer.concat([u(1,id),u(2,8),u(20,8),u(23,0),
    ...[name,'Synthetic Scarlett opponent'].map(n=>l(6,l(1,l(2,Buffer.from(n)),u(4,98765)),u(6,8100000),u(14,2500))),
-   ...[[50006,50009,50022,marshall?50008:50026,50027],[50007,50010,50016,50017,50014]].flat().map((h,k)=>
+   ...[adam?[50006,50017,50010,50022,50027]:[50006,50009,50022,marshall?50008:50026,50027],[50007,50010,50016,50017,50014]].flat().map((h,k)=>
     l(8,u(1,h),u(2,150),u(3,k+1),u(7,30000000),u(9,30000000),u(10,26),u(13,500),u(16,1),
-     ...(k===3&&key==='eligible'?[u(18,0)]:[]),l(24,u(1,7),l(2,u(6,500))),
-     ...(k===3?[l(5,u(1,marshall?500815:502615),u(2,30),u(3,2))]:[]),l(6,u(1,50015),f(2,10000))))])
+     ...(k===3&&adam?[u(25,0)]:[]),...(k===3&&key==='eligible'?[u(18,0)]:[]),l(24,u(1,7),l(2,u(6,500))),
+     ...(k===3?[l(5,u(1,adam?502215:marshall?500815:502615),u(2,30),u(3,2))]:[]),l(6,u(1,50015),f(2,10000))))])
   const player=toPlayer(read(pack),0)
   assert.equal(player.heroes[3].weapon,0)
   for(const hero of player.heroes)delete hero.soldiers // normal cached BIN restoration
@@ -18,11 +18,11 @@ export function makeScarlettBrowserCases({u,l,f,read,toPlayer,fixtures},marshall
   return {id,name,key,bin:pack.toString('base64')}
  })
 }
-export async function checkScarlettInBrowser({selectValue,click,evalJs,result,waitUntil,fixtures},marshall=false){
+export async function checkScarlettInBrowser({selectValue,click,evalJs,result,waitUntil,fixtures},marshall=false,adam=false){
  const cases=[]
  const notes=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),r=>r.textContent)')
  const score=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-win-count]"),x=>x.dataset.simWinCount)')
- const match=marshall?{zh:/^A .+攻击加成已生效.*8 秒.*实战时长尚未验证/,en:/^A .+Attack buff granted.*8 seconds.*unverified/,de:/^A .+Angriffsbonus gewährt.*8 Sekunden.*nicht bestätigt/}:{zh:/^A .+自身减伤已生效.*9 秒.*实战时长尚未验证/,en:/^A .+Self damage reduction was applied.*9 seconds.*unverified/,de:/^A .+Eigene Schadensreduktion wurde gewährt.*9 Sekunden.*nicht bestätigt/}
+ const match=adam?{zh:/^A .+导弹专属减伤/,en:/^A .+Missile-only damage reduction/,de:/^A .+Raketen-Schadensreduktion/}:marshall?{zh:/^A .+攻击加成已生效.*8 秒.*实战时长尚未验证/,en:/^A .+Attack buff granted.*8 seconds.*unverified/,de:/^A .+Angriffsbonus gewährt.*8 Sekunden.*nicht bestätigt/}:{zh:/^A .+自身减伤已生效.*9 秒.*实战时长尚未验证/,en:/^A .+Self damage reduction was applied.*9 seconds.*unverified/,de:/^A .+Eigene Schadensreduktion wurde gewährt.*9 Sekunden.*nicht bestätigt/}
  for(const fixture of fixtures){
   const option=await waitUntil(()=>evalJs('Array.from(document.querySelector("#playerSelect0").options).find(o=>o.textContent.startsWith('+JSON.stringify(fixture.name+' #')+'))?.value'),fixture.key+' selector')
   assert.equal(await selectValue('#playerSelect0',option),option)

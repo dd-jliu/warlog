@@ -29,8 +29,10 @@ function checkedNativeCore(source) {
   // WL-264 adds an optional ordinary Marshall grant scope, not supplied by this fixture.
   // WL-350 adds only an opt-in Williams 500715 defense-write window and its counter.
   // This fixture supplies no Williams scope, and its Swift/Lucius transforms are unchanged.
+  // WL-351 rejects a proven other non-Missile Adam base marker only after the
+  // existing draw; no Adam scope is present in this Swift/Lucius fixture.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '1956e9c3b1e8237dc2140d5ac67f1451e9fb44005cf1231208b7752507801f62','native core drift; review fixture transform before running')
+    '38d651c587bf01735899f283f3253d0ee36c198ec89ebbfe1c3a4c62e50af463','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

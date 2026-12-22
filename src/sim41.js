@@ -23,6 +23,7 @@ import { skillOf } from './skillmodel.js'
 import { builtinModel4, lineUp4, supportOf, simulate4, simulate4Async } from './sim4.js'
 import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-core.js'
 import { openedClockCandidates, openedKimberlyTriggerScopes, openedMurphyBarrierScopes, openedMurphyBarrierAmount } from './sim41-opened-report.js'
+import { adamBaseScopes, adamBaseReceipt } from './sim41-adam-base-affinity.js'
 import { murphyTraceWriters } from './sim41-murphy-barrier-trace.js'
 import { applyV41MurphyBarrierWindow } from './sim41-murphy-barrier-window.js'
 import { applyV41KimberlyTriggerSafety } from './sim41-kimberly-trigger-safety.js'
@@ -276,16 +277,17 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 }
 
 function trialOptions(opts, lineups, sides, applied) {
-  const { openedReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
+  const { openedReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp4)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
   const teamAttackScopes = openedMarshallTeamAttackWindows(sides, marshallOpenedReports, compiled, marshallSides)
+  const adamBase=adamBaseScopes(sides,adamBaseReports??openedReports,compiled)
   const baseScopes=luciusBasePrimaryScopes(sides,luciusBasePrimaryReports??openedReports,compiled)
   const topScopes=scarlettTopScopes(sides,scarlettTopReports??openedReports,compiled)
   const topWilliams=williamsTopScopes(sides,williamsTopReports??openedReports,compiled)
   const baseMarshall=marshallBaseScopes(sides,marshallBaseReports??openedReports,compiled)
-  return { ...usable, demoLineups: lineups??(topScopes.some(Boolean)||baseMarshall.some(Boolean)||topWilliams.some(Boolean)?compiled:lineups), scarlettTopScopes:topScopes,
+  return { ...usable, adamBaseScopes:adamBase, demoLineups: lineups??(adamBase.some(Boolean)||topScopes.some(Boolean)||baseMarshall.some(Boolean)||topWilliams.some(Boolean)?compiled:lineups), scarlettTopScopes:topScopes,
     marshallBaseScopes:baseMarshall, williamsTopScopes:topWilliams,
     // Override caller-supplied internals. No observer unless a verified exact
     // grant is possible and the caller explicitly requests offline trace data.
@@ -306,8 +308,13 @@ function withMeasuredGrants(result, meta, trial) {
   const top=result.engineRules?.scarlettTopGrantsBySide
   const topWilliams=result.engineRules?.williamsTopGrantsBySide
   const baseMarshall=result.engineRules?.marshallBaseGrantsBySide
-  if (!counts && !primary && !secondary && !top && !baseMarshall && !topWilliams) return { ...result, engineExperiment: meta }
+  const adamBase=result.engineRules?.adamBaseExclusionsBySide
+  if (!adamBase && !counts && !primary && !secondary && !top && !baseMarshall && !topWilliams) return { ...result, engineExperiment: meta }
   const applied = [...meta.applied]
+  for(const [side,n] of (adamBase??[]).entries()){
+    const receipt=adamBaseReceipt(trial.adamBaseScopes[side],n)
+    if(receipt)applied.push(receipt)
+  }
   for (const [side, grants] of (counts??[]).entries()) {
     const scope = trial.marshallTeamAttackScopes[side]
     if (scope && grants > 0) applied.push({ kind: 'marshall-first-team-attack-window',

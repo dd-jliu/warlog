@@ -10,6 +10,7 @@ import { droneReceipt } from './sim-drone-receipt.js'
 import { marshallRapidStartRecipient } from './v41-marshall-rapid-start.js'
 import { MARSHALL_ATTACK_WINDOW_MS, usesMarshallAttackWindow } from './sim41-marshall-attack-window.js'
 import { MARSHALL_TEAM_ATTACK_WINDOW_MS, usesMarshallTeamAttackWindow } from './sim41-marshall-team-attack-window.js'
+import { excludesAdamBaseAlly } from './sim41-adam-base-affinity.js'
 import { allowsAdamEwRecipient, isAdamEwSpikeWrite } from './sim41-adam-scope.js'
 import { excludesScarlettAllyWrite } from './v41-scarlett-ally-scope.js'
 import { SCARLETT_NO_SELF_SHIELD } from './sim41-scarlett-shield-window.js'
@@ -93,6 +94,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   }
   let seed = (m.seed || 1) >>> 0
   const rand = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
+  const adamBaseExclusionsBySide=[0,0]
   let adamExcludedRecipients = 0
   let sarahExcludedRecipients = 0
   let scarlettExcludedRecipients = 0
@@ -354,6 +356,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
             if (adamEwSpike && !allowsAdamEwRecipient(regular, target.slot, target.army)) {
               // Keep original RNG/pool depletion; refuse only this ineligible write.
               adamExcludedRecipients++
+            } else if (buff.id===502225 && sk.id===502215 && side===aj && ak<heroes[aj] && me.slot===ak+1 &&
+                heroes[side]===5 && regular && opts.adamBaseScopes?.[side] &&
+                excludesAdamBaseAlly(opts.adamBaseScopes[side],side,me,sk,buff,target,k)) {
+              // No replacement or deletion. Other writers of this marker remain intact.
+              adamBaseExclusionsBySide[side]++
             } else if (sarahAircraft && !allowsSarahAircraftRecipient(regular, target.army)) {
               sarahExcludedRecipients++
             } else if (me.id === 50026 && excludesScarlettAllyWrite({
@@ -490,7 +497,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
   const marshallTeamAttackWindowsShortened = marshallTeamGrantsBySide[0] + marshallTeamGrantsBySide[1]
   const luciusBasePrimaryWindowsShortened = luciusBasePrimaryGrantsBySide[0] + luciusBasePrimaryGrantsBySide[1]
-  if (adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0 || luciusBasePrimaryWindowsShortened > 0 || luciusBaseExclusionsBySide.some(Boolean) || williamsTopGrantsBySide.some(Boolean) || marshallBaseGrantsBySide.some(Boolean) || scarlettTopGrantsBySide.some(Boolean)) result.engineRules = {
+  if (adamBaseExclusionsBySide.some(Boolean) || adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0 || luciusBasePrimaryWindowsShortened > 0 || luciusBaseExclusionsBySide.some(Boolean) || williamsTopGrantsBySide.some(Boolean) || marshallBaseGrantsBySide.some(Boolean) || scarlettTopGrantsBySide.some(Boolean)) result.engineRules = {
+    ...(adamBaseExclusionsBySide.some(Boolean)?{adamBaseExclusionsBySide}:{}),
     ...(adamExcludedRecipients > 0 ? { adamExcludedRecipients } : {}),
     ...(sarahExcludedRecipients > 0 ? { sarahExcludedRecipients } : {}),
     ...(scarlettExcludedRecipients > 0 ? { scarlettExcludedRecipients } : {}),

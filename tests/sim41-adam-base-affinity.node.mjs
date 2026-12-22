@@ -1,0 +1,126 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {carry,scalar,identity,speed,float} from '../scripts/fixtures/gold17-support-opening.mjs'
+import {read} from '../src/read.js'
+import {toPlayer,restoreSimulationInputs} from '../src/players.js'
+import {lineUp4,builtinModel4,simulate4} from '../src/sim4.js'
+import {simulate4 as native} from '../src/sim41-core.js'
+import {simulate4WithEngine,simulate4AsyncWithEngine} from '../src/sim41.js'
+import {openedAdamBase,adamBaseScopes,adamBaseNotes,isAdamBaseReceipt} from '../src/sim41-adam-base-affinity.js'
+import {v41BrowserAdamBaseReport} from '../src/sim41-browser-opening.js'
+
+const CAST=502215, MARKER=502225
+const allyIds=[50006,50017,50022,50015,50016], foeIds=[50008,50009,50010,50011,50012]
+const m={...builtinModel4,buffs:1,shields:0,cap:12,rate:1,scale:0,spread:0,counter:0,defScale:0,seed:1397}
+const opt={engineVersion:'v4.1',trace:true,support:true}
+const msg=(tag,bytes)=>[...varint(tag*8+2),...varint(bytes.length),...bytes]
+function varint(value){const out=[];while(value>=128){out.push(128+(value%128));value=Math.floor(value/128)}return [...out,value]}
+function sample({ids=allyIds,side=0,mode=8,version=8,combined=[],rank=26,opening=identity(0,0,0),
+  carries=carry(CAST,30),effect=[],extra=[]}={}){
+ const order=side?[...foeIds,...ids]:[...ids,...foeIds]
+ const bytes=Uint8Array.from([...scalar(1,1234567890123456789n),...scalar(2,mode),...scalar(20,version),...combined,
+  ...msg(6,msg(1,[])),...msg(6,msg(1,[])),
+  ...order.flatMap((id,k)=>msg(8,[...scalar(1,id),...scalar(3,k+1),...scalar(16,1),...scalar(7,30000000),...scalar(9,30000000),
+   ...id===50022?[...opening,...scalar(10,rank),...carries,...effect,...extra]:[]]))])
+ const p=read(bytes),original=read(bytes,{openingWire:true})
+ return {bytes,p,original,pair:[0,1].map(s=>restoreSimulationInputs(toPlayer(p,s),p))}
+}
+const args=(report,side=0)=>({adamBaseReports:side?[null,report]:[report,null]})
+const run=(p,model,opts,n=1)=>simulate4WithEngine(...p,model,n,{...opt,...opts})
+const receipts=o=>o.engineExperiment.applied.filter(isAdamBaseReceipt)
+const shot=(t,amount=1,weights={1:1,2:1,3:1,4:1,5:1})=>({id:990000+t,at:t,every:Infinity,ratio:amount,
+ enemyCount:amount?Object.keys(weights).length:0,slots:weights,gorilla:0,rule:null,
+ state:{dealt:1,taken:1,staticDealt:1,countered:0},buffs:[],shield:null})
+const hit=(result,t,slot)=>result.trace.find(x=>x.t===t)?.hits?.find(h=>h.slot===slot)?.damage
+const order=result=>result.trace.map(x=>[x.side,x.slot,x.skillId,x.t,x.hits.map(y=>y.slot)])
+function frames(config={},control={}){
+ const side=config.side??0,x=sample(config),teams=x.pair.map(lineUp4), caster=teams[side][2],e=teams[1-side][0]
+ e.attack=10000;e.critRate=0;e.skills=[9089,9091,11000].map(t=>shot(t))
+ if(control.prior){
+  const before=shot(100,0); before.buffs=[{id:MARKER,every:20000,onEnemy:false,count:5,slots:new Map([1,2,3,4,5].map(k=>[k,1])),selfWeight:0,effects:new Map([[76050,.40]])}]
+  teams[side][4].skills.push(before)
+ }
+ if(control.death)e.skills.unshift(shot(100,99999,{3:1}))
+ if(control.mutate)control.mutate(caster,teams)
+ const proof=adamBaseScopes(x.pair,args(x.original,side).adamBaseReports,teams)
+ if(control.after)control.after(caster,teams)
+ const trial=scopes=>native(...x.pair,{...m,...control.model},1,{...opt,demoLineups:teams,adamBaseScopes:scopes})
+ return {proof,stock:trial([null,null]),out:trial(proof),trial,side}
+}
+test('real Alpha selector, actual exclusions, both orientations, pre-grant/buffs disabled, default V4 parity',async()=>{
+ for(const originalSide of [0,1])for(const selectedSide of [0,1]){
+  const x=sample({side:originalSide})
+  if(originalSide!==selectedSide)x.pair.reverse()
+  const actor=x.pair[selectedSide], report=v41BrowserAdamBaseReport(actor,x.p,x.bytes)
+  assert.ok(report);assert.deepEqual(openedAdamBase(actor,report),{slot:3})
+  assert.equal(v41BrowserAdamBaseReport(actor,x.original),x.original)
+  assert.equal(v41BrowserAdamBaseReport(actor,x.p),null)
+  const opts=args(report,selectedSide),after=run(x.pair,m,opts,12),prior=run(x.pair,m,{},12)
+  assert.equal(receipts(after).length,1);const [row]=receipts(after)
+  assert.equal(row.side,selectedSide);assert.equal(row.slot,3);assert.ok(row.exclusions>=12&&row.exclusions<=24)
+  assert.equal(row.exclusions,after.engineRules.adamBaseExclusionsBySide[selectedSide])
+  assert.equal(row.reportVerified,false);assert.equal(row.evidence,'skill-table-estimate')
+  assert.deepEqual(order(after),order(prior));assert.equal(receipts(prior).length,0)
+  assert.deepEqual(await simulate4AsyncWithEngine(...x.pair,m,12,{...opt,...opts}),after)
+  for(const v of [undefined,'v4'])assert.deepEqual(run(x.pair,m,{...opts,engineVersion:v}),simulate4(...x.pair,m,1,opt))
+  for(const ctl of [{...m,cap:9},{...m,buffs:0}])assert.deepEqual(run(x.pair,ctl,opts),run(x.pair,ctl,{}))
+  for(const [lang,re]of [['zh',/导弹专属减伤/],['en',/Missile-only damage reduction/],['de',/Raketen-Schadensreduktion/]])
+   assert.match(adamBaseNotes([row,{...row,exclusions:0}],lang).join(''),re)
+ }
+})
+test('unverified original, carry, slot, edits and internal scope cannot enable the exception',()=>{
+ for(const config of [{rank:25},{rank:27},{opening:[]},{opening:[...scalar(18,0),...scalar(20,0)]},
+  {opening:identity(10,0,0)},{opening:identity(0,1,0)},{opening:identity(0,0,1)},{extra:scalar(18,0)},
+  {carries:carry(CAST,29)},{carries:carry(CAST,30,1)},{carries:[...carry(CAST,30),...carry(CAST,30)]},
+  {carries:[...carry(CAST,30),...carry(502255,30,3)]},{mode:24},{version:7},{combined:scalar(23,1)},
+  {combined:[...scalar(23,0),...scalar(23,0)]},{effect:speed([],75750)},{effect:speed(float(2,0),75750)}]){
+  const x=sample(config);assert.equal(v41BrowserAdamBaseReport(x.pair[0],x.p,x.bytes),null,JSON.stringify(config))
+  assert.deepEqual(run(x.pair,m,args(x.original)),run(x.pair,m,{}))
+ }
+ const ok=sample({carries:[...carry(502205,30,1),...carry(CAST,30,2),...carry(502225,30,3),...carry(502235,1,4)]})
+ assert.ok(openedAdamBase(ok.pair[0],ok.original))
+ for(const change of [(p,r)=>p.heroes.reverse(),(p,r)=>{p.heroes[0].id=50013},(p,r)=>{p.heroes[0].unitIndex=2},
+  (p,r)=>{p.heroes[0].gear.push({equipId:1})},(p,r)=>{r.sides[1].npc=true},(p,r)=>{r.units.push({...r.units[0]})},
+  (p,r)=>{for(const u of [p.heroes[0],r.units[0],r.sides[0].heroes[0]])u.hp++}]){
+  const x=sample();change(x.pair[0],x.original);assert.equal(openedAdamBase(x.pair[0],x.original),null)
+ }
+ const x=sample();assert.equal(openedAdamBase(x.pair[0],{...x.original}),null)
+ assert.deepEqual(run(x.pair,m,{adamBaseScopes:[{side:0,slot:3},null]}),run(x.pair,m,{}))
+})
+test('only an otherwise-written other Tank/Air loses the numeric modifier; same draw/hit tape, not new damage formula',()=>{
+ for(const side of [0,1])for(const seed of [1,17,1397,8641,190291]){
+  const {out,stock,proof}=frames({side},{model:{seed}})
+  assert.ok(proof[side]);assert.deepEqual(order(out),order(stock));assert.deepEqual(order(out).filter(x=>x[2]===CAST).map(x=>x[3]),[9090])
+  const old=10000*Math.pow(.89,.098),close=(x,y)=>Math.abs(x-y)<1e-8
+  const wrong=[1,2].filter(slot=>close(hit(stock,9091,slot),old))
+  assert.equal(wrong.length,out.engineRules.adamBaseExclusionsBySide[side]);assert.ok(wrong.length>0)
+  for(let k=1;k<=5;k++){assert.equal(hit(stock,9089,k),hit(out,9089,k))
+   for(const t of [9091,11000]) if(wrong.includes(k))assert.ok(close(hit(out,t,k),10000));else assert.equal(hit(stock,t,k),hit(out,t,k))}
+  const missiles=frames({side,ids:[50013,50014,50022,50017,50018]},{model:{seed}});assert.deepEqual(missiles.out,missiles.stock)
+  const castDead=frames({side},{death:true});assert.deepEqual(castDead.out,castDead.stock)
+ }
+})
+test('a denied regrant does not erase another earlier grant of the same marker ID',()=>{
+ for(const side of [0,1]){
+  const {out,stock}=frames({side},{prior:true})
+  const old=10000*Math.pow(.89,.098),prior=10000*Math.pow(.60,.098)
+  const changed=[1,2].filter(k=>Math.abs(hit(stock,9091,k)-old)<1e-8)
+  assert.ok(changed.length>0)
+  for(const k of changed){assert.ok(Math.abs(hit(out,9091,k)-prior)<1e-8);assert.ok(Math.abs(hit(out,9089,k)-prior)<1e-8)}
+  assert.equal(hit(out,9091,3),hit(stock,9091,3))
+ }
+})
+test('unknown/Gorilla/mutated target IDs and drift in the compiler envelope are not eligible',()=>{
+ const untyped=frames({}, {after:(c,teams)=>{teams[0][0].army=null;teams[0][1].army='unknown'}})
+ assert.deepEqual(untyped.out,untyped.stock)
+ for(const after of [(c,t)=>{t[0][0].gorilla=t[0][1].gorilla=true},(c,t)=>{t[0][0].slot=6;t[0][1].slot=7},
+  (c,t)=>{t[0][0].id=50010;t[0][1].id=50018},(c,t)=>{t[0][0].army='air';t[0][1].army='tank'}]){
+  const x=frames({}, {after});assert.deepEqual(x.out,x.stock)
+ }
+ for(const change of [s=>s.at=10000,s=>s.every=9090,s=>s.buffs[0].count=3,s=>s.buffs[0].every=9000,
+  s=>s.buffs[0].effects.set(76050,.13),s=>s.buffs[0].slots.set(1,4),s=>s.shield={},s=>s.ratio=.1]){
+  const x=frames({},{mutate:c=>{const s=c.skills.find(s=>s.id===CAST);change(s);if(s.shield)s.shield={perCast:0,slots:new Map(),every:9000}}})
+  assert.deepEqual(x.proof,[null,null]);assert.deepEqual(x.out,x.stock)
+ }
+ const x=frames();assert.deepEqual(x.trial(x.proof.map(p=>p&&{...p})),x.stock)
+})

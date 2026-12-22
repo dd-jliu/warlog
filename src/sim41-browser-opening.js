@@ -1,6 +1,7 @@
 import { openedWilliamsTop, isWilliamsTopCarry } from './sim41-williams-top-window.js'
 // Reuse an already opened report and its local bytes. Never fetch for an
 // Alpha provenance rule; missing or invalid bytes leave the old input alone.
+import { openedAdamBase,isAdamBaseCarry } from './sim41-adam-base-affinity.js'
 import { hasNoncombinedOpening, read } from './read.js'
 import { isMcgregorEw30FirstNormalCarry, openedMcgregorEw30FirstNormal } from './sim41-mcgregor-ew30-first-normal.js'
 import { murphyBarrierAmountStage } from './sim41-murphy-barrier-window.js'
@@ -130,5 +131,17 @@ export function v41BrowserWilliamsTopReport(player,report,bytes) {
     if (!bytes) return null
     const candidate=read(bytes,{openingWire:true})
     return candidate.id===report.id && openedWilliamsTop(player,candidate)?candidate:null
+  } catch { return null }
+}
+
+// Do not share typed evidence with unrelated Alpha rules.
+export function v41BrowserAdamBaseReport(player,report,bytes) {
+  try {
+    if (!report || report.id!==player?.reportId || report.type!==8 || report.version!==8 ||
+        player.heroes?.length!==5 || !player.heroes.some(isAdamBaseCarry)) return null
+    if (openedAdamBase(player,report)) return report
+    if (!bytes) return null
+    const candidate=read(bytes,{openingWire:true})
+    return candidate.id===report.id && openedAdamBase(player,candidate)?candidate:null
   } catch { return null }
 }
