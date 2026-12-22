@@ -1,10 +1,11 @@
 // Evidence from the original in-memory packet only. No normalized fallback,
 // JSON persistence, or inference that the game exported every modifier.
 const originals = new WeakMap()
+const tenRegularLevels = new WeakMap()
 const fields = {
   '.protobuf.LwBattleReport': { 1: 0, 2: 0, 6: 2, 8: 2, 20: 0 },
   '.protobuf.LwBattlePlayerStat': { 1: 2 },
-  '.protobuf.LwBattleUnit': { 1: 0, 3: 0, 5: 2, 6: 2, 10: 0, 16: 0, 18: 0, 20: 0, 25: 0 },
+  '.protobuf.LwBattleUnit': { 1: 0, 2: 0, 3: 0, 5: 2, 6: 2, 10: 0, 16: 0, 18: 0, 20: 0, 25: 0 },
   '.protobuf.BattleEffectInfo': { 1: 0, 2: 5 },
   '.protobuf.HeroSkillInfoProto': { 1: 0, 2: 0, 3: 0 }
 }
@@ -100,6 +101,15 @@ export function openingWireObserver() {
         }))
       }
       originals.set(report, actors)
+      // A regular hero receipt does not, by itself, prove there were no support
+      // units elsewhere. Retain the ten-unit topology from decoded bytes, not
+      // from mutable report.units, for rules that specifically require it.
+      const ordinaryActor = a => a && (a.summon.status === 'absent' ||
+        (a.summon.status === 'present' && Object.is(a.summon.value, 0)))
+      if (decoded.units.length === 10 && actors.size === 10 && [...actors.values()].every(ordinaryActor)) {
+        const levels = new Map(decoded.units.map(u => [u.index, field(u, 2)]))
+        tenRegularLevels.set(report, levels)
+      }
     }
   }
 }
@@ -109,3 +119,13 @@ export function originalOpeningWire(report, { reportId, side, slot, heroId } = {
   const row = originals.get(report)?.get(side * 5 + slot)
   return row && row.reportId === reportId && row.heroId === heroId ? row : null
 }
+
+export function levelInTenRegularOpening(report, identity) {
+  const who = originalOpeningWire(report, identity)
+  if (!who) return null
+  const level = tenRegularLevels.get(report)?.get(who.side * 5 + who.slot)
+  return level?.status === 'present' ? level.value : null
+}
+
+// Topology proof only. No normalized or caller-supplied equivalent.
+export const hasTenRegularOpening = report => tenRegularLevels.has(report)

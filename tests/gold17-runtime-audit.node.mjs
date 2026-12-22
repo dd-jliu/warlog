@@ -34,6 +34,7 @@ test('runtime-only candidates are distinct owner/IDs, with observed casts in Alp
     .flatMap(([base,count]) => Array.from({length:count}, (_,i) => base+i))
   assert.deepEqual(ids(byKind('projectedBasic')), basicIds)
   assert.deepEqual(ids(byKind('projectedFrontDefense')), [500710,500711,500712])
+  assert.deepEqual(ids(byKind('projectedTeamAttack')), [500810,500811])
   assert.deepEqual(ids(byKind('projectedSelfMitigation')), [502610,502611,502612,502613,502614])
   for (const c of cases) {
     for (const trial of c.kind === 'projectedBasic' ? [c.oneOpponent,c.fiveOpponents] : [c.supportFixture]) {
@@ -42,12 +43,12 @@ test('runtime-only candidates are distinct owner/IDs, with observed casts in Alp
       if (c.supportFixture) assert.equal(trial.alpha.positiveDamageHitRows, 0)
     }
   }
-  assert.equal(new Set(cases.map(c => c.hero+':'+c.skillId)).size, 46)
+  assert.equal(new Set(cases.map(c => c.hero+':'+c.skillId)).size, 48)
   assert.equal(runtime.observedAlphaOnly.definitions, cases.length)
   assert.equal(runtime.basicAlphaOnlyBothRosters, 38)
-  assert.equal(runtime.supportAlphaOnly, 8)
-  assert.deepEqual(runtime.nativeModeledOrObservedExtra, { definitions: 115, families: 65, heroes: 17 })
-  assert.equal(runtime.nativeTimerOrObservedExtra.definitions, 133)
+  assert.equal(runtime.supportAlphaOnly, 10)
+  assert.deepEqual(runtime.nativeModeledOrObservedExtra, { definitions: 117, families: 65, heroes: 17 })
+  assert.equal(runtime.nativeTimerOrObservedExtra.definitions, 135)
 })
 
 test('one target versus five: four McGregor skills cast without positive damage on the thin roster', () => {

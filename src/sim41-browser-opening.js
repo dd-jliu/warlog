@@ -1,3 +1,4 @@
+import {isMarshallLowCarry,openedMarshallLow,marshalRegularPeer} from './sim41-marshall-low-command.js'
 import { openedWilliamsLow, isWilliamsLowCarry } from './sim41-williams-low-iron-will.js'
 import { isSarahSubmaxCarry, openedSarahSubmax } from './sim41-sarah-ally-amount.js'
 import { openedWilliamsTop, isWilliamsTopCarry } from './sim41-williams-top-window.js'
@@ -171,4 +172,18 @@ export function v41BrowserWilliamsLowReport(player,report,bytes) {
     const candidate=read(bytes,{openingWire:true})
     return candidate.id===report.id && openedWilliamsLow(player,candidate)?candidate:null
   } catch { return null }
+}
+
+// Re-decode already cached bytes only. Do not pass enriched originals to
+// unrelated rules or accept an edited selected lineup.
+export function v41BrowserMarshallLowReport(player,report,bytes){
+ try {
+  if(!report||report.id!==player?.reportId||report.type!==8||report.version!==8||
+     player.heroes?.length!==5)return null
+  const valid=player.heroes.some(isMarshallLowCarry)?openedMarshallLow:marshalRegularPeer
+  if(valid(player,report))return report
+  if(!bytes)return null
+  const candidate=read(bytes,{openingWire:true})
+  return candidate.id===report.id&&valid(player,candidate)?candidate:null
+ }catch{return null}
 }
