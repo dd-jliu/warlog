@@ -32,12 +32,13 @@ test('two exact lawful variants add independent, non-damaging Alpha casts; sync,
 })
 const state={dealt:1,taken:1,staticDealt:1,countered:0}
 const hit=(id,at,slot=1)=>({id,at,every:Infinity,ratio:1,enemyCount:1,slots:{[slot]:1},gorilla:0,rule:null,state,shield:null,buffs:[]})
-function battle(star,side,depleted,killed,seed){
- const x=fx(star,side),base=x.pair.map(lineUp4), caster=base[side][2]
+function battle(star,side,depleted,killed,seed,lv=1){
+ const id=500810+star, x=fx(star,side,{carries:carry(id,lv)}),base=x.pair.map(lineUp4), caster=base[side][2]
+ const grantFraction=((star<=2?600:900)+lv*15)/10000, duration=[6000,7000,7000,7000,8000][star]
  assert.ok(safeMarshallLowBattle(x.pair,base,[[],[]]));const p=applyMarshallLow(x.pair[side],x.r,caster,true)
  assert.ok(p);assert.equal(applyMarshallLow(x.pair[side],x.r,p.unit,true),null)
- const grant=p.unit.skills.find(s=>s.id===x.id);assert.deepEqual([...grant.buffs[0].effects],[[75151,.0615]])
- const times=[11997,12001,17999+star*1000,18000+star*1000,24001]
+ const grant=p.unit.skills.find(s=>s.id===x.id);assert.deepEqual([...grant.buffs[0].effects],[[75151,grantFraction]])
+ const times=[11997,12001,11999+duration,12000+duration,24001]
  for(const k of [0,1])for(let i=0;i<5;i++){const u=base[k][i];u.hp=1e9;u.attack=10000;u.critRate=0;u.skills=times.map((at,n)=>hit(990000+i*10+n,at))}
  if(depleted||killed){const corpse=killed?2:1;base[side][corpse].hp=4000;base[1-side][0].skills.push(hit(991234,11998,corpse+1))}
  const act=on=>native(...x.pair,{...m,seed},1,{...opt,demoLineups:base.map(ts=>ts.map(u=>u===caster&&on?{...u,skills:[...u.skills,grant]}:u))})
@@ -46,7 +47,7 @@ function battle(star,side,depleted,killed,seed){
  const seq=o=>o.trace.filter(e=>e.hits.length).map(e=>[e.side,e.slot,e.t,e.hits[0].damage,e.hits[0].hpAfter]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2])
  const a=seq(before),b=seq(after);assert.equal(b.length,a.length);const slots=new Set()
  for(let n=0;n<a.length;n++){const [s,slot,t,d]=b[n];assert.deepEqual(a[n].slice(0,3),b[n].slice(0,3));const active=s===side&&[times[1],times[2],times[4]].includes(t)
-  if(active)slots.add(slot);close(d,active?10000*1.0615**.653:a[n][3]);if(s===1-side&&t===11998)assert.equal(b[n][4],0)}
+  if(active)slots.add(slot);close(d,active?10000*(1+grantFraction)**.653:a[n][3]);if(s===1-side&&t===11998)assert.equal(b[n][4],0)}
  assert.deepEqual([...slots].sort(),depleted?[1,3,4,5]:[1,2,3,4,5])
 }
 test('all live friendly recipients including caster; ordinary payout changes, expiry is exclusive, fallen slots never replaced',()=>{
@@ -137,7 +138,7 @@ test('different-report ordinary type alone cannot launder a summoned actor or in
 })
 
 test('ordinary-only Command Strategy: bound Duel players cannot borrow same-ID ordinary source on either side',()=>{
- for(const star of [0,1])for(const side of [0,1]){
+ for(const star of [0,1,2,3,4])for(const side of [0,1]){
   const a=fx(star,side),b=fx(star,side,{mode:24}),peer=1-side
   const run=(pair,src,ver='v4.1')=>simulate4WithEngine(...pair,m,1,{...opt,engineVersion:ver,marshallLowReports:src})
   const list=(owner,other)=>side===0?[owner,other]:[other,owner],ok=[12000,24000]
@@ -164,7 +165,7 @@ test('ordinary-only Command Strategy: bound Duel players cannot borrow same-ID o
 })
 
 test('ordinary-only Command Strategy: current original, bytes and original selection cannot mask a conflicting mode',()=>{
- for(const star of [0,1])for(const side of [0,1]){
+ for(const star of [0,1,2,3,4])for(const side of [0,1]){
   const a=fx(star,side),b=fx(star,side,{mode:24})
   for(const i of [side,1-side]){
    const pa=a.pair[i],pb=b.pair[i],restored=structuredClone(pa)
@@ -187,7 +188,7 @@ test('ordinary-only Command Strategy: current original, bytes and original selec
 })
 
 test('no local bytes/view: an original selection still vetoes a contradictory peer after normal UI spread/restore',()=>{
- for(const star of [0,1])for(const side of [0,1]){
+ for(const star of [0,1,2,3,4])for(const side of [0,1]){
   const other=1-side,a=fx(star,side),b=fx(star,side,{mode:24})
   const invalid=read(Uint8Array.from([...a.bytes,...scalar(2,8)]),{openingWire:true})
   const genuine=a.pair[other],foreign=fx(star,side);foreign.bytes[1]^=1
@@ -212,5 +213,123 @@ test('no local bytes/view: an original selection still vetoes a contradictory pe
   // An altered ID on a genuine original is not repaired by making the unbound view match.
   const edited=toPlayer(a.r,other);edited.reportId=foreignPlayer.reportId
   assert.equal(marshallLowSourceInput({...runtime,reportId:edited.reportId},null,null,edited),false)
+ }
+})
+
+// WL-369 is three partial schedules, not three complete skills.
+test('two- to four-star attack grant follows the carried tactic level; no crit write or damage coefficient',async()=>{
+ for(const [star,cap,bps,window] of [[2,5,600,7000],[3,10,900,7000],[4,20,900,8000]])for(const side of [0,1]){
+  const id=500810+star
+  for(const lv of [1,cap])for(const offset of [0,4]){
+   const x=fx(star,side,{rank:star*5+1+offset,carries:[...carry(500800+star,1,1),...carry(id,lv)],fields:scalar(2,5)})
+   const out=engine(x),row=receipts(out)[0],amount=bps+lv*15
+   assert.equal(receipts(out).length,1)
+   assert.deepEqual([row.skillId,row.skillLv,row.side,row.slot,row.markerId,row.windowMs,row.clockMs,row.attackBps,row.critRateNotSimulated,row.reportVerified],
+    [id,lv,side,3,id,window,12000,amount,true,false])
+   assert.deepEqual(casts(out,id,side).map(e=>[e.t,e.hits]),[[12000,[]],[24000,[]]])
+   assert.deepEqual(casts(engine(x,'v4'),id,side),[])
+   assert.deepEqual(engine(x,'v4'),simulate4WithEngine(...x.pair,m,1,opt))
+   assert.deepEqual(out,await simulate4AsyncWithEngine(...x.pair,m,1,{...opt,engineVersion:'v4.1',marshallLowReports:[x.r,x.r]}))
+   const u=applyMarshallLow(x.pair[side],x.r,lineUp4(x.pair[side])[2],true).unit
+   const cmd=u.skills.find(s=>s.id===id);assert.deepEqual([cmd.ratio,cmd.enemyCount,cmd.shield,cmd.buffs.length],[0,0,null,1])
+   assert.deepEqual([...cmd.buffs[0].effects],[[75151,amount/10000]])
+   assert.equal(applyMarshallLow(x.pair[side],x.r,u,true),null)
+   for(const [lang,re]of [['en',/Attack applied; the \+10% crit-rate effect is not simulated/],['zh',/已计入攻击加成；未模拟 \+10% 暴击率/],['de',/Angriff ist berücksichtigt; \+10 % Krit-Chance werden nicht simuliert/]]){
+    assert.match(marshallLowNotes([row],lang,skillName)[0],re)
+    assert.deepEqual(marshallLowNotes([{...row,critRateNotSimulated:false}],lang,skillName),[])
+   }
+  }
+  for(const lv of [1,cap])for(const [d,k]of [[false,false],[true,false],[false,true]])battle(star,side,d,k,873,lv)
+ }
+})
+test('new partial Command requires positive immutable eligible actor, source carry, stable speed, formation and no competing writer',()=>{
+ for(const [s,cap] of [[2,5],[3,10],[4,20]])for(const side of [0,1]){
+  const id=500810+s,r=5*s+1
+  for(const cfg of [{rank:r-1},{rank:r+5},{mode:24},{version:7},{opening:[]},{opening:identity(10,0,0)},{opening:identity(0,1,0)},{opening:identity(0,0,20)},
+   {fields:[]},{fields:scalar(2,4)},{fields:float(2,5)},{fields:[...scalar(2,5),...scalar(2,5)]},{carries:carry(id,cap+1)},{carries:carry(id,0)},
+   {carries:carry(id,1,1)},{carries:[...carry(id,1),...carry(id,1)]},{carries:[...carry(id,1),...carry(500820+s,1,3)]},{carries:[...carry(id,1),...carry(500800+s,cap+1,1)]},
+   {effect:[]},{effect:speed([],75750)},{effect:[...zero,...zero]},{effect:speed(float(2,.1),75750)},{effect:speed(float(2,-0),75750)},{effect:speed(float(2,0),75650)}]){
+   const x=fx(s,side,cfg);assert.deepEqual(engine(x),engine(x,'v4.1',null))
+  }
+  for(const field of ['weapon','awakenLv','summonId'])for(const bad of [null,undefined,-0,1,'0'])for(const target of ['selected','original','unit']){
+   const x=fx(s,side),who=target==='selected'?x.caster:target==='unit'?x.r.units[x.j]:x.r.sides[side].heroes[2]
+   who[field]=bad;assert.deepEqual(engine(x),engine(x,'v4.1',null))
+  }
+  const x=fx(s,side)
+  for(const effectId of [75151,75750])for(const writerSide of [0,1]){
+   const teams=x.pair.map(lineUp4);teams[writerSide][0].skills.push({...hit(999777,100),buffs:[{effects:new Map([[effectId,0]])}]})
+   assert.equal(safeMarshallLowBattle(x.pair,teams,[[],[]]),false)
+  }
+  for(const supportSide of [0,1])for(const key of ['gorilla','droneUnit']){
+   const x=fx(s,side);x.pair[supportSide][key]={id:1000000,hp:1000,skills:[],effects:[]}
+   assert.deepEqual(engine(x),engine(x,'v4.1',null))
+  }
+ }
+})
+test('a new partial Command never suppresses a previously eligible 0/1-star opposing proposal or co-schedules mirrors',()=>{
+ const run=(a,b)=>{const bytes=b.bytes.slice();bytes[1]^=1;const peer=read(bytes,{openingWire:true})
+  const pair=[a.pair[0],toPlayer(peer,1)],reports=[a.r,peer]
+  return simulate4WithEngine(...pair,m,1,{...opt,engineVersion:'v4.1',marshallLowReports:reports})
+ }
+ for(const old of [0,1])for(const mid of [2,3,4]){
+  for(const side of [0,1]){
+   const a=fx(side?mid:old,0),b=fx(side?old:mid,1),out=run(a,b)
+   assert.deepEqual(receipts(out).map(r=>[r.side,r.skillId]),[[side,500810+old]])
+   assert.deepEqual(casts(out,500810+old,side).map(e=>e.t),[12000,24000])
+  }
+ }
+ for(const a of [2,3,4])for(const b of [2,3,4])assert.deepEqual(receipts(run(fx(a,0),fx(b,1))),[])
+})
+
+test('mid-rank original, selected and decoded rows require their own positive identity and carry fields',()=>{
+ for(const s of [2,3,4])for(const side of [0,1])for(const target of ['selected','original','unit']){
+  for(const key of ['level','rank','actor','unitType','skills','skillId','skillLv','slot','effects','effectId','value']){
+   const x=fx(s,side),h=target==='selected'?x.caster:target==='unit'?x.r.units[x.j]:x.r.sides[side].heroes[2]
+   const row=['skillId','skillLv','slot'].includes(key)?h.skills[0]:['effectId','value'].includes(key)?h.effects.find(e=>e.effectId===75750):h
+   const field=key==='rank'?(target==='unit'?'rankLv':'star'):key==='actor'?(target==='unit'?'heroId':'id'):key
+   const value=field==='unitType'?1:row[field]
+   delete row[field];Object.setPrototypeOf(row,Object.create(Object.getPrototypeOf(row),{[field]:{value}}))
+   assert.deepEqual(engine(x),engine(x,'v4.1',null),[s,side,target,key].join('/'))
+  }
+ }
+})
+
+test('a fresh cached decode cannot replace a contradictory displayed partial actor',()=>{
+ for(const star of [2,3,4])for(const side of [0,1])for(const enhanced of [false,true]){
+  const x=fx(star,side),pair=x.pair.map(p=>({...p,heroes:structuredClone(p.heroes)}))
+  const run=source=>{
+   const reports=[x.r,x.r];reports[side]=source
+   return simulate4WithEngine(...pair,m,1,{...opt,engineVersion:'v4.1',marshallLowReports:reports})
+  }
+  for(const kind of ['side','unit'])for(const [field,bad] of [
+   ['awakenLv',1],['level',1],['rank',26],['weapon',30],['unitType',2],['summonId',123],
+   ['skills',99],['effects',.25],['identity',50010]]){
+   const displayed=read(x.bytes,{openingWire:enhanced}),actor=kind==='side'?displayed.sides[side].heroes[2]:displayed.units[x.j]
+   if(field==='skills')actor.skills[0].skillLv=bad
+   else if(field==='effects')actor.effects.find(e=>e.effectId===75750).value=bad
+   else actor[field==='rank'?(kind==='side'?'star':'rankLv'):field==='identity'?(kind==='side'?'id':'heroId'):field]=bad
+   const source=marshallLowSourceInput(pair[side],displayed,x.bytes,x.pair[side])
+   assert.deepEqual(run(source),run(false),[star,side,enhanced,kind,field].join('/'))
+  }
+  // An actual user selection can disagree even after the simulation copy has
+  // been restored. Neither a different request nor a previous veto poisons the source.
+  const selected=structuredClone(x.pair[side]);selected.heroes[2].awakenLv=1
+  assert.deepEqual(run(marshallLowSourceInput(pair[side],x.r,x.bytes,selected)),run(false))
+  const clean=marshallLowSourceInput(pair[side],read(x.bytes,{openingWire:enhanced}),x.bytes,x.pair[side])
+  assert.deepEqual(casts(run(clean),x.id,side).map(e=>e.t),[12000,24000])
+ }
+})
+test('an actor-only veto does not suppress the other side’s existing zero/one-star cast',()=>{
+ for(const old of [0,1])for(const mid of [2,3,4])for(const side of [0,1])for(const enhanced of [false,true]){
+  const low=fx(old,side),peer=1-side,other=fx(mid,peer),bytes=other.bytes.slice();bytes[1]^=1
+  const source=read(bytes,{openingWire:true}),selected=toPlayer(source,peer)
+  const displayed=read(bytes,{openingWire:enhanced});displayed.sides[peer].heroes[2].awakenLv=1
+  const proof=marshallLowSourceInput(selected,displayed,bytes,selected)
+  const pair=[...low.pair];pair[peer]=selected
+  const reports=[low.r,low.r];reports[peer]=proof
+  const out=simulate4WithEngine(...pair,m,1,{...opt,engineVersion:'v4.1',marshallLowReports:reports})
+  assert.deepEqual(receipts(out).map(r=>[r.side,r.skillId]),[[side,500810+old]])
+  assert.deepEqual(casts(out,500810+old,side).map(e=>e.t),[12000,24000])
+  assert.equal(casts(out,500810+mid,peer).length,0)
  }
 })

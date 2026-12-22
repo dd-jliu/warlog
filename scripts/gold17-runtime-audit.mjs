@@ -78,7 +78,7 @@ function runtimeCases() {
       carry:{level:1,slot:2,rawRank:rank,weaponLevel:0},
       supportFixture:traceCase(50007,id,pair,[original,original])})
   }
-  for (const [star, id] of [500810,500811].entries()) {
+  for (const [star, id] of [500810,500811,500812,500813,500814].entries()) {
     const rank=star*5+1, unitIds=[50006,50009,50022,50021,50014,50010,50016,50017,50014,50012]
     const original=read(make({heroId:50008,j:2,unitIds,rank,carries:carry(id,1),
       fields:scalar(2,150),effect:speed(float(2,0),75750)}),{openingWire:true})

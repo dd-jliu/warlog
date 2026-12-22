@@ -33,9 +33,9 @@ const copy = {
       title: '合成测试测到了什么',
       rows: [
         ['V4：69 个变体', '引擎为这些技能变体计算了效果。'],
-        ['仅 V4.1：另有 48 个变体触发', '在符合条件的测试阵容中，只有 Alpha 触发了上面提到的 38 个星级普攻和 10 个仅实现部分效果的辅助技能变体。']
+        ['仅 V4.1：另有 51 个变体触发', '在符合条件的测试阵容中，只有 Alpha 触发了上面提到的 38 个星级普攻和 13 个仅实现部分效果的辅助技能变体。其中 3 个是 Marshall 的二至四星战技：已计入攻击加成，未模拟暴击率。']
       ],
-      scope: '两组合计 117 个不同变体，不是 117 个完整技能。这次测试没有使用真实战报，结果不能推广到所有阵容。'
+      scope: '两组合计 120 个不同变体，不是 120 个完整技能。这次测试没有使用真实战报，结果不能推广到所有阵容。'
     },
     candidates: {
       title: '候选改动（尚未发布）',
@@ -105,9 +105,9 @@ const copy = {
       title: 'What the synthetic tests show',
       rows: [
         ['V4: 69 modeled variants', 'V4 calculates an effect for each of these skill variants.'],
-        ['V4.1 only: 48 additional variants cast', 'In eligible test lineups, only Alpha cast the 38 basic-attack star variants noted above and 10 partially modeled support variants.']
+        ['V4.1 only: 51 additional variants cast', 'In eligible test lineups, only Alpha cast the 38 basic-attack star variants noted above and 13 partially modeled support variants. Three are Marshall’s two- to four-star tactics: attack is applied, crit rate is not simulated.']
       ],
-      scope: 'Together these are 117 distinct variants, not 117 complete skills. This check used no real battle reports and does not establish behavior for every lineup.'
+      scope: 'Together these are 120 distinct variants, not 120 complete skills. This check used no real battle reports and does not establish behavior for every lineup.'
     },
     candidates: {
       title: 'Candidate changes (not yet released)',
@@ -177,9 +177,9 @@ const copy = {
       title: 'Was die synthetischen Tests zeigen',
       rows: [
         ['V4: 69 modellierte Varianten', 'V4 berechnet für jede dieser Fertigkeitsvarianten einen Effekt.'],
-        ['Nur V4.1: 48 weitere Varianten ausgelöst', 'In passenden Testaufstellungen löste nur die Alpha die oben genannten 38 Sternvarianten von Standardangriffen und 10 teilweise modellierte Unterstützungsvarianten aus.']
+        ['Nur V4.1: 51 weitere Varianten ausgelöst', 'In passenden Testaufstellungen löste nur die Alpha die oben genannten 38 Sternvarianten von Standardangriffen und 13 teilweise modellierte Unterstützungsvarianten aus. Bei Marshalls drei Taktikvarianten (2–4 Sterne) wird der Angriff berücksichtigt, die Krit-Chance nicht.']
       ],
-      scope: 'Zusammen sind das 117 verschiedene Varianten, nicht 117 vollständig umgesetzte Fertigkeiten. Für diesen Test wurden keine echten Kampfberichte verwendet. Ob das Ergebnis auf jede Aufstellung übertragbar ist, bleibt offen.'
+      scope: 'Zusammen sind das 120 verschiedene Varianten, nicht 120 vollständig umgesetzte Fertigkeiten. Für diesen Test wurden keine echten Kampfberichte verwendet. Ob das Ergebnis auf jede Aufstellung übertragbar ist, bleibt offen.'
     },
     candidates: {
       title: 'Geplante Änderungen (noch nicht veröffentlicht)',

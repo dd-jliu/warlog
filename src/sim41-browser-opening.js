@@ -1,5 +1,5 @@
 import {sameOpeningSource,contradictsBoundOpening} from './gorilla-entry-source.js'
-import {isMarshallLowCarry,openedMarshallLow,marshalRegularPeer,ordinaryMarshallSource} from './sim41-marshall-low-command.js'
+import {isLegacyMarshallCommand,openedMarshallLow,marshalRegularPeer,ordinaryMarshallSource,marshallBrowserGrant} from './sim41-marshall-low-command.js'
 import { openedWilliamsLow, isWilliamsLowCarry } from './sim41-williams-low-iron-will.js'
 import { isScarlettArmorCarry, openedScarlettArmor } from './sim41-scarlett-armor-amount.js'
 import { isSarahSubmaxCarry, openedSarahSubmax } from './sim41-sarah-ally-amount.js'
@@ -204,12 +204,14 @@ export function marshallLowSourceInput(player,report,bytes,selected=player){
     const source=read(bytes)
     return ordinaryMarshallSource(selected,source)&&ordinaryMarshallSource(player,source)?null:false
   }
-  const valid=player.heroes.some(isMarshallLowCarry)?openedMarshallLow:marshalRegularPeer
-  if(!bytes)return valid(player,report)?report:hasNoncombinedOpening(report)?false:null
+  // A partial carry does not invalidate its opponent's legacy peer. Its own
+  // stronger carry proof is always required again before the partial grant.
+  const valid=player.heroes.some(isLegacyMarshallCommand)?openedMarshallLow:marshalRegularPeer
+  if(!bytes)return valid(player,report)?marshallBrowserGrant(player,selected,report,report):hasNoncombinedOpening(report)?false:null
   const source=read(bytes,{openingWire:true})
   if(!sameOpeningSource(selected,report,source)||!sameOpeningSource(player,report,source)||
      (hasNoncombinedOpening(report)&&!valid(player,report)))return false
-  return valid(player,source)?source:false
+  return valid(player,source)?marshallBrowserGrant(player,selected,report,source):false
  }catch{return false}
 }
 // Both entry points must preserve a hard veto all the way to peer resolution.

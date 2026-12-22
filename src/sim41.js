@@ -1,4 +1,4 @@
-import {applyMarshallLow,isMarshallLowCarry,safeMarshallLowBattle,marshallPeerFromSources} from './sim41-marshall-low-command.js'
+import {applyMarshallLow,marshallCommandSide,safeMarshallLowBattle,marshallPeerFromSources} from './sim41-marshall-low-command.js'
 import { applySarahSubmax } from './sim41-sarah-ally-amount.js'
 import { williamsTopScopes, williamsTopReceipt } from './sim41-williams-top-window.js'
 import { scarlettArmorScopes, scarlettArmorReceipt } from './sim41-scarlett-armor-amount.js'
@@ -282,11 +282,11 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       })
     }
   }
-  const lowCommandReports=opts.marshallLowReports??opts.openedReports
+  const lowCommandReports=opts.marshallLowReports??opts.openedReports, commandSide=marshallCommandSide(pair)
   if (!isDemo&&useBuffs&&Array.isArray(lowCommandReports)&&lowCommandReports.length===2&&
-      pair.some(p=>p?.heroes?.some(isMarshallLowCarry))&&pair.every((p,i)=>marshallPeerFromSources(p,i,lowCommandReports))&&safeMarshallLowBattle(pair,lineups,pair.map(supportOf))) {
+      commandSide>=0&&pair.every((p,i)=>marshallPeerFromSources(p,i,lowCommandReports))&&safeMarshallLowBattle(pair,lineups,pair.map(supportOf))) {
     for (const [j,p] of pair.entries()) lineups[j]=lineups[j].map(u=>{
-      const next=applyMarshallLow(p,lowCommandReports[j],u,true)
+      const next=applyMarshallLow(p,lowCommandReports[j],u,j===commandSide)
       if(!next)return u
       applied.push({side:j,slot:u.slot,...next.applied});return next.unit
     })

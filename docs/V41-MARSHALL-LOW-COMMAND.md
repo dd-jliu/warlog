@@ -1,6 +1,6 @@
 # Marshall: low-star Command Strategy (V4.1 estimate)
 
-Two exact base tactic variants now produce a friendly attack buff. They previously had no scheduled cast, including in the default V4, which is unchanged. No fitted magnitude or donor clock is borrowed. This is a source-table estimate, not a live-report observation.
+The original zero-/one-star slice below contains two complete attack-only variants. For the later two- to four-star variants, only their attack component is modeled; see the partial-coverage note below. They previously had no scheduled cast, including in the default V4, which is unchanged. No fitted magnitude or donor clock is borrowed. This is a source-table estimate, not a live-report observation.
 
 | Exact ID | Base raw rank; skill level | First / repeat | Marker duration | Effect |
 | --- | --- | --- | --- | --- |
@@ -16,3 +16,10 @@ Two exact base tactic variants now produce a friendly attack buff. They previous
 **Synthetic observation.** The single-hit fixture pays 10,000 outside the window. Each surviving ordinary ally deals about 10,397.424 during it under the builtin 0.653 outgoing-state exponent. The enemy remains unchanged; the reader has returned to 10,000 at 18/19s; a second 24s cast refreshes the estimate. A killed recipient receives nothing. An overlapping 25% 75151 writer is not equivalent to this marker: the existing map replaces some writes, not a proven game stacking rule. The scope veto leaves that entire battle on its previous behavior. An eligible new dispatch consumes native target draws; no claim of general seeded draw parity is made. Ineligible controls retain their old trace.
 
 See [Gold17 runtime audit](V41-GOLD17-RUNTIME-AUDIT.md) and `tests/sim41-marshall-low-command.node.mjs`. No historical reports, Fit data or dictionary changes are needed.
+
+## Two to four stars: attack applied, crit not simulated
+
+The additional Alpha variants 500812–500814 have a separate +10% crit-rate sibling. The source values for attack are 6% + 0.15 percentage point × level at two stars (Lv1–5), then 9% + 0.15 point × level at three/four stars (Lv1–10/1–20). First and repeat remain 12 s; durations are 7, 7 and 8 s. The existing original-opening, ten-regular and competing-writer guards apply. A mixed eligible zero-/one-star and two- to four-star matchup keeps only the former rather than cancelling an existing cast. The passive opening crit stat, live crit rate, and fitted damage are not modified; this is not evidence that the effect is absent in the game. [Source chain and synthetic payout](FINDINGS.md#wl-369--marshall-the-attack-component-of-two--to-four-star-command-strategy).
+
+Both sides use the same ordinary-mode source check as the zero- and one-star cases. A selected Duel player, mismatching cached bytes, or explicitly invalid peer evidence cannot borrow an ordinary opening. A genuinely absent view may reuse the other side of the same authenticated ordinary report; it does not override an incompatible private selection.
+A cached decode must also agree with the displayed opening and the actual selection on the new actor’s identity, stage, level, carry and speed. A source may still be a valid regular opponent for an existing zero-/one-star cast without licensing its own partial effect.

@@ -17,7 +17,8 @@ const scarlettArmorOnly = process.argv[2] === '--scarlett-armor' && process.argv
 const gorillaDuelOnly = process.argv[2] === '--gorilla-duel-entry' && process.argv.length === 3
 const basicStarOriginOnly = process.argv[2] === '--basic-star-origin' && process.argv.length === 3
 const gorillaEntryOnly = gorillaDuelOnly || (process.argv[2] === '--gorilla-entry' && process.argv.length === 3)
-const marshallLowOnly = process.argv[2] === '--marshall-low' && process.argv.length === 3
+const marshallMidOnly = process.argv[2] === '--marshall-mid' && process.argv.length === 3
+const marshallLowOnly = marshallMidOnly || (process.argv[2] === '--marshall-low' && process.argv.length === 3)
 const williamsLowOnly = process.argv[2] === '--williams-low' && process.argv.length === 3
 const sarahSubmaxOnly = process.argv[2] === '--sarah-submax' && process.argv.length === 3
 const adamBaseOnly = process.argv[2] === '--adam-base' && process.argv.length === 3
@@ -26,7 +27,7 @@ const scarlettTopOnly = process.argv[2] === '--scarlett-top' && process.argv.len
 const luciusOnly = process.argv[2] === '--lucius-base' && process.argv.length === 3
 const mcgregorEw30Only = process.argv[2] === '--mcgregor-ew30' && process.argv.length === 3
 assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly || adamBaseOnly || sarahSubmaxOnly || williamsLowOnly || marshallLowOnly || scarlettArmorOnly || gorillaEntryOnly || basicStarOriginOnly,
-  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --williams-low, --marshall-low, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin or --drone-input is accepted')
+  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --williams-low, --marshall-low, --marshall-mid, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin or --drone-input is accepted')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const chrome = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -117,7 +118,7 @@ const scarlettCases = scarlettTopOnly || marshallBaseOnly || adamBaseOnly ? (awa
 const basicOriginCases=basicStarOriginOnly?(await import('./simulator-basic-star-origin.browser-cases.mjs')).makeBasicOriginCases({u,l,f,read,toPlayer,fixtures}):[]
 const armorCases=scarlettArmorOnly?(await import('./simulator-scarlett-armor.browser-cases.mjs')).makeScarlettArmorCases({u,l,f,read,toPlayer,fixtures}):[]
 const gorillaEntryCases = gorillaEntryOnly ? (await import('./simulator-gorilla-entry.browser-cases.mjs')).makeGorillaEntryCases({read,toPlayer,fixtures},gorillaDuelOnly) : []
-const marshallLowCases = marshallLowOnly ? (await import('./simulator-marshall-low.browser-cases.mjs')).makeMarshallLowBrowserCases({u,l,f,read,toPlayer,fixtures}) : []
+const marshallLowCases = marshallLowOnly ? (await import('./simulator-marshall-low.browser-cases.mjs')).makeMarshallLowBrowserCases({u,l,f,read,toPlayer,fixtures},marshallMidOnly) : []
 const williamsCases = williamsLowOnly ? (await import('./simulator-williams-low.browser-cases.mjs')).makeWilliamsLowBrowserCases({u,l,f,read,toPlayer,fixtures}) : []
 const sarahCases = sarahSubmaxOnly ? (await import('./simulator-sarah-submax.browser-cases.mjs')).makeSarahBrowserCases({u,l,f,read,toPlayer,fixtures}) : []
 const luciusCases = luciusOnly ? ['eligible','omitted-ew','edited-roster','combined'].map((key,i)=>{
