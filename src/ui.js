@@ -19,6 +19,7 @@ import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety
 import { isMcgregorEw30FirstNormal, mcgregorEw30FirstNormalNotes } from './sim41-mcgregor-ew30-first-normal.js'
 import { isAdamBaseReceipt, isAdamBaseAmountReceipt, isAdamBaseWindowReceipt, adamBaseNotes } from './sim41-adam-base-affinity.js'
 import { v41BrowserScarlettArmorReport, v41BrowserMarshallLowReport, v41BrowserWilliamsLowReport, v41BrowserAdamBaseReport, v41BrowserOpenedReport, v41BrowserMurphyAmountReport, v41BrowserMcgregorEw30Report, v41BrowserLuciusBasePrimaryReport, v41BrowserScarlettTopReport, v41BrowserMarshallBaseReport, v41BrowserWilliamsTopReport, v41BrowserSarahAmountReport } from './sim41-browser-opening.js'
+import { browserGorillaEntryReport, gorillaEntryNotes, isGorillaEntry } from './sim41-gorilla-entry.js'
 import { isMarshallBaseReceipt, marshallBaseNotes } from './sim41-marshall-base-window.js'
 import { isScarlettArmorReceipt, scarlettArmorNotes } from './sim41-scarlett-armor-amount.js'
 import { isScarlettTopReceipt, scarlettTopNotes } from './sim41-scarlett-top-self.js'
@@ -128,7 +129,7 @@ function drawEngineResult(){
  note.hidden=last.engineEffective!=='v4.1'
  if(note.hidden)return
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isMarshallLowEstimate(x)&&!isAdamBaseWindowReceipt(x)&&!isAdamBaseAmountReceipt(x)&&!isAdamBaseReceipt(x)&&!isV41ScarlettSelfEstimate(x)&&!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isMcgregorEw30FirstNormal(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x)&&!isMarshallTeamAttackWindow(x)&&!isLuciusBasePrimaryWindow(x)&&!isLuciusBaseRecipient(x)&&!isScarlettArmorReceipt(x)&&!isScarlettTopReceipt(x)&&!isMarshallBaseReceipt(x)&&!isWilliamsTopReceipt(x))
+ const timings=last.engineApplied.filter(x=>!isGorillaEntry(x)&&!isMarshallLowEstimate(x)&&!isAdamBaseWindowReceipt(x)&&!isAdamBaseAmountReceipt(x)&&!isAdamBaseReceipt(x)&&!isV41ScarlettSelfEstimate(x)&&!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isMcgregorEw30FirstNormal(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x)&&!isMarshallTeamAttackWindow(x)&&!isLuciusBasePrimaryWindow(x)&&!isLuciusBaseRecipient(x)&&!isScarlettArmorReceipt(x)&&!isScarlettTopReceipt(x)&&!isMarshallBaseReceipt(x)&&!isWilliamsTopReceipt(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
@@ -148,6 +149,7 @@ function drawEngineResult(){
  lines.push(...v41TeslaTacticCadenceNotes(last.engineApplied,language))
  lines.push(...v41SarahAllyWindowNotes(last.engineApplied,language))
  lines.push(...v41ScarlettShieldWindowNotes(last.engineApplied,language))
+ lines.push(...gorillaEntryNotes(last.engineApplied,language))
  lines.push(...marshallBaseNotes(last.engineApplied,language),...williamsTopNotes(last.engineApplied,language))
  lines.push(...scarlettArmorNotes(last.engineApplied,language))
  lines.push(...scarlettTopNotes(last.engineApplied,language))
@@ -928,6 +930,7 @@ export async function run(){
   // Reuse already-opened originals only; these Alpha rules do not initiate a read.
   const openedReports=requestedEngine==='v4.1'?selected.map(({player},i)=>
   v41BrowserOpenedReport(player,reports[i]??cache.get(player.reportId)??null,binaries.get(player.reportId))):null
+  const gorillaEntryReports=openedReports?.map((r,i)=>browserGorillaEntryReport(sides[i],r,binaries.get(sides[i].reportId)))
   const marshallLowReports=sides.some(p=>p?.heroes?.some(isMarshallLowCarry))?openedReports?.map((report,i)=>
     v41BrowserMarshallLowReport(sides[i],report,binaries.get(sides[i].reportId))):undefined
   const williamsLowReports=openedReports?.map((report,i)=>
@@ -950,7 +953,7 @@ export async function run(){
     v41BrowserScarlettTopReport(sides[i],report,binaries.get(sides[i].reportId)))
   const luciusBasePrimaryReports=openedReports?.map((report,i)=>
     v41BrowserLuciusBasePrimaryReport(sides[i],report,binaries.get(sides[i].reportId)))
-  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,marshallLowReports,williamsLowReports,adamBaseReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettArmorReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
+  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,gorillaEntryReports,marshallLowReports,williamsLowReports,adamBaseReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettArmorReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
   })
   if(!sim||!job.isCurrent())return

@@ -24,6 +24,7 @@ import { heroesOf } from './sim.js'
 import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
 import { builtinModel4, lineUp4, supportOf, simulate4, simulate4Async } from './sim4.js'
+import { pairWithGorillaEntry } from './sim41-gorilla-entry.js'
 import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-core.js'
 import { openedClockCandidates, openedKimberlyTriggerScopes, openedMurphyBarrierScopes, openedMurphyBarrierAmount } from './sim41-opened-report.js'
 import { adamBaseScopes, adamBaseReceipt, adamBaseAmountReceipt, adamBaseWindowReceipt } from './sim41-adam-base-affinity.js'
@@ -298,7 +299,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 }
 
 function trialOptions(opts, lineups, sides, applied) {
-  const { openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
+  const { gorillaEntryReports, openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp4)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
@@ -385,13 +386,15 @@ export function simulate4WithEngine(a, b, model, runs, opts) {
   // Engine selection is independent of per-actor rule admission. Always
   // call the V4.1 scheduler and overwrite any caller-supplied lineup seam.
   const trial = trialOptions(opts, lineups, [a, b], meta.applied)
-  return withMeasuredGrants(runTrial(a, b, model, runs, trial), meta, trial)
+  const entry = pairWithGorillaEntry([a,b],opts.gorillaEntryReports,meta)
+  return withMeasuredGrants(runTrial(...entry.pair, model, runs, trial), entry.meta, trial)
 }
 
 export function simulate4AsyncWithEngine(a, b, model, runs, opts, asyncOpts) {
   if (opts?.engineVersion !== 'v4.1') return simulate4Async(a, b, model, runs, opts, asyncOpts)
   const { lineups, meta } = experimentFor(a, b, opts, model)
   const trial = trialOptions(opts, lineups, [a, b], meta.applied)
-  const result = runTrialAsync(a, b, model, runs, trial, asyncOpts)
-  return result.then(value => value === null ? null : withMeasuredGrants(value, meta, trial))
+  const entry = pairWithGorillaEntry([a,b],opts.gorillaEntryReports,meta)
+  const result = runTrialAsync(...entry.pair, model, runs, trial, asyncOpts)
+  return result.then(value => value === null ? null : withMeasuredGrants(value, entry.meta, trial))
 }

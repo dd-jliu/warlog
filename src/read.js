@@ -5,27 +5,31 @@ import { gearSlot } from './gear.js'
 import { dominatorTrain } from './dominator.js'
 import { reportHpFields } from './report-hp.js'
 import { openingWireObserver } from './opening-wire.js'
+import { captureDeployment, deploymentMatches } from './gorilla-deployment.js'
+const deployments = new WeakMap()
+export const gorillaEntryOf = (player, report, original=report) => deploymentMatches(player, report, deployments.get(original))
 // Only an actual opt-in byte decode can attest to the original envelope;
 // never infer an omitted false from a saved or caller-supplied report.
 const noncombinedOpenings = new WeakSet()
 export const hasNoncombinedOpening = report => noncombinedOpenings.has(report)
-export function read(bytes, { openingWire = false } = {}){
+export function read(bytes, { openingWire = false, deploymentWire = false } = {}){
  const wireEvidence = openingWire ? openingWireObserver() : null
+ const deploy = deploymentWire ? captureDeployment() : null
  let combinedFlagSeen=false, noncombined=true
  let i=0;const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.length),string=new TextDecoder()
  function n(){let v=0n;for(let j=0;j<10&&i<bytes.length;j++){let b=bytes[i++];v|=BigInt(b&127)<<BigInt(7*j);if(b<128)return v}throw Error('数据不完整')}
- function parse(end,name,level=0){
+ function parse(end,name,level=0,scope=null){
  if(end>bytes.length||level>35)throw Error('格式不支持')
  let o={},def=schema[name]||{}
  while(i<end){
  const fieldStart=i
- let rawTag=n(),tag=Number(rawTag),w=tag&7,[k,t,sub,multi]=def[tag>>>3]||[],v,raw
+ let rawTag=n(),tagEnd=i,tag=Number(rawTag),w=tag&7,[k,t,sub,multi]=def[tag>>>3]||[],v,raw,headerEnd=tagEnd
  if(w==0){let val=n();raw=val; v=t===3||t===4?String(val):t===8?!!Number(val):Number(BigInt.asIntN(32,val))}
  else if(w===5){v=t===2?dv.getFloat32(i,true):dv.getUint32(i,true);i+=4}
  else if(w===1){v=dv.getFloat64(i,true);i+=8}
- else if(w===2){let len=Number(n()),stop=i+len;if(stop>end)throw Error('文件长度错误')
+ else if(w===2){let len=Number(n()),stop=i+len;headerEnd=i;if(stop>end)throw Error('文件长度错误')
  if(k==='actions'){if((o.actions?.length||0)<20000)(o.actions??=[]).push(parse(stop,sub,level+1));else o.dropped=(o.dropped||0)+1;i=stop;continue}
- if(t===11)v=parse(stop,sub,level+1)
+ if(t===11)v=parse(stop,sub,level+1,scope && deploy.child(scope,tag>>>3))
  else if(t===9)v=string.decode(bytes.subarray(i,stop))
  else if(multi&&[3,4,5,13,14].includes(t)){while(i<stop)(o[k]??=[]).push(Number(n()));continue}
  i=stop
@@ -33,14 +37,15 @@ export function read(bytes, { openingWire = false } = {}){
  // Field 23 is an int32 flag: accept only absence or a single canonical
  // varint zero. Wrong wire types, duplicates, wraparound and overlong tags
  // or values cannot become "false" through the normalized projection.
- if(wireEvidence && level===0 && (rawTag>>3n)===23n){
+ if((wireEvidence||deploy) && level===0 && (rawTag>>3n)===23n){
   noncombined=!combinedFlagSeen && w===0 && raw===0n && i-fieldStart===3
   combinedFlagSeen=true
  }
+ if(scope) deploy.observe(o,scope,rawTag,raw,v,i<=end,tagEnd-fieldStart,headerEnd-tagEnd,i-headerEnd)
  if(wireEvidence) wireEvidence.observe(o,name,rawTag,raw,v,i<=end)
  if(k&&v!==undefined){if(multi)(o[k]??=[]).push(v);else o[k]=v}
  }return o}
- let r=parse(bytes.length,'.protobuf.LwBattleReport')
+ let r=parse(bytes.length,'.protobuf.LwBattleReport',0,deploy?'report':null)
  if(!r.uuid||r.player?.length!==2||r.units?.filter(x=>x.unitType===1).length!==10)throw Error('仅支持双方各 5 名英雄的单场 PvP 回放')
  let report={id:r.uuid,battleTime:r.battleTime,version:r.version,type:r.type,fightResult:r.fightResult,duration:(r.totalTime||r.detail?.actions?.at(-1)?.time||60000)/1000,actions:r.detail?.actions||[],droppedActions:r.detail?.dropped||0,units:(r.units||[]).map(u=>({index:u.index,unitType:u.unitType,heroId:u.heroId,name:u.name,hp:Number(u.hpBeforeStart||u.maxHp||0),hpAfter:u.hp==null?null:Number(u.hp),maxHp:Number(u.maxHp||0),soldiers:Number(u.maxSoldierCount||0),soldierBeforeStart:(u.soldierBeforeStart||[]).map(e=>e.value||e),level:u.heroLevel,rankLv:u.rankLv,weapon:u.weaponLevel||0,wp:u.weaponPower,awakenLv:u.awakenLv||0,skinId:u.skinId,heroSkinId:u.heroSkinId,summonId:u.summonId||0,weaponStrengthen:u.weaponStrengthen||[],skills:u.skillInfos||[],effects:u.effects||[],stat:u.stat||null})),sides:r.player.map((p,j)=>{
  let get=i=>r.units.find(x=>x.index===i),dr=get(11+j),ap=get(13+j),pr=p.progress||{}
@@ -59,6 +64,7 @@ export function read(bytes, { openingWire = false } = {}){
   wireEvidence.finish(report,r)
   if(noncombined) noncombinedOpenings.add(report)
  }
+ if(deploy && noncombined) deployments.set(report,deploy.finish(r,report))
  return report
 }
 export const slot=gearSlot

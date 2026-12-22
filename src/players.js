@@ -5,27 +5,13 @@
 import { readPlayerCache, writePlayerCache } from './player-storage.js'
 import { heroArmy } from './lookup.js'
 import { sideOfIndex } from './analyze.js'
+import { droneUnitOf } from './drone-unit.js'
 import { reportHpOf, withValidReportHp } from './report-hp.js'
 import { simulatorSnapshotIdentity } from './sim-selection-memory.js'
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 // The soldiers a hero leads: the report sends them as a list of soldier types with a count each.
 const soldiersOf = h => (Array.isArray(h.soldiers) ? h.soldiers.reduce((n, s) => n + num(Number(s?.total ?? s)), 0) : num(h.soldiers))
-
-// The drone's own final attack: effect 50082, with 50099 as the value before the last round of
-// bonuses. A drone carries no hero attack effect (50015), so its hits are measured against this.
-const DRONE_ATTACK = 50082
-const DRONE_ATTACK_BASE = 50099
-const droneAttack = u => {
-  const of = id => {
-    const e = (u?.effects || []).find(x => x.effectId === id)
-    return e?.value
-  }
-  const final = of(DRONE_ATTACK), base = of(DRONE_ATTACK_BASE)
-  const effective = num(final) || num(base)
-  // Preserve a recorded zero for display without changing the engine's existing positive fallback.
-  return effective > 0 || (effective === 0 && (final === 0 || base === 0)) ? effective : undefined
-}
 
 const SEEDED = 'warlog.players.seeded'
 const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffects', 'buffs', 'powers', 'decor', 'form', 'chip', 'drone', 'droneSkin', 'chips', 'components', 'ape', 'gorilla', 'soldiers', 'maxSoldierCount']
@@ -114,9 +100,7 @@ export function toPlayer(report, side) {
   // travel with the record.
   const drone = unitOf(2)
   if (drone) {
-    p.droneUnit = { id: drone.heroId, level: drone.level, skills: structuredClone(drone.skills || []) }
-    const attack = droneAttack(drone)
-    if (attack !== undefined) p.droneUnit.attack = attack
+    p.droneUnit = droneUnitOf(drone)
     // The skin the drone wears is read off the unit itself. A report parsed before the side
     // carried it has the skin on the unit only, and a record without it shows the level skin.
     if (drone.skinId != null) p.droneSkin = drone.skinId

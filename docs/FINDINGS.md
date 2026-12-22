@@ -2251,3 +2251,29 @@ The two exact base Lv1 variants 500810/500811 have source-defined living-team at
 Type-20 500640 is the EW1–29 next-normal-hit charge, not the numerical 500615 physical reduction or a signed HP shield debit. An offline [synthetic ledger and capture contract](V41-MURPHY-SINGLE-CHARGE-LEDGER.md) now distinguishes an actual parent-triggered **0 → 1** application, the first eligible hostile direct normal packet, and its separately linked **1 → 0** consumption. Starting from a known empty state matters: a child timer, marker ID, lower damage or temporal proximity cannot establish that transition. Pre/post control rows are offered only when attacker, target, builds, live modifiers, source/ratio/Fit revisions and packet stratum also match.
 
 This adds no modeled cast, stack or damage adjustment and validates no historical battle. Missing attribution, overlapping charges, ambiguous packet counts, or a gap in the capture abstain. The existing pooled fitted ratios may already include protected hits; calibration remains a separate blocked task.
+
+### Gorilla troop capacity is not its deployed count (V4.1 input correction)
+
+The pinned protobuf names unit field 13 `maxSoldierCount`. Its per-type field 24
+`soldierBeforeStart` contains an entry key (soldier ID) and value with the same
+ID and starting `total` (field 6). Regular heroes already use the latter;
+the legacy Gorilla projection carries field 13 into troop-weighted combat.
+In an authored fixture, five heroes carry 100 each, the Gorilla brings 50
+of a capacity of 350, and side field 14 confirms 550 entered. The opponent
+brings 600. With no damage before a one-second cap, the old 850:600 awards
+the first side the timeout; the corrected 550:600 awards the opponent.
+This is an input/tiebreak sensitivity control, not an observed win-rate claim.
+
+V4.1 substitutes only the Gorilla's deployed count for a matching original
+ordinary v8 PvP side. It requires unique typed per-unit entry rows for five
+regulars and that Gorilla, explicit starting totals (including genuine zero),
+capacity bounds, and a matching side total. Side entry rows, if present,
+must also agree per type. The original deployed support lineup, including the drone's
+carried skills and effective attack and any combat-relevant gear, must match.
+A drone may carry no troops or explicitly zero. Conflicting support roles,
+unassigned unit indices or positive/ambiguous drone troop rows abstain.
+Missing or conflicting data, saves without original
+bytes, and edited formations keep the old calculation. No counts are guessed
+by subtraction. No forecast of survival, availability or injury classes is
+added: the ending-HP-weighted troop number remains a simulator proxy. Neither
+V4, Fit, the saved record nor the existing zero-troop fallback changes.
