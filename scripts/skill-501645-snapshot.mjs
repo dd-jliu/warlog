@@ -1,5 +1,6 @@
 // Offline, opt-in measurement on a separately authorized export. Never import the dictionary writer.
 import { verifiedCsvText, PreflightRejected } from './fit-snapshot-preflight.mjs'
+import { emptyTypedAudit, observeLegacyRatios } from './skill-501645-export-proof.mjs'
 import { sideOfIndex } from '../src/analyze.js'
 import { dealtModifier, takenModifier } from '../src/buffmodel.js'
 
@@ -113,8 +114,9 @@ function validate (report, rowId, csvVersion) {
   }
 }
 
-function collect (s, r) {
+function collect (s, r, audit) {
   const units = new Map(r.units.map(u => [u.index, u])), apps = new Map(), casts = new Map()
+  const observe = audit ? observeLegacyRatios(r, units, audit) : null
   for (const a of r.actions) {
     for (const t of a.targets || []) for (const b of t.buffChanges || []) {
       if (!apps.has(t.index)) apps.set(t.index, [])
@@ -160,20 +162,25 @@ function collect (s, r) {
       if (![ratio, s.dealt, s.taken].every(Number.isFinite)) fail('nonfinite-statistic')
       s.ratios.push(ratio)
       s.ratioFlags[bucket]++
+      observe?.(a,t)
     }
   }
 }
 function emptyFlags () { return { explicitTrue: 0, explicitFalse: 0, missing: 0, null: 0, otherTruthy: 0, otherFalsy: 0 } }
 
-export async function measure501645 (options) {
+export const measure501645 = options => measure(options, null)
+export const audit501645Projection = options => measure(options, emptyTypedAudit())
+
+async function measure (options, audit) {
   const text = await verifiedCsvText(options)
   const s = { casts: 0, hits: 0, critHits: 0, flags: emptyFlags(), ratioFlags: emptyFlags(), ratios: [], dealt: 0, taken: 0 }
   let reports = 0
   for (const [rowId, csvVersion, raw] of rows(text)) {
     let report
     try { report = JSON.parse(raw) } catch { fail('invalid-json') }
-    uniqueKeys(raw); validate(report, rowId, csvVersion); collect(s, report); reports++
+    uniqueKeys(raw); validate(report, rowId, csvVersion); collect(s, report, audit); reports++
   }
+  if (audit) return audit
   const n = s.ratios.length
   s.ratios.sort((a,b) => a-b)
   const q = p => n ? round(s.ratios[Math.floor(p*n)]) : null
@@ -186,7 +193,8 @@ export async function measure501645 (options) {
 if (import.meta.main) {
   try {
     const args = process.argv.slice(2)
-    if (args.shift() !== '--extract-501645' || args.length !== 6) fail('arguments')
+    const mode = args.shift()
+    if (!['--extract-501645','--audit-501645-projection'].includes(mode) || args.length !== 6) fail('arguments')
     const names = new Map([['--manifest','manifestPath'],['--csv','csvPath'],['--manifest-sha256','manifestSha256']])
     const options = {}
     while (args.length) {
@@ -194,7 +202,7 @@ if (import.meta.main) {
       if (!name || !value || Object.hasOwn(options,name)) fail('arguments')
       options[name] = value
     }
-    console.log(JSON.stringify(await measure501645(options)))
+    console.log(JSON.stringify(await (mode === '--extract-501645' ? measure501645 : audit501645Projection)(options)))
   } catch (e) {
     console.error('Extraction rejected: ' + (e instanceof Invalid || e instanceof PreflightRejected ? e.message : 'input-unavailable'))
     process.exitCode = 1
