@@ -827,6 +827,17 @@ try {
     assert.match(row.history, expected.history)
     assert.match(row.history, expected.v4Only)
     assert.match(row.history, /V4(?!\.1)/)
+    const coverage = await evalJs(`(() => {
+      const group = document.querySelector('section[aria-labelledby="progress-stage-developing"] [data-progress-runtime-coverage]');
+      return group && { title: group.querySelector('h4').innerText, labels: [...group.querySelectorAll('li strong')].map(e => e.innerText),
+        scope: group.querySelector(':scope > p').innerText, width: group.getBoundingClientRect().width, overflow: group.scrollWidth - group.clientWidth };
+    })()`)
+    assert.ok(coverage && coverage.width > 0 && coverage.overflow <= 1, 'Visible development coverage fits the narrow viewport: ' + lang)
+    assert.match(coverage.title, { zh: /合成测试/, en: /synthetic tests/, de: /synthetischen Tests/ }[lang])
+    assert.equal(coverage.labels.length, 2)
+    assert.match(coverage.labels[0], /69/)
+    assert.match(coverage.labels[1], /44/)
+    assert.match(coverage.scope, /113/)
     const candidateNotes = await evalJs(`(() => {
       const group = document.querySelector('section[aria-labelledby="progress-stage-developing"] [data-progress-candidates]');
       return group && { title: group.querySelector('h4').textContent, heroes: [...group.querySelectorAll('li strong')].map(e => e.textContent), notes: [...group.querySelectorAll('li p')].map(e => e.textContent) };

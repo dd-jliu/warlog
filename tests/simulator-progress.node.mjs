@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { runAudit } from '../scripts/gold17-runtime-audit.mjs'
 import { progressEngineHtml } from '../src/simulator-progress.js'
 
 const expected = {
@@ -320,5 +321,26 @@ test('unreleased estimates and scoped marker correction appear under development
     for (const [index, terms] of [first, second, third, fourth].entries()) {
       for (const term of terms) assert.ok(rows[index][0].includes(term), locale + ': ' + term)
     }
+  }
+})
+
+test('development separates native modeled effects from additional synthetic casts in every locale', () => {
+  const { native, runtime, probe } = runAudit()
+  assert.equal(probe.realReportCount, 0)
+  for (const [locale, title, modeled, cast, basic, support, incomplete, reports, lineups] of [
+    ['en', 'synthetic tests', 'modeled variants', 'additional variants cast', 'basic-attack star variants', 'partially modeled support', 'complete skills', 'no real battle reports', 'every lineup'],
+    ['zh', '合成测试', '个变体', '个变体触发', '个星级普攻', '个仅实现部分效果的辅助技能变体', '个完整技能', '没有使用真实战报', '所有阵容'],
+    ['de', 'synthetischen Tests', 'modellierte Varianten', 'weitere Varianten ausgelöst', 'Sternvarianten', 'teilweise modellierte Unterstützungsvarianten', 'vollständig umgesetzte Fertigkeiten', 'keine echten Kampfberichte', 'jede Aufstellung']
+  ]) {
+    const html = progressEngineHtml(locale)
+    const group = html.match(/<section aria-labelledby="progress-stage-developing">[\s\S]*?data-progress-runtime-coverage>([\s\S]*?)<\/div>/)?.[1]
+    assert.equal(html.split('data-progress-runtime-coverage>').length - 1, 1, locale)
+    assert.ok(group && group.includes(title), locale)
+    for (const [count, label] of [
+      [native.modeled.definitions, modeled], [runtime.observedAlphaOnly.definitions, cast],
+      [runtime.basicAlphaOnlyBothRosters, basic], [runtime.supportAlphaOnly, support],
+      [runtime.nativeModeledOrObservedExtra.definitions, incomplete]
+    ]) assert.ok(group.includes(count + ' ' + label), locale + ': ' + label)
+    for (const scope of [reports, lineups]) assert.ok(group.includes(scope), locale + ': ' + scope)
   }
 })

@@ -29,6 +29,14 @@ const releaseGroups = {
 
 const copy = {
   zh: {
+    coverage: {
+      title: '合成测试测到了什么',
+      rows: [
+        ['V4：69 个变体', '引擎为这些技能变体计算了效果。'],
+        ['仅 V4.1：另有 44 个变体触发', '在符合条件的测试阵容中，只有 Alpha 触发了上面提到的 38 个星级普攻和 6 个仅实现部分效果的辅助技能变体。']
+      ],
+      scope: '两组合计 113 个不同变体，不是 113 个完整技能。这次测试没有使用真实战报，结果不能推广到所有阵容。'
+    },
     candidates: {
       title: '候选改动（尚未发布）',
       scope: '只适用于已打开且阵容未修改的特定普通 PvP 战报；不改变默认 V4。',
@@ -86,6 +94,14 @@ const copy = {
     }
   },
   en: {
+    coverage: {
+      title: 'What the synthetic tests show',
+      rows: [
+        ['V4: 69 modeled variants', 'V4 calculates an effect for each of these skill variants.'],
+        ['V4.1 only: 44 additional variants cast', 'In eligible test lineups, only Alpha cast the 38 basic-attack star variants noted above and 6 partially modeled support variants.']
+      ],
+      scope: 'Together these are 113 distinct variants, not 113 complete skills. This check used no real battle reports and does not establish behavior for every lineup.'
+    },
     candidates: {
       title: 'Candidate changes (not yet released)',
       scope: 'Only for specific already-opened, unedited regular PvP lineups. Default V4 is unchanged.',
@@ -143,6 +159,14 @@ const copy = {
     }
   },
   de: {
+    coverage: {
+      title: 'Was die synthetischen Tests zeigen',
+      rows: [
+        ['V4: 69 modellierte Varianten', 'V4 berechnet für jede dieser Fertigkeitsvarianten einen Effekt.'],
+        ['Nur V4.1: 44 weitere Varianten ausgelöst', 'In passenden Testaufstellungen löste nur die Alpha die oben genannten 38 Sternvarianten von Standardangriffen und 6 teilweise modellierte Unterstützungsvarianten aus.']
+      ],
+      scope: 'Zusammen sind das 113 verschiedene Varianten, nicht 113 vollständig umgesetzte Fertigkeiten. Für diesen Test wurden keine echten Kampfberichte verwendet. Ob das Ergebnis auf jede Aufstellung übertragbar ist, bleibt offen.'
+    },
     candidates: {
       title: 'Geplante Änderungen (noch nicht veröffentlicht)',
       scope: 'Nur für bestimmte bereits geöffnete, unveränderte Aufstellungen aus regulären PvP-Berichten. V4 bleibt unverändert.',
@@ -243,6 +267,11 @@ export function progressEngineHtml(language) {
     <div class="progress-block progress-followup">
       <section aria-labelledby="progress-stage-developing">
         ${stage(2)}
+        <div class="progress-release-group" data-progress-runtime-coverage>
+          <h4>${esc(c.coverage.title)}</h4>
+          <ul class="notes">${c.coverage.rows.map(([label, text]) => `<li><strong>${esc(label)}</strong><p>${esc(text)}</p></li>`).join('')}</ul>
+          <p>${esc(c.coverage.scope)}</p>
+        </div>
         <div class="progress-release-group" data-progress-candidates>
           <h4>${esc(c.candidates.title)}</h4>
           <p>${esc(c.candidates.scope)}</p>
