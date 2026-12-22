@@ -6,7 +6,7 @@ import {toPlayer,restoreSimulationInputs} from '../src/players.js'
 import {lineUp4,builtinModel4,simulate4} from '../src/sim4.js'
 import {simulate4 as native} from '../src/sim41-core.js'
 import {simulate4WithEngine,simulate4AsyncWithEngine} from '../src/sim41.js'
-import {openedAdamBase,adamBaseScopes,adamBaseNotes,isAdamBaseReceipt} from '../src/sim41-adam-base-affinity.js'
+import {openedAdamBase,adamBaseScopes,adamBaseNotes,isAdamBaseReceipt,isAdamBaseAmountReceipt} from '../src/sim41-adam-base-affinity.js'
 import {v41BrowserAdamBaseReport} from '../src/sim41-browser-opening.js'
 
 const CAST=502215, MARKER=502225
@@ -35,17 +35,24 @@ const hit=(result,t,slot)=>result.trace.find(x=>x.t===t)?.hits?.find(h=>h.slot==
 const order=result=>result.trace.map(x=>[x.side,x.slot,x.skillId,x.t,x.hits.map(y=>y.slot)])
 function frames(config={},control={}){
  const side=config.side??0,x=sample(config),teams=x.pair.map(lineUp4), caster=teams[side][2],e=teams[1-side][0]
- e.attack=10000;e.critRate=0;e.skills=[9089,9091,11000].map(t=>shot(t))
+ if(control.power)for(const p of x.pair)p.power=control.power
+ e.attack=10000;e.critRate=0;e.skills=(control.probes??[9089,9091,11000]).map(t=>shot(t))
  if(control.prior){
   const before=shot(100,0); before.buffs=[{id:MARKER,every:20000,onEnemy:false,count:5,slots:new Map([1,2,3,4,5].map(k=>[k,1])),selfWeight:0,effects:new Map([[76050,.40]])}]
   teams[side][4].skills.push(before)
  }
+ if(control.later){
+  const next=shot(10000,0)
+  next.buffs=[{id:MARKER,every:30000,onEnemy:false,count:5,slots:new Map([1,2,3,4,5].map(k=>[k,1])),selfWeight:0,effects:new Map([[76050,.40]])}]
+  teams[side][4].skills.push(next)
+ }
+ if(control.deathAt)e.skills.push(shot(control.deathAt,99999,{3:1}))
  if(control.death)e.skills.unshift(shot(100,99999,{3:1}))
  if(control.mutate)control.mutate(caster,teams)
  const proof=adamBaseScopes(x.pair,args(x.original,side).adamBaseReports,teams)
  if(control.after)control.after(caster,teams)
  const trial=scopes=>native(...x.pair,{...m,...control.model},1,{...opt,demoLineups:teams,adamBaseScopes:scopes})
- return {proof,stock:trial([null,null]),out:trial(proof),trial,side}
+ return {proof,stock:trial([null,null]),out:trial(proof),trial,side,teams}
 }
 test('real Alpha selector, actual exclusions, both orientations, pre-grant/buffs disabled, default V4 parity',async()=>{
  for(const originalSide of [0,1])for(const selectedSide of [0,1]){
@@ -123,4 +130,112 @@ test('unknown/Gorilla/mutated target IDs and drift in the compiler envelope are 
   assert.deepEqual(x.proof,[null,null]);assert.deepEqual(x.out,x.stock)
  }
  const x=frames();assert.deepEqual(x.trial(x.proof.map(p=>p&&{...p})),x.stock)
+})
+
+const dual=[...carry(CAST,30,2),...carry(MARKER,30,3)]
+const nominal=10000*Math.pow(.87,.098), fitted=10000*Math.pow(.89,.098), other=10000*Math.pow(.60,.098)
+const close=(a,b)=>Math.abs(a-b)<1e-8
+const numGrants=(r,s)=>r.engineRules?.adamBaseAmountGrantsBySide?.[s]??0
+test('dual original levels: only a retained grant on self/Missile changes downstream damage, with exactly the old draws',()=>{
+ let self=0,allies=0,denied=0
+ for(const side of [0,1])for(const ids of [[50013,50014,50022,50017,50018],allyIds])for(let seed=1;seed<=32;seed++){
+  const prev=frames({side,ids},{model:{seed}}), curr=frames({side,ids,carries:dual},{model:{seed}})
+  assert.deepEqual(order(prev.out),order(curr.out))
+  assert.deepEqual(prev.out.engineRules?.adamBaseExclusionsBySide,curr.out.engineRules?.adamBaseExclusionsBySide)
+  const b=curr.teams[side][2].skills.find(s=>s.id===CAST).buffs[0]
+  assert.equal(b.effects.get(76050),.11);assert.equal(b.every,16954)
+  let changed=0
+  for(let k=1;k<=5;k++){
+   assert.equal(hit(prev.out,9089,k),hit(curr.out,9089,k))
+   const a=hit(prev.out,9091,k), z=hit(curr.out,9091,k)
+   if(close(a,fitted)){
+    assert.equal(curr.teams[side][k-1].army,'missile');assert.ok(close(z,nominal))
+    if(k===3)self++;else allies++;changed++
+   }else{assert.equal(z,a);if(k<=2&&ids===allyIds)denied++}
+  }
+  assert.equal(numGrants(curr.out,side),changed)
+  assert.deepEqual(prev.out.trace.filter(e=>e.t===9090),curr.out.trace.filter(e=>e.t===9090))
+  assert.equal(numGrants(curr.out,1-side),0)
+ }
+ assert.ok(self>0&&allies>0&&denied>0)
+})
+test('same-ID writers, lifetime and a dead caster: never scale pre-buff, later overwrite or an expired grant',()=>{
+ const ids=[50013,50014,50022,50017,50018],cfg={ids,carries:dual}
+ const events={probes:[9089,9091,10001,26043,26044,26045],deathAt:12000,model:{cap:27,seed:1}}
+ const prev=frames({ids},events),curr=frames(cfg,events),prior=frames({...cfg},{...events,prior:true}),
+  later=frames(cfg,{...events,later:true})
+ assert.deepEqual(order(curr.out),order(prev.out))
+ let n=0
+ for(const k of [1,2]){
+  assert.equal(hit(prev.out,9089,k),10000);assert.equal(hit(curr.out,9089,k),10000)
+  assert.ok(close(hit(prior.out,9089,k),other))
+  if(!close(hit(curr.out,9091,k),nominal))continue
+  n++
+  assert.ok(close(hit(prev.out,9091,k),fitted))
+  assert.ok(close(hit(prior.out,9091,k),nominal),'same-ID earlier grant is replaced, not stacked')
+  assert.ok(close(hit(later.out,10001,k),other),'another writer after the cast keeps its .40')
+  assert.ok(close(hit(curr.out,26043,k),nominal));assert.equal(hit(curr.out,26044,k),10000);assert.equal(hit(curr.out,26045,k),10000)
+  assert.ok(close(hit(later.out,26045,k),other),'later writer keeps its own duration')
+ }
+ assert.ok(n>0)
+ const dead=frames(cfg,{death:true})
+ assert.deepEqual(dead.out,dead.stock)
+ const off=frames(cfg,{model:{buffs:0}})
+ assert.deepEqual(off.out,off.stock)
+})
+test('need distinct original slot-2 and slot-3 level 30; existing affinity remains enabled for other legal passive levels',()=>{
+ const ids=[50013,50014,50022,50017,50018]
+ for(const carries of [carry(CAST,30),[...carry(CAST,30),...carry(MARKER,29,3)],[...carry(CAST,29),...carry(MARKER,30,3)],
+  [...dual,...carry(MARKER,30,3)],[...carry(CAST,30),...carry(MARKER,30,1)],[...carry(502255,30,2),...carry(MARKER,30,3)]]){
+  const x=sample({ids,carries});const a=run(x.pair,m,args(x.original),5)
+  assert.equal(a.engineExperiment.applied.filter(isAdamBaseAmountReceipt).length,0);assert.equal(numGrants(a,0),0)
+ }
+ for(const config of [{rank:25},{opening:identity(10,0,0)},{opening:identity(0,1,0)},{effect:speed([],75750)},
+  {effect:speed(float(2,0),75750)},{version:7},{mode:24},{combined:scalar(23,1)}]){
+  const x=sample({ids,carries:dual,...config});assert.deepEqual(run(x.pair,m,args(x.original)),run(x.pair,m,{}))
+ }
+ const mixed=sample({carries:[...carry(CAST,30),...carry(MARKER,29,3)]}),old=run(mixed.pair,m,args(mixed.original),12)
+ assert.ok(receipts(old).length);assert.equal(numGrants(old,0),0)
+ for(const after of [(c,t)=>{t[0][0].army='tank';t[0][1].id=50016},(c,t)=>{t[0][0].slot=6;t[0][1].gorilla=true}]){
+  const x=frames({ids,carries:dual},{after,model:{seed:1}})
+  for(const k of [1,2])assert.equal(hit(x.out,9091,k),hit(x.stock,9091,k))
+ }
+ const x=sample({ids,carries:dual});x.pair[0].heroes[2].skills[1].skillLv=29
+ assert.deepEqual(run(x.pair,m,args(x.original)),run(x.pair,m,{}))
+ const modelDrift=frames({ids,carries:dual},{mutate:c=>c.skills.find(s=>s.id===CAST).buffs[0].effects.set(76050,.12)})
+ assert.deepEqual(modelDrift.proof,[null,null]);assert.deepEqual(modelDrift.out,modelDrift.stock)
+})
+test('positive amount receipts in both orientations even without any exclusion; sync/async and default V4 parity',async()=>{
+ for(const a of [0,1])for(const side of [0,1])for(const ids of [[50013,50014,50022,50017,50018],allyIds]){
+  const x=sample({side:a,ids,carries:dual});if(a!==side)x.pair.reverse()
+  const o=args(x.original,side), after=run(x.pair,m,o,36), rows=after.engineExperiment.applied.filter(isAdamBaseAmountReceipt)
+  assert.equal(rows.length,1);const [row]=rows
+  assert.equal(row.side,side);assert.equal(row.grants,numGrants(after,side));assert.ok(row.grants>0)
+  assert.equal(row.stockBps,1100);assert.equal(row.nominalBps,1300);assert.equal(row.reportVerified,false)
+  const old=receipts(after);assert.equal(old.length,ids===allyIds?1:0)
+  for(const [lang,re]of [['zh',/13% 而非 11%/],['en',/13% mitigation modifier instead of 11%/],['de',/13 % statt 11 %/]]){
+   const lines=adamBaseNotes([...old,row,{...row,grants:0}],lang)
+   assert.equal(lines.length,old.length+1);assert.match(lines.at(-1),re)
+   assert.ok(!lines.join(' ').includes('Adam’s own effect is unchanged'))
+  }
+  assert.deepEqual(await simulate4AsyncWithEngine(...x.pair,m,36,{...opt,...o},{pause:async()=>{}}),after)
+  for(const v of [undefined,'v4'])assert.deepEqual(run(x.pair,m,{...o,engineVersion:v}),simulate4(...x.pair,m,1,opt))
+  for(const model of [{...m,cap:9},{...m,buffs:0}])assert.deepEqual(run(x.pair,model,o),run(x.pair,model,{}))
+ }
+})
+
+test('base opening resistance remains the independent stock input, not another grant or a replacement for it',()=>{
+ const ids=[50013,50014,50022,50017,50018],defense=speed(float(2,1000),50017)
+ // Keep the fitted static scale away from its minimum so the independent opening contribution is observable.
+ const cfg={ids,effect:[...defense,...speed(float(2,.25),76050)]}
+ let self=0
+ for(let seed=1;seed<=12;seed++){
+  const ctl={power:8000000,model:{scale:1,seed}}
+  const prev=frames(cfg,ctl), curr=frames({...cfg,carries:dual},ctl), empty=frames({ids,carries:dual,effect:defense},ctl)
+  assert.equal(prev.teams[0][2].res[76050],.25);assert.equal(curr.teams[0][2].res[76050],.25)
+  const prior=hit(prev.out,9089,3)
+  assert.equal(prior,hit(curr.out,9089,3));assert.notEqual(prior,hit(empty.out,9089,3))
+  const a=hit(prev.out,9091,3)/prior, b=hit(curr.out,9091,3)/prior
+  if(close(a,Math.pow(.89,.098))){assert.ok(close(b,Math.pow(.87,.098)));self++}else assert.ok(close(a,b))
+ }assert.ok(self>0)
 })

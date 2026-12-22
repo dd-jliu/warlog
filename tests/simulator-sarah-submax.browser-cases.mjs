@@ -12,6 +12,7 @@ export function makeSarahBrowserCases({u,l,f,read,toPlayer,fixtures}){
       l(8,u(1,h),u(2,150),u(3,k+1),u(7,30000000),u(9,30000000),u(10,26),u(13,500),u(16,1),
         ...(k===3||k===4?[u(25,0)]:[]),...(k===3||(k===4&&key!=='omitted-ew')?[u(18,0)]:[]),
         l(24,u(1,7),l(2,u(6,500))),...(k===3?[l(5,u(1,502215),u(2,30),u(3,2))]:[]),
+        ...(k===3&&key==='eligible'?[l(5,u(1,502225),u(2,30),u(3,3))]:[]),
         ...(k===4?[l(5,u(1,502715),u(2,key==='max-level'?30:20),u(3,2))]:[]),
         l(6,u(1,50015),f(2,10000))))])
   const p=toPlayer(read(pack),0)
@@ -25,6 +26,9 @@ export const checkSarahInBrowser=opts=>checkMarkerInBrowser(opts,
     // Adam must keep its own receipt even when Sarah fails her gate.
     const re={zh:/^A .+导弹专属减伤/,en:/^A .+Missile-only damage reduction/,de:/^A .+Raketen-Schadensreduktion/}[lang]
     assert.equal(lines.filter(x=>re.test(x)).length,version==='v4.1'?1:0,'Adam '+lang+' '+key)
+    // Both original Adam carries are Lv30 only in the positive mixed case.
+    const amount={zh:/30 级减伤标记取 13% 而非 11%/,en:/13% mitigation modifier instead of 11%/,de:/13 % statt 11 %/}[lang]
+    assert.equal(lines.filter(x=>amount.test(x)).length,version==='v4.1'&&key==='eligible'?1:0,'Adam amount '+lang+' '+key)
     const old={zh:/空军友军的攻击增益生效后持续 10 秒/,en:/When applied, the Aircraft ally attack buff lasts 10 seconds/,de:/Wird der Angriffsbonus für Luftwaffen-Verbündete gewährt/}[lang]
     assert.equal(lines.filter(x=>old.test(x)).length,version==='v4.1'&&key!=='eligible'?1:0,'old Sarah window '+key)
   })

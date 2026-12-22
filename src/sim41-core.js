@@ -10,7 +10,7 @@ import { droneReceipt } from './sim-drone-receipt.js'
 import { marshallRapidStartRecipient } from './v41-marshall-rapid-start.js'
 import { MARSHALL_ATTACK_WINDOW_MS, usesMarshallAttackWindow } from './sim41-marshall-attack-window.js'
 import { MARSHALL_TEAM_ATTACK_WINDOW_MS, usesMarshallTeamAttackWindow } from './sim41-marshall-team-attack-window.js'
-import { excludesAdamBaseAlly } from './sim41-adam-base-affinity.js'
+import { excludesAdamBaseAlly, usesAdamBaseAmount, ADAM_BASE_NOMINAL } from './sim41-adam-base-affinity.js'
 import { allowsAdamEwRecipient, isAdamEwSpikeWrite } from './sim41-adam-scope.js'
 import { excludesScarlettAllyWrite } from './v41-scarlett-ally-scope.js'
 import { SCARLETT_NO_SELF_SHIELD } from './sim41-scarlett-shield-window.js'
@@ -94,7 +94,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   }
   let seed = (m.seed || 1) >>> 0
   const rand = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
-  const adamBaseExclusionsBySide=[0,0]
+  const adamBaseExclusionsBySide=[0,0], adamBaseAmountGrantsBySide=[0,0]
   let adamExcludedRecipients = 0
   let sarahExcludedRecipients = 0
   let scarlettExcludedRecipients = 0
@@ -417,6 +417,14 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 marshallBaseGrantsBySide[side]++
                 carried[side][selected].set(buff.id, { until:at+MARSHALL_BASE_WINDOW,
                   primaryStockOrderUntil:at+buff.every, effects:buff.effects })
+              } else if (buff.id===502225 && sk.id===502215 && side===aj && ak<heroes[aj] && me.slot===ak+1 &&
+                heroes[side]===5 && selected<heroes[side] && opts.adamBaseScopes?.[side] &&
+                usesAdamBaseAmount(opts.adamBaseScopes[side],side,me,sk,buff,recipient,selected)) {
+                // Replace this retained write only. Never edit the compiled .11 map or a previous owner's grant.
+                const effects=new Map(buff.effects)
+                effects.set(76050,ADAM_BASE_NOMINAL)
+                carried[side][selected].set(buff.id,{until:at+buff.every,effects})
+                adamBaseAmountGrantsBySide[side]++
               } else if (buff.id === 500715 && side === aj && ak < heroes[aj] &&
                 heroes[side] === 5 && selected < heroes[side] &&
                 usesWilliamsTopWindow(opts.williamsTopScopes?.[side], side, me, sk, buff, recipient, selected)) {
@@ -497,7 +505,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
   const marshallTeamAttackWindowsShortened = marshallTeamGrantsBySide[0] + marshallTeamGrantsBySide[1]
   const luciusBasePrimaryWindowsShortened = luciusBasePrimaryGrantsBySide[0] + luciusBasePrimaryGrantsBySide[1]
-  if (adamBaseExclusionsBySide.some(Boolean) || adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0 || luciusBasePrimaryWindowsShortened > 0 || luciusBaseExclusionsBySide.some(Boolean) || williamsTopGrantsBySide.some(Boolean) || marshallBaseGrantsBySide.some(Boolean) || scarlettTopGrantsBySide.some(Boolean)) result.engineRules = {
+  if (adamBaseAmountGrantsBySide.some(Boolean) || adamBaseExclusionsBySide.some(Boolean) || adamExcludedRecipients > 0 || sarahExcludedRecipients > 0 || scarlettExcludedRecipients > 0 || scarlettExcludedSelfShieldShares > 0 || williamsExcludedRecipients > 0 || luciusAircraftExcludedRecipients > 0 || marshallRapidStartRedirects > 0 || marshallAttackWindowsShortened > 0 || marshallTeamAttackWindowsShortened > 0 || luciusBasePrimaryWindowsShortened > 0 || luciusBaseExclusionsBySide.some(Boolean) || williamsTopGrantsBySide.some(Boolean) || marshallBaseGrantsBySide.some(Boolean) || scarlettTopGrantsBySide.some(Boolean)) result.engineRules = {
+    ...(adamBaseAmountGrantsBySide.some(Boolean)?{adamBaseAmountGrantsBySide}:{}),
     ...(adamBaseExclusionsBySide.some(Boolean)?{adamBaseExclusionsBySide}:{}),
     ...(adamExcludedRecipients > 0 ? { adamExcludedRecipients } : {}),
     ...(sarahExcludedRecipients > 0 ? { sarahExcludedRecipients } : {}),

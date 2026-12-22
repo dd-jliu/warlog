@@ -15,7 +15,7 @@ import { builtinModel4, isV4 } from './sim4.js'
 import { isV41BasicStarAddition, v41BasicStarNotes, v41KimberlyTriggerNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
 import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
 import { isMcgregorEw30FirstNormal, mcgregorEw30FirstNormalNotes } from './sim41-mcgregor-ew30-first-normal.js'
-import { isAdamBaseReceipt, adamBaseNotes } from './sim41-adam-base-affinity.js'
+import { isAdamBaseReceipt, isAdamBaseAmountReceipt, adamBaseNotes } from './sim41-adam-base-affinity.js'
 import { v41BrowserWilliamsLowReport, v41BrowserAdamBaseReport, v41BrowserOpenedReport, v41BrowserMurphyAmountReport, v41BrowserMcgregorEw30Report, v41BrowserLuciusBasePrimaryReport, v41BrowserScarlettTopReport, v41BrowserMarshallBaseReport, v41BrowserWilliamsTopReport, v41BrowserSarahAmountReport } from './sim41-browser-opening.js'
 import { isMarshallBaseReceipt, marshallBaseNotes } from './sim41-marshall-base-window.js'
 import { isScarlettTopReceipt, scarlettTopNotes } from './sim41-scarlett-top-self.js'
@@ -125,7 +125,7 @@ function drawEngineResult(){
  note.hidden=last.engineEffective!=='v4.1'
  if(note.hidden)return
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isAdamBaseReceipt(x)&&!isV41ScarlettSelfEstimate(x)&&!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isMcgregorEw30FirstNormal(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x)&&!isMarshallTeamAttackWindow(x)&&!isLuciusBasePrimaryWindow(x)&&!isLuciusBaseRecipient(x)&&!isScarlettTopReceipt(x)&&!isMarshallBaseReceipt(x)&&!isWilliamsTopReceipt(x))
+ const timings=last.engineApplied.filter(x=>!isAdamBaseAmountReceipt(x)&&!isAdamBaseReceipt(x)&&!isV41ScarlettSelfEstimate(x)&&!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isMcgregorEw30FirstNormal(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x)&&!isMarshallTeamAttackWindow(x)&&!isLuciusBasePrimaryWindow(x)&&!isLuciusBaseRecipient(x)&&!isScarlettTopReceipt(x)&&!isMarshallBaseReceipt(x)&&!isWilliamsTopReceipt(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero

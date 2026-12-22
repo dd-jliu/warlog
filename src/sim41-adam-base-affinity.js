@@ -15,6 +15,13 @@ const allowed=[502205,CAST,502225,502235]
 const def=heroSkills[HERO]?.skills.find(row=>row.id===CAST), fit=skillOf(CAST), cadence=castIntervalOf(CAST)
 const exactMap=(m,entries)=>m instanceof Map&&m.size===entries.length&&entries.every(([k,v])=>m.get(k)===v)
 const numerical=fit?.buffs?.[MARKER]
+const passive=heroSkills[HERO]?.skills.find(row=>row.id===MARKER)
+const tuple=passive?.pp?.[0]
+const amountSourceOK=passive?.g===502220&&passive.s===5&&passive.nr===26&&passive.ml===30&&passive.at===3&&
+ passive.tt===3&&passive.apt===1&&passive.pp?.length===1&&tuple?.length===3&&
+ tuple[0]===STAT&&tuple[1]===.1&&tuple[2]===.001&&!skillOf(MARKER)
+const AMOUNT_KIND='adam-base-mitigation-amount'
+export const ADAM_BASE_NOMINAL=(100+30)/1000
 // The compact hero row is NOT the expanded PvP effect; pin against drift
 // but never read its alternate marker IDs as the actual recipient clauses.
 const sourceOK=def?.g===502210&&def.nr===26&&def.s===5&&def.ml===30&&def.at===2&&!def.tt&&
@@ -57,15 +64,27 @@ export function adamBaseScopes(players,reports,compiled){
   const caster=team[receipt.slot-1],cast=stockCast(caster)
   if(!cast)return null
   const scope=Object.freeze({side,slot:receipt.slot})
-  admitted.set(scope,{caster,cast,marker:cast.buffs[0],recipients:[...team],ids:team.map(u=>u.id)})
+  // The action and the identically numbered passive/marker could supply the level.
+  // Change magnitude only where both original level readings give the same answer.
+  const amount=amountSourceOK&&player.heroes[receipt.slot-1].skills.some(s=>s.slot===3&&s.skillId===MARKER&&s.skillLv===30)&&
+   !caster.skills.some(s=>s.id>=502220&&s.id<=MARKER)
+  admitted.set(scope,{caster,cast,marker:cast.buffs[0],recipients:[...team],ids:team.map(u=>u.id),amount})
   return scope
  })
 }
-export function excludesAdamBaseAlly(scope,side,caster,cast,marker,target,k){
+function boundRecipient(scope,side,caster,cast,marker,target,k){
  const p=admitted.get(scope)
- if(!p||scope.side!==side||p.caster!==caster||caster.slot!==scope.slot||p.cast!==cast||
-    p.marker!==marker||stockCast(caster)!==cast||p.recipients[k]!==target||target===caster||
-    target.id!==p.ids[k]||target.slot!==k+1||target.gorilla!==false||target.target===false)return false
+ if(!p||!target||scope.side!==side||p.caster!==caster||caster.slot!==scope.slot||p.cast!==cast||
+    p.marker!==marker||stockCast(caster)!==cast||p.recipients[k]!==target||
+    target.id!==p.ids[k]||target.slot!==k+1||target.gorilla!==false||target.target===false)return null
+ return p
+}
+export function usesAdamBaseAmount(scope,side,caster,cast,marker,target,k){
+ const proof=boundRecipient(scope,side,caster,cast,marker,target,k)
+ return proof?.amount===true&&target.army==='missile'&&heroArmy(target.id)==='missile'
+}
+export function excludesAdamBaseAlly(scope,side,caster,cast,marker,target,k){
+ if(target===caster||!boundRecipient(scope,side,caster,cast,marker,target,k))return false
  const army=heroArmy(target.id)
  return target.army===army&&(army==='tank'||army==='air')
 }
@@ -79,6 +98,26 @@ export function isAdamBaseReceipt(r){
   (r.side===0||r.side===1)&&Number.isInteger(r.slot)&&r.slot>=1&&r.slot<=5&&Number.isSafeInteger(r.exclusions)&&r.exclusions>0&&
   r.sourceVersion==='1.0.328'&&r.evidence==='skill-table-estimate'&&r.reportVerified===false
 }
+export function adamBaseAmountReceipt(scope,grants){
+ return admitted.get(scope)?.amount===true&&Number.isSafeInteger(grants)&&grants>0?
+  {kind:AMOUNT_KIND,side:scope.side,slot:scope.slot,heroId:HERO,skillId:CAST,effectId:5022150,markerId:MARKER,
+   statId:STAT,stockBps:1100,nominalBps:1300,grants,sourceVersion:'1.0.328',evidence:'skill-table-estimate',reportVerified:false}:null
+}
+export function isAdamBaseAmountReceipt(r){
+ return r?.kind===AMOUNT_KIND&&r.heroId===HERO&&r.skillId===CAST&&r.effectId===5022150&&r.markerId===MARKER&&r.statId===STAT&&
+  (r.side===0||r.side===1)&&Number.isInteger(r.slot)&&r.slot>=1&&r.slot<=5&&Number.isSafeInteger(r.grants)&&r.grants>0&&
+  r.stockBps===1100&&r.nominalBps===1300&&r.evidence==='skill-table-estimate'&&r.reportVerified===false&&r.sourceVersion==='1.0.328'
+}
+const amountNotes={
+ zh:'按技能表估算，本次已授予的 30 级减伤标记取 13% 而非 11%。这不是最终承伤直接减少 13%。',
+ en:'For the level 30 grant, the skill table gives a nominal 13% mitigation modifier instead of 11%. This is not a flat 13% cut to incoming damage.',
+ de:'Für den gewährten Effekt auf Stufe 30 ergibt die Fähigkeitstabelle einen nominellen Minderungswert von 13 % statt 11 %. Das senkt den eingehenden Schaden nicht pauschal um 13 %.'
+}
+const targetingNotes={
+ zh:'其他坦克和飞机队友不会获得导弹专属减伤；这个目标限制不会排除亚当自己。',
+ en:'Other Tank and Aircraft allies are excluded from the Missile-only damage reduction; this targeting restriction does not exclude Adam.',
+ de:'Andere Panzer- und Flugzeugverbündete sind von der Raketen-Schadensreduktion ausgeschlossen; Adam selbst ist von dieser Zielregel nicht ausgeschlossen.'
+}
 const notes={
  zh:'按技能表，其他坦克和飞机队友不会获得导弹专属减伤；不改变亚当自身的效果。',
  en:'The skill table excludes other Tank and Aircraft allies from the Missile-only damage reduction. Adam’s own effect is unchanged.',
@@ -86,6 +125,9 @@ const notes={
 }
 export function adamBaseNotes(rows,language){
  const lang=Object.hasOwn(notes,language)?language:'en'
- return (rows??[]).filter(isAdamBaseReceipt).map(r=>'AB'[r.side]+' '+(heroes[HERO][lang]??heroes[HERO].name)+
-  ' · '+skillName(CAST,lang)+(lang==='zh'?'：':': ')+notes[lang])
+ const marked=new Set((rows??[]).filter(isAdamBaseAmountReceipt).map(r=>r.side))
+ return (rows??[]).filter(r=>isAdamBaseReceipt(r)||isAdamBaseAmountReceipt(r)).map(r=>{
+  const copy=isAdamBaseAmountReceipt(r)?amountNotes:marked.has(r.side)?targetingNotes:notes
+  return 'AB'[r.side]+' '+(heroes[HERO][lang]??heroes[HERO].name)+' · '+skillName(CAST,lang)+(lang==='zh'?'：':': ')+copy[lang]
+ })
 }
