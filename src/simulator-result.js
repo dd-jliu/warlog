@@ -1,3 +1,4 @@
+import { troopInputNotes } from './simulator-troop-input.js'
 import { esc, gameColorText } from './format.js'
 import { skillName } from './dict/skillnames.js'
 import { simulationOmissionDetails, williamsOverwhelmLabel } from './sim41-basic-star-output.js'
@@ -76,6 +77,7 @@ export function simulatorResultHtml(result, language, {omissionsOpen=false}={}) 
       <b class=score data-sim-team-wins=b data-sim-win-count="${result.wins[1]}">${esc(labels[1])} B</b>
     </div>
     <div class=sim-result-bar aria-hidden=true><i class=a style="width:${widths[0]}%"></i><i class=tie style="width:${widths[2]}%"></i><i class=b style="width:${widths[1]}%"></i></div>
+    ${troopInputNotes(result.troopInputDifferences,locale).map(row=>`<p class=sim-result-caveat data-sim-troop-input-side="${row.side}">${esc(row.text)}</p>`).join('')}
     <section class=sim-result-notes data-sim-experimental-notes hidden><h3>${esc(c.rules)}</h3><ul></ul><p data-sim-rules-empty hidden></p><p data-sim-rule-assumption hidden></p></section>
     <p class=sim-result-caveat>${esc(c.caveat)}</p>
   </section>`

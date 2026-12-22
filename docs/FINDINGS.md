@@ -2283,3 +2283,20 @@ V4, Fit, the saved record nor the existing zero-troop fallback changes.
 - Source: `lw_hero.lua` in 1.0.328, SHA-256 `aeeb35c7c215e10d6117e5979336876165acb92fb6b922a793e18cfcb2f59d05`. Williams (50007) and promoted Gold Scarlett (50026) unlock their four standard skill slots at hero levels **1 / 5 / 21 / 31**. Hero level, skill level, and the rank that chooses a star variant are separate inputs.
 - The synthetic opening previously produced Williams Iron Will (500710–500712) or Scarlett Flame Barrier (502610–502614) with a hero below level 5, including a display projection of missing or multiply encoded hero level. V4.1 now requires the original actor’s typed, single unit field 2 to agree with the selected, original-side and decoded-unit hero levels. Every carried standard skill must occupy its own unlocked slot; an uncarried later slot is not required. The check is actor-local and does not attest or reject unrelated support units. A missing original cannot be replaced with a manually edited level.
 - Preserve the existing explicitly non-report two-star Williams input: a stated level must be legal; a genuinely omitted level remains unknown under that legacy path. Saved report-linked entries cannot use this exception. No target, clock, duration, amount, fitted cast, V4, Fit, or coverage count changed. The evidence is from the pinned client and synthetic checked openings, not fresh battle outcomes.
+
+### A saved troop total and the simulator's selected inputs can disagree
+
+For the synthetic Gorilla case above, both a saved-only side and an edited
+formation can retain troop inputs totalling 850 against a saved entry total
+of 550; a proved Alpha deployment uses 550 instead. That matters for
+troop-weighted timeout decisions even when every unit is still alive.
+The Simulator now flags this specific mismatch after a completed batch,
+using only the side's known inputs. Each warning distinguishes the **selected
+input total** from the **saved entry total**. It does not assign the whole
+difference to the Gorilla or infer its count, survivors, casualties or the
+troops ready for a later battle. With incomplete counts, a manual selection
+without a report identity, or a separately proved correction, no discrepancy
+is asserted. Living Gorilla inputs include legacy decimal HP and max-HP-only
+saves already accepted by the engine; an explicit zero current HP does not
+fall back to max HP. A zero saved entry total is not taken as proof of
+defeat or a troop discrepancy. No battle, Fit, import or persistence logic changes.

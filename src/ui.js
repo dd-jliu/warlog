@@ -51,6 +51,7 @@ import { simulate4AsyncWithEngine } from './sim41.js'
 import { progressEngineHtml } from './simulator-progress.js'
 import { skillName } from './dict/skillnames.js'
 import { simStats } from './stats.js'
+import { troopInputDifferences } from './simulator-troop-input.js'
 import { SIMULATOR_BATTLE_COUNT, simulationDockText, simulationScore, simulatorResultHtml } from './simulator-result.js'
 import { simulationSideSummary, simulationSideSummaryHtml } from './sim-side-summary.js'
 import { battleTimeMs, compareSquadPower, mergeSquadSnapshots, orderSquadTimeline, squadIdentity, squadTimeline } from './squad-history.js'
@@ -965,6 +966,7 @@ export async function run(){
  }
  // Keep the result's original lineup and skill IDs, not previously localized markup.
  last={wins:sim.wins,seconds:sim.seconds,modelId:runModel.id,seed:runModel.seed,
+  troopInputDifferences:troopInputDifferences(sides,sim,SIMULATOR_BATTLE_COUNT),
   schedule:simulationScheduleStatus(sides,sim.engineExperiment),statsHtml:simStats(sides,sim,summaries),
   engineEffective:sim.engineExperiment?.effective??'v4',engineApplied:sim.engineExperiment?.applied??[],
   adamExcluded:sim.engineRules?.adamExcludedRecipients??0,sarahExcluded:sim.engineRules?.sarahExcludedRecipients??0,
