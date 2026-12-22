@@ -2371,3 +2371,11 @@ This includes the case where the opponent has no displayed report or cached
 bytes: before borrowing the other view of the same original, the browser checks
 the actual selected player's identity, side and any private original binding.
 A saved player with no private binding is not treated as a known contradiction.
+
+### Gold17: exclusive-weapon skill lists have replacements and supplemental effects
+
+The [pinned Gold17 exclusive-weapon census](GOLD17-EW-CARRY-CENSUS.md) checks four base groups for each of 17 heroes, plus all 450 level rows for the 15 heroes with an exclusive-weapon track in client 1.0.328. The four base slots unlock at hero levels 1, 5, 21 and 31 (required ranks 1, 1, 1 and 21). That is **not** a cap on equipped passive, bonus or internal group counts. A listed or visually named group is not necessarily a scheduled attack.
+
+For Swift, EW1 replaces the ordinary attack with Targeted Strike II; EW10 replaces the tactic with Weakness Targeting II and adds the Winning Pursuit self-state component 501562. EW20 adds Missile Specialist; EW30 retains the earlier component and adds the separate Winning Pursuit attack 501561. The final source list contains **seven IDs but six distinct English labels**, consistent with the user's six visible entries. The two pursuit rows share a name and a description, not a payload. Both point to parent group 501550; 5015610 specifies one Burn-dependent damage target while 5015620 specifies two self marker writes. No source receipt here establishes tie-breaking, no-Burn behavior, marker stacking or real proc order.
+
+In a deterministic synthetic 25-second probe, both V4 and V4.1 dispatched these two EW30 components at 9.090 and 18.180 seconds; even omitting the parent skill did not suppress them. The current fitted timers therefore do not demonstrate the true trigger. Williams's raw list spells 507780 while its addition names 500780; no alias is authorized. Schuyler's “Missile Specialist” English label does not settle its troop filter. Owner/release/target/stacking follow-ups remain separate from this source census. Nothing was added to the battle engine, Fit, or coverage count.
