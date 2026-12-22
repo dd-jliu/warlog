@@ -1,0 +1,25 @@
+import fs from 'node:fs'; import os from 'node:os'; import assert from 'node:assert/strict'; import crypto from 'node:crypto'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import {execFileSync} from 'node:child_process';
+const [repo, census] = process.argv.slice(2);
+if (!repo || !census) throw new Error('Usage: node audit.mjs /absolute/path/to/pinned/repo /path/to/WL373-census.json');
+assert.equal(process.version,'v24.24.0');
+const sha='699f51c7c925a3e402790bc9561eed8e2e653c4c';
+assert.equal(execFileSync('git',['-C',repo,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),sha);
+const b=fs.readFileSync(census);assert.equal(crypto.createHash('sha256').update(b).digest('hex'),'9380695367cc5b7fd2faef029cfe36e06748c8ee614322edbf5007f0faee2ecb');
+const from=s=>import(pathToFileURL(path.resolve(repo,s)));
+const {make,carry,identity,speed,float}=await from('scripts/fixtures/gold17-support-opening.mjs'),{read}=await from('src/read.js'),{toPlayer,restoreSimulationInputs}=await from('src/players.js'),{simulate4WithEngine}=await from('src/sim41.js'),{builtinModel4,loadoutOf}=await from('src/sim4.js'),{heroSkills}=await from('src/dict/heroskills.js'),{isBuffEffect}=await from('src/buffmodel.js'),{CRIT_CHANCE_TAKEN,CRIT_DAMAGE_TAKEN}=await from('src/critmodel.js');
+const db=JSON.parse(b),count={owners:0,carry:0,input:0,return:0,fire:0};let all=[];
+for(const h of db.heroes){let main=[...h.base];for(const s of h.stages)main=main.map(g=>s.change[g]??g);const groups=h.stages.at(-1)?.orderedSkillist??h.base;
+const resolved=groups.map((g,i)=>{const a=heroSkills[h.id].skills.filter(x=>x.g===g||x.id===g).sort((a,b)=>(b.nr??1)-(a.nr??1)||b.id-a.id);return {g,i,skill:a[0],slot:main.includes(g)?main.indexOf(g)+1:5+groups.slice(0,i).filter(x=>!main.includes(x)).length}});
+const rows=resolved.map(({g,slot,skill})=>[skill?.id??g,Math.min(skill?.ml??1,30),slot]);const raw=make({j:0,heroId:h.id,rank:26,unitIds:Array.from({length:10},(_,i)=>60000+i),carries:rows.flatMap(([id,lv,sl])=>carry(id,lv,sl)),opening:identity(h.stages.length?30:0,0,0),effect:[...speed(float(2,.1),75750),...speed(float(2,1000),50015)]});
+const rpt=read(raw,{openingWire:true}), p=rpt.sides.map((_,k)=>toPlayer(rpt,k)),actor=p[0].heroes[0]; const restored=restoreSimulationInputs(JSON.parse(JSON.stringify(p[0])),rpt).heroes[0];assert.deepEqual(rows.map(x=>x[0]),actor.skills.map(x=>x.skillId));assert.deepEqual(actor.skills,restored.skills);const compiled=loadoutOf(actor);let result,base;
+for(const ver of ['v4','v4.1']){const out=simulate4WithEngine(...p,{...builtinModel4,buffs:1,shields:1,counter:0,defScale:0,scale:0,spread:0,cap:25,seed:4},1,{engineVersion:ver,trace:true,openedReports:[rpt,rpt]});const ev=out.trace.filter(x=>x.side===0&&x.slot===1);
+const status=resolved.filter(x=>!main.includes(x.g)).map(x=>{const id=x.skill?.id??x.g,a=compiled.find(z=>z.id===id),e=ev.filter(z=>z.skillId===id),hit=e.some(z=>z.hits.some(w=>w.damage>0)),rd=a?.buffs.some(b=>[...b.effects.keys()].some(n=>isBuffEffect(n)||n===CRIT_CHANCE_TAKEN||n===CRIT_DAMAGE_TAKEN));return {g:x.g,id,v4:base?.find(z=>z.id===id)?.events,at:a?.at,k:!x.skill?'unresolved':!a?'omitted':(a.ratio>0 && a.enemyCount>0)?(hit?'hit':'direct/no-hit'):(rd||a.shield)?'reader':a.buffs.length?'writes/no-reader':'inert',events:e.length}});if(!base)base=status;result=status}
+count.owners++;count.input+=rows.length;count.return+=restored.skills.length;count.carry+=result.length;count.fire+=result.filter(x=>x.events).length;
+console.log(h.name,rows.length,result.map(x=>x.id+':'+x.k+'('+x.v4+'/'+x.events+')').join(',')||'no EW row');all.push(...result)}
+console.log(count,Object.fromEntries([...new Set(all.map(x=>x.k))].map(k=>[k,all.filter(x=>x.k===k).length])))
+
+console.log('SWIFT ORDER');
+const ids=[50006,50009,50022,50021,50014,50010,50016,50017,50014,50012],m={...builtinModel4,buffs:1,shields:0,counter:0,defScale:0,scale:0,spread:0,cap:25,seed:19};
+const rows=[[501545,30,1],[501555,30,2],[501525,30,3],[501535,1,4],[501560,1,5],[501561,1,6],[501562,1,7]];
+for(const side of [0,1]){const j=side*5+2,bytes=make({j,heroId:50015,rank:26,unitIds:ids,carries:rows.flatMap(([id,lv,sl])=>carry(id,lv,sl)), opening:identity(30,0,0),effect:speed(float(2,1000),50015)});const r=read(bytes,{openingWire:true}),p=r.sides.map((_,k)=>toPlayer(r,k));let beforeShot=0,beforeBuff=0,groups=0,dam=0;let example=null;for(let seed=1;seed<=64;seed++){const o=simulate4WithEngine(...p,{...m,seed},1,{engineVersion:'v4.1',trace:true,support:true,openedReports:[r,r]});for(const t of [9090,18180]){const E=o.trace.filter(e=>e.side===side&&e.t===t&&[501555,501561,501562].includes(e.skillId));const order=E.map(e=>e.skillId);if(new Set(order).size!==3)throw Error('missing'); groups++;const early=order.indexOf(501561)<order.indexOf(501555);beforeShot+=early;beforeBuff+=order.indexOf(501562)<order.indexOf(501555);dam+=E.find(e=>e.skillId===501561).hits[0].damage;if(early&&!example)example=[seed,t,order]}}
+ console.log({side,groups,beforeShot,beforeBuff,dam,example})}
