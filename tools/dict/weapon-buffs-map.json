@@ -1,0 +1,3 @@
+{
+  "_comment": "Unique weapon strengthen badge icons: map slot (\"1\" attack, \"2\" HP, \"3\" defense) to an icon name in assets/weapon-buffs/<name>.webp. Intentionally empty until the three badge bitmaps exist; see assets/weapon-buffs/README.md."
+}

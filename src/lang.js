@@ -408,6 +408,9 @@ phrases.push(...`本次模拟未安排以下单位施放技能。|No skill casts
 本次模拟未安排施放的技能|Skills without scheduled casts in this simulation|Fähigkeiten ohne geplanten Einsatz in dieser Simulation`.split('\n').map(x=>x.split('|')))
 phrases.push(...`Gorilla · 无人机与辅助单位|Gorilla & drone|Gorilla und Drohne
 这份存档没有主宰训练数据，重新导入战报可以补齐。|This save carries no Overlord training data. Import the report again to fill it in.|Dieser Speicherstand trägt keine Overlord-Trainingswerte. Importiere den Bericht erneut, um sie zu ergänzen.`.split('\n').map(x=>x.split('|')))
+phrases.push(...`专武攻击强化|Exclusive weapon attack boost|Spezialwaffen-Angriffsverstärkung
+专武生命强化|Exclusive weapon HP boost|Spezialwaffen-LP-Verstärkung
+专武防御强化|Exclusive weapon defense boost|Spezialwaffen-Verteidigungsverstärkung`.split('\n').map(x=>x.split('|')))
 const dictionary=()=>new Map(phrases.map(row=>[row[0],row[['zh','en','de'].indexOf(language)]]))
 let dict=dictionary()
 const tokens=new RegExp([...dict.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')).join('|'),'g')

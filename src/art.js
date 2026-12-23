@@ -6,6 +6,7 @@ import { skills as skillTable } from './dict/skills.js'
 import { skillIcons } from './dict/skillicons.js'
 import { weaponSkillCaps } from './dict/weaponcaps.js'
 import { weaponFaces } from './dict/weaponfaces.js'
+import { weaponBuffIcons } from './dict/weaponbuffs.js'
 import { weapons } from './dict/weapons.js'
 import { equipment } from './dict/equipment.js'
 import { components } from './dict/components.js'
@@ -60,6 +61,33 @@ export function weaponCard(id,level){
   '<span class="wlv" translate="no">Lv.'+l+'</span></span>'+
   (hero?'<span class="whero">'+hero+'</span>':'')+
   '</span>'
+}
+// Unique weapon strengthen badges: slot 1 is attack, slot 2 HP and slot 3 defense.
+// Each badge is the boost glyph with its strengthen level underneath; the game shows
+// only the glyph and the number. The icon registry is keyed by slot and is empty
+// until the three bitmaps exist, so an unregistered slot keeps the number and draws
+// no image. A hero without a weapon, absent data or a non-positive level draws nothing.
+const WEAPON_BUFF_LABELS={1:'专武攻击强化',2:'专武生命强化',3:'专武防御强化'}
+export const weaponBuffIcon=slot=>weaponBuffIcons[slot]||''
+export function weaponBuffSlots(list){
+ const bySlot=new Map()
+ for(const entry of Array.isArray(list)?list:[]){
+  const slot=Number(entry?.slot),lv=Number(entry?.lv)
+  if(!Number.isInteger(slot)||slot<1||slot>3||!Number.isFinite(lv)||lv<=0)continue
+  if(!bySlot.has(slot))bySlot.set(slot,lv)
+ }
+ return [...bySlot].sort((a,b)=>a[0]-b[0]).map(([slot,lv])=>({slot,lv}))
+}
+export function weaponBuffBadges(strengthen,weaponLevel){
+ if(weaponLevel!==undefined&&!(Number(weaponLevel)>0))return ''
+ const slots=weaponBuffSlots(strengthen)
+ if(!slots.length)return ''
+ return '<span class="wbuffs">'+slots.map(({slot,lv})=>{
+  const src=weaponBuffIcon(slot)
+  return '<span class="wbuff" data-slot="'+slot+'" aria-label="'+WEAPON_BUFF_LABELS[slot]+' '+lv+'"><span class="wbuff-hex">'+
+   (src?'<img class="wbuff-icon" alt="" src="'+src+'">':'')+
+   '</span><b class="wbuff-lv">'+lv+'</b></span>'
+ }).join('')+'</span>'
 }
 // Weapons: icon with the promotion row underneath. The game packs stars and
 // tier into one promotion code and draws five slots, one gem per five steps.

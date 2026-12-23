@@ -69,3 +69,11 @@ archive to become readable text.
    cell -> archive icon table. Rebuild the dictionary after editing the map:
 
        python3 tools/dict/build_weapons.py
+
+9. Unique weapon strengthen badge icons live in `assets/weapon-buffs` and are
+   mapped by strengthen slot (1 attack, 2 HP, 3 defense) in
+   `tools/dict/weapon-buffs-map.json`. The map is intentionally empty until the
+   three bitmaps exist; see `assets/weapon-buffs/README.md`. Rebuild after
+   editing the map:
+
+       python3 tools/dict/build_weapon_buffs.py

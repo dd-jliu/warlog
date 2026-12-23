@@ -2,7 +2,7 @@
 // same card and only differ in what they add, so what differs is an option here instead of a
 // second function of its own.
 import { esc, fmt } from './format.js'
-import { face, dominatorFace, iconImage, gor, drone, droneIcon, skills, gearTiles, skillTiles, componentTiles, starRow, weaponCard, heroStars } from './art.js'
+import { face, dominatorFace, iconImage, gor, drone, droneIcon, skills, gearTiles, skillTiles, componentTiles, starRow, weaponCard, weaponBuffBadges, heroStars } from './art.js'
 import { icons } from './dict/icons.js'
 import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
@@ -58,6 +58,11 @@ export function playerCard({state:s,index:i,mode='sim',mark=()=>'',baseline=null
   const u=h[k],avatar=face(u.id,u.weapon)||'<span class=badge>?</span>'
   return '<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')"><span class="hcard"><span class="hface">'+avatar+'<span class="hlv" translate="no">Lv.'+(u.level||0)+'</span></span>'+starRow(u.star)+'</span><b>'+esc(u.name)+'</b><small>'+(k<2?'前':'后')+(k+1)+'</small></button>'
  }
+ // The weapon card carries the strengthen badge row pinned underneath when the hero has boosts.
+ const weaponTile=u=>{
+  const card=weaponCard(u.id,u.weapon),badges=weaponBuffBadges(u.weaponStrengthen,u.weapon)
+  return badges?'<span class="wstack">'+card+badges+'</span>':card
+ }
  const gearAttrs=k=>view?null:(g,m)=>({onclick:'pickGear('+i+','+k+','+m+')',chosen:!!s.gearPick&&s.gearPick.k===k&&s.gearPick.m===m})
  const gearGrowth=u=>solo?g=>{
   const key='gear.'+u.id+'.'+gearSlot(g)
@@ -82,7 +87,7 @@ export function playerCard({state:s,index:i,mode='sim',mark=()=>'',baseline=null
  <div class=stats>${stat('兵力',fmt(p.soldiers)+mark('soldiers'))+stat('科技战力',fmt(p.tech)+mark('tech'))+stat(droneIcon(p.drone,p.droneSkin)+'无人机等级',fmt(p.drone)+mark('drone'))+stat('芯片总等级',fmt(p.chip)+mark('chip'))}</div>
  ${solo?heroTable(p,mark):''}
  <div class=heroes>${h.map((u,k)=>`<div class=hero><div class=hline><b>${k+1} · ${esc(u.name)}</b><small>专武 Lv.${u.weapon||0} · HP ${fmt(u.hp)}</small></div>
- <div class=tiles>${weaponCard(u.id,u.weapon)}${gearTiles(u.gear,gearAttrs(k),gearGrowth(u))}${skillTiles(u.skills,u.weapon,skillGrowth(u))}</div></div>`).join('')}</div>
+ <div class=tiles>${weaponTile(u)}${gearTiles(u.gear,gearAttrs(k),gearGrowth(u))}${skillTiles(u.skills,u.weapon,skillGrowth(u))}</div></div>`).join('')}</div>
  <details open><summary>Gorilla · 无人机与辅助单位</summary>${gor(p,solo?mark:null,lang)}${drone(p,solo?mark:null,droneSkinName(p,lang))}${chipRow}${componentRow}</details>
  ${view&&!solo?'':'<details><summary>科技进度与加成</summary>'+(p.science||[]).map(t=>'<div class=line><span>'+iconImage(scienceIcon(t.scienceTabId), 'tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%'+mark('research.'+t.scienceTabId)+'</b></div>').join('')+'</details>'}
  ${solo?buffBlock([p],mark,lang):''}

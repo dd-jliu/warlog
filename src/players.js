@@ -149,7 +149,7 @@ export function fillSquadFromReport(saved, original) {
     new Set(saved.heroes.map(hero => hero.id)).size === saved.heroes.length
   const heroes = saved.heroes.map(hero => {
     const source = originals.get(hero.id)
-    const target = fill(withValidReportHp(hero), source, ['soldiers'])
+    const target = fill(withValidReportHp(hero), source, ['soldiers', 'weaponStrengthen'])
     // Keep an existing receipt. Only recover a missing one from a unique same-
     // report hero whose original starting value still matches this saved HP.
     if (!unique || target.reportHp || !Number.isSafeInteger(target.hp) || target.hp !== source.hp) return target
@@ -167,7 +167,7 @@ export function fillSquadFromReport(saved, original) {
   let droneUnit = saved.droneUnit
   if (!droneUnit) droneUnit = original.droneUnit ?? droneUnit
   else if (droneUnit.id === original.droneUnit?.id) droneUnit = fill(droneUnit, original.droneUnit, ['level', 'skills', 'attack'])
-  const withTime = fill(saved, original, ['battleTime', 'droneSkin'])
+  const withTime = fill(saved, original, ['battleTime', 'droneSkin', 'weaponStrengTotalLv'])
   if (heroes.every((hero, index) => hero === saved.heroes[index]) && gorilla === saved.gorilla && droneUnit === saved.droneUnit) {
     return withTime === saved ? saved : keepSwiftOpeningOnCopy(withTime, saved, original)
   }

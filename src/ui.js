@@ -391,15 +391,20 @@ function withOverlordData(player){
  const source=[...same].sort((a,b)=>compareSquadPower(b,a))[0]
  return {...player,gorilla:{...player.gorilla,train:source.gorilla.train}}
 }
-// A player saved before the Overlord data was read carries no bond rating; the report it came
-// from has it, so the record is filled from that report when the report is still on this device.
+// A player saved before the Overlord or weapon strengthen data was read carries no bond rating
+// or strengthen lists; the report it came from has them, so the record is filled from that
+// report when the report is still on this device.
+const lacksWeaponStrengthen=p=>!Array.isArray(p?.heroes)||p.heroes.some(h=>!Array.isArray(h?.weaponStrengthen))
 async function fillFromReport(player){
- if(!player?.gorilla||player.gorilla.train)return player
+ const needsTrain=!!player?.gorilla&&!player.gorilla.train
+ if(!needsTrain&&!lacksWeaponStrengthen(player))return player
  try{
   const bytes=await ensureReport(player.reportId)
   const report=read(bytes)
   const filled=fillSquadFromReport(player,toPlayer(report,player.side))
-  return filled.gorilla?.train?filled:player
+  const fixedTrain=needsTrain&&!!filled.gorilla?.train
+  const fixedWeapon=lacksWeaponStrengthen(player)&&!lacksWeaponStrengthen(filled)
+  return fixedTrain||fixedWeapon?filled:player
  }catch{return player}
 }
 // Keep the refreshed record in the library, so the next visit shows it right away.
@@ -412,7 +417,7 @@ let squadRefreshing=false
 async function refreshSquadPlayer(){
  if(squadRefreshing)return
  const player=squadCurrent
- if(!player?.gorilla||player.gorilla.train)return
+ if(!player||(player.gorilla&&player.gorilla.train&&!lacksWeaponStrengthen(player)))return
  squadRefreshing=true
  try{
   const filled=await fillFromReport(player)
