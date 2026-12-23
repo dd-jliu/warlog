@@ -28,7 +28,7 @@ export async function checkBasicOrigin({selectValue,click,evalJs,result,waitUnti
    await selectValue('#simEngine',version);await selectValue('#language','en');await click('#simRun')
    const ready=await waitUntil(async()=>{const r=await result();return r&&r.done&&!r.stale&&r.progress===500&&r},f.key+' '+version,30000)
    assert.equal(ready.model,'synthetic-fit-v4-smoke')
-   const ns=await evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),r=>r.textContent)')
+   const ns=await evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),x=>{const c=x.parentElement.parentElement,h=c.tagName==="DIV"?c.querySelector(":scope>b"):null;return (h?h.textContent+" ":"")+x.textContent})')
    const wanted=version==='v4.1'&&f.key!=='raw-zero'
    assert.equal(ns.filter(n=>n.includes('#502701')&&n.startsWith('A ')).length,wanted?1:0,f.key+': '+ns.join(' | '))
    cases.push({key:f.key,version,completed:ready.progress,receipt:wanted})

@@ -23,7 +23,7 @@ export function checkScarlettInBrowser(opts,marshall=false,adam=false){
 }
 export async function checkMarkerInBrowser({selectValue,click,evalJs,result,waitUntil,fixtures},match,checkNotes,checkRendered){
  const cases=[]
- const notes=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),r=>r.textContent)')
+ const notes=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),x=>{const c=x.parentElement.parentElement,h=c.tagName==="DIV"?c.querySelector(":scope>b"):null;return (h?h.textContent+" ":"")+x.textContent})')
  const score=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-win-count]"),x=>x.dataset.simWinCount)')
  for(const fixture of fixtures){
   const option=await waitUntil(()=>evalJs('Array.from(document.querySelector("#playerSelect0").options).find(o=>o.textContent.startsWith('+JSON.stringify(fixture.name+' #')+'))?.value'),fixture.key+' selector')

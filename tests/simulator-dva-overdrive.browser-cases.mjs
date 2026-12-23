@@ -37,7 +37,7 @@ export async function checkOverdriveInBrowser(opts){
   const scores=await evalJs('Array.from(document.querySelectorAll("[data-sim-win-count]"),x=>x.dataset.simWinCount)'),found={}
   for(const [lang,re] of Object.entries({en:/^B DVA .+Modeled cast at the start.+1\.14 s/,zh:/^B DVA .+模拟在开场.+1\.14 秒/,de:/^B DVA .+Im Modell.+1,14 s/})){
    await selectValue('#language',lang);await waitUntil(()=>evalJs('document.documentElement.lang === '+JSON.stringify(lang)),lang+' reversed rendering')
-   const hits=(await evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),r=>r.textContent)')).filter(x=>re.test(x))
+   const hits=(await evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),x=>{const c=x.parentElement.parentElement,h=c.tagName==="DIV"?c.querySelector(":scope>b"):null;return (h?h.textContent+" ":"")+x.textContent})')).filter(x=>re.test(x))
    assert.equal(hits.length,version==='v4.1'?1:0);if(hits.length)found[lang]=hits[0]
    assert.deepEqual(await evalJs('Array.from(document.querySelectorAll("[data-sim-win-count]"),x=>x.dataset.simWinCount)'),scores)
   }

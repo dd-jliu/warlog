@@ -584,7 +584,7 @@ try {
       const sameResult=await evalJs('document.querySelector("[data-sim-team-wins=a]").dataset.simWinCount')
       for(const lang of ['zh','en','de','en']){
         assert.equal(await selectValue('#language',lang),lang)
-        const rendered=await evalJs('(()=>{const e=document.querySelector("[data-sim-experimental-notes]");return {label:e.querySelector("h3").innerText,scope:e.querySelector("[data-sim-rules-scope]").hidden,empty:e.querySelector("[data-sim-rules-empty]").hidden,items:e.querySelector("ul").hidden,n:e.querySelectorAll("li").length,winning:document.querySelector("[data-sim-team-wins=a]").dataset.simWinCount};})()')
+        const rendered=await evalJs('(()=>{const e=document.querySelector("[data-sim-experimental-notes]");return {label:e.querySelector("h3").innerText,scope:e.querySelector("[data-sim-rules-scope]").hidden,empty:e.querySelector("[data-sim-rules-empty]").hidden,items:e.querySelector("[data-sim-rule-groups]").hidden,n:e.querySelectorAll("li").length,winning:document.querySelector("[data-sim-team-wins=a]").dataset.simWinCount};})()')
         assert.match(rendered.label,{zh:/本场启用/,en:/enabled for these lineups/,de:/Aufstellungen aktive/}[lang])
         assert.equal(rendered.scope,!expectDva);assert.equal(rendered.empty,expectDva);assert.equal(rendered.items,!expectDva)
         assert.equal(rendered.n>0,expectDva);assert.equal(rendered.winning,sameResult)
@@ -673,7 +673,7 @@ try {
       en:/^A McGregor: Estimate.*if he attacks.*first basic attack is issued at 1\.35 s.*repeat interval stays 1\.35 s.*dispatch time, not impact time\.$/,
       de:/^A McGregor: Schätzung.*Falls er angreift.*Standardangriff nach 1,35 s.*Intervall bleibt 1,35 s.*Startzeitpunkt, nicht der Trefferzeitpunkt\.$/
     }
-    const noteLines=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),x=>x.textContent)')
+    const noteLines=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),x=>{const c=x.parentElement.parentElement,h=c.tagName==="DIV"?c.querySelector(":scope>b"):null;return (h?h.textContent+" ":"")+x.textContent})')
     const scores=()=>evalJs(`(() => {
       const area=document.querySelector('[data-sim-run-battles]')
       return {total:Number(area.dataset.simRunBattles),seed:Number(area.querySelector('.sim-result-meta > div:last-child dd').textContent.replace(/[^0-9]/g,'')),max:document.querySelector('#simProgressBar').max,
@@ -768,7 +768,7 @@ try {
       en:/^A Lucius · Knight's Spirit: the skill table limits the extra damage reduction to Aircraft.*without choosing a replacement\.$/,
       de:/^A Lucius · Ritterlichkeit: Laut Fähigkeitstabelle.*Luftwaffenhelden.*ohne Ersatz übersprungen\.$/
     }
-    const noteLines=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),x=>x.textContent)')
+    const noteLines=()=>evalJs('Array.from(document.querySelectorAll("[data-sim-experimental-notes] li"),x=>{const c=x.parentElement.parentElement,h=c.tagName==="DIV"?c.querySelector(":scope>b"):null;return (h?h.textContent+" ":"")+x.textContent})')
     const scores=()=>evalJs(`(() => {
       const area=document.querySelector('[data-sim-run-battles]')
       return {total:Number(area.dataset.simRunBattles),seed:Number(area.querySelector('.sim-result-meta > div:last-child dd').textContent.replace(/[^0-9]/g,'')),max:document.querySelector('#simProgressBar').max,

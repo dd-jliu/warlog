@@ -170,8 +170,19 @@ function drawEngineResult(){
  if(last.scarlettExcluded>0)lines.push(c.scarlett)
  if(last.williamsExcluded>0)lines.push(c.williams)
  if(last.marshallRedirects>0)lines.push(c.marshall)
- note.querySelector('ul').innerHTML=lines.map(line=>'<li>'+esc(line)+'</li>').join('')
- note.querySelector('ul').hidden=lines.length===0
+ // Rows prefixed with a side letter go under that column, matching the omitted-skills list.
+ const sides=[[],[]], rest=[]
+ for(const line of lines){
+  const side=/^([AB]) /.exec(line)
+  if(side)sides[side[1]==='A'?0:1].push(line.slice(2))
+  else rest.push(line)
+ }
+ const groups=note.querySelector('[data-sim-rule-groups]')
+ groups.querySelectorAll('ul').forEach((ul,i)=>{ul.innerHTML=sides[i].map(line=>'<li>'+esc(line)+'</li>').join('')})
+ groups.hidden=!sides[0].length&&!sides[1].length
+ const other=note.querySelector('[data-sim-rules-other]')
+ other.innerHTML=rest.map(line=>'<li>'+esc(line)+'</li>').join('')
+ other.hidden=!rest.length
  note.querySelector('[data-sim-rules-scope]').hidden=lines.length===0
  const empty=note.querySelector('[data-sim-rules-empty]')
  empty.hidden=lines.length>0
