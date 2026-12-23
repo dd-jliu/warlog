@@ -32,11 +32,13 @@ import { v41LuciusTeamShieldWindowNotes, v41LuciusAidShieldWindowNotes } from '.
 import { v41FionaTacticCadenceNotes } from './sim41-fiona-tactic-output.js'
 import { v41TeslaTacticCadenceNotes } from './sim41-tesla-tactic-output.js'
 import { v41SarahAllyWindowNotes } from './sim41-sarah-ally-output.js'
-import { v41ScarlettShieldWindowNotes, v41ScarlettSelfEstimateNotes } from './sim41-scarlett-shield-output.js'
+import { v41ScarlettShieldWindowNotes, v41ScarlettSelfEstimateNotes, scarlettSelfShieldShareNotes } from './sim41-scarlett-shield-output.js'
+import { luciusAircraftExcludedNotes } from './sim41-lucius-aircraft-output.js'
 import { v41AdamTeamDefenseWindowNotes } from './sim41-adam-team-defense-output.js'
 import { isV41MarshallTacticClock } from './sim41-marshall-tactic-clock.js'
 import { v41McGregorSelfWindowNotes } from './sim41-mcgregor-self-window-output.js'
 import { marshallTeamAttackWindowNotes } from './sim41-marshall-team-attack-window-output.js'
+import { marshallAttackWindowNotes } from './sim41-marshall-attack-window-output.js'
 import { v41MurphyBarrierWindowNotes } from './sim41-murphy-barrier-window-output.js'
 import { simulate4AsyncWithEngine } from './sim41.js'
 import { progressEngineHtml } from './simulator-progress.js'
@@ -142,7 +144,7 @@ function drawEngineResult(){
  lines.push(...v41FionaTacticCadenceNotes(last.engineApplied,language))
  lines.push(...v41TeslaTacticCadenceNotes(last.engineApplied,language))
  lines.push(...v41SarahAllyWindowNotes(last.engineApplied,language))
- lines.push(...v41ScarlettShieldWindowNotes(last.engineApplied,language))
+ lines.push(...v41ScarlettShieldWindowNotes(last.engineApplied,language),...scarlettSelfShieldShareNotes(last.engineApplied,language))
  lines.push(...gorillaEntryNotes(last.engineApplied,language))
  lines.push(...marshallBaseNotes(last.engineApplied,language),...williamsTopNotes(last.engineApplied,language))
  lines.push(...scarlettArmorNotes(last.engineApplied,language))
@@ -153,8 +155,8 @@ function drawEngineResult(){
  lines.push(...mcgregorEw30FirstNormalNotes(last.engineApplied,language))
  lines.push(...v41LuciusTeamShieldWindowNotes(last.engineApplied,language))
  lines.push(...v41LuciusAidShieldWindowNotes(last.engineApplied,language))
- lines.push(...luciusBasePrimaryWindowNotes(last.engineApplied,language),...luciusBaseRecipientNotes(last.engineApplied,language))
- lines.push(...marshallTeamAttackWindowNotes(last.engineApplied,language))
+ lines.push(...luciusBasePrimaryWindowNotes(last.engineApplied,language),...luciusBaseRecipientNotes(last.engineApplied,language),...luciusAircraftExcludedNotes(last.engineApplied,language))
+ lines.push(...marshallTeamAttackWindowNotes(last.engineApplied,language),...marshallAttackWindowNotes(last.engineApplied,language))
  lines.push(...v41MurphyBarrierWindowNotes(last.engineApplied,language))
  const luciusWindows=last.engineApplied.filter(isV41LuciusTeamMarkerWindow)
  if(luciusWindows.length){

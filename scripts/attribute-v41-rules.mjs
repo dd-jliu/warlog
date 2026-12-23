@@ -36,7 +36,10 @@ const KINDS = new Map([
   ['murphy-barrier-window', 'murphy-barrier-window'],
   ['kimberly-inert-trigger-suppression', 'kimberly-inert-trigger-suppression'],
   ['williams-overwhelm-clock-suppression', 'williams-overwhelm-clock-suppression'],
-  ['marshall-observed-tactic-clock', 'marshall-observed-tactic-clock']
+  ['marshall-observed-tactic-clock', 'marshall-observed-tactic-clock'],
+  ['scarlett-self-shield-share-excluded', 'scarlett-self-shield-share-excluded'],
+  ['lucius-aircraft-recipient-excluded', 'lucius-aircraft-recipient-excluded'],
+  ['marshall-attack-window-shortened', 'marshall-attack-window-shortened']
 ])
 const BASES = new Map([
   ['observed-nominal-lucius-team-marker-window', 'lucius-team-marker-window'],
@@ -48,7 +51,8 @@ const BASES = new Map([
 // Admissions that exist only with opened original reports, a saved-opening assumption or
 // the built-in demo pair. An arm that admits one is not isolable by this runner.
 const OPENED_CONTEXT = new Set(['murphy-barrier-window', 'kimberly-inert-trigger-suppression',
-  'marshall-observed-tactic-clock', 'dva-clock-candidate', 'mcgregor-clock-candidate'])
+  'marshall-observed-tactic-clock', 'dva-clock-candidate', 'mcgregor-clock-candidate',
+  'lucius-aircraft-recipient-excluded', 'marshall-attack-window-shortened'])
 
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const positiveInt = v => Number.isSafeInteger(v) && v > 0

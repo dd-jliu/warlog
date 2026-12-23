@@ -92,7 +92,8 @@ test('mixed Lucius and Scarlett admissions are not attributed to either hero', (
   assert.equal(out.arms[0].status,'not-isolable')
   assert.equal(out.arms[0].reason,'not-single-declared-rule')
   assert.deepEqual(out.arms[0].admitted.sort(),
-    ['lucius-aid-shield-window','lucius-team-marker-window','lucius-team-shield-window','scarlett-shield-window'])
+    ['lucius-aid-shield-window','lucius-team-marker-window','lucius-team-shield-window',
+      'scarlett-self-shield-share-excluded','scarlett-shield-window'])
   assert.equal(out.arms[0].delta,null)
 })
 

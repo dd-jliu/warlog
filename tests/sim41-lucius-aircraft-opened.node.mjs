@@ -8,6 +8,7 @@ import { init } from '../src/player-card.js'
 import { builtinModel4 } from '../src/sim4.js'
 import { simulate4WithEngine,simulate4AsyncWithEngine } from '../src/sim41.js'
 import { progressEngineHtml } from '../src/simulator-progress.js'
+import { isLuciusAircraftExcludedReceipt } from '../src/sim41-lucius-aircraft-scope.js'
 
 const uint=x=>{let v=BigInt(x);const out=[];while(v>127n){out.push(Number(v&127n)|128);v>>=7n};return [...out,Number(v)]}
 const msg=(name,rows)=>rows.flatMap(([field,v])=>{
@@ -32,13 +33,18 @@ function input(weapon=15,skillId=weapon===30?502165:502155){
 }
 const model={...builtinModel4,cap:9.1,seed:1397}
 const options={engineVersion:'v4.1',taken:true,support:true,trace:true,allowSavedOpeningAssumption:true}
-const remove=({engineRules,...other})=>other
+const remove=({engineRules,engineExperiment,...other})=>other
 test('Simulator-handoff path: read, save, restore, then public sync and async Alpha guard only an admitted opened original',async()=>{
  for(const weapon of [10,29,30]){
    const f=input(weapon)
    const baseline=simulate4WithEngine(...f.pair,model,1,options)
    const verified=simulate4WithEngine(...f.pair,model,1,{...options,openedReports:[f.original,null]})
    assert.ok(verified.engineRules.luciusAircraftExcludedRecipients>0)
+   const receipts=verified.engineExperiment.applied.filter(isLuciusAircraftExcludedReceipt)
+   assert.equal(receipts.length,1)
+   assert.equal(receipts[0].excludedRecipients,verified.engineRules.luciusAircraftExcludedRecipients)
+   assert.deepEqual(verified.engineExperiment.applied.filter(row=>!isLuciusAircraftExcludedReceipt(row)),
+     baseline.engineExperiment.applied)
    assert.deepEqual(remove(verified),remove(baseline)) // no damage in the narrow synthetic fixture
    const async=await simulate4AsyncWithEngine(...f.pair,model,1,{...options,openedReports:[f.original,null]},{pause:async()=>{}})
    assert.deepEqual(async,verified)

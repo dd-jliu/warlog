@@ -16,7 +16,7 @@ import { dvaOpeningScopes,dvaOpeningReceipt } from './sim41-dva-overdrive.js'
 import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
 import { contradictsBasicStarOrigin } from './sim41-basic-star-origin.js'
 import { applyV41BasicStar } from './sim41-basic-star-rules.js'
-import { openedLuciusAirOnlyScopes } from './sim41-lucius-aircraft-scope.js'
+import { openedLuciusAirOnlyScopes, luciusAircraftExcludedReceipt } from './sim41-lucius-aircraft-scope.js'
 import { applyV41LuciusTeamMarkerWindows } from './sim41-lucius-team-window.js'
 import { marshallBaseScopes, marshallBaseReceipt } from './sim41-marshall-base-window.js'
 import { luciusBasePrimaryScopes, luciusBasePrimaryWindowReceipt, luciusBaseRecipientReceipt } from './sim41-lucius-base-primary-window.js'
@@ -40,9 +40,9 @@ import { mcgregorEw30FirstNormalChanges } from './sim41-mcgregor-ew30-first-norm
 import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
 import { applyV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
 import { applyV41ScarlettSelfEstimate } from './sim41-scarlett-self-estimate.js'
-import { prepareV41ScarlettSelectedShield } from './sim41-scarlett-shield-window.js'
+import { prepareV41ScarlettSelectedShield, scarlettSelfShieldShareReceipt } from './sim41-scarlett-shield-window.js'
 import { applyV41AdamTeamDefenseWindow } from './sim41-adam-team-defense-window.js'
-import { openedMarshallAttackWindows } from './sim41-marshall-attack-window.js'
+import { openedMarshallAttackWindows, marshallAttackWindowReceipt } from './sim41-marshall-attack-window.js'
 import { openedMarshallTeamAttackWindows } from './sim41-marshall-team-attack-window.js'
 import { applyWilliamsLow } from './sim41-williams-low-iron-will.js'
 import { applyV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js'
@@ -369,7 +369,11 @@ function withMeasuredGrants(result, meta, trial) {
   const adamBase=result.engineRules?.adamBaseExclusionsBySide
   const adamAmounts=result.engineRules?.adamBaseAmountGrantsBySide
   const dva=result.engineRules?.dvaOpeningCastsBySide
-  if (!dva && !armor && !adamAmounts && !adamBase && !counts && !primary && !secondary && !top && !baseMarshall && !topWilliams) return { ...result, engineExperiment: meta }
+  const scarlettSelfShield=result.engineRules?.scarlettExcludedSelfShieldShares
+  const luciusAircraft=result.engineRules?.luciusAircraftExcludedRecipients
+  const marshallAttack=result.engineRules?.marshallAttackWindowsShortened
+  if (!dva && !armor && !adamAmounts && !adamBase && !counts && !primary && !secondary && !top && !baseMarshall && !topWilliams &&
+      !scarlettSelfShield && !luciusAircraft && !marshallAttack) return { ...result, engineExperiment: meta }
   const applied = [...meta.applied]
   for(const [side,n] of (dva??[]).entries()){const receipt=dvaOpeningReceipt(trial.dvaOpeningScopes[side],n);if(receipt)applied.push(receipt)}
   for(const [side,n] of (armor??[]).entries()){
@@ -413,6 +417,13 @@ function withMeasuredGrants(result, meta, trial) {
     const receipt=luciusBaseRecipientReceipt(trial.luciusBaseRecipientScopes[side],exclusions)
     if(receipt)applied.push(receipt)
   }
+  // Global runtime counters have no side attribution, so these receipts stay
+  // side-less and render in the full-width list.
+  for (const receipt of [
+    scarlettSelfShieldShareReceipt(scarlettSelfShield),
+    luciusAircraftExcludedReceipt(luciusAircraft),
+    marshallAttackWindowReceipt(marshallAttack),
+  ]) if (receipt) applied.push(receipt)
   return { ...result, engineExperiment: { ...meta, reason: null, applied } }
 }
 

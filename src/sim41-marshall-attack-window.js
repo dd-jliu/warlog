@@ -63,3 +63,16 @@ export function usesMarshallAttackWindow(scope, caster, recipient, skill, buff, 
     recipient.slot === scope.recipientSlot && recipient.id === scope.recipientId &&
     recipient.slot !== caster.slot && exactSkill(skill) && exactMarker(buff) && at === FIRST
 }
+
+// Receipt for the runtime counter marshallAttackWindowsShortened. The core
+// tallies shortened windows without a side, so the receipt stays side-less.
+export const MARSHALL_ATTACK_WINDOW_KIND = 'marshall-attack-window-shortened'
+export function marshallAttackWindowReceipt(count) {
+  return Number.isSafeInteger(count) && count > 0
+    ? { kind: MARSHALL_ATTACK_WINDOW_KIND, heroId: HERO, skillId: SKILL, markerId: MARKER, shortenedWindows: count }
+    : null
+}
+export function isMarshallAttackWindowReceipt(row) {
+  return row?.kind === MARSHALL_ATTACK_WINDOW_KIND && row.heroId === HERO && row.skillId === SKILL &&
+    row.markerId === MARKER && Number.isSafeInteger(row.shortenedWindows) && row.shortenedWindows > 0
+}

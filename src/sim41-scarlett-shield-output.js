@@ -1,7 +1,7 @@
 import { isV41ScarlettSelfEstimate } from './sim41-scarlett-self-estimate.js'
 import { heroes } from './dict/heroes.js'
 import { skillName } from './dict/skillnames.js'
-import { isV41ScarlettShieldWindow } from './sim41-scarlett-shield-window.js'
+import { isV41ScarlettShieldWindow, isScarlettSelfShieldShareReceipt } from './sim41-scarlett-shield-window.js'
 
 const text = {
   zh:'该战技的护盾在生效后持续 9 秒。',
@@ -27,4 +27,14 @@ export function v41ScarlettSelfEstimateNotes(applied, language) {
   return (applied ?? []).filter(isV41ScarlettSelfEstimate).map(row =>
     'AB'[row.side] + ' Scarlett · ' + skillName(row.skillId, locale) +
     (locale === 'zh' ? '：' : ': ') + estimateCopy[locale])
+}
+
+const selfShieldCopy = {
+  zh: '斯卡蕾特 · 火焰壁垒：护盾不再分给自己，原有分配比例不变。',
+  en: 'Scarlett · Flame Barrier: the shield is no longer assigned to herself; the original distribution shares are unchanged.',
+  de: 'Scarlett · Flammenbarriere: Der Schild wird nicht mehr ihr selbst zugewiesen; die ursprünglichen Verteilungsanteile bleiben unverändert.'
+}
+export function scarlettSelfShieldShareNotes(applied, language) {
+  const locale = Object.hasOwn(selfShieldCopy, language) ? language : 'en'
+  return (applied ?? []).filter(isScarlettSelfShieldShareReceipt).map(() => selfShieldCopy[locale])
 }

@@ -65,3 +65,16 @@ export function excludesLuciusAircraftMarker(scopes, frame){
   return !!s&&s.originals[frame.targetSlot-1]===frame.targetHero&&
     frame.targetArmy===army&&(army==='tank'||army==='missile')
 }
+
+// Receipt for the runtime counter luciusAircraftExcludedRecipients. The core
+// tallies excluded recipients without a side, so the receipt stays side-less.
+export const LUCIUS_AIRCRAFT_EXCLUSION_KIND = 'lucius-aircraft-recipient-excluded'
+export function luciusAircraftExcludedReceipt(count) {
+  return Number.isSafeInteger(count) && count > 0
+    ? { kind: LUCIUS_AIRCRAFT_EXCLUSION_KIND, heroId: HERO, markerId: AIR, excludedRecipients: count }
+    : null
+}
+export function isLuciusAircraftExcludedReceipt(row) {
+  return row?.kind === LUCIUS_AIRCRAFT_EXCLUSION_KIND && row.heroId === HERO && row.markerId === AIR &&
+    Number.isSafeInteger(row.excludedRecipients) && row.excludedRecipients > 0
+}

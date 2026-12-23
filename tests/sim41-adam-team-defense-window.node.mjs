@@ -156,7 +156,8 @@ test('new result note coexists with Sarah, McGregor and Scarlett and renders the
  const b={heroes:[hero(50020,[sk(502005)])]}
  const r=simulate4WithEngine(a,b,{...baseline,shields:1},1,options)
  assert.deepEqual(r.engineExperiment.applied.map(row=>row.kind),[
-   'adam-team-defense-window','sarah-aircraft-buff-window','mcgregor-self-marker-window','scarlett-shield-window'])
+   'adam-team-defense-window','sarah-aircraft-buff-window','mcgregor-self-marker-window','scarlett-shield-window',
+   'scarlett-self-shield-share-excluded'])
  const rows=r.engineExperiment.applied
  for(const [lang,re] of [['zh',/团队防御增益在生效后持续 9\.22 秒/],['en',/team defense buff lasts 9\.22 seconds/],['de',/Team-Verteidigungsbonus gewährt, hält er 9,22 Sekunden/]]){
   const notes=v41AdamTeamDefenseWindowNotes(rows,lang)

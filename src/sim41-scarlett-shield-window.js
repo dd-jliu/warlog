@@ -92,3 +92,16 @@ export function prepareV41ScarlettSelectedShield(raw, unit) {
   const tagged = { ...source, shield: { ...source.shield, [SCARLETT_NO_SELF_SHIELD]: true } }
   return { ...prior, unit: { ...prior.unit, skills: prior.unit.skills.map(s => s === source ? tagged : s) } }
 }
+
+// Receipt for the runtime counter scarlettExcludedSelfShieldShares. The core
+// tallies excluded shares without a side, so the receipt stays side-less.
+export const SCARLETT_SELF_SHIELD_SHARE_KIND = 'scarlett-self-shield-share-excluded'
+export function scarlettSelfShieldShareReceipt(count) {
+  return Number.isSafeInteger(count) && count > 0
+    ? { kind: SCARLETT_SELF_SHIELD_SHARE_KIND, heroId: HERO, skillId: SKILL, excludedShares: count }
+    : null
+}
+export function isScarlettSelfShieldShareReceipt(row) {
+  return row?.kind === SCARLETT_SELF_SHIELD_SHARE_KIND && row.heroId === HERO &&
+    row.skillId === SKILL && Number.isSafeInteger(row.excludedShares) && row.excludedShares > 0
+}
