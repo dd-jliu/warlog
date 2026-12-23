@@ -45,8 +45,11 @@ function checkedNativeCore(source) {
   // never requests this observer. Compare its clock, payments, shield ledger and RNG unchanged.
   // WL-380 adds the proven Carlie parent-link gate. This Swift/Lucius fixture has no
   // Carlie at all. Preserve WL-386 and all numeric shield, RNG, payout, hit and HP assertions.
+  // WL-391 changes only DVA opening cast accounting and trace metadata. Stripping the
+  // DVA-only additions reproduced the accepted 73c6d28ed9a32a07b0f51dd31c8822d81beb5b8043f3a1cb1ca19979dc6c8761 core byte for byte.
+  // No DVA proof exists in this Swift/Lucius fixture; all numeric/order assertions remain.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '73c6d28ed9a32a07b0f51dd31c8822d81beb5b8043f3a1cb1ca19979dc6c8761','native core drift; review fixture transform before running')
+    'b5686192612b61e458509b7f640371858f3bff56a349a47bad9faf5d45b443cd','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

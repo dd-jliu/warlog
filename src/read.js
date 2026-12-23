@@ -7,6 +7,7 @@ import { reportHpFields } from './report-hp.js'
 import { openingWireObserver } from './opening-wire.js'
 import { captureDeployment, deploymentMatches } from './gorilla-deployment.js'
 import { troopEnvelope, sameTroopSource } from './gorilla-entry-source.js'
+import { dvaUnitSourceObserver } from './dva-unit-source.js'
 import { playerOriginObserver, samePlayerOrigin } from './report-player-origin.js'
 const playerOrigins=new WeakMap()
 const ownSideValue=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
@@ -37,7 +38,7 @@ export const hasNoncombinedOpening = report => noncombinedOpenings.has(report)
 export function read(bytes, { openingWire = false, deploymentWire = false } = {}){
  const wireEvidence = openingWire ? openingWireObserver() : null
  const envelope = troopEnvelope()
- const participants=playerOriginObserver(bytes)
+ const participants=playerOriginObserver(bytes),dvaSource=dvaUnitSourceObserver(bytes)
  const deploy = deploymentWire ? captureDeployment() : null
  let combinedFlagSeen=false, noncombined=true
  let i=0;const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.length),string=new TextDecoder()
@@ -67,6 +68,7 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
  }
  // Retain only the small root envelope, even on the ordinary UI cache decode.
  if(level===0) envelope.field(rawTag,raw,tagEnd-fieldStart,i-tagEnd,i<=end)
+ if(level===1&&name==='.protobuf.LwBattleUnit')dvaSource.field(o,k,fieldStart,i)
  if(identityKind)participants.field(identityKind,o,k,rawTag,raw,v,fieldStart,tagEnd,headerEnd,i)
  if(scope) deploy.observe(o,scope,rawTag,raw,v,i<=end,tagEnd-fieldStart,headerEnd-tagEnd,i-headerEnd)
  if(wireEvidence) wireEvidence.observe(o,name,rawTag,raw,v,i<=end)
@@ -89,7 +91,10 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
  })}})}
  const participantPair=participants.finish(r.player)
  const validTroopHeader=envelope.finish(report,participantPair)
- if(validTroopHeader&&participantPair)playerOrigins.set(report,participantPair)
+ if(validTroopHeader&&participantPair){
+  playerOrigins.set(report,participantPair)
+  if(report.type===8)dvaSource.finish(report,r.units)
+ }
  if(wireEvidence){
   wireEvidence.finish(report,r)
   if(noncombined) noncombinedOpenings.add(report)

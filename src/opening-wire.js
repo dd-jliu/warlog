@@ -3,10 +3,11 @@
 const originals = new WeakMap()
 const tenRegularLevels = new WeakMap()
 const originalActorLevels = new WeakMap()
+const originalOpeningHps = new WeakMap()
 const fields = {
   '.protobuf.LwBattleReport': { 1: 0, 2: 0, 6: 2, 8: 2, 20: 0 },
   '.protobuf.LwBattlePlayerStat': { 1: 2 },
-  '.protobuf.LwBattleUnit': { 1: 0, 2: 0, 3: 0, 5: 2, 6: 2, 10: 0, 16: 0, 18: 0, 20: 0, 25: 0 },
+  '.protobuf.LwBattleUnit': { 1: 0, 2: 0, 3: 0, 5: 2, 6: 2, 9: 0, 10: 0, 16: 0, 18: 0, 20: 0, 25: 0 },
   '.protobuf.BattleEffectInfo': { 1: 0, 2: 5 },
   '.protobuf.HeroSkillInfoProto': { 1: 0, 2: 0, 3: 0 }
 }
@@ -38,7 +39,7 @@ export function openingWireObserver() {
       }
       const valid = wire === spec[number] && (wire !== 0 ||
         (typeof raw === 'bigint' && raw >= 0n && raw <= (type === '.protobuf.LwBattleReport' && number === 1
-          ? 0x7fffffffffffffffn : 0x7fffffffn))) &&
+          ? 0x7fffffffffffffffn : type === '.protobuf.LwBattleUnit' && number === 9 ? BigInt(Number.MAX_SAFE_INTEGER) : 0x7fffffffn))) &&
         (wire !== 5 || Number.isFinite(value))
       record.set(number, isList
         ? (previous === 'invalid' || !valid ? 'invalid' : 'present')
@@ -101,6 +102,9 @@ export function openingWireObserver() {
           attackSpeed: speedOf(75650), tacticSpeed: speedOf(75750), projection, completeEffects: false
         }))
         originalActorLevels.set(actors.get(unit.index), field(unit, 2))
+        const hp = field(unit, 9)
+        if(hp.status==='present' && typeof hp.value==='string' && Number.isSafeInteger(Number(hp.value)) && Number(hp.value)>0)
+          originalOpeningHps.set(actors.get(unit.index),Number(hp.value))
       }
       originals.set(report, actors)
       // A regular hero receipt does not, by itself, prove there were no support
@@ -121,6 +125,9 @@ export function originalOpeningWire(report, { reportId, side, slot, heroId } = {
   const row = originals.get(report)?.get(side * 5 + slot)
   return row && row.reportId === reportId && row.heroId === heroId ? row : null
 }
+
+// Typed pre-battle HP (#9), never normalized max HP or a post-battle value.
+export const originalOpeningPositiveHp=(report,identity)=>originalOpeningHps.get(originalOpeningWire(report,identity))??null
 
 // Original actor only: an unrelated support unit does not invalidate a skill unlock level.
 // Read the typed, nonduplicate scalar; never substitute a mutable/normalized hero level.

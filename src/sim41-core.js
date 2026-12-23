@@ -1,3 +1,4 @@
+import {isDvaOpeningScope} from './sim41-dva-overdrive.js'
 import {swiftPursuitLink} from './sim41-swift-pursuit.js'
 import { swiftBurnTrace } from './sim41-swift-burn-trace.js'
 import {carlieFollowupLink} from './sim41-carlie-followup.js'
@@ -72,6 +73,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   // Everything on the field, heroes first: the Gorilla can be hit, the drone only casts.
   const heroes = [base[0].length, base[1].length]
   const units = [supportOf(a), supportOf(b)].map((sup, j) => [...base[j], ...sup])
+  const dvaOpen=opts.dvaOpeningScopes?.some(isDvaOpeningScope)?opts.dvaOpeningScopes.map(x=>isDvaOpeningScope(x)?x:null):null
+  const dvaCounts=[0,0];let openingCasts
   const parentLinks=units.map(team=>team.map(u=>swiftPursuitLink(u)??carlieFollowupLink(u)))
   const n = Math.max(base[0].length, base[1].length)
   const slots = Array.from({ length: n }, (_, k) => k)
@@ -212,6 +215,16 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       return out
     }
     const events = wantTrace && run === 0 ? [] : null
+    // An opening declaration is not a payment or an extra scheduler turn. Keep the
+    // learned RNG, Gorilla processing and impact draws exactly as before. If the
+    // caster dies early there is still one cast, never a manufactured hit.
+    const activeDva=dvaOpen&&!outOf(0)&&!outOf(1)?dvaOpen:null
+    if(activeDva)for(let j=0;j<2;j++){
+      const d=activeDva[j];if(!d)continue
+      dvaCounts[j]++
+      if(bucketMs)castSum[j][0]++
+      if(events)(openingCasts??=[]).push({...d,regularFront:d.regularFront.map(t=>({...t})),evidence:'source-tooltip-estimate'})
+    }
     const burnTrace = events && opts.trace === true && opts.offlineSwiftBurnTrace === true && useBuffs
       ? swiftBurnTrace(units, heroes) : null
     const murphyObserver = events && opts.offlineMurphyTypedTrace === true && opts.murphyWriters instanceof WeakMap
@@ -245,6 +258,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       t = at
       const me = units[aj][ak]
       const sk = me.skills[as]
+      const opener=activeDva?.[aj]
+      const dvaImpact=!!opener&&opener.slot===ak+1&&opener.slot===me.slot&&opener.heroId===me.id&&opener.skillId===sk.id&&at===opener.nominalImpactMs
       const link=parentLinks[aj][ak]
       next[aj][ak][as] = link?.children.has(as) ? Infinity : at + sk.every
 
@@ -253,7 +268,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
         bucket = Math.min(Math.floor(at / bucketMs), nb - 1)
         for (let x = lastBucket; x < bucket; x++) settle(x)
         lastBucket = bucket
-        castSum[aj][bucket]++
+        if(!dvaImpact)castSum[aj][bucket]++
       }
       const note = hits => {
         if (!events) return
@@ -263,6 +278,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           slot: me.slot,
           heroId: me.id,
           skillId: sk.id,
+          ...(dvaImpact?{modeledCastAtMs:0,modeledImpactAtMs:at}:{}),
           hits,
           hp: [hp[0].map(v => Math.max(0, num(v))), hp[1].map(v => Math.max(0, num(v)))]
         })
@@ -569,6 +585,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     result.troopsStart = units.map(s => s.reduce((n, u) => n + num(u.soldiers), 0))
   }
   if (trace) result.trace = trace
+  if(openingCasts)result.openingCasts=openingCasts
+  if(dvaCounts.some(Boolean))result.engineRules={...result.engineRules,dvaOpeningCastsBySide:dvaCounts}
   if (bucketMs) {
     const buckets = []
     for (let b = 0; b < nb; b++) {

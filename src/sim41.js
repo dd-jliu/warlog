@@ -12,6 +12,7 @@ import { scarlettTopScopes, scarlettTopReceipt } from './sim41-scarlett-top-self
 import { heroSkills } from './dict/heroskills.js'
 import { applyV41MarshallTacticClock, noModeledTacticSpeedChanges } from './sim41-marshall-tactic-clock.js'
 import { marshallRapidStartSides } from './v41-marshall-rapid-start.js'
+import { dvaOpeningScopes,dvaOpeningReceipt } from './sim41-dva-overdrive.js'
 import { applyV41DvaFirstNormal } from './sim41-dva-rules.js'
 import { contradictsBasicStarOrigin } from './sim41-basic-star-origin.js'
 import { applyV41BasicStar } from './sim41-basic-star-rules.js'
@@ -343,7 +344,7 @@ function trialOptions(opts, lineups, sides, applied) {
   const topScopes=scarlettTopScopes(sides,scarlettTopReports??openedReports,compiled)
   const topWilliams=williamsTopScopes(sides,williamsTopReports??openedReports,compiled)
   const baseMarshall=marshallBaseScopes(sides,marshallBaseReports??openedReports,compiled)
-  return { ...usable, scarlettArmorScopes:armor, adamBaseScopes:adamBase, demoLineups: lineups??(armor.some(Boolean)||adamBase.some(Boolean)||topScopes.some(Boolean)||baseMarshall.some(Boolean)||topWilliams.some(Boolean)?compiled:lineups), scarlettTopScopes:topScopes,
+  return { ...usable, dvaOpeningScopes:dvaOpeningScopes(sides,Object.hasOwn(opts,'dvaOverdriveReports')?opts.dvaOverdriveReports:openedReports,compiled),scarlettArmorScopes:armor, adamBaseScopes:adamBase, demoLineups: lineups??(armor.some(Boolean)||adamBase.some(Boolean)||topScopes.some(Boolean)||baseMarshall.some(Boolean)||topWilliams.some(Boolean)?compiled:lineups), scarlettTopScopes:topScopes,
     marshallBaseScopes:baseMarshall, williamsTopScopes:topWilliams,
     // Override caller-supplied internals. No observer unless a verified exact
     // grant is possible and the caller explicitly requests offline trace data.
@@ -367,8 +368,10 @@ function withMeasuredGrants(result, meta, trial) {
   const baseMarshall=result.engineRules?.marshallBaseGrantsBySide
   const adamBase=result.engineRules?.adamBaseExclusionsBySide
   const adamAmounts=result.engineRules?.adamBaseAmountGrantsBySide
-  if (!armor && !adamAmounts && !adamBase && !counts && !primary && !secondary && !top && !baseMarshall && !topWilliams) return { ...result, engineExperiment: meta }
+  const dva=result.engineRules?.dvaOpeningCastsBySide
+  if (!dva && !armor && !adamAmounts && !adamBase && !counts && !primary && !secondary && !top && !baseMarshall && !topWilliams) return { ...result, engineExperiment: meta }
   const applied = [...meta.applied]
+  for(const [side,n] of (dva??[]).entries()){const receipt=dvaOpeningReceipt(trial.dvaOpeningScopes[side],n);if(receipt)applied.push(receipt)}
   for(const [side,n] of (armor??[]).entries()){
     const receipt=scarlettArmorReceipt(trial.scarlettArmorScopes[side],n)
     if(receipt)applied.push(receipt)
