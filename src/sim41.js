@@ -1,3 +1,4 @@
+import {applyMarshallStageVeto} from './sim41-marshall-stage.js'
 import {linkSwiftPursuit,applySwiftStageVeto} from './sim41-swift-pursuit.js'
 import {applyMarshallLow,marshallCommandSide,safeMarshallLowBattle,marshallPeerFromSources} from './sim41-marshall-low-command.js'
 import { applySarahSubmax } from './sim41-sarah-ally-amount.js'
@@ -305,6 +306,11 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   const vetoReports=Object.hasOwn(opts,'swiftVetoReports')?opts.swiftVetoReports:opts.openedReports
   if(!isDemo&&Array.isArray(vetoReports)&&vetoReports.length===2)for(const [side,p] of pair.entries()){
     const entry=applySwiftStageVeto(p,vetoReports[side],lineups[side])
+    if(entry){lineups[side][entry.receipt.slot-1]=entry.unit;applied.push({side,...entry.receipt})}
+  }
+  const marshallSources=Object.hasOwn(opts,'marshallStageReports')?opts.marshallStageReports:opts.openedReports
+  if(!isDemo&&Array.isArray(marshallSources)&&marshallSources.length===2)for(const [side,p] of pair.entries()){
+    const entry=applyMarshallStageVeto(p,marshallSources[side],lineups[side])
     if(entry){lineups[side][entry.receipt.slot-1]=entry.unit;applied.push({side,...entry.receipt})}
   }
   const mcgregorReports = opts.mcgregorEw30OpenedReports ?? opts.openedReports
