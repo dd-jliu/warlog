@@ -24,7 +24,7 @@ export function troopEnvelope(){
       const mode=Number(values.get(2))
       const receipt=valid&&!(mode===24&&roundStructure)&&values.has(1)&&String(values.get(1))===report.id&&
         supported(mode)&&report.type===mode&&values.get(20)===8n&&report.version===8
-        ?Object.freeze({id:report.id,mode}):null
+        ?Object.freeze({id:report.id,mode,standalone:!roundStructure}):null
       reports.set(report,receipt)
       return receipt!==null
     }
@@ -48,6 +48,12 @@ export function sameOpeningSource(player,displayed,original){
   const a=current(displayed),b=current(original),p=players.get(player)
   return !!a&&!!b&&a.id===b.id&&a.mode===b.mode&&player?.reportId===a.id&&
     (!players.has(player)||(p?.id===a.id&&p.mode===a.mode))
+}
+// Opt-in strict receipt for new ordinary-only rules. Existing troop and mode guards
+// retain their previous semantics for mode 8 even if nested round fields were present.
+export function standaloneOpeningSource(player,displayed,original){
+  return sameOpeningSource(player,displayed,original)&&current(displayed).standalone===true&&
+    current(original).standalone===true&&(!players.has(player)||players.get(player)?.standalone===true)
 }
 // Backwards-compatible name for the separately guarded Gorilla troop-input lane.
 export const sameTroopSource=sameOpeningSource

@@ -34,8 +34,12 @@ function checkedNativeCore(source) {
   // WL-353 and WL-354 correct only a proven Adam twin-Lv30 numerical write and its lifetime;
   // no such scope or changed ordering branch is present in this Swift/Lucius probe.
   // WL-360 changes only a proved post-draw Scarlett allied grant. No Scarlett scope here.
+  // WL-375 changes the timer only for explicitly linked, source-proven Swift
+  // children. This fixture has neither an opening receipt nor either child.
+  // Its native release clock, payout, shield debit, draws and transform anchors
+  // are unchanged from 9e185d208a0d8737a9ca65b4064acfb56cfad113e07e2f3c03018b36512d9ae5.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '9e185d208a0d8737a9ca65b4064acfb56cfad113e07e2f3c03018b36512d9ae5','native core drift; review fixture transform before running')
+    '39225daef9354a6980ea7935b60c97f65461841028f43dd1cb961ae7f531ee93','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

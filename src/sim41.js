@@ -1,3 +1,4 @@
+import {linkSwiftPursuit} from './sim41-swift-pursuit.js'
 import {applyMarshallLow,marshallCommandSide,safeMarshallLowBattle,marshallPeerFromSources} from './sim41-marshall-low-command.js'
 import { applySarahSubmax } from './sim41-sarah-ally-amount.js'
 import { williamsTopScopes, williamsTopReceipt } from './sim41-williams-top-window.js'
@@ -290,6 +291,11 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       if(!next)return u
       applied.push({side:j,slot:u.slot,...next.applied});return next.unit
     })
+  }
+  const swiftReports=Object.hasOwn(opts,'swiftPursuitReports')?opts.swiftPursuitReports:opts.openedReports
+  if(!isDemo&&Array.isArray(swiftReports)&&swiftReports.length===2)for(const [side,p] of pair.entries()){
+    const receipt=linkSwiftPursuit(p,swiftReports[side],lineups[side])
+    if(receipt)applied.push({side,...receipt})
   }
   const mcgregorReports = opts.mcgregorEw30OpenedReports ?? opts.openedReports
   if (!isDemo && mcgregorReports) for (const entry of mcgregorEw30FirstNormalChanges(pair,mcgregorReports,lineups,pair.map(supportOf))) {
