@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { skillName } from '../src/dict/skillnames.js'
 import { runAudit } from '../scripts/gold17-runtime-audit.mjs'
 import { progressEngineHtml } from '../src/simulator-progress.js'
 
@@ -378,5 +379,59 @@ test('current skill rules distinguish conditional Swift stacking and Marshall at
     assert.ok(coverage.includes(String(runtime.nativeModeledOrObservedExtra.families)+' '),locale+' runtime families')
     assert.doesNotMatch(ruleBlock,/501555|50156[12]|50081[234]|max_level/,'player copy uses names rather than internal IDs')
     assert.doesNotMatch(ruleBlock,/450|718/,'inventory is not an implemented feature')
+  }
+})
+
+test('this build explains three distinct trigger corrections without claiming new skills or guaranteed hits', () => {
+  const cases = {
+    zh: [
+      ['技能何时触发', '本版三项修正'],
+      ['五星', '30 级', '两名前排英雄都存活', '按技能说明', '战技记在开场', '若攻击命中', '约 1.14 秒', '不会增加伤害', '不保证打中猩猩'],
+      ['专武 10–30 级', '卡莉自己的战技', '没放战技就不追加', '每发仍用原伤害公式和选敌规则', '时机变化可能影响实际目标、总伤害和战果'],
+      ['原战报', '未满 30 级', '本场不安排这些效果', '原有的 30 级规则不变'],
+      ['双方是玩家', '选中哪一方', '缺失或相互矛盾', '不启用对应修正', '默认 V4 不变'],
+      ['离线', '首场保留记录', '可能施加灼烧', '不增加伤害', '不是整批模拟']
+    ],
+    en: [
+      ['Three corrections', 'when skills trigger'],
+      ['five stars', 'Lv. 30', 'two living enemy front heroes', 'one tactic cast at battle start', 'tooltip suggests', 'If it hits', 'about 1.14 s', 'adds no damage', 'does not guarantee a Gorilla hit'],
+      ['weapon Lv. 10–30', 'Carlie’s own tactic', 'No tactic cast means no follow-up', 'Each shot uses the same damage formula and targeting rules', 'timing can change the target hit, total damage and the outcome'],
+      ['original report', 'below Lv. 30', 'excluded for the entire simulated battle', 'Existing Lv. 30 behavior is unchanged'],
+      ['two player sides', 'selected side', 'stays off', 'records are missing or conflict', 'default V4 engine is unchanged'],
+      ['offline trace', 'first retained fight only', 'possible Burn targets', 'adds no Burn, damage or skill', 'not a total for the batch']
+    ],
+    de: [
+      ['Drei Korrekturen', 'Auslösung von Fertigkeiten'],
+      ['fünf Sternen', 'Waffenstufe 30', 'zwei lebenden gegnerischen Fronthelden', 'laut Fertigkeitsbeschreibung', 'zu Kampfbeginn', 'Trifft der Angriff', 'etwa 1,14 s', 'Kein zusätzlicher Schaden', 'kein garantierter Treffer auf den Gorilla'],
+      ['Waffenstufe 10–30', 'Carlies eigene Taktik', 'Ohne diese Taktik entfällt der Folgeschuss', 'Schadensformel und Zielauswahlregeln pro Schuss bleiben gleich', 'Zeitpunkt kann das tatsächliche Ziel, den Gesamtschaden und den Kampfausgang ändern'],
+      ['Originalbericht', 'unter Stufe 30', 'bleibt er im gesamten simulierten Kampf aus', 'Für Waffenstufe 30 ändert sich nichts'],
+      ['beide Spielerseiten', 'gewählte Seite', 'widersprechen sie sich', 'greift die jeweilige Korrektur nicht', 'Standard-Engine V4 bleibt unverändert'],
+      ['Offline-Protokoll', 'ersten aufgezeichneten Kampf', 'mögliche Brandziele', 'weder Brandeffekte, Schaden noch Fertigkeiten', 'keine Gesamtstatistik']
+    ]
+  }
+  for (const [locale, [title, dva, carlie, marshall, scope, diagnostic]] of Object.entries(cases)) {
+    const html = progressEngineHtml(locale)
+    const done = html.match(/<section class="progress-block" aria-labelledby="progress-stage-done">([\s\S]*?)<\/section>/)?.[1] ?? ''
+    const group = done.match(/data-progress-skill-corrections>([\s\S]*?)<\/div>/)?.[1] ?? ''
+    const terms = (part, words) => words.forEach(word => assert.ok(part.includes(word), locale + ': ' + word))
+    const [heading] = group.match(/<h4>[^<]+<\/h4>/) ?? []
+    terms(heading ?? '', title)
+    const rows = [...group.matchAll(/<li><strong>([^<]+)<\/strong><p>([^<]+)<\/p><\/li>/g)]
+    assert.equal(rows.length, 3, locale + ': pre-existing casts or stage restrictions, not three new skills')
+    for (const [index, [id, words]] of [[501775, dva], [501961, carlie], [500861, marshall]].entries()) {
+      // The title uses the localized skill name, without the game's decorative prefix.
+      assert.ok(rows[index][1].endsWith(skillName(id, locale).split('</color>').at(-1).trim()), locale + ': localized skill ' + id)
+      terms(rows[index][2], words)
+    }
+    terms(group.match(/data-progress-correction-scope>([^<]+)<\/p>/)?.[1] ?? '', scope)
+    const trace = group.match(/<details data-progress-offline-diagnostic>([\s\S]*?)<\/details>/)?.[1] ?? ''
+    terms(trace, diagnostic)
+    assert.doesNotMatch(rows.map(r => r[2]).join(' '), /Storm Surge|Sturmflut|风暴突袭|灼烧|Burn|Brandeffekt/)
+    assert.doesNotMatch(group, /501775|501961|500861|500862|damage reduction|Schadensreduktion|减伤|718|120/)
+    assert.equal(html.split('data-progress-skill-corrections>').length - 1, 1)
+    assert.ok(done.indexOf('data-progress-skill-corrections') < done.indexOf('data-progress-current-rules'))
+    assert.doesNotMatch(html, /not yet released|尚未发布|待发布|noch nicht veröffentlicht|data-progress-next-release/i)
+    const counts = html.split('data-progress-runtime-coverage>')[1].split('</div>')[0]
+    for (const n of [69, 51, 120, 65, 718, 450]) assert.ok(counts.includes(String(n)), locale + ': coverage ' + n)
   }
 })

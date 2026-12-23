@@ -29,6 +29,17 @@ const releaseGroups = {
 
 const copy = {
   zh: {
+    corrections: {
+      title: '技能何时触发：本版三项修正',
+      rows: [
+        ['DVA · 超速启动', '五星、专武 30 级，敌方两名前排英雄都存活时，模型按技能说明把这次战技记在开场。若攻击命中，仍在约 1.14 秒结算伤害。不会增加伤害，也不保证打中猩猩。'],
+        ['卡莉 · 炽焰弥漫II型', '五星、专武 10–30 级：已携带的追加射击只跟随卡莉自己的战技，不再独立计时。没放战技就不追加。每发仍用原伤害公式和选敌规则；时机变化可能影响实际目标、总伤害和战果。'],
+        ['马歇尔 · 指挥：极限重启', '若原战报显示专武未满 30 级却携带了 30 级才解锁的后续效果，模拟器本场不安排这些效果。原有的 30 级规则不变。']
+      ],
+      scope: '只有原普通 PvP 战报能核对双方是玩家、选中哪一方以及携带的技能时，才启用这些修正。记录缺失或相互矛盾时，不启用对应修正。默认 V4 不变。',
+      diagnosticTitle: '仅供诊断：斯威夫特的灼烧',
+      diagnostic: '离线启用详细记录时，只标记首场保留记录中可能施加灼烧的目标。标记不代表实际施加了灼烧，不增加伤害，也不是整批模拟的统计。'
+    },
     focus: {
       title: "本版新增的技能规则",
       rows: [
@@ -111,6 +122,17 @@ const copy = {
     }
   },
   en: {
+    corrections: {
+      title: 'Three corrections to when skills trigger',
+      rows: [
+        ['DVA · Overdrive', 'With five stars, a Lv. 30 weapon and two living enemy front heroes, the model counts one tactic cast at battle start, as the tooltip suggests. If it hits, damage still resolves at about 1.14 s. This adds no damage and does not guarantee a Gorilla hit.'],
+        ['Carlie · Inferno Blaze II', 'At five stars and weapon Lv. 10–30, a carried follow-up fires only after Carlie’s own tactic. No tactic cast means no follow-up. Each shot uses the same damage formula and targeting rules, but its timing can change the target hit, total damage and the outcome.'],
+        ['Marshall · Command: Ultimate Reset', 'If the original report lists a Lv. 30 follow-up on a weapon below Lv. 30, that effect is excluded for the entire simulated battle. Existing Lv. 30 behavior is unchanged.']
+      ],
+      scope: 'These corrections require an original ordinary PvP report that confirms two player sides, the selected side and the carried skills. A correction stays off if its records are missing or conflict. The default V4 engine is unchanged.',
+      diagnosticTitle: 'Diagnostic only: Swift’s Burn',
+      diagnostic: 'An optional offline trace marks possible Burn targets in the first retained fight only. It adds no Burn, damage or skill and is not a total for the batch.'
+    },
     focus: {
       title: "New skill rules in this build",
       rows: [
@@ -193,6 +215,17 @@ const copy = {
     }
   },
   de: {
+    corrections: {
+      title: 'Drei Korrekturen zur Auslösung von Fertigkeiten',
+      rows: [
+        ['DVA · Overdrive', 'Bei fünf Sternen, Waffenstufe 30 und zwei lebenden gegnerischen Fronthelden zählt das Modell den Einsatz laut Fertigkeitsbeschreibung zu Kampfbeginn. Trifft der Angriff, wird der Schaden wie bisher nach etwa 1,14 s verrechnet. Kein zusätzlicher Schaden, kein garantierter Treffer auf den Gorilla.'],
+        ['Carlie · Pyro-Chaos II', 'Bei fünf Sternen und Waffenstufe 10–30 folgt der mitgeführte Folgeschuss nur auf Carlies eigene Taktik. Ohne diese Taktik entfällt der Folgeschuss. Schadensformel und Zielauswahlregeln pro Schuss bleiben gleich. Der Zeitpunkt kann das tatsächliche Ziel, den Gesamtschaden und den Kampfausgang ändern.'],
+        ['Marshall · Befehl: Ultimatives Zurücksetzen', 'Führt der Originalbericht bei einer Waffe unter Stufe 30 einen Folgeeffekt auf, der erst mit Stufe 30 freigeschaltet wird, bleibt er im gesamten simulierten Kampf aus. Für Waffenstufe 30 ändert sich nichts.']
+      ],
+      scope: 'Diese Korrekturen gelten nur, wenn der Originalbericht eines normalen PvP-Kampfs beide Spielerseiten, die gewählte Seite und die ausgerüsteten Fertigkeiten bestätigt. Fehlen Angaben oder widersprechen sie sich, greift die jeweilige Korrektur nicht. Die Standard-Engine V4 bleibt unverändert.',
+      diagnosticTitle: 'Nur zur Diagnose: Swifts Brandeffekt',
+      diagnostic: 'Ein optionales Offline-Protokoll markiert mögliche Brandziele nur im ersten aufgezeichneten Kampf. Es fügt weder Brandeffekte, Schaden noch Fertigkeiten hinzu und ist keine Gesamtstatistik der Simulation.'
+    },
     focus: {
       title: "Neue Fertigkeitsregeln in dieser Version",
       rows: [
@@ -307,6 +340,15 @@ export function progressEngineHtml(language) {
     </section>
     <section class="progress-block" aria-labelledby="progress-stage-done">
       ${stage(1)}
+      <div class="progress-release-group" data-progress-skill-corrections>
+        <h4>${esc(c.corrections.title)}</h4>
+        ${noteList(c.corrections.rows)}
+        <p data-progress-correction-scope>${esc(c.corrections.scope)}</p>
+        <details data-progress-offline-diagnostic>
+          <summary>${esc(c.corrections.diagnosticTitle)}</summary>
+          <p>${esc(c.corrections.diagnostic)}</p>
+        </details>
+      </div>
       <div class="progress-release-group" data-progress-current-rules>
         <h4>${esc(c.focus.title)}</h4>
         ${noteList(c.focus.rows)}
