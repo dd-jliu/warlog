@@ -1,19 +1,26 @@
 # Unique weapon icons
 
-The 60 files in this directory (`cell_01.webp` .. `cell_60.webp`, 64x64, 240 KB)
-are the unique weapon icons of the 15 heroes that own one, four tiers each
-(weapon level 1-9, 10-19, 20-29 and 30+). `tools/dict/weapons-map.json` maps
-each hero id to its four cells; `tools/dict/build_weapons.py` inlines them into
-`src/dict/weapons.js`.
+The 60 files in this directory (`cell_01.webp` .. `cell_60.webp`, 64x64) are the
+unique weapon icons of the 15 heroes that own one, four tiers each (weapon
+level 1-9, 10-19, 20-29 and 30+). They total 133,324 bytes of image data
+(~130.2 KiB); `du -sk` reports 244 KB because each small file occupies a 4 KB
+filesystem block. `tools/dict/weapons-map.json` maps each hero id to its four
+cells; `tools/dict/build_weapons.py` inlines them into `src/dict/weapons.js`.
 
 ## Source
 
 - Reverse-engineering repository: `Ogxcoders/last-war-survival-game-RE`
-- Release tag: `assets-1.0.328` (commit `23be695cfa227a235396568fde31ed136d579c6a`)
-- Archive: `LastWar_1.0.328_Assets_Part1_UI_Icons.zip` (498,004,792 bytes)
+- Release zip: tag `assets-1.0.328` points at commit
+  `e1c94f0d9acee838ae61fcc7b37c8a9d6b1bd26b`; the archive
+  `LastWar_1.0.328_Assets_Part1_UI_Icons.zip` (498,004,792 bytes) comes from
+  that tag
 - Members: `UI_Icons/text/zxl_zhanbao_wuqi01..28.png` and
   `UI_Icons/text/zyf_zhanbao_wuqi30..61.png` (162x170 PNG)
-- Table: `tables_lua/lw_hero_unique_weapon.lua` (`hero`, `lv`, `model_icon_path`)
+- Table: `tables_lua/lw_hero_unique_weapon.lua` (`hero`, `lv`, `model_icon_path`),
+  taken from `main@23be695cfa227a235396568fde31ed136d579c6a` (sha256
+  `edf10249df323a79e5d7619d2c0aade9a292057ffb63e5498a09d003cbfd20bc`). The table
+  is absent at the tag commit (it was added later in `a9031543`), so the zip
+  and the table come from different commits.
 
 The PNGs were read member by member from the zip central directory with HTTP
 Range requests (the pattern in `tools/dict/fetch_assets.py`); the archive was

@@ -21,6 +21,59 @@ const player = {
   gorilla: { id: 1000000, name: 'Mooncake', hp: 12449978, power: 6529838, rankLv: 43, skills: [], train: { bond: { level: 40, grade: 10, tier: 4 }, jointAttack: 250, defenseSupport: 250, survivalTraining: 219 } }
 }
 
+// A tiny read-only tag scanner for the rendered card markup: it records nesting and the
+// source offsets of every element, enough to assert where the level and the star row sit
+// without shipping a DOM dependency or matching brittle whole-string literals.
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr', 'path'])
+function parseNodes(html) {
+  const root = { tag: '#root', classes: [], start: 0, end: html.length, parent: null, children: [] }
+  const stack = [root]
+  const re = /<(\/?)([a-zA-Z][\w-]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/g
+  let m
+  while ((m = re.exec(html))) {
+    const [raw, closing, rawTag, attrs] = m
+    const tag = rawTag.toLowerCase()
+    if (closing) {
+      for (let i = stack.length - 1; i > 0; i--) {
+        if (stack[i].tag !== tag) continue
+        stack[i].end = m.index + raw.length
+        stack.length = i
+        break
+      }
+      continue
+    }
+    const cls = attrs.match(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/)
+    const parent = stack[stack.length - 1]
+    const node = { tag, classes: ((cls && (cls[1] || cls[2] || cls[3])) || '').split(/\s+/).filter(Boolean), start: m.index, end: null, parent, children: [] }
+    parent.children.push(node)
+    if (/\/\s*$/.test(attrs) || VOID_TAGS.has(tag)) node.end = m.index + raw.length
+    else stack.push(node)
+  }
+  return root
+}
+function findByClass(node, cls, out = []) {
+  for (const child of node.children) {
+    if (child.classes.includes(cls)) out.push(child)
+    findByClass(child, cls, out)
+  }
+  return out
+}
+const isDescendant = (node, ancestor) => {
+  for (let p = node.parent; p; p = p.parent) if (p === ancestor) return true
+  return false
+}
+// The rules of the inline <style> block as { selector, body } pairs.
+function styleRules(html) {
+  const style = (html.match(/<style[^>]*>([\s\S]*?)<\/style>/) || [])[1] || ''
+  const rules = []
+  const re = /([^{}]+)\{([^{}]*)\}/g
+  let m
+  while ((m = re.exec(style))) rules.push({ selector: m[1].trim(), body: m[2] })
+  return rules
+}
+const selectorParts = selector => selector.split(',').map(s => s.trim()).filter(Boolean)
+const classSelector = cls => new RegExp('(^|[\\s>+~])\\.' + cls + '\\b')
+
 describe('hero stars', () => {
   it('maps rank to 0-5 stars with floor((rank-1)/5)', () => {
     expect([1, 6, 11, 16, 21, 26].map(heroStars)).toEqual([0, 1, 2, 3, 4, 5])
@@ -204,4 +257,58 @@ describe('hero card and weapon card on both pages', () => {
     expect(squad).not.toContain('26 ★')
     expect(pages('sim')).not.toContain('英雄数据')
   })
+  it('keeps the level inside the portrait face and the star row after the face in sim and squad', () => {
+    for (const mode of ['sim', 'squad']) {
+      const html = pages(mode)
+      const tree = parseNodes(html)
+      const cards = findByClass(tree, 'hcard')
+      expect(cards).toHaveLength(5)
+      const levels = []
+      for (const card of cards) {
+        const faces = findByClass(card, 'hface')
+        const stars = findByClass(card, 'hstars')
+        const lvs = findByClass(card, 'hlv')
+        expect(faces).toHaveLength(1)
+        expect(stars).toHaveLength(1)
+        expect(lvs).toHaveLength(1)
+        const [faceEl] = faces, [starsEl] = stars, [lvEl] = lvs
+        // Lv. must be a descendant of the portrait face so it overlays the lower-left corner.
+        expect(isDescendant(lvEl, faceEl)).toBe(true)
+        expect(lvEl.start).toBeGreaterThan(faceEl.start)
+        expect(lvEl.end).toBeLessThanOrEqual(faceEl.end)
+        // The star row must be a card child outside the face, after the face closes in document order.
+        expect(isDescendant(starsEl, faceEl)).toBe(false)
+        expect(isDescendant(starsEl, card)).toBe(true)
+        expect(starsEl.start).toBeGreaterThanOrEqual(faceEl.end)
+        expect(html.slice(lvEl.start, lvEl.end).replace(/<[^>]*>/g, '')).toMatch(/^Lv\.\d+$/)
+        levels.push(html.slice(lvEl.start, lvEl.end).replace(/<[^>]*>/g, ''))
+      }
+      expect(levels).toEqual(['Lv.175', 'Lv.100', 'Lv.80', 'Lv.60', 'Lv.90'])
+    }
+  })
+
+  it('keeps the level positioned inside the face and keeps the star row out of the face in CSS', () => {
+    const page = readFileSync(resolve('src/page.html'), 'utf8')
+    const rules = styleRules(page)
+    const withClass = cls => rules.filter(r => selectorParts(r.selector).some(sel => classSelector(cls).test(sel)))
+    const lvRules = withClass('hlv')
+    expect(lvRules.length).toBeGreaterThan(0)
+    const lvCss = lvRules.map(r => r.body).join(';')
+    expect(lvCss).toMatch(/position\s*:\s*absolute/)
+    expect(lvCss).toMatch(/(?:^|;)\s*left\s*:/)
+    expect(lvCss).toMatch(/(?:^|;)\s*bottom\s*:/)
+    const starRules = withClass('hstars')
+    expect(starRules.length).toBeGreaterThan(0)
+    for (const rule of starRules) {
+      expect(rule.body).not.toMatch(/position\s*:\s*absolute/)
+      for (const sel of selectorParts(rule.selector)) expect(sel).not.toMatch(/\.hface\b/)
+    }
+    // No rule may relocate or hide the star row inside the face.
+    for (const rule of rules) {
+      const joined = selectorParts(rule.selector).join(', ')
+      expect(joined).not.toMatch(/\.hface\b.*\.hstars\b|\.hstars\b.*\.hface\b/)
+    }
+    for (const rule of withClass('hface')) expect(rule.body).not.toMatch(/hstars/)
+  })
 })
+

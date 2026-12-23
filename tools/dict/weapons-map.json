@@ -93,9 +93,12 @@
   "_source": {
     "repo": "Ogxcoders/last-war-survival-game-RE",
     "release": "assets-1.0.328",
-    "commit": "23be695cfa227a235396568fde31ed136d579c6a",
+    "release_commit": "e1c94f0d9acee838ae61fcc7b37c8a9d6b1bd26b",
     "table": "tables_lua/lw_hero_unique_weapon.lua (hero, lv, model_icon_path)",
-    "pack": "LastWar_1.0.328_Assets_Part1_UI_Icons.zip (UI_Icons/text/zxl_zhanbao_wuqi01..28.png, zyf_zhanbao_wuqi30..61.png)",
+    "table_commit": "main@23be695cfa227a235396568fde31ed136d579c6a",
+    "table_sha256": "edf10249df323a79e5d7619d2c0aade9a292057ffb63e5498a09d003cbfd20bc",
+    "pack": "LastWar_1.0.328_Assets_Part1_UI_Icons.zip (UI_Icons/text/zxl_zhanbao_wuqi01..28.png, zyf_zhanbao_wuqi30..61.png), from release tag assets-1.0.328",
+    "note": "The zip comes from tag assets-1.0.328, which points at commit e1c94f0d9acee838ae61fcc7b37c8a9d6b1bd26b. lw_hero_unique_weapon.lua is not present at that tag commit (added later in a9031543) and was taken from main@23be695cfa227a235396568fde31ed136d579c6a instead.",
     "extraction": "Range-read each wanted entry from the zip central directory (tools/dict/fetch_assets.py pattern); never the whole archive. Each PNG was compared one by one with assets/weapons/cell_NN.webp after normalising the content bounding box (correlation 0.83-0.98 for the 57 plain icons; the 3 grey-background icons zyf 51/52/53 were matched visually to cell_15/51/34).",
     "license": "The reverse-engineering repo ships no LICENSE; its README states that game assets and code belong to their respective owners and are provided for educational and research purposes only. Only the 64x64 webp copies already in assets/weapons are shipped here."
   },
