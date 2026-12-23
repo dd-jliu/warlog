@@ -292,9 +292,12 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       applied.push({side:j,slot:u.slot,...next.applied});return next.unit
     })
   }
+  let swiftAllUnits
+  const swiftPeers = useBuffs ?
+    ()=>swiftAllUnits??=lineups.map((heroes,j)=>[...heroes,...supportOf(pair[j])]) : null
   const swiftReports=Object.hasOwn(opts,'swiftPursuitReports')?opts.swiftPursuitReports:opts.openedReports
   if(!isDemo&&Array.isArray(swiftReports)&&swiftReports.length===2)for(const [side,p] of pair.entries()){
-    const receipt=linkSwiftPursuit(p,swiftReports[side],lineups[side])
+    const receipt=linkSwiftPursuit(p,swiftReports[side],lineups[side],swiftPeers,side)
     if(receipt)applied.push({side,...receipt})
   }
   // The unedited roster was used above; removing an impossible carry must

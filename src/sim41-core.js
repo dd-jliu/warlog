@@ -148,7 +148,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     const hp = units.map(s => s.map(u => u.hp))
     const next = units.map((s,j) => s.map((u,k) => u.skills.map((sk,i) => swiftLinks[j][k]?.children.has(i)?Infinity:(sk.at ?? sk.every))))
     // The buffs each unit carries: buff id -> the moment it runs out and what it changes. A second
-    // application of the same buff replaces the first.
+    // application replaces the first except for the source-scoped Swift ATK counter below.
     const carried = units.map(s => s.map(() => new Map()))
     // The shields each unit carries: what is left of every grant, and when it runs out.
     const shields = units.map(s => s.map(() => []))
@@ -463,6 +463,14 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 luciusBasePrimaryGrantsBySide[side]++
                 carried[side][selected].set(buff.id, { until: at + LUCIUS_BASE_PRIMARY_MS,
                   primaryStockOrderUntil: at + buff.every, effects: buff.effects })
+              } else if (swift?.stack===buff && swift.children.has(as) && sk.id===501562 &&
+                  side===aj && selected===ak && regular) {
+                // One self grant per linked tactic, not per hit, projectile or
+                // unrelated cast. Replace the old 75151 grant, never multiply it
+                // again. Keep the fitted dealt-state denominator/exponent and RNG.
+                const own=carried[side][selected]
+                const stacks=(own.get(buff.id)?.swiftStacks??0)+1
+                own.set(buff.id,{until:Infinity,swiftStacks:stacks,effects:new Map([[75151,stacks/10]])})
               } else {
                 carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })
                 if (murphyObserver && buff.id === 500615)

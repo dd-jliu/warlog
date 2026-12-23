@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import {checkMarkerInBrowser} from './simulator-scarlett-top.browser-cases.mjs'
 export function makeSwiftCases({u,l,f,read,toPlayer,fixtures}){
  return ['eligible','state-only','no-parent','duel','unknown-awakening'].map((key,i)=>{
@@ -14,4 +15,8 @@ export function makeSwiftCases({u,l,f,read,toPlayer,fixtures}){
   fixtures.push(p);return {id,name,key,eligible:i<3,bin:pack.toString('base64')}
  })
 }
-export const checkSwift=opts=>checkMarkerInBrowser(opts,{en:/^A Swift · Winning Pursuit: (Carried effects wait|Not scheduled)/,zh:/^A 斯威夫特 · 乘胜追击: (已携带的效果|未安排触发)/,de:/^A Swift · Nachsetzen: (Mitgeführte Zusatzeffekte|Nicht eingeplant)/})
+export const checkSwift=opts=>checkMarkerInBrowser(opts,{en:/^A Swift · Winning Pursuit: (Carried effects wait|Not scheduled)/,zh:/^A 斯威夫特 · 乘胜追击: (已携带的效果|未安排触发)/,de:/^A Swift · Nachsetzen: (Mitgeführte Zusatzeffekte|Nicht eingeplant)/}, (lines,lang,version,key)=>{
+ const text={en:/10% ATK.*more than four stacks are unverified/,zh:/攻击再增加10%.*超过四层未经实战验证/,de:/um weitere 10 %.*mehr als vier Stapel sind nicht bestätigt/}[lang]
+ assert.equal(lines.filter(line=>text.test(line)).length,
+   version==='v4.1'&&['eligible','state-only'].includes(key)?1:0,'wrong Swift stack disclosure: '+key+' '+lang+' '+version)
+})

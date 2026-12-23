@@ -1,5 +1,6 @@
 // Swift's explicitly carried Winning Pursuit components share a source parent, not a clock.
-// Source-estimated ordering only. No new damage model, target selector or Burn handling.
+// Source-estimated ordering and an optional tooltip-estimated five-star self ATK grant.
+// No new direct-damage ratio, selector or Burn handling.
 import {swiftStageVetoIndexes} from './sim41-swift-stage.js'
 import {heroes} from './dict/heroes.js'
 import {skillName} from './dict/skillnames.js'
@@ -164,7 +165,31 @@ export function swiftStageVetoNotes(xs,lang){
    de:'Waffenstufe '+x.weapon+': '+what+' noch nicht freigeschaltet und hier nicht ausgelöst.'})[l]
  })
 }
-export function linkSwiftPursuit(p,r,team) {
+// Five-star Weakness Targeting II's post-tactic ATK stack. This is a strict
+// subset of the existing private parent receipt, not another clock. The current
+// tooltip says unlimited; archive 1.0.328 has max_level=4, so the upper tail is
+// explicitly an Alpha estimate. Lower-star parents are not scheduled here.
+function stackWriter(scope,u,parent,stateIndex,allUnits,side) {
+ if(parent<0||stateIndex<0||!allUnits||![0,1].includes(side))return null
+ const opening=scope.wire.projection.effects
+ if(!Array.isArray(opening)||opening.some(e=>e.effectId===75151))return null
+ const attacks=opening.filter(e=>e.effectId===50015)
+ if(attacks.length!==1||!Number.isFinite(u.attack)||!(u.attack>0)||attacks[0].value!==u.attack)return null
+ const writer=u.skills[stateIndex]?.buffs?.[0]
+ if(!writer||writer.id!==501515||writer.onEnemy!==false||writer.count!==1||!(writer.selfWeight>0)||
+    writer.slots?.size!==0||writer.effects?.size!==1||writer.effects.get(75151)!==.10)return null
+ // Two live marker ids can supply 75151. The generic reader keeps one value
+ // per effect id; do not silently decide how a different 75151 writer stacks.
+ // Include both teams and support; finite grant windows or observed draw order
+ // are not sufficient to rule out overlap. Pure self-writes on other actors
+ // cannot reach this Swift. Keep stock on a potential same-recipient overlap.
+ for(const [j,team] of allUnits().entries())for(const actor of team)for(const sk of actor.skills)for(const b of sk.buffs){
+  if(b===writer||(b.onEnemy?1-j:j)!==side||!(b.id===501515||b.effects.has(75151)))continue
+  if(b.slots.size||(!b.onEnemy&&actor===u&&b.selfWeight>0))return null
+ }
+ return writer
+}
+export function linkSwiftPursuit(p,r,team,allUnits,side) {
  const scope=verified(p,r)
  if(!scope)return null
  const u=team[scope.slot-1]
@@ -179,9 +204,10 @@ export function linkSwiftPursuit(p,r,team) {
     s.ratio>0&&s.enemyCount===3&&s.buffs?.length===0)
  if(!cc.every((i,k)=>stock(u.skills[i],children[k]))||(parent>=0&&!stock(u.skills[parent],PARENT)))return null
  // Private identity, not a writable property on the player or a caller-provided fixture.
- links.set(u,{parent,children:new Set(cc)})
+ const stack=stackWriter(scope,u,parent,idx(STATE),allUnits,side)
+ links.set(u,{parent,children:new Set(cc),stack})
  return {kind:KIND,slot:u.slot,heroId:HERO,skillId:PARENT,weapon:scope.ew,children,parentScheduled:parent>=0,
-  evidence:'skill-table-estimate',reportVerified:false,sourceVersion:'1.0.328'}
+  ...(stack?{attackStackStep:.10}:{}),evidence:'skill-table-estimate',reportVerified:false,sourceVersion:'1.0.328'}
 }
 export const swiftPursuitLink=u=>links.get(u)
 export const isSwiftPursuitReceipt=x=>x?.kind===KIND&&x.heroId===HERO&&x.skillId===PARENT&&[0,1].includes(x.side)&&
@@ -197,6 +223,11 @@ export function swiftPursuitNotes(xs,lang) {
    : {en:'Not scheduled: this Swift has no scheduled parent tactic (skill-table estimate).',
       de:'Nicht eingeplant: Für diesen Swift ist die auslösende Taktik nicht eingeplant (Schätzung aus der Skilltabelle).',
       zh:'未安排触发：这名斯威夫特没有已安排释放的对应战技（技能表估算）。'}[l]
-  return 'AB'[x.side]+' '+(heroes[HERO][l]??heroes[HERO].name)+' · '+label+': '+msg
+  const stacking=x.attackStackStep===.10&&x.parentScheduled&&x.children.includes(STATE)?{
+    en:' Each five-star tactic self-grant adds 10% ATK until battle end. Uncapped per the tooltip; more than four stacks are unverified.',
+    de:' Jede Selbstvergabe der 5-Sterne-Taktik erhöht ANG bis zum Kampfende um weitere 10 %. Laut Spieltext unbegrenzt; mehr als vier Stapel sind nicht bestätigt.',
+    zh:' 五星战技每次给自身加成时，攻击再增加10%，持续到战斗结束。按当前游戏说明不设上限；超过四层未经实战验证。'
+   }[l]:''
+  return 'AB'[x.side]+' '+(heroes[HERO][l]??heroes[HERO].name)+' · '+label+': '+msg+stacking
  })
 }

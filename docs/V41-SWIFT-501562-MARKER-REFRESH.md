@@ -1,6 +1,8 @@
 # Swift 501562: separate the two self markers and their repeat records
 
-**Decision: Keep the current V4/V4.1 forecast.** On the two opened controls, Swift's attack marker was recorded again while the preceding record still had a distant nominal end. There is no comparable repeat witness for the mitigation marker. This supports tracking the two field writes separately. It does not establish a grant condition, effective duration, refresh policy, or an Alpha prediction rule.
+**Original report-only conclusion:** keep the then-current V4/V4.1 forecast. On the two opened controls, Swift's attack marker was recorded again while the preceding record still had a distant nominal end. There is no comparable repeat witness for the mitigation marker. This supports tracking the two field writes separately. It does not establish a grant condition, effective duration, refresh policy, or an Alpha prediction rule.
+
+**Later Alpha change:** the [five-star ATK stacking rule](V41-SWIFT-ATTACK-STACK.md) uses additional current-tooltip evidence, not a reinterpretation of these four-add traces. V4 and the recorded mitigation conclusions remain unchanged.
 
 ## Exact scope
 

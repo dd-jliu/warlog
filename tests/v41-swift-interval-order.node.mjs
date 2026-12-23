@@ -38,8 +38,10 @@ function checkedNativeCore(source) {
   // children. This fixture has neither an opening receipt nor either child.
   // Its native release clock, payout, shield debit, draws and transform anchors
   // are unchanged from 9e185d208a0d8737a9ca65b4064acfb56cfad113e07e2f3c03018b36512d9ae5.
+  // WL-384 changes only the source-linked five-star self-state writer; the
+  // fixture has no such writer. Retain the complete cross-revision payout/RNG comparison.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '39225daef9354a6980ea7935b60c97f65461841028f43dd1cb961ae7f531ee93','native core drift; review fixture transform before running')
+    '72b9d5d2b3583354a529f70aa7beb0d11522da76dba6b2d09a3a00cf4bfad458','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)
