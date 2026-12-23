@@ -32,8 +32,8 @@ export function pairWithGorillaEntry(pair,reports,meta){
 export function gorillaEntryNotes(rows,lang){
   return rows.filter(isGorillaEntry).map(({side,entry,capacity})=>{
     const s=side===0?'A':'B'
-    if(lang==='zh')return s+' 的 Gorilla 按实际入场的 '+entry+' 名士兵计算，而不是带兵上限 '+capacity+'。'
-    if(lang==='de')return s+': Für den Gorilla zählen '+entry+' angetretene Soldaten statt der Kapazität von '+capacity+'.'
-    return s+': The Gorilla entered with '+entry+' troops; its capacity of '+capacity+' is not used as the deployed count.'
+    if(lang==='zh')return s+' Gorilla 按实际入场的 '+entry+' 名士兵计算，而不是带兵上限 '+capacity+'。'
+    if(lang==='de')return s+' Für den Gorilla zählen '+entry+' angetretene Soldaten statt der Kapazität von '+capacity+'.'
+    return s+' The Gorilla entered with '+entry+' troops; its capacity of '+capacity+' is not used as the deployed count.'
   })
 }

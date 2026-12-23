@@ -30,9 +30,9 @@ export async function checkGorillaEntryInBrowser(opts){
   })()`)
   const seeds=new Map(), rendered=[]
   const receipt=await checkMarkerInBrowser(opts,{
-  en:/^A: The Gorilla entered with 50 troops; its capacity of 350/,
-  zh:/^A 的 Gorilla 按实际入场的 50 名士兵计算，而不是带兵上限 350/,
-  de:/^A: Für den Gorilla zählen 50 angetretene Soldaten statt der Kapazität von 350/
+  en:/^A The Gorilla entered with 50 troops; its capacity of 350/,
+  zh:/^A Gorilla 按实际入场的 50 名士兵计算，而不是带兵上限 350/,
+  de:/^A Für den Gorilla zählen 50 angetretene Soldaten statt der Kapazität von 350/
 },undefined,async({lang,version,fixture})=>{
     const cur=await readout(),run=fixture.key+':'+version
     assert.match(cur.seed,/^\d+$/);if(seeds.has(run))assert.equal(cur.seed,seeds.get(run));else seeds.set(run,cur.seed)
