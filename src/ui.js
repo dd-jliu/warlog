@@ -15,6 +15,7 @@ import { readSimulationSelections, writeSimulationSelection, resolveSimulationSe
 import { backup } from './backup.js'
 import { swapGear } from './gear.js'
 import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
+import { lacksWeaponStrengthen, fillFromReport } from './squad-backfill.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { builtinModel4, isV4 } from './sim4.js'
 import { v41BasicStarNotes, v41KimberlyTriggerNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
@@ -391,22 +392,6 @@ function withOverlordData(player){
  const source=[...same].sort((a,b)=>compareSquadPower(b,a))[0]
  return {...player,gorilla:{...player.gorilla,train:source.gorilla.train}}
 }
-// A player saved before the Overlord or weapon strengthen data was read carries no bond rating
-// or strengthen lists; the report it came from has them, so the record is filled from that
-// report when the report is still on this device.
-const lacksWeaponStrengthen=p=>!Array.isArray(p?.heroes)||p.heroes.some(h=>!Array.isArray(h?.weaponStrengthen))
-async function fillFromReport(player){
- const needsTrain=!!player?.gorilla&&!player.gorilla.train
- if(!needsTrain&&!lacksWeaponStrengthen(player))return player
- try{
-  const bytes=await ensureReport(player.reportId)
-  const report=read(bytes)
-  const filled=fillSquadFromReport(player,toPlayer(report,player.side))
-  const fixedTrain=needsTrain&&!!filled.gorilla?.train
-  const fixedWeapon=lacksWeaponStrengthen(player)&&!lacksWeaponStrengthen(filled)
-  return fixedTrain||fixedWeapon?filled:player
- }catch{return player}
-}
 // Keep the refreshed record in the library, so the next visit shows it right away.
 function saveFilled(filled){
  const next=squadSnapshots.map(q=>q.reportId===filled.reportId&&q.side===filled.side?{...q,...filled}:q)
@@ -417,10 +402,10 @@ let squadRefreshing=false
 async function refreshSquadPlayer(){
  if(squadRefreshing)return
  const player=squadCurrent
- if(!player||(player.gorilla&&player.gorilla.train&&!lacksWeaponStrengthen(player)))return
+ if(!player||!lacksWeaponStrengthen(player))return
  squadRefreshing=true
  try{
-  const filled=await fillFromReport(player)
+  const filled=await fillFromReport(player,ensureReport)
   if(filled===player)return
   saveFilled(filled)
   draw()
@@ -869,7 +854,7 @@ export async function pickPlayer(i,key){
  pendingPicks[i]=pick
  activeSimulation=null
  paintSimulationProgress()
- const filled=await fillFromReport(player)
+ const filled=await fillFromReport(player,ensureReport)
  // A slower selection must not replace a newer one or survive a page change.
  if(pendingPicks[i]!==pick)return
  if(filled!==player)saveFilled(filled)

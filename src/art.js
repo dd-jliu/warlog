@@ -72,14 +72,15 @@ export const weaponBuffIcon=slot=>weaponBuffIcons[slot]||''
 export function weaponBuffSlots(list){
  const bySlot=new Map()
  for(const entry of Array.isArray(list)?list:[]){
-  const slot=Number(entry?.slot),lv=Number(entry?.lv)
-  if(!Number.isInteger(slot)||slot<1||slot>3||!Number.isFinite(lv)||lv<=0)continue
+  const slot=entry?.slot,lv=entry?.lv
+  if(typeof slot!=='number'||!Number.isInteger(slot)||slot<1||slot>3)continue
+  if(typeof lv!=='number'||!Number.isInteger(lv)||lv<=0)continue
   if(!bySlot.has(slot))bySlot.set(slot,lv)
  }
  return [...bySlot].sort((a,b)=>a[0]-b[0]).map(([slot,lv])=>({slot,lv}))
 }
 export function weaponBuffBadges(strengthen,weaponLevel){
- if(weaponLevel!==undefined&&!(Number(weaponLevel)>0))return ''
+ if(!(Number.isFinite(weaponLevel)&&weaponLevel>0))return ''
  const slots=weaponBuffSlots(strengthen)
  if(!slots.length)return ''
  return '<span class="wbuffs">'+slots.map(({slot,lv})=>{
