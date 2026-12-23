@@ -40,8 +40,11 @@ function checkedNativeCore(source) {
   // are unchanged from 9e185d208a0d8737a9ca65b4064acfb56cfad113e07e2f3c03018b36512d9ae5.
   // WL-384 changes only the source-linked five-star self-state writer; the
   // fixture has no such writer. Retain the complete cross-revision payout/RNG comparison.
+  // WL-386 adds four opt-in observer lines (one import, two-line construction, one call).
+  // Removing just those lines reproduces the previous core byte-for-byte; the fixture
+  // never requests this observer. Compare its clock, payments, shield ledger and RNG unchanged.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '72b9d5d2b3583354a529f70aa7beb0d11522da76dba6b2d09a3a00cf4bfad458','native core drift; review fixture transform before running')
+    '0a5dbda3e5df40df61ab14a8caa1fdc17090e9a69902721bbf4aaffb1ccc22c6','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

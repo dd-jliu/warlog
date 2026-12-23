@@ -1928,6 +1928,12 @@ at 675. First declarations are 1,650/2,400/3,150/3,900 in …0520 and
   buff 501520 (340 changes) or 30,000 for 501640 (499 changes).
   The generator uses time + buffDuration as expiry. Test absolute expiry
   on these two buffs before generalizing or attributing a model error.
+- Swift's pinned 1.0.328 enhanced basic and tactic each request one Burn
+  stack on a recipient; the localized Burn card says 10% physical ATK per
+  second while its raw effect tuple contains 0.08. Neither this coefficient
+  difference nor the 340 time observations resolves tick ownership, payout,
+  stacking or refresh. See [the opt-in application-opportunity trace](V41-SWIFT-BURN-APPLICATIONS.md);
+  its counter is neither active Burn stacks nor damage.
 - In …6626, phase 8 at 18,180 ms, caster 6 / skill 501963 creates index
   23 (hero 450019, summonId 1). Its skill 501965 crit at 19,124 ms
   equals caster 6's `stat.summonDamage` (526,419). Phase 9 at 28,180 ms

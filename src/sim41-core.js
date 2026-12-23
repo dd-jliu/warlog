@@ -1,4 +1,5 @@
 import {swiftPursuitLink} from './sim41-swift-pursuit.js'
+import { swiftBurnTrace } from './sim41-swift-burn-trace.js'
 import { WILLIAMS_TOP_WINDOW, usesWilliamsTopWindow } from './sim41-williams-top-window.js'
 import { usesScarlettArmor } from './sim41-scarlett-armor-amount.js'
 import { SCARLETT_TOP_WINDOW, usesScarlettTopWindow } from './sim41-scarlett-top-self.js'
@@ -210,6 +211,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       return out
     }
     const events = wantTrace && run === 0 ? [] : null
+    const burnTrace = events && opts.trace === true && opts.offlineSwiftBurnTrace === true && useBuffs
+      ? swiftBurnTrace(units, heroes) : null
     const murphyObserver = events && opts.offlineMurphyTypedTrace === true && opts.murphyWriters instanceof WeakMap
       ? murphyTraceObserver(opts.murphyWriters) : null
     for (;;) {
@@ -503,6 +506,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           list.push({ skill: sk.id, until: at + sk.shield.every, left: (amount * p.w) / total })
         }
       }
+      if (burnTrace) burnTrace(aj, me, as, sk, hits)
       note(hits)
       // Only a completed same-owner parent dispatch with an attempted target earns one
       // credit per already-carried component. Absorption, zero damage and HP loss are
