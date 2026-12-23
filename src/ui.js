@@ -1,3 +1,4 @@
+import {hasCarlieFollowup,carlieFollowupReport,carlieFollowupNotes} from './sim41-carlie-followup.js'
 import {isMarshallStageCarry,marshallStageReport,marshallStageNotes} from './sim41-marshall-stage.js'
 import {isSwiftStageVetoCarry,swiftVetoReport,isSwiftStageVetoReceipt,swiftStageVetoNotes,isSwiftPursuitCarry,swiftPursuitReport,isSwiftPursuitReceipt,swiftPursuitNotes} from './sim41-swift-pursuit.js'
 import {isMarshallLowEstimate,isMarshallLowCarry} from './sim41-marshall-low-command.js'
@@ -130,7 +131,7 @@ function drawEngineResult(){
   const sec=new Intl.NumberFormat(language,{maximumFractionDigits:3}).format(x.clockMs/1000)
   lines.push(language==='zh'?`Marshall 的已核对战技从 ${sec} 秒开始，每 ${sec} 秒一次。`:language==='de'?`Marshalls geprüfte Taktik startet nach ${sec} s und wiederholt sich alle ${sec} s.`:`Marshall’s verified tactic begins at ${sec} s and repeats every ${sec} s.`)
  }
- lines.push(...swiftPursuitNotes(last.engineApplied,language),...swiftStageVetoNotes(last.engineApplied,language),...marshallStageNotes(last.engineApplied,language))
+ lines.push(...carlieFollowupNotes(last.engineApplied,language),...swiftPursuitNotes(last.engineApplied,language),...swiftStageVetoNotes(last.engineApplied,language),...marshallStageNotes(last.engineApplied,language))
  lines.push(...adamBaseNotes(last.engineApplied,language))
  lines.push(...v41BasicStarNotes(last.engineApplied,language,skillName))
  lines.push(...v41KimberlyTriggerNotes(last.engineApplied,language))
@@ -929,6 +930,8 @@ export async function run(){
   const gorillaEntryReports=selectedOriginals?.map((r,i)=>browserGorillaEntryReport(sides[i],r,binaries.get(sides[i].reportId),selected[i].player))
   const marshallStageReports=sides.some(p=>p?.heroes?.some(isMarshallStageCarry))?selectedOriginals?.map((view,i)=>
     marshallStageReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player)):undefined
+  const carlieFollowupReports=requestedEngine==='v4.1'&&sides.some(p=>p?.heroes?.some(hasCarlieFollowup))?selectedOriginals?.map((view,i)=>
+    carlieFollowupReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player)):undefined
   const swiftVetoReports=sides.some(p=>p?.heroes?.some(isSwiftStageVetoCarry))?selectedOriginals?.map((view,i)=>
     swiftVetoReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player)):undefined
   const swiftPursuitReports=sides.some(p=>p?.heroes?.some(isSwiftPursuitCarry))?selectedOriginals?.map((view,i)=>
@@ -955,7 +958,7 @@ export async function run(){
     v41BrowserScarlettTopReport(sides[i],report,binaries.get(sides[i].reportId)))
   const luciusBasePrimaryReports=openedReports?.map((report,i)=>
     v41BrowserLuciusBasePrimaryReport(sides[i],report,binaries.get(sides[i].reportId)))
-  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,basicStarOriginReports,basicStarOriginViews:selectedOriginals,swiftPursuitReports,swiftVetoReports,marshallStageReports,gorillaEntryReports,marshallLowReports,williamsLowReports,adamBaseReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettArmorReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
+  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,basicStarOriginReports,basicStarOriginViews:selectedOriginals,carlieFollowupReports,swiftPursuitReports,swiftVetoReports,marshallStageReports,gorillaEntryReports,marshallLowReports,williamsLowReports,adamBaseReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettArmorReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
   })
   if(!sim||!job.isCurrent())return

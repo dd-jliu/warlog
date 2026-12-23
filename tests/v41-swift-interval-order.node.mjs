@@ -43,8 +43,10 @@ function checkedNativeCore(source) {
   // WL-386 adds four opt-in observer lines (one import, two-line construction, one call).
   // Removing just those lines reproduces the previous core byte-for-byte; the fixture
   // never requests this observer. Compare its clock, payments, shield ledger and RNG unchanged.
+  // WL-380 adds the proven Carlie parent-link gate. This Swift/Lucius fixture has no
+  // Carlie at all. Preserve WL-386 and all numeric shield, RNG, payout, hit and HP assertions.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '0a5dbda3e5df40df61ab14a8caa1fdc17090e9a69902721bbf4aaffb1ccc22c6','native core drift; review fixture transform before running')
+    '73c6d28ed9a32a07b0f51dd31c8822d81beb5b8043f3a1cb1ca19979dc6c8761','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

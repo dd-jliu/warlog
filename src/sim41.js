@@ -1,3 +1,4 @@
+import {linkCarlieFollowup} from './sim41-carlie-followup.js'
 import {applyMarshallStageVeto} from './sim41-marshall-stage.js'
 import {linkSwiftPursuit,applySwiftStageVeto} from './sim41-swift-pursuit.js'
 import {applyMarshallLow,marshallCommandSide,safeMarshallLowBattle,marshallPeerFromSources} from './sim41-marshall-low-command.js'
@@ -292,6 +293,12 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       if(!next)return u
       applied.push({side:j,slot:u.slot,...next.applied});return next.unit
     })
+  }
+  // A verified, already-carried Carlie shot may follow only her own resolved tactic.
+  const carlieReports=Object.hasOwn(opts,'carlieFollowupReports')?opts.carlieFollowupReports:opts.openedReports
+  if(!isDemo&&Array.isArray(carlieReports)&&carlieReports.length===2)for(const [side,p] of pair.entries()){
+    const receipt=linkCarlieFollowup(p,carlieReports[side],lineups[side])
+    if(receipt)applied.push({side,...receipt})
   }
   let swiftAllUnits
   const swiftPeers = useBuffs ?

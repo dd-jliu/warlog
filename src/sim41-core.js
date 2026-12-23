@@ -1,5 +1,6 @@
 import {swiftPursuitLink} from './sim41-swift-pursuit.js'
 import { swiftBurnTrace } from './sim41-swift-burn-trace.js'
+import {carlieFollowupLink} from './sim41-carlie-followup.js'
 import { WILLIAMS_TOP_WINDOW, usesWilliamsTopWindow } from './sim41-williams-top-window.js'
 import { usesScarlettArmor } from './sim41-scarlett-armor-amount.js'
 import { SCARLETT_TOP_WINDOW, usesScarlettTopWindow } from './sim41-scarlett-top-self.js'
@@ -71,7 +72,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   // Everything on the field, heroes first: the Gorilla can be hit, the drone only casts.
   const heroes = [base[0].length, base[1].length]
   const units = [supportOf(a), supportOf(b)].map((sup, j) => [...base[j], ...sup])
-  const swiftLinks=units.map(team=>team.map(swiftPursuitLink))
+  const parentLinks=units.map(team=>team.map(u=>swiftPursuitLink(u)??carlieFollowupLink(u)))
   const n = Math.max(base[0].length, base[1].length)
   const slots = Array.from({ length: n }, (_, k) => k)
   const rate = m.rate > 0 ? m.rate : 1
@@ -147,7 +148,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
 
   for (let run = 0; run < runs; run++) {
     const hp = units.map(s => s.map(u => u.hp))
-    const next = units.map((s,j) => s.map((u,k) => u.skills.map((sk,i) => swiftLinks[j][k]?.children.has(i)?Infinity:(sk.at ?? sk.every))))
+    const next = units.map((s,j) => s.map((u,k) => u.skills.map((sk,i) => parentLinks[j][k]?.children.has(i)?Infinity:(sk.at ?? sk.every))))
     // The buffs each unit carries: buff id -> the moment it runs out and what it changes. A second
     // application replaces the first except for the source-scoped Swift ATK counter below.
     const carried = units.map(s => s.map(() => new Map()))
@@ -244,8 +245,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       t = at
       const me = units[aj][ak]
       const sk = me.skills[as]
-      const swift=swiftLinks[aj][ak]
-      next[aj][ak][as] = swift?.children.has(as) ? Infinity : at + sk.every
+      const link=parentLinks[aj][ak]
+      next[aj][ak][as] = link?.children.has(as) ? Infinity : at + sk.every
 
       let bucket = -1
       if (bucketMs) {
@@ -466,7 +467,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 luciusBasePrimaryGrantsBySide[side]++
                 carried[side][selected].set(buff.id, { until: at + LUCIUS_BASE_PRIMARY_MS,
                   primaryStockOrderUntil: at + buff.every, effects: buff.effects })
-              } else if (swift?.stack===buff && swift.children.has(as) && sk.id===501562 &&
+              } else if (link?.stack===buff && link.children.has(as) && sk.id===501562 &&
                   side===aj && selected===ak && regular) {
                 // One self grant per linked tactic, not per hit, projectile or
                 // unrelated cast. Replace the old 75151 grant, never multiply it
@@ -511,7 +512,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       // Only a completed same-owner parent dispatch with an attempted target earns one
       // credit per already-carried component. Absorption, zero damage and HP loss are
       // not trigger conditions. Sibling/other equal-time draws keep ordinary tie handling.
-      if(swift?.parent===as&&hits.length)for(const child of swift.children)next[aj][ak][child]=at
+      if(link?.parent===as&&hits.length)for(const child of link.children)next[aj][ak][child]=at
     }
 
     if (bucketMs) {
