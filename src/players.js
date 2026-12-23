@@ -16,8 +16,8 @@ const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const soldiersOf = h => (Array.isArray(h.soldiers) ? h.soldiers.reduce((n, s) => n + num(Number(s?.total ?? s)), 0) : num(h.soldiers))
 
 const SEEDED = 'warlog.players.seeded'
-const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffects', 'buffs', 'powers', 'decor', 'form', 'chip', 'drone', 'droneSkin', 'chips', 'components', 'ape', 'gorilla', 'soldiers', 'maxSoldierCount']
-const HERO_FIELDS = ['id', 'name', 'level', 'star', 'hp', 'weapon', 'wp', 'gear', 'skills', 'effects']
+const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffects', 'buffs', 'powers', 'decor', 'form', 'chip', 'drone', 'droneSkin', 'chips', 'components', 'ape', 'gorilla', 'soldiers', 'maxSoldierCount', 'weaponStrengTotalLv']
+const HERO_FIELDS = ['id', 'name', 'level', 'star', 'hp', 'weapon', 'wp', 'gear', 'skills', 'effects', 'weaponStrengthen']
 
 // Display only: initials (including G for a fielded Gorilla) and rounded power
 // are deliberately kept separate from identity.
