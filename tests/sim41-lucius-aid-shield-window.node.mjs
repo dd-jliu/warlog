@@ -7,6 +7,7 @@ import { builtinModel4, lineUp4, simulate4 } from '../src/sim4.js'
 import { simulate4 as nativeAlpha } from '../src/sim41-core.js'
 import { simulate4AsyncWithEngine, simulate4WithEngine } from '../src/sim41.js'
 import { progressEngineHtml } from '../src/simulator-progress.js'
+import { skillOf } from '../src/skillmodel.js'
 
 const sk = (skillId,slot,skillLv) => ({ skillId,slot,skillLv })
 const parent = sk(502145,1,40), aid = sk(502190,2,1), team = sk(502165,3,40)
@@ -18,6 +19,9 @@ const model = {...builtinModel4,buffs:0,counter:0,defScale:0,scale:0,spread:0,ca
 const plain = {trace:true,engineVersion:'v4.1'}
 const withoutMeta = ({engineExperiment,...result}) => result
 const clock = ({side,slot,heroId,skillId,t}) => [side,slot,heroId,skillId,t]
+// A unit compiled against the historical horizon. The corrected dictionary no longer produces
+// this state on its own, so the runtime-adjustment lane is exercised on it explicitly.
+const historical=(unit,id,every)=>({...unit,skills:unit.skills.map(s=>s.id===id?{...s,shield:{...s.shield,every}}:s)})
 const shots = (run,side=1) => run.trace.filter(e=>e.side===side).flatMap(e=>e.hits.map(h=>[e.t,h.slot,h.damage,h.absorbed,h.hpAfter]))
 
 test('exact EW30 Lv.1 adapter changes only the already compiled aid shield lifetime',()=>{
@@ -78,10 +82,11 @@ test('native hits isolate exact aid expiry, HP debit and a separate surviving sh
     right[0].skills=[[1999,400,2],[2500,1e9,1],[4999,400,2],[5000,400,2],[5001,400,2]]
       .map(([at,amount,target])=>({...atk,at,every:Infinity,ratio:amount/right[0].attack,
         slots:{[target]:1},gorilla:0,rule:null,state:{dealt:1,taken:1,staticDealt:1,countered:0}}))
-    const patched=applyV41LuciusAidShieldWindow(h,left[0])
+    const stale=historical(left[0],502190,18715)
+    const patched=applyV41LuciusAidShieldWindow(h,stale)
     assert.ok(patched.applied)
     const run=u=>nativeAlpha(a,b,model,1,{trace:true,demoLineups:[[u,...left.slice(1)],right]})
-    const before=run(left[0]), after=run(patched.unit)
+    const before=run(stale), after=run(patched.unit)
     assert.deepEqual(after.trace.map(clock),before.trace.map(clock))
     assert.deepEqual(after.trace.filter(e=>e.skillId===502190).map(e=>e.t),[2000])
     const x=shots(before),y=shots(after)
@@ -97,7 +102,10 @@ test('native hits isolate exact aid expiry, HP debit and a separate surviving sh
 test('public Alpha applies the aid-only rule and V4, disabled shields and async selection keep their boundaries',async()=>{
   const a={heroes:[lucius({hp:9400,effects:[{effectId:50015,value:8630}]}),hero(50007)]}
   const b={heroes:[hero(50015,[sk(501545,1,30)],{hp:1e9,weapon:30})]}
-  const old=nativeAlpha(a,b,model,1,{trace:true})
+  const plainAlpha=nativeAlpha(a,b,model,1,{trace:true})
+  const [la,lb]=[a,b].map(lineUp4)
+  const stale=historical(la[0],502190,18715)
+  const old=nativeAlpha(a,b,model,1,{trace:true,demoLineups:[[stale,...la.slice(1)],lb]})
   const next=simulate4WithEngine(a,b,model,1,plain)
   assert.equal(next.engineExperiment.effective,'v4.1')
   assert.equal(next.engineExperiment.applied.length,1)
@@ -121,7 +129,7 @@ test('public Alpha applies the aid-only rule and V4, disabled shields and async 
   assert.deepEqual(withoutMeta(out),nativeAlpha(a,b,off,1,{trace:true}))
   assert.deepEqual(simulate4WithEngine(a,b,model,1,{trace:true,engineVersion:'v4'}),
     simulate4(a,b,model,1,{trace:true}))
-  assert.deepEqual(simulate4(a,b,model,1,{trace:true}),old)
+  assert.deepEqual(simulate4(a,b,model,1,{trace:true}),plainAlpha)
 })
 
 test('new localized notes describe an already-applied aid shield, not the team shield or a new trigger',()=>{
@@ -149,9 +157,12 @@ test('pre-EW30 aid uses its own exact expiry, without changing the proxy or EW30
   const early=sk(502180,2,1)
   for(const [weapon,cap] of [[1,30],[9,33],[10,33],[29,39]]) {
     const h=lucius({weapon,skills:[sk(502145,1,cap),early]}), base=lineUp4([h])[0]
-    const x=applyV41LuciusAidShieldWindow(h,base)
-    assert.equal(base.skills.find(s=>s.id===502180).shield.every,21200)
-    assert.deepEqual(x.unit,{...base,skills:base.skills.map(s=>s.id===502180?{...s,shield:{...s.shield,every:3000}}:s)})
+    // The corrected dictionary compiles the aid shield at its nominal 3000 ms on its own.
+    assert.equal(base.skills.find(s=>s.id===502180).shield.every,3000)
+    const stale=historical(base,502180,21200)
+    const x=applyV41LuciusAidShieldWindow(h,stale)
+    assert.equal(stale.skills.find(s=>s.id===502180).shield.every,21200)
+    assert.deepEqual(x.unit,base)
     assert.deepEqual(x.applied,{kind:'lucius-aid-shield-window',basis:'observed-nominal-lucius-aid-shield-window',
       heroId:50021,weapon,skillId:502180,skillLv:1,effectId:5021451,markerId:502121,fromMs:21200,toMs:3000})
     const meta={...x.applied,side:0,slot:1}
@@ -179,7 +190,9 @@ test('pre-EW30 aid uses its own exact expiry, without changing the proxy or EW30
   }
   const h=lucius({weapon:29,hp:9400,effects:[{effectId:50015,value:8630}],skills:[sk(502145,1,39),early]})
   const a={heroes:[h,hero(50007)]},b={heroes:[hero(50015,[sk(501545,1,30)],{hp:1e9,weapon:30})]}
-  const old=nativeAlpha(a,b,model,1,{trace:true}), updated=simulate4WithEngine(a,b,model,1,plain)
+  const [la,lb]=[a,b].map(lineUp4)
+  const old=nativeAlpha(a,b,model,1,{trace:true,demoLineups:[[historical(la[0],502180,21200),la[1]],lb]}),
+    updated=simulate4WithEngine(a,b,model,1,plain)
   assert.deepEqual(updated.trace.map(clock),old.trace.map(clock))
   assert.deepEqual(shots(updated).filter(x=>x[0]<5000),shots(old).filter(x=>x[0]<5000))
   // The unbroken periodic proxy can refresh expiry, so end the owner
@@ -189,7 +202,8 @@ test('pre-EW30 aid uses its own exact expiry, without changing the proxy or EW30
     .map(([at,amount,target])=>({...atk,at,every:Infinity,ratio:amount/right[0].attack,
       slots:{[target]:1},gorilla:0,rule:null,state:{dealt:1,taken:1,staticDealt:1,countered:0}}))
   const run=u=>nativeAlpha(a,b,model,1,{trace:true,demoLineups:[[u,left[1]],right]})
-  const baseHits=shots(run(left[0])), newHits=shots(run(applyV41LuciusAidShieldWindow(h,left[0]).unit))
+  const staleUnit=historical(left[0],502180,21200)
+  const baseHits=shots(run(staleUnit)), newHits=shots(run(applyV41LuciusAidShieldWindow(h,staleUnit).unit))
   assert.deepEqual(baseHits.map(x=>x[3]).slice(1),[400,400,400])
   assert.deepEqual(newHits.map(x=>x[3]).slice(1),[400,0,0])
   assert.deepEqual(await simulate4AsyncWithEngine(a,b,model,1,plain,{pause:async()=>{}}),updated)
@@ -213,4 +227,85 @@ test('EW30 exact compiled evidence leaves a matching unit unchanged; wrong carri
     assert.equal(out.unit,u)
     assert.equal(out.applied,null)
   }
+})
+
+test('a corrected baseline lifetime is provenance only; a historical compiled shield is a runtime adjustment',()=>{
+  for(const [weapon,id,before,effect,marker] of [[29,502180,21200,5021451,502121],[30,502190,18715,5021452,502123]]){
+    const h=lucius({weapon,skills:[sk(502145,1,weapon===30?40:39),sk(id,2,1)]})
+    const base=lineUp4([h])[0]
+    assert.equal(base.skills.find(s=>s.id===id).shield.every,3000)
+    const exact=applyV41LuciusAidShieldWindow(h,base)
+    assert.equal(exact.unit,base)
+    assert.equal(exact.reason,null)
+    assert.deepEqual(exact.applied,{kind:'lucius-aid-shield-window',basis:'observed-nominal-lucius-aid-shield-window',
+      heroId:50021,weapon,skillId:id,skillLv:1,effectId:effect,markerId:marker,fromMs:before,toMs:3000})
+    assert.ok(isV41LuciusAidShieldWindow({...exact.applied,side:0,slot:1}))
+    const stale=historical(base,id,before)
+    const adjusted=applyV41LuciusAidShieldWindow(h,stale)
+    assert.notEqual(adjusted.unit,stale)
+    assert.deepEqual(adjusted.unit,base)
+    assert.deepEqual(adjusted.applied,exact.applied)
+    for(const every of [before+1,3001,7000]){
+      const drift=historical(base,id,every)
+      const out=applyV41LuciusAidShieldWindow(h,drift)
+      assert.equal(out.unit,drift)
+      assert.equal(out.applied,null)
+      assert.equal(out.reason,'lucius-aid-window-drift')
+    }
+  }
+})
+
+test('wrong-stage carries stay refused although the dictionary carries the corrected lifetime',()=>{
+  const early=sk(502180,2,1), late=sk(502190,2,1)
+  const cases=[
+    ['weapon 29 carrying the EW30 aid',{weapon:29,skills:[sk(502145,1,39),late]},'unverified-lucius-aid-carry'],
+    ['weapon 0 carrying the pre-EW30 aid',{weapon:0,skills:[sk(502145,1,30),early]},'unverified-regular-lucius-ew'],
+  ]
+  for(const [label,fields,reason] of cases){
+    const h=lucius(fields), unit=lineUp4([h])[0]
+    const out=applyV41LuciusAidShieldWindow(h,unit)
+    assert.equal(out.unit,unit,label)
+    assert.equal(out.applied,null,label)
+    assert.equal(out.reason,reason,label)
+    const a={heroes:[h,hero(50007)]}, b={heroes:[hero(50015,[sk(501545,1,30)])]}
+    const run=simulate4WithEngine(a,b,model,1,plain)
+    assert.deepEqual(run.engineExperiment.applied,[],label)
+    assert.deepEqual(withoutMeta(run),nativeAlpha(a,b,model,1,{trace:true}),label)
+  }
+})
+
+test('a source whose marker and stock lifetimes disagree is still refused',()=>{
+  const h=lucius(), unit=lineUp4([h])[0]
+  const entry=skillOf(502190), stock=entry.shields, marker=entry.buffs[502123]
+  const saved={stock:stock.durationMs, marker:marker.durationMs}
+  try{
+    marker.durationMs=saved.stock+1
+    assert.equal(applyV41LuciusAidShieldWindow(h,unit).reason,'lucius-aid-source-drift')
+    marker.durationMs=saved.marker
+    stock.durationMs=saved.stock+1
+    assert.equal(applyV41LuciusAidShieldWindow(h,unit).reason,'lucius-aid-source-drift')
+    marker.durationMs=7000
+    stock.durationMs=7000
+    assert.equal(applyV41LuciusAidShieldWindow(h,unit).reason,'lucius-aid-source-drift')
+  }finally{
+    stock.durationMs=saved.stock
+    marker.durationMs=saved.marker
+  }
+  assert.ok(applyV41LuciusAidShieldWindow(h,unit).applied)
+})
+
+test('a source missing its shield or its exact marker buff is refused, not thrown',()=>{
+  const h=lucius(), unit=lineUp4([h])[0]
+  const entry=skillOf(502190), savedShields=entry.shields, savedBuffs=entry.buffs
+  try{
+    delete entry.shields
+    assert.equal(applyV41LuciusAidShieldWindow(h,unit).reason,'lucius-aid-source-drift')
+    entry.shields=savedShields
+    entry.buffs={502199:{...savedBuffs[502123]}}
+    assert.equal(applyV41LuciusAidShieldWindow(h,unit).reason,'lucius-aid-source-drift')
+  }finally{
+    entry.shields=savedShields
+    entry.buffs=savedBuffs
+  }
+  assert.ok(applyV41LuciusAidShieldWindow(h,unit).applied)
 })

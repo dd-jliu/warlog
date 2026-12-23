@@ -11,8 +11,10 @@ const sk=(skillId,slot=1,skillLv=33)=>({skillId,slot,skillLv})
 const hero=(id,skills=[],fields={})=>({id,skills,hp:100_000_000,soldiers:100,gear:[],
   effects:[{effectId:50015,value:10000},{effectId:75650,value:0}],...fields})
 const luc=(weapon,skillId,fields={})=>hero(50021,[sk(skillId)],{weapon,...fields})
-const branches=[[10,502155,5021550,502120,26186,502180,21200],[29,502155,5021550,502120,26186,502180,21200],
- [30,502165,5021650,502122,26184,502190,18715]]
+// The corrected dictionary compiles the aid shield at its nominal 3000 ms, so the aid row the
+// team rule must leave untouched now carries 3000 instead of the historical horizon.
+const branches=[[10,502155,5021550,502120,26186,502180,3000],[29,502155,5021550,502120,26186,502180,3000],
+ [30,502165,5021650,502122,26184,502190,3000]]
 const model={...builtinModel4,buffs:1,shields:1,counter:0,defScale:0,scale:0,spread:0,cap:25}
 const options={trace:true,engineVersion:'v4.1'}
 const view=({engineExperiment,...value})=>value

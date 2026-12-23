@@ -65,9 +65,10 @@ export function applyV41LuciusAidShieldWindow(raw,unit) {
       def.iv !== REPEAT || def.cd !== REPEAT ||
       learned?.heroes?.length !== 1 || learned.heroes[0] !== HERO ||
       learned.intervalMs !== FIRST || cadence?.ms !== REPEAT ||
-      Object.keys(learned.buffs ?? {}).length !== 1 || marker?.durationMs !== before ||
+      Object.keys(learned.buffs ?? {}).length !== 1 || !stock || !marker ||
+      marker.durationMs !== stock.durationMs ||
       !positive(marker.n) || Object.keys(marker.effects ?? {}).length !== 0 ||
-      stock?.n !== marker.n || stock.durationMs !== before)
+      stock.n !== marker.n || (stock.durationMs !== before && stock.durationMs !== AFTER))
     return skip(unit,'lucius-aid-source-drift')
   const compiled = Array.isArray(unit.skills) ? unit.skills : []
   const candidates = compiled.filter(s => aid(s?.id)), parents = compiled.filter(s => normal(s?.id))
@@ -83,10 +84,15 @@ export function applyV41LuciusAidShieldWindow(raw,unit) {
     return skip(unit,'unverified-existing-lucius-aid-shield')
   const applied = { kind: KIND, basis: BASIS, heroId: HERO, weapon, skillId: skill, skillLv: 1,
     effectId: effect, markerId, fromMs: before, toMs: AFTER }
-  // Verified exact EW30 compiled state can supply provenance without a rewrite.
-  // Keep the pre-EW30 already-exact abstention and all eligibility gates.
+  // A corrected baseline lifetime carried by the dictionary and a runtime adjustment of a
+  // still-historical compiled unit are different things. When the dictionary itself already
+  // carries the corrected lifetime, the compiled shield is exact by baseline: report provenance
+  // and leave the unit untouched. When the dictionary still carries the historical horizon, an
+  // already-exact compiled shield is evidence of an earlier runtime adjustment, which stays
+  // EW30-only and keeps the pre-EW30 abstention.
   if (shield.every === AFTER)
-    return rule === EW30 ? { unit, applied, reason: null } : skip(unit,'lucius-aid-already-exact')
+    return stock.durationMs === AFTER || rule === EW30
+      ? { unit, applied, reason: null } : skip(unit,'lucius-aid-already-exact')
   if (shield.every !== before)
     return skip(unit,'lucius-aid-window-drift')
   const update = { ...current, shield: { ...shield, every: AFTER } }
