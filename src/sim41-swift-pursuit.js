@@ -44,7 +44,7 @@ function vetoCarry(rows,ew){
 }
 const positiveOrigin=makeEwActorOrigin({heroId:HERO,sourceOK,candidate:isSwiftPursuitCarry,allowed})
 const negativeOrigin=makeEwActorOrigin({heroId:HERO,sourceOK,candidate:isSwiftStageVetoCarry,allowed:vetoCarry})
-export const swiftPursuitReport=positiveOrigin.reportFor
+export const swiftPursuitReport=positiveOrigin.attestPositive
 export const swiftVetoReport=negativeOrigin.attest
 export function applySwiftStageVeto(p,source,team) {
  const scope=negativeOrigin.negativeScope(p,source)
@@ -100,7 +100,11 @@ function stackWriter(scope,u,parent,stateIndex,allUnits,side) {
  return writer
 }
 export function linkSwiftPursuit(p,r,team,allUnits,side) {
- const scope=positiveOrigin.verified(p,r)
+ // Re-used lineups must not retain an earlier authorization after a later
+ // participant/source check fails.
+ if(!Array.isArray(team))return null
+ for(const u of team)if(u?.id===HERO)links.delete(u)
+ const scope=positiveOrigin.positiveScope(p,r)
  if(!scope)return null
  const u=team[scope.slot-1]
  if(u?.id!==HERO||u.army!=='missile'||u.gorilla!==false||u.slot!==scope.slot||u.hp!==p.heroes[u.slot-1].hp)return null

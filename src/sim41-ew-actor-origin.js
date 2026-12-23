@@ -1,8 +1,8 @@
 // Shared ordinary-v8, actor-local opening proof. Each policy owns its browser tokens.
 // An exact carried row is evidence for that row, not proof that missing families are absent.
-import {hasNoncombinedOpening,read} from './read.js'
+import {hasNoncombinedOpening,read,isOriginalPlayerBattle} from './read.js'
 import {originalOpeningWire,originalOpeningActorLevel} from './opening-wire.js'
-import {standaloneOpeningSource,contradictsBoundOpening,boundToOpenedSource} from './gorilla-entry-source.js'
+import {standaloneOpeningSource,contradictsBoundOpening,boundToOpenedSource,contradictsBoundPlayerBattle} from './gorilla-entry-source.js'
 
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 const typed=(f,n)=>f?.status==='present'&&Object.is(f.value,n)
@@ -31,8 +31,9 @@ export function makeEwActorOrigin({heroId:HERO, sourceOK, candidate, allowed}) {
   function verified(p,r,view=r) {
    if(!sourceOK||!p||!hasNoncombinedOpening(r)||own(r,'type')!==8||own(r,'version')!==8||
     own(view,'type')!==8||own(view,'version')!==8||!standaloneOpeningSource(p,view,r)||contradictsBoundOpening(p,8)||
+    !isOriginalPlayerBattle(view,r)||contradictsBoundPlayerBattle(p,view,r)||
     typeof own(p,'reportId')!=='string'||p.reportId!==own(r,'id')||own(view,'id')!==r.id||![0,1].includes(own(p,'side'))||own(p,'heroes')?.length!==5||
-    !Array.isArray(r.units)||!r.sides?.every(s=>s?.npc===false&&s.monster===0&&s.heroes?.length===5))return null
+    !Array.isArray(r.units))return null
    const a=p.heroes.filter(h=>h?.id===HERO)
    if(a.length!==1||!candidate(a[0]))return null
    const h=a[0],slot=p.heroes.indexOf(h)+1,index=p.side*5+slot,who={reportId:r.id,side:p.side,slot,heroId:HERO}
@@ -77,27 +78,38 @@ export function makeEwActorOrigin({heroId:HERO, sourceOK, candidate, allowed}) {
    }catch{return null}
   }
 
-  const negativeReports=new WeakMap()
-  function attest(player,view,bytes,selected=player){
+  // The positive parent and the stage-only veto use separate opaque handles.
+  // Keep the displayed report and both selections until the engine consumes
+  // the handle: a detached cached re-decode cannot attest to a changed UI.
+  const positiveReports=new WeakMap(),negativeReports=new WeakMap()
+  function issue(tokens,strictBinding,player,view,bytes,selected=player){
    const r=reportFor(player,view,bytes,selected)
-   if(!r||[player,selected].some(p=>boundToOpenedSource(p,view,r)===false))return null
-   // A browser proof belongs to this particular player, selection and displayed
-   // report; a bare or JSON-cloned handle cannot be reused as approval.
+   if(!r||(strictBinding&&[player,selected].some(p=>boundToOpenedSource(p,view,r)===false)))return null
    const handle=Object.freeze({})
-   negativeReports.set(handle,{player,r,view,selected})
+   // Side and report ID are values at issuance, not references into two
+   // mutable Player objects that could both switch sides in a mirror lineup.
+   tokens.set(handle,{player,r,view,selected,issuedSide:own(player,'side'),issuedId:own(player,'reportId')})
    return handle
   }
-
-  function negativeScope(p,source) {
+  function scope(tokens,strictBinding,p,source){
    if(!p||!source)return null
-   const browser=negativeReports.get(source),r=browser?.r??source
+   const browser=tokens.get(source),r=browser?.r??source
    if(browser){
-    if(browser.player!==p)return null
-    const {selected,view}=browser
+    const {player,selected,view}=browser
+    // Existing positive receipts also apply to an equivalent restored player
+    // on the same side. Re-prove the current object, issuer and selection
+    // individually; negative-only receipts keep their stricter object binding.
+    if(strictBinding&&player!==p)return null
+    if(strictBinding&&[p,selected].some(q=>boundToOpenedSource(q,view,r)===false))return null
     const agrees=q=>verified(q,r,view)&&(view===r||!hasNoncombinedOpening(view)||verified(q,view,view))
-    if(!agrees(p)||(selected!==p&&!agrees(selected)))return null
-   }else if(boundToOpenedSource(p,r)!==true)return null
+    for(const q of new Set([p,player,selected])){
+     if(!Object.is(own(q,'side'),browser.issuedSide)||own(q,'reportId')!==browser.issuedId||!agrees(q))return null
+    }
+   }else if(strictBinding&&boundToOpenedSource(p,r)!==true)return null
    return verified(p,r,r)
   }
-  return Object.freeze({verified,reportFor,attest,negativeScope})
+  return Object.freeze({attest:(...a)=>issue(negativeReports,true,...a),
+    negativeScope:(p,s)=>scope(negativeReports,true,p,s),
+    attestPositive:(...a)=>issue(positiveReports,false,...a),
+    positiveScope:(p,s)=>scope(positiveReports,false,p,s)})
 }

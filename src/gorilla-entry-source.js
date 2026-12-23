@@ -1,6 +1,7 @@
+import {samePlayerOrigin} from './report-player-origin.js'
 // Private opening-envelope provenance. The saved Player
 // has no mode field: its report ID is not a license to swap the opened source.
-const reports=new WeakMap(),players=new WeakMap()
+const reports=new WeakMap(),players=new WeakMap(),originalPlayerSides=new WeakMap()
 const supported=t=>t===8||t===24
 const width=n=>n===0n?1:Math.ceil(n.toString(2).length/7)
 export function troopEnvelope(){
@@ -20,11 +21,11 @@ export function troopEnvelope(){
       }
       values.set(n,raw)
     },
-    finish(report){
+    finish(report,participantPair=null){
       const mode=Number(values.get(2))
       const receipt=valid&&!(mode===24&&roundStructure)&&values.has(1)&&String(values.get(1))===report.id&&
         supported(mode)&&report.type===mode&&values.get(20)===8n&&report.version===8
-        ?Object.freeze({id:report.id,mode,standalone:!roundStructure}):null
+        ?Object.freeze({id:report.id,mode,standalone:!roundStructure,participantPair}):null
       reports.set(report,receipt)
       return receipt!==null
     }
@@ -35,7 +36,18 @@ function current(report){
   return origin&&origin.id===report.id&&origin.mode===report.type&&report.version===8?origin:null
 }
 export function bindTroopPlayer(player,report){
-  if(reports.has(report))players.set(player,current(report))
+  if(reports.has(report)){
+    players.set(player,current(report))
+    originalPlayerSides.set(player,Object.getOwnPropertyDescriptor(player,'side')?.value)
+  }
+}
+// Opt-in: an unbound JSON player may be corroborated by original source
+// records; an explicitly bound non-player or conflicting account cannot.
+export function contradictsBoundPlayerBattle(player,...opened){
+ if(!players.has(player))return false
+ const pair=players.get(player)?.participantPair
+ return !pair||!Object.is(originalPlayerSides.get(player),Object.getOwnPropertyDescriptor(player,'side')?.value)||
+   opened.some(report=>!samePlayerOrigin(pair,current(report)?.participantPair))
 }
 // A saved record is unbound (unknown), not contradictory. A player derived
 // from an invalid original is explicitly bound to null and cannot borrow proof.

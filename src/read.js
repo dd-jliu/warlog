@@ -7,6 +7,26 @@ import { reportHpFields } from './report-hp.js'
 import { openingWireObserver } from './opening-wire.js'
 import { captureDeployment, deploymentMatches } from './gorilla-deployment.js'
 import { troopEnvelope, sameTroopSource } from './gorilla-entry-source.js'
+import { playerOriginObserver, samePlayerOrigin } from './report-player-origin.js'
+const playerOrigins=new WeakMap()
+const ownSideValue=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
+function currentPlayerSides(report){
+ const sides=ownSideValue(report,'sides')
+ if(!Array.isArray(sides)||sides.length!==2)return false
+ for(let i=0;i<2;i++){
+  const side=ownSideValue(sides,i),hs=ownSideValue(side,'heroes')
+  if(ownSideValue(side,'npc')!==false||!Object.is(ownSideValue(side,'monster'),0)||!Array.isArray(hs)||hs.length!==5)return false
+  for(let j=0;j<5;j++)if(!ownSideValue(hs,j))return false
+ }
+ return true
+}
+// Both records must be genuine byte decodes and still display two player
+// sides. Raw account IDs, when present, must agree by side; neither the IDs
+// nor the witness is exported or serialized. Account names are not evidence.
+export function isOriginalPlayerBattle(report,other=report){
+ return samePlayerOrigin(playerOrigins.get(report),playerOrigins.get(other))&&
+   currentPlayerSides(report)&&(other===report||currentPlayerSides(other))
+}
 const deployments = new WeakMap()
 export const gorillaEntryOf = (player, report, original=report) => sameTroopSource(player,report,original)
   ? deploymentMatches(player,report,deployments.get(original)):null
@@ -17,13 +37,14 @@ export const hasNoncombinedOpening = report => noncombinedOpenings.has(report)
 export function read(bytes, { openingWire = false, deploymentWire = false } = {}){
  const wireEvidence = openingWire ? openingWireObserver() : null
  const envelope = troopEnvelope()
+ const participants=playerOriginObserver(bytes)
  const deploy = deploymentWire ? captureDeployment() : null
  let combinedFlagSeen=false, noncombined=true
  let i=0;const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.length),string=new TextDecoder()
  function n(){let v=0n;for(let j=0;j<10&&i<bytes.length;j++){let b=bytes[i++];v|=BigInt(b&127)<<BigInt(7*j);if(b<128)return v}throw Error('数据不完整')}
  function parse(end,name,level=0,scope=null){
  if(end>bytes.length||level>35)throw Error('格式不支持')
- let o={},def=schema[name]||{}
+ let o={},def=schema[name]||{},identityKind=level>2?0:participants.kind(name,level)
  while(i<end){
  const fieldStart=i
  let rawTag=n(),tagEnd=i,tag=Number(rawTag),w=tag&7,[k,t,sub,multi]=def[tag>>>3]||[],v,raw,headerEnd=tagEnd
@@ -46,6 +67,7 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
  }
  // Retain only the small root envelope, even on the ordinary UI cache decode.
  if(level===0) envelope.field(rawTag,raw,tagEnd-fieldStart,i-tagEnd,i<=end)
+ if(identityKind)participants.field(identityKind,o,k,rawTag,raw,v,fieldStart,tagEnd,headerEnd,i)
  if(scope) deploy.observe(o,scope,rawTag,raw,v,i<=end,tagEnd-fieldStart,headerEnd-tagEnd,i-headerEnd)
  if(wireEvidence) wireEvidence.observe(o,name,rawTag,raw,v,i<=end)
  if(k&&v!==undefined){if(multi)(o[k]??=[]).push(v);else o[k]=v}
@@ -65,7 +87,9 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
  const reportHp=reportHpFields(u.hpBeforeStart,u.maxHp)
  return {id:u.heroId,...(reportHp?{reportHp}:{}),name:(heroes[u.heroId]||legacyHeroes[u.heroId])?.name||'#'+u.heroId,level:u.heroLevel,star:u.rankLv,hp:Number(u.hpBeforeStart||u.maxHp),weapon:u.weaponLevel||0,wp:u.weaponPower,gear:(u.equipInfos||[]).sort((a,b)=>slot(a)-slot(b)),skills:u.skillInfos,effects:u.effects,damage:u.stat?.damage||0,crit:u.stat?.critNum||0,stat:u.stat||null,unitIndex:u.index,soldiers:(u.soldierBeforeStart||[]).map(e=>e.value||e),maxHp:Number(u.maxHp||0),hpAfter:u.hp==null?null:Number(u.hp)}
  })}})}
- const validTroopHeader=envelope.finish(report)
+ const participantPair=participants.finish(r.player)
+ const validTroopHeader=envelope.finish(report,participantPair)
+ if(validTroopHeader&&participantPair)playerOrigins.set(report,participantPair)
  if(wireEvidence){
   wireEvidence.finish(report,r)
   if(noncombined) noncombinedOpenings.add(report)
