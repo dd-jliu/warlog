@@ -138,6 +138,8 @@ details{border-top-color:#2c3a63}summary{color:#c7d2ee}
 .sim-result-omissions summary:focus-visible{outline:2px solid #bfdaff;outline-offset:3px}
 .sim-omission-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin-top:8px}
 .sim-omission-groups li+li{margin-top:5px}.sim-omitted-skills{color:#c7d2ee;overflow-wrap:anywhere}
+/* The rules list is a grid of li cells: match the omitted-skills 5px rhythm and stop li+li margin offsetting the second column. */
+.sim-result-notes .sim-omission-groups{row-gap:5px}.sim-result-notes .sim-omission-groups li+li{margin-top:0}
 @media(max-width:600px){.sim-result-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:440px){.sim-omission-groups{grid-template-columns:minmax(0,1fr)}}
 .sim-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:8px}
