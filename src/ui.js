@@ -1,7 +1,7 @@
 import {isSwiftStageVetoCarry,swiftVetoReport,isSwiftStageVetoReceipt,swiftStageVetoNotes,isSwiftPursuitCarry,swiftPursuitReport,isSwiftPursuitReceipt,swiftPursuitNotes} from './sim41-swift-pursuit.js'
 import {isMarshallLowEstimate,isMarshallLowCarry} from './sim41-marshall-low-command.js'
 import {marshallLowNotes} from './sim41-marshall-low-output.js'
-import { isWilliamsTopReceipt, williamsTopNotes } from './sim41-williams-top-window.js'
+import { williamsTopNotes } from './sim41-williams-top-window.js'
 import { esc, fmt } from './format.js'
 import { read } from './read.js'
 import { scan } from './ocr.js'
@@ -15,46 +15,33 @@ import { swapGear } from './gear.js'
 import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { builtinModel4, isV4 } from './sim4.js'
-import { isV41BasicStarAddition, v41BasicStarNotes, v41KimberlyTriggerNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
-import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
-import { isMcgregorEw30FirstNormal, mcgregorEw30FirstNormalNotes } from './sim41-mcgregor-ew30-first-normal.js'
-import { isAdamBaseReceipt, isAdamBaseAmountReceipt, isAdamBaseWindowReceipt, adamBaseNotes } from './sim41-adam-base-affinity.js'
+import { v41BasicStarNotes, v41KimberlyTriggerNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
+import { mcgregorEw30FirstNormalNotes } from './sim41-mcgregor-ew30-first-normal.js'
+import { adamBaseNotes } from './sim41-adam-base-affinity.js'
 import { v41BrowserScarlettArmorReport, marshallLowSourceInput, v41BrowserWilliamsLowReport, v41BrowserAdamBaseReport, v41BrowserOpenedReport, v41BrowserMurphyAmountReport, v41BrowserMcgregorEw30Report, v41BrowserLuciusBasePrimaryReport, v41BrowserScarlettTopReport, v41BrowserMarshallBaseReport, v41BrowserWilliamsTopReport, v41BrowserSarahAmountReport } from './sim41-browser-opening.js'
 import { browserBasicStarOrigin } from './sim41-basic-star-origin.js'
-import { browserGorillaEntryReport, gorillaEntryNotes, isGorillaEntry } from './sim41-gorilla-entry.js'
-import { isMarshallBaseReceipt, marshallBaseNotes } from './sim41-marshall-base-window.js'
-import { isScarlettArmorReceipt, scarlettArmorNotes } from './sim41-scarlett-armor-amount.js'
-import { isScarlettTopReceipt, scarlettTopNotes } from './sim41-scarlett-top-self.js'
-import { isLuciusBasePrimaryWindow, luciusBasePrimaryWindowNotes, isLuciusBaseRecipient, luciusBaseRecipientNotes } from './sim41-lucius-base-primary-window.js'
-import { isV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js'
-import { isV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
+import { browserGorillaEntryReport, gorillaEntryNotes } from './sim41-gorilla-entry.js'
+import { marshallBaseNotes } from './sim41-marshall-base-window.js'
+import { scarlettArmorNotes } from './sim41-scarlett-armor-amount.js'
+import { scarlettTopNotes } from './sim41-scarlett-top-self.js'
+import { luciusBasePrimaryWindowNotes, luciusBaseRecipientNotes } from './sim41-lucius-base-primary-window.js'
 import { isV41LuciusTeamMarkerWindow } from './sim41-lucius-team-window.js'
-import { isV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-window.js'
-import { isV41LuciusAidShieldWindow } from './sim41-lucius-aid-shield-window.js'
 import { v41LuciusTeamShieldWindowNotes, v41LuciusAidShieldWindowNotes } from './sim41-lucius-team-shield-output.js'
-import { isV41FionaTacticCadence } from './sim41-fiona-tactic-clock.js'
 import { v41FionaTacticCadenceNotes } from './sim41-fiona-tactic-output.js'
-import { isV41TeslaTacticCadence } from './sim41-tesla-tactic-clock.js'
 import { v41TeslaTacticCadenceNotes } from './sim41-tesla-tactic-output.js'
-import { isV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
 import { v41SarahAllyWindowNotes } from './sim41-sarah-ally-output.js'
-import { isV41ScarlettShieldWindow } from './sim41-scarlett-shield-window.js'
-import { isV41ScarlettSelfEstimate } from './sim41-scarlett-self-estimate.js'
 import { v41ScarlettShieldWindowNotes, v41ScarlettSelfEstimateNotes } from './sim41-scarlett-shield-output.js'
-import { isV41AdamTeamDefenseWindow } from './sim41-adam-team-defense-window.js'
 import { v41AdamTeamDefenseWindowNotes } from './sim41-adam-team-defense-output.js'
 import { isV41MarshallTacticClock } from './sim41-marshall-tactic-clock.js'
-import { isV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
 import { v41McGregorSelfWindowNotes } from './sim41-mcgregor-self-window-output.js'
-import { isV41MurphyBarrierWindow } from './sim41-murphy-barrier-window.js'
-import { isMarshallTeamAttackWindow, marshallTeamAttackWindowNotes } from './sim41-marshall-team-attack-window-output.js'
+import { marshallTeamAttackWindowNotes } from './sim41-marshall-team-attack-window-output.js'
 import { v41MurphyBarrierWindowNotes } from './sim41-murphy-barrier-window-output.js'
 import { simulate4AsyncWithEngine } from './sim41.js'
 import { progressEngineHtml } from './simulator-progress.js'
 import { skillName } from './dict/skillnames.js'
 import { simStats } from './stats.js'
 import { troopInputDifferences } from './simulator-troop-input.js'
-import { SIMULATOR_BATTLE_COUNT, simulationDockText, simulationScore, simulatorResultHtml } from './simulator-result.js'
+import { isSimulatorOpeningClock, simulationRulesEmptyText, SIMULATOR_BATTLE_COUNT, simulationDockText, simulationScore, simulatorResultHtml } from './simulator-result.js'
 import { simulationSideSummary, simulationSideSummaryHtml } from './sim-side-summary.js'
 import { battleTimeMs, compareSquadPower, mergeSquadSnapshots, orderSquadTimeline, squadIdentity, squadTimeline } from './squad-history.js'
 import { battleDate, bindGrowthTips, growthMarkers, squadProgressHtml } from './squad-progress.js'
@@ -132,7 +119,7 @@ function drawEngineResult(){
  note.hidden=last.engineEffective!=='v4.1'
  if(note.hidden)return
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isSwiftStageVetoReceipt(x)&&!isSwiftPursuitReceipt(x)&&!isGorillaEntry(x)&&!isMarshallLowEstimate(x)&&!isAdamBaseWindowReceipt(x)&&!isAdamBaseAmountReceipt(x)&&!isAdamBaseReceipt(x)&&!isV41ScarlettSelfEstimate(x)&&!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isMcgregorEw30FirstNormal(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x)&&!isMarshallTeamAttackWindow(x)&&!isLuciusBasePrimaryWindow(x)&&!isLuciusBaseRecipient(x)&&!isScarlettArmorReceipt(x)&&!isScarlettTopReceipt(x)&&!isMarshallBaseReceipt(x)&&!isWilliamsTopReceipt(x))
+ const timings=last.engineApplied.filter(isSimulatorOpeningClock)
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
@@ -181,11 +168,13 @@ function drawEngineResult(){
  if(last.williamsExcluded>0)lines.push(c.williams)
  if(last.marshallRedirects>0)lines.push(c.marshall)
  note.querySelector('ul').innerHTML=lines.map(line=>'<li>'+esc(line)+'</li>').join('')
+ note.querySelector('ul').hidden=lines.length===0
+ note.querySelector('[data-sim-rules-scope]').hidden=lines.length===0
  const empty=note.querySelector('[data-sim-rules-empty]')
  empty.hidden=lines.length>0
- empty.textContent=c.unchanged
+ empty.textContent=simulationRulesEmptyText(language,last.engineApplied.length!==0,c.unchanged)
  const assumption=note.querySelector('[data-sim-rule-assumption]')
- assumption.hidden=!last.engineApplied.some(x=>x.basis==='assumed-no-opening-75650'||x.evidence==='saved-opening-assumption'||x.evidence==='opening-speed-assumption')
+ assumption.hidden=!timings.some(x=>x.basis==='assumed-no-opening-75650'||x.evidence==='saved-opening-assumption'||x.evidence==='opening-speed-assumption')
  assumption.textContent=c.assumption
 }
 function versusHtml(){

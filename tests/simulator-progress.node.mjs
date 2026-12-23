@@ -10,7 +10,7 @@ const expected = {
     history: '历史评估仅对应 V4',
     stages: [
       ['目标', '对照两版引擎', '实战依据'],
-      ['已上线的改动', 'DVA 和 McGregor 的首次普攻', 'Adam 专武的增益目标修正', 'Sarah 对空军友军的增益', 'Scarlett 的两项友军增益不加给自己', '任意阵容按所选引擎运行', '引擎和模型数据版本分别显示', '不完整的开场记录，会标明是假设'],
+      ['本版已接入', 'DVA 和 McGregor 的首次普攻', 'Adam 专武的增益目标修正', 'Sarah 对空军友军的增益', 'Scarlett 的两项友军增益不加给自己', '任意阵容按所选引擎运行', '引擎和模型数据版本分别显示', '不完整的开场记录，会标明是假设'],
       ['开发中', '17 位英雄、718 个技能变体', '不代表全部已支持', '沿用旧规则', '未知', '独立 PvP 整战验证尚未完成', 'Alpha 不保证预测准确'],
       ['计划', '同一模型和随机种子逐条做 A/B', '首攻、开局生命、伤害、时长和胜负', '独立验证通过后才考虑改默认版']
     ]
@@ -21,7 +21,7 @@ const expected = {
     history: 'historical evaluation below applies only to V4',
     stages: [
       ['Goal', 'Compare both engines', 'supported by battle evidence'],
-      ['Shipped changes', 'DVA and McGregor’s first basic attacks', 'Adam’s exclusive weapon buff', 'Sarah’s buff for Aircraft allies', 'Scarlett ally buffs that no longer apply to herself', 'Any lineup uses the selected engine', 'show engine and model data versions separately', 'incomplete opening records are marked as assumptions'],
+      ['Included in this build', 'DVA and McGregor’s first basic attacks', 'Adam’s exclusive weapon buff', 'Sarah’s buff for Aircraft allies', 'Scarlett ally buffs that no longer apply to herself', 'Any lineup uses the selected engine', 'show engine and model data versions separately', 'incomplete opening records are marked as assumptions'],
       ['In development', '17 heroes and 718 skill variants', 'does not mean they are all supported', 'use the old rules', 'remain unknown', 'Independent full-battle PvP validation is pending', 'prediction accuracy is not established'],
       ['Plan', 'A/B test one rule at a time with the same model and random seeds', 'first basic attacks, starting HP, damage, battle length and outcomes', 'consider changing the default only after independent validation']
     ]
@@ -32,7 +32,7 @@ const expected = {
     history: 'Auswertung unten gilt nur für V4',
     stages: [
       ['Ziel', 'Beide Engines vergleichen', 'anhand von Kampfberichten prüfen'],
-      ['Veröffentlichte Änderungen', 'erste normale Angriff von DVA und McGregor', 'korrigierte Ziele für den Buff von Adams exklusiver Waffe', 'Sarahs Buff für Luftwaffen-Verbündete', 'zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken', 'Jede Aufstellung nutzt die gewählte Engine', 'Engine- und Modelldatenversion werden getrennt angezeigt', 'unvollständiger Startdaten sind als Annahmen gekennzeichnet'],
+      ['In dieser Version enthalten', 'erste normale Angriff von DVA und McGregor', 'korrigierte Ziele für den Buff von Adams exklusiver Waffe', 'Sarahs Buff für Luftwaffen-Verbündete', 'zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken', 'Jede Aufstellung nutzt die gewählte Engine', 'Engine- und Modelldatenversion werden getrennt angezeigt', 'unvollständiger Startdaten sind als Annahmen gekennzeichnet'],
       ['In Arbeit', '17 Helden und 718 Fertigkeitsvarianten', 'nicht alle sind bereits unterstützt', 'gelten die alten Regeln', 'Mechaniken ohne Belege bleiben offen', 'Unabhängige PvP-Tests über ganze Kämpfe stehen noch aus', 'Vorhersagegenauigkeit der Alpha ist nicht bestätigt'],
       ['Plan', 'einzeln im A/B-Test mit demselben Modell und denselben Zufalls-Startwerten', 'Ersten normalen Angriff, Start-LP, Schaden, Kampfdauer und Ausgang', 'den Standard erst nach unabhängiger Bestätigung ändern']
     ]
@@ -288,21 +288,21 @@ test('All existing hero notes appear once in three named native disclosure group
   }
 })
 
-test('unreleased estimates and scoped marker correction appear under development, not as shipped rules', () => {
+test('included estimates and scoped marker correction appear in this build, not in the development backlog', () => {
   for (const [locale, title, scope, first, second, third, fourth, historical] of [
-    ['en', 'not yet released', 'already-opened, unedited regular PvP',
+    ['en', 'More changes in this build', 'already-opened, unedited regular PvP',
       ['McGregor', 'Lv. 30', 'position 3', 'Lv. 40', '1.35 s instead of 1.00 s', 'still spaced 1.35 s apart', 'not the hit'],
       ['Lucius', 'no exclusive weapon', 'Lv. 30', 'primary damage reduction is granted', '17.49 s to 8 s', 'skill-table estimate', 'neither a shield duration nor an expiry observed'],
       ['no exclusive weapon', 'Lv. 30', 'skill table', 'Aircraft', 'verified Tank or Missile', 'without drawing again', 'Primary protection is unchanged', 'have not confirmed'],
       ['Murphy', 'Lv. 30', 'Lv. 40', 'skill slot 2', '0.320 instead of 0.311', '8 seconds', 'nominal value', 'not a flat 32% cut to final damage'],
       'That earlier duration change did not alter recipients, strength'],
-    ['zh', '尚未发布', '已打开且阵容未修改的特定普通 PvP',
+    ['zh', '更多本版改动', '已打开且阵容未修改的特定普通 PvP',
       ['麦格雷戈', '专武 30 级', '3 号位', '40 级普攻', '1.00 秒改为 1.35 秒', '间隔仍是 1.35 秒', '不是命中'],
       ['卢修斯', '无专武', '30 级', '主减伤生效后', '17.49 秒改为 8 秒', '技能表估算', '不是护盾时长', '不是战报实测的失效时间'],
       ['无专武', '30 级', '按技能表', '仅限空军', '已核实的坦克或导弹', '也不重抽', '主减伤不变', '不是战报证实的选人规则'],
       ['墨菲', '专武 30 级', '技能槽 2', '40 级', '名义值从 0.311 改为 0.320', '仍是 8 秒', '不代表每次实际受到的伤害都减少 32%'],
       '当时只调整了时长，没有调整目标、减伤量'],
-    ['de', 'noch nicht veröffentlicht', 'bereits geöffnete, unveränderte Aufstellungen aus regulären PvP',
+    ['de', 'Weitere Änderungen in dieser Version', 'bereits geöffnete, unveränderte Aufstellungen aus regulären PvP',
       ['McGregor', 'Spezialwaffe Stufe 30', 'Position 3', 'Standardangriff Stufe 40', '1,35 s statt nach 1,00 s', 'bleibt bei 1,35 s', 'nicht der Treffer'],
       ['Lucius', 'ohne Spezialwaffe', 'Stufe 30', 'primäre Schadensminderung greift', '8 s statt 17,49 s', 'Schätzung aus der Fertigkeitstabelle', 'weder eine Schilddauer noch ein im Kampfbericht beobachtetes Ende'],
       ['ohne Spezialwaffe', 'Stufe 30', 'Laut Fertigkeitstabelle', 'nur für Flugzeuge', 'bestätigten Panzer- oder Raketenhelden', 'kein Ersatzziel', 'Hauptschutz bleibt unverändert', 'bestätigen diese Zielwahl nicht'],
@@ -310,9 +310,10 @@ test('unreleased estimates and scoped marker correction appear under development
       'Die damalige Änderung der Dauer betraf weder Empfänger noch Stärke'],
   ]) {
     const html = progressEngineHtml(locale)
-    const dev = html.match(/<section aria-labelledby="progress-stage-developing">([\s\S]*?)<\/section>/)?.[1] ?? ''
-    assert.equal(html.split('data-progress-candidates>').length - 1, 1, locale)
-    const group = dev.match(/data-progress-candidates>([\s\S]*?)<\/div>/)?.[1] ?? ''
+    const included = html.match(/<section class="progress-block" aria-labelledby="progress-stage-done">([\s\S]*?)<\/section>/)?.[1] ?? ''
+    assert.equal(html.split('data-progress-included>').length - 1, 1, locale)
+    assert.doesNotMatch(html, /not yet released|尚未发布|noch nicht veröffentlicht/i)
+    const group = included.match(/data-progress-included>([\s\S]*?)<\/details>/)?.[1] ?? ''
     assert.ok(group.includes(title) && group.includes(scope), locale)
     const rows = [...group.matchAll(/<li><strong>([^<]+)<\/strong><p>([^<]+)<\/p><\/li>/g)]
     assert.equal(rows.length, 7, locale)
@@ -324,14 +325,14 @@ test('unreleased estimates and scoped marker correction appear under development
   }
 })
 
-test('pending notes separate the conditional Scarlett estimate from Simulator and snapshot changes', () => {
+test('included notes separate the conditional Scarlett estimate from Simulator and snapshot changes', () => {
   for (const [locale, scar, drone, gorilla] of [
     ['en', ['Gold Scarlett', 'Rank 26', 'no exclusive weapon', 'Lv. 30 tactic in skill slot 2', 'own damage reduction', '9 s per grant instead of 27.18 s', 'unverified in battles at this rank', 'Ally protection and shields are unchanged'], ['regular Simulator', 'only when', 'supported direct attack has a target', 'skipped', 'own attack power is missing', 'not zero damage', 'formula is unchanged'], ['Newly saved lineups', 'per-skill totals', 'finished fight', 'Raw reports and previous saves are retained', 'Damage dealt and damage taken formulas are unchanged']],
     ['zh', ['金色 Scarlett', '阶位 26', '无专武', '技能槽 2 的 30 级战技', '自身减伤', '27.18 秒改为 9 秒', '该阶位的实战时长未验证', '队友减伤和护盾不变'], ['普通模拟器仅在', '可攻击目标', '缺少自身攻击力', '跳过已支持的直接攻击', '不等于零伤害', '伤害公式不变'], ['新保存', '上一场', '技能结算统计', '原始战报和历史存档保留', '输出和承伤公式不变']],
     ['de', ['Goldene Scarlett', 'Nur Rang 26', 'ohne Spezialwaffe', 'Stufe 30 in Fertigkeitsplatz 2', 'eigene Schadensreduktion', '9 s statt 27,18 s', 'Für diesen Rang ist die Dauer im Kampf nicht bestätigt', 'Schutz für Verbündete und Schilde bleiben unverändert'], ['reguläre Simulator', 'nur, wenn', 'unterstützter Direktangriff ein Ziel hat', 'fehlenden eigenen Angriffswerts der Drohne ausfällt', 'nicht null Schaden', 'Schadensformel bleibt unverändert'], ['Neu gespeicherte Aufstellungen', 'Fertigkeitsstatistik', 'abgeschlossenen Kampf', 'Originalberichte und frühere Speicherstände bleiben erhalten', 'verursachten und erlittenen Schaden ändern sich nicht']]
   ]) {
     const html = progressEngineHtml(locale)
-    const group = html.match(/data-progress-candidates>([\s\S]*?)<\/div>/)?.[1] ?? ''
+    const group = html.match(/data-progress-included>([\s\S]*?)<\/details>/)?.[1] ?? ''
     const lists = [...group.matchAll(/<ul class="notes">([\s\S]*?)<\/ul>/g)].map(m => [...m[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(row => row[1]))
     assert.deepEqual(lists.map(l => l.length), [5, 2], locale)
     for (const [row, terms] of [[lists[0][4], scar], [lists[1][0], drone], [lists[1][1], gorilla]]) {
@@ -357,5 +358,25 @@ test('development separates native modeled effects from additional synthetic cas
       [runtime.nativeModeledOrObservedExtra.definitions, incomplete]
     ]) assert.ok(group.includes(count + ' ' + label), locale + ': ' + label)
     for (const scope of [reports, lineups]) assert.ok(group.includes(scope), locale + ': ' + scope)
+  }
+})
+
+test('current skill rules distinguish conditional Swift stacking and Marshall attack-only from the bilingual source inventory', () => {
+  const {inventory, runtime} = runAudit()
+  for (const [locale, terms] of Object.entries({
+    zh: ['斯威夫特','弱点追踪Ⅱ型','专武 10 级','30 级','10%','4 层','实战上限尚未确认','暴击率加成还没有模拟','中英文','6 个效果相同','不是已实现'],
+    en: ['Swift','Weakness Targeting II','weapon Lv. 10','Lv. 30','10%','four stacks','in-game cap remains unverified','crit-rate bonus in the skill description is not simulated','English and Chinese','six internal ranks','not implemented skills'],
+    de: ['Swift','Schwachpunkt-Angriffen II','Waffenstufe 10','Stufe 30','10 %','vier Stapel','tatsächliche Limit ist nicht bestätigt','kritische Trefferchance wird noch nicht simuliert','Englisch als auch auf Chinesisch','sechs interne Ränge','nicht die Anzahl umgesetzter']
+  })) {
+    const html = progressEngineHtml(locale)
+    const ruleBlock = html.match(/data-progress-current-rules>([\s\S]*?)<\/div>/)?.[1] ?? ''
+    const inv = html.match(/data-progress-source-inventory>([\s\S]*?)<\/p>/)?.[1] ?? ''
+    const coverage = html.match(/data-progress-runtime-coverage>([\s\S]*?)<\/div>/)?.[1] ?? ''
+    for (const t of terms.slice(0,8)) assert.ok(ruleBlock.includes(t), locale+' '+t)
+    for (const t of terms.slice(8)) assert.ok(inv.includes(t), locale+' '+t)
+    for (const n of [inventory.heroes, inventory.families, inventory.definitions, 450,255,195]) assert.match(inv,new RegExp('\\b'+n+'\\b'),locale)
+    assert.ok(coverage.includes(String(runtime.nativeModeledOrObservedExtra.families)+' '),locale+' runtime families')
+    assert.doesNotMatch(ruleBlock,/501555|50156[12]|50081[234]|max_level/,'player copy uses names rather than internal IDs')
+    assert.doesNotMatch(ruleBlock,/450|718/,'inventory is not an implemented feature')
   }
 })

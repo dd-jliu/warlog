@@ -29,16 +29,26 @@ const releaseGroups = {
 
 const copy = {
   zh: {
+    focus: {
+      title: "本版新增的技能规则",
+      rows: [
+        ["斯威夫特 · 乘胜追击", "在可核对的原始阵容中，已携带的自身增益和追加攻击跟随斯威夫特本人的「弱点追踪Ⅱ型」，不再各按一个计时器释放。自身增益需专武 10 级，追加攻击需 30 级。"],
+        ["斯威夫特 · 五星攻击叠层", "符合条件时，「弱点追踪Ⅱ型」每次实际给自己加成，攻击再加 10%，持续到战斗结束。Alpha 按游戏说明不设上限；旧技能表标为 4 层，实战上限尚未确认。"],
+        ["马歇尔 · 战术指挥（二至四星）", "符合条件时给队友增加攻击；技能说明中的暴击率加成还没有模拟。"],
+      ],
+      inventoryTitle: "源数据清单，不是已实现的技能数",
+      inventory: "17 位金色英雄共 168 个技能系列、718 条定义。已核对 450 条中英文升星说明：基础技能 255 条，专武相关技能 195 条。DVA 的「超速启动」有 6 个效果相同的内部阶位，没有独立的逐星说明。"
+    },
     coverage: {
       title: '合成测试测到了什么',
       rows: [
         ['V4：69 个变体', '引擎为这些技能变体计算了效果。'],
         ['仅 V4.1：另有 51 个变体触发', '在符合条件的测试阵容中，只有 Alpha 触发了上面提到的 38 个星级普攻和 13 个仅实现部分效果的辅助技能变体。其中 3 个是 Marshall 的二至四星战技：已计入攻击加成，未模拟暴击率。']
       ],
-      scope: '两组合计 120 个不同变体，不是 120 个完整技能。这次测试没有使用真实战报，结果不能推广到所有阵容。'
+      scope: '两组合计 120 个不同变体，涉及 65 个技能系列，不是 120 个完整技能。这次测试没有使用真实战报，结果不能推广到所有阵容。'
     },
-    candidates: {
-      title: '候选改动（尚未发布）',
+    included: {
+      title: '更多本版改动及适用条件',
       heroesTitle: '英雄技能',
       scope: '只适用于已打开且阵容未修改的特定普通 PvP 战报；不改变默认 V4。',
       heroes: [
@@ -76,7 +86,7 @@ const copy = {
     luciusWindow: '卢修斯已接入：专武等级和技能匹配时，把「骑士精神Ⅱ型」的两项团队减伤持续时间缩短为 8 秒。这两项效果不包括「裂盾急攻」援护护盾。',
     stages: [
       ['目标', '对照两版引擎，检验有实战依据的英雄机制。'],
-      ['已上线的改动', ['已接入：DVA 和 McGregor 的首次普攻、Adam 专武的增益目标修正、Sarah 对空军友军的增益、Scarlett 的两项友军增益不加给自己。', '任意阵容按所选引擎运行，引擎和模型数据版本分别显示。', '首攻若依据不完整的开场记录，会标明是假设。']],
+      ['本版已接入', ['已接入：DVA 和 McGregor 的首次普攻、Adam 专武的增益目标修正、Sarah 对空军友军的增益、Scarlett 的两项友军增益不加给自己。', '任意阵容按所选引擎运行，引擎和模型数据版本分别显示。', '首攻若依据不完整的开场记录，会标明是假设。']],
       ['开发中', ['首批审核覆盖 17 位英雄、718 个技能变体，不代表全部已支持。', '未满足条件的机制沿用旧规则，尚无证据的仍标为未知。', '独立 PvP 整战验证尚未完成，Alpha 不保证预测准确。']],
       ['计划', ['用同一模型和随机种子逐条做 A/B，核对首攻、开局生命、伤害、时长和胜负。', '逐条验证更多规则；独立验证通过后才考虑改默认版。']]
     ],
@@ -101,16 +111,26 @@ const copy = {
     }
   },
   en: {
+    focus: {
+      title: "New skill rules in this build",
+      rows: [
+        ["Swift · Winning Pursuit", "In matching original lineups, the carried self-buff and bonus shot follow Swift’s own Weakness Targeting II instead of running on separate timers. The self-buff unlocks at weapon Lv. 10; the shot at Lv. 30."],
+        ["Swift · five-star attack stacks", "When eligible, each self-grant from Weakness Targeting II adds 10% ATK until battle end. Alpha follows the current tooltip with no cap; the archived table lists four stacks. The in-game cap remains unverified."],
+        ["Marshall · Command Strategy (two to four stars)", "Eligible allies gain attack. The crit-rate bonus in the skill description is not simulated."],
+      ],
+      inventoryTitle: "Source inventory, not implemented skills",
+      inventory: "The 17 gold heroes have 168 skill families and 718 definitions. We matched 450 star-upgrade descriptions in English and Chinese: 255 for base skills and 195 for weapon skills. DVA’s Overdrive has six internal ranks with the same effect and no separate per-star descriptions."
+    },
     coverage: {
       title: 'What the synthetic tests show',
       rows: [
         ['V4: 69 modeled variants', 'V4 calculates an effect for each of these skill variants.'],
         ['V4.1 only: 51 additional variants cast', 'In eligible test lineups, only Alpha cast the 38 basic-attack star variants noted above and 13 partially modeled support variants. Three are Marshall’s two- to four-star tactics: attack is applied, crit rate is not simulated.']
       ],
-      scope: 'Together these are 120 distinct variants, not 120 complete skills. This check used no real battle reports and does not establish behavior for every lineup.'
+      scope: 'These 120 distinct variants belong to 65 skill families. They are not 120 complete skills. This check used no real battle reports and does not establish behavior for every lineup.'
     },
-    candidates: {
-      title: 'Candidate changes (not yet released)',
+    included: {
+      title: 'More changes in this build and when they apply',
       heroesTitle: 'Hero skills',
       scope: 'Only for specific already-opened, unedited regular PvP lineups. Default V4 is unchanged.',
       heroes: [
@@ -148,7 +168,7 @@ const copy = {
     luciusWindow: 'Lucius is in: with the matching exclusive-weapon level and skill, two team damage-reduction effects from Knight’s Spirit II now last 8 seconds. These two effects are separate from the Shield Breaker aid shield.',
     stages: [
       ['Goal', 'Compare both engines and test hero mechanics supported by battle evidence.'],
-      ['Shipped changes', ['Included so far: DVA and McGregor’s first basic attacks, corrected targets for Adam’s exclusive weapon buff, Sarah’s buff for Aircraft allies, and two Scarlett ally buffs that no longer apply to herself.', 'Any lineup uses the selected engine; results show engine and model data versions separately.', 'First-attack changes based on incomplete opening records are marked as assumptions.']],
+      ['Included in this build', ['Included so far: DVA and McGregor’s first basic attacks, corrected targets for Adam’s exclusive weapon buff, Sarah’s buff for Aircraft allies, and two Scarlett ally buffs that no longer apply to herself.', 'Any lineup uses the selected engine; results show engine and model data versions separately.', 'First-attack changes based on incomplete opening records are marked as assumptions.']],
       ['In development', ['The first review covers 17 heroes and 718 skill variants; that does not mean they are all supported.', 'Mechanics that do not meet the conditions use the old rules; those without evidence remain unknown.', 'Independent full-battle PvP validation is pending, so Alpha prediction accuracy is not established.']],
       ['Plan', ['A/B test one rule at a time with the same model and random seeds.', 'Compare first basic attacks, starting HP, damage, battle length and outcomes.', 'Validate more rules one at a time; consider changing the default only after independent validation.']]
     ],
@@ -173,16 +193,26 @@ const copy = {
     }
   },
   de: {
+    focus: {
+      title: "Neue Fertigkeitsregeln in dieser Version",
+      rows: [
+        ["Swift · Nachsetzen", "Bei passenden Originalaufstellungen folgen der mitgeführte Eigenbonus und der Zusatzschuss Swifts eigenen Schwachpunkt-Angriffen II. Sie haben keinen separaten Timer. Der Eigenbonus wird auf Waffenstufe 10 freigeschaltet, der Schuss auf Stufe 30."],
+        ["Swift · Angriffsbonus auf fünf Sternen", "Wenn die Bedingungen erfüllt sind, erhöht jeder durch die eigene Taktik gewährte Bonus den Angriff bis Kampfende um weitere 10 %. Die Alpha folgt der aktuellen Spielbeschreibung ohne Obergrenze; in der älteren Tabelle stehen vier Stapel. Das tatsächliche Limit ist nicht bestätigt."],
+        ["Marshall · Befehlsstrategie (zwei bis vier Sterne)", "Berechtigte Verbündete erhalten einen Angriffsbonus. Der in der Beschreibung genannte Bonus auf die kritische Trefferchance wird noch nicht simuliert."],
+      ],
+      inventoryTitle: "Quellbestand, nicht die Anzahl umgesetzter Fertigkeiten",
+      inventory: "Die 17 goldenen Helden haben 168 Fertigkeitsfamilien und 718 Definitionen. 450 Sternaufwertungen sind sowohl auf Englisch als auch auf Chinesisch beschrieben: 255 für Basisfertigkeiten und 195 für Waffenfertigkeiten. DVAs Overdrive hat sechs interne Ränge mit gleicher Wirkung und ohne eigene Sternbeschreibungen."
+    },
     coverage: {
       title: 'Was die synthetischen Tests zeigen',
       rows: [
         ['V4: 69 modellierte Varianten', 'V4 berechnet für jede dieser Fertigkeitsvarianten einen Effekt.'],
         ['Nur V4.1: 51 weitere Varianten ausgelöst', 'In passenden Testaufstellungen löste nur die Alpha die oben genannten 38 Sternvarianten von Standardangriffen und 13 teilweise modellierte Unterstützungsvarianten aus. Bei Marshalls drei Taktikvarianten (2–4 Sterne) wird der Angriff berücksichtigt, die Krit-Chance nicht.']
       ],
-      scope: 'Zusammen sind das 120 verschiedene Varianten, nicht 120 vollständig umgesetzte Fertigkeiten. Für diesen Test wurden keine echten Kampfberichte verwendet. Ob das Ergebnis auf jede Aufstellung übertragbar ist, bleibt offen.'
+      scope: 'Das sind 120 verschiedene Varianten aus 65 Fertigkeitsfamilien, nicht 120 vollständig umgesetzte Fertigkeiten. Für diesen Test wurden keine echten Kampfberichte verwendet. Ob das Ergebnis auf jede Aufstellung übertragbar ist, bleibt offen.'
     },
-    candidates: {
-      title: 'Geplante Änderungen (noch nicht veröffentlicht)',
+    included: {
+      title: 'Weitere Änderungen in dieser Version und ihre Bedingungen',
       heroesTitle: 'Heldenfähigkeiten',
       scope: 'Nur für bestimmte bereits geöffnete, unveränderte Aufstellungen aus regulären PvP-Berichten. V4 bleibt unverändert.',
       heroes: [
@@ -220,7 +250,7 @@ const copy = {
     luciusWindow: 'Lucius ist integriert: Bei passender Spezialwaffenstufe und Fertigkeit halten zwei Effekte zur Team-Schadensreduktion von Ritterlichkeit II jetzt 8 Sekunden. Diese beiden Effekte sind vom Unterstützungsschild des Schildbrechers getrennt.',
     stages: [
       ['Ziel', 'Beide Engines vergleichen und Heldenmechaniken anhand von Kampfberichten prüfen.'],
-      ['Veröffentlichte Änderungen', ['Bereits enthalten: der erste normale Angriff von DVA und McGregor, korrigierte Ziele für den Buff von Adams exklusiver Waffe, Sarahs Buff für Luftwaffen-Verbündete und zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken.', 'Jede Aufstellung nutzt die gewählte Engine; Engine- und Modelldatenversion werden getrennt angezeigt.', 'Änderungen am ersten Angriff auf Basis unvollständiger Startdaten sind als Annahmen gekennzeichnet.']],
+      ['In dieser Version enthalten', ['Bereits enthalten: der erste normale Angriff von DVA und McGregor, korrigierte Ziele für den Buff von Adams exklusiver Waffe, Sarahs Buff für Luftwaffen-Verbündete und zwei Buffs von Scarlett, die nicht mehr auf sie selbst wirken.', 'Jede Aufstellung nutzt die gewählte Engine; Engine- und Modelldatenversion werden getrennt angezeigt.', 'Änderungen am ersten Angriff auf Basis unvollständiger Startdaten sind als Annahmen gekennzeichnet.']],
       ['In Arbeit', ['Die erste Prüfung umfasst 17 Helden und 718 Fertigkeitsvarianten; nicht alle sind bereits unterstützt.', 'Sind die Bedingungen nicht erfüllt, gelten die alten Regeln. Mechaniken ohne Belege bleiben offen.', 'Unabhängige PvP-Tests über ganze Kämpfe stehen noch aus; die Vorhersagegenauigkeit der Alpha ist nicht bestätigt.']],
       ['Plan', ['Regeln einzeln im A/B-Test mit demselben Modell und denselben Zufalls-Startwerten prüfen.', 'Ersten normalen Angriff, Start-LP, Schaden, Kampfdauer und Ausgang vergleichen.', 'Weitere Regeln einzeln prüfen; den Standard erst nach unabhängiger Bestätigung ändern.']]
     ],
@@ -277,6 +307,10 @@ export function progressEngineHtml(language) {
     </section>
     <section class="progress-block" aria-labelledby="progress-stage-done">
       ${stage(1)}
+      <div class="progress-release-group" data-progress-current-rules>
+        <h4>${esc(c.focus.title)}</h4>
+        ${noteList(c.focus.rows)}
+      </div>
       <div class="progress-estimate" data-progress-basic-star>
         <h4><strong>${esc(c.tableBasic[0])}</strong></h4>
         <p>${esc(c.tableBasic[1])}</p>
@@ -284,6 +318,16 @@ export function progressEngineHtml(language) {
       <details class="progress-hero-details">
         <summary>${esc(c.detailsTitle)}</summary>
         ${heroChanges}
+      </details>
+      <details class="progress-hero-details" data-progress-included>
+        <summary>${esc(c.included.title)}</summary>
+        <div class="progress-release-group">
+          <h4>${esc(c.included.heroesTitle)}</h4>
+          <p>${esc(c.included.scope)}</p>
+          ${noteList(c.included.heroes)}
+          <h4>${esc(c.included.interfaceTitle)}</h4>
+          ${noteList(c.included.interfaceRows)}
+        </div>
       </details>
     </section>
     <div class="progress-block progress-followup">
@@ -293,15 +337,10 @@ export function progressEngineHtml(language) {
           <h4>${esc(c.coverage.title)}</h4>
           <ul class="notes">${c.coverage.rows.map(([label, text]) => `<li><strong>${esc(label)}</strong><p>${esc(text)}</p></li>`).join('')}</ul>
           <p>${esc(c.coverage.scope)}</p>
+          <h5 data-progress-source-inventory>${esc(c.focus.inventoryTitle)}</h5>
+          <p>${esc(c.focus.inventory)}</p>
         </div>
-        <div class="progress-release-group" data-progress-candidates>
-          <h4>${esc(c.candidates.title)}</h4>
-          <h5>${esc(c.candidates.heroesTitle)}</h5>
-          <p>${esc(c.candidates.scope)}</p>
-          ${noteList(c.candidates.heroes)}
-          <h5>${esc(c.candidates.interfaceTitle)}</h5>
-          ${noteList(c.candidates.interfaceRows)}
-        </div>
+
       </section>
       <section aria-labelledby="progress-stage-plan">${stage(3)}</section>
     </div>

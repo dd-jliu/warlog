@@ -2,6 +2,7 @@
 // Synthetic browser acceptance only. No inputs, reports, production endpoints,
 // installs, personal profile, or checkout build outputs.
 import assert from 'node:assert/strict'
+import { runAudit as gold17RuntimeAudit } from '../scripts/gold17-runtime-audit.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -572,6 +573,16 @@ try {
       row=await result()
     }
     assert.equal(row.scopeHidden, version === 'v4')
+    if(version==='v4.1'&&!expectMarshall){
+      const sameResult=await evalJs('document.querySelector("[data-sim-team-wins=a]").dataset.simWinCount')
+      for(const lang of ['zh','en','de','en']){
+        assert.equal(await selectValue('#language',lang),lang)
+        const rendered=await evalJs('(()=>{const e=document.querySelector("[data-sim-experimental-notes]");return {label:e.querySelector("h3").innerText,scope:e.querySelector("[data-sim-rules-scope]").hidden,empty:e.querySelector("[data-sim-rules-empty]").hidden,items:e.querySelector("ul").hidden,n:e.querySelectorAll("li").length,winning:document.querySelector("[data-sim-team-wins=a]").dataset.simWinCount};})()')
+        assert.match(rendered.label,{zh:/本场启用/,en:/enabled for these lineups/,de:/Aufstellungen aktive/}[lang])
+        assert.equal(rendered.scope,!expectDva);assert.equal(rendered.empty,expectDva);assert.equal(rendered.items,!expectDva)
+        assert.equal(rendered.n>0,expectDva);assert.equal(rendered.winning,sameResult)
+      }
+    }
     if (version === 'v4.1') {
       if (expectDva) {
         assert.match(row.label, /^V4\.1 Alpha(?: · |$)/i)
@@ -876,7 +887,7 @@ try {
   await click('nav a[href="/progress"]')
   const progress = 'document.querySelector("#progress-engine-versions")'
   await waitUntil(() => evalJs('location.pathname==="/progress" && Boolean(' + progress + ')'), 'navigating to Progress')
-  const locales = []
+  const locales = [], audit = gold17RuntimeAudit()
   for (const [lang, expected] of Object.entries(localeCopy)) {
     assert.equal(await selectValue('#language', lang), lang)
     const row = await evalJs('(() => {const e=' + progress + ';return {lang:e.lang,title:e.querySelector("h2").textContent,' +
@@ -898,15 +909,24 @@ try {
     assert.ok(coverage && coverage.width > 0 && coverage.overflow <= 1, 'Visible development coverage fits the narrow viewport: ' + lang)
     assert.match(coverage.title, { zh: /合成测试/, en: /synthetic tests/, de: /synthetischen Tests/ }[lang])
     assert.equal(coverage.labels.length, 2)
-    assert.match(coverage.labels[0], /69/)
-    assert.match(coverage.labels[1], /44/)
-    assert.match(coverage.scope, /113/)
+    assert.ok(coverage.labels[0].includes(String(audit.native.modeled.definitions)))
+    assert.ok(coverage.labels[1].includes(String(audit.runtime.observedAlphaOnly.definitions)))
+    for(const n of [audit.runtime.nativeModeledOrObservedExtra.definitions,audit.runtime.nativeModeledOrObservedExtra.families])
+      assert.match(coverage.scope,new RegExp('\\b'+n+'\\b'))
+    const features=await evalJs('document.querySelector("[data-progress-current-rules]").innerText')
+    const inventory=await evalJs('document.querySelector("[data-progress-source-inventory]").nextElementSibling.innerText')
+    assert.match(features,{zh:/斯威夫特/,en:/Swift/,de:/Swift/}[lang])
+    assert.match(features,{zh:/实战上限尚未确认/,en:/in-game cap remains unverified/,de:/tatsächliche Limit ist nicht bestätigt/}[lang])
+    for(const n of [17,168,718,450,255,195])assert.match(inventory,new RegExp('\\b'+n+'\\b'))
+    assert.equal(await evalJs('document.querySelector("[data-progress-included]").open'),false)
+    await click('[data-progress-included] summary')
     const candidateNotes = await evalJs(`(() => {
-      const group = document.querySelector('section[aria-labelledby="progress-stage-developing"] [data-progress-candidates]');
-      return group && { title: group.querySelector('h4').textContent, heroes: [...group.querySelectorAll('li strong')].map(e => e.textContent), notes: [...group.querySelectorAll('li p')].map(e => e.textContent) };
+      const group = document.querySelector('section[aria-labelledby="progress-stage-done"] [data-progress-included]');
+      return group && { title: group.querySelector('summary').innerText, heroes: [...group.querySelectorAll('li strong')].map(e => e.textContent), notes: [...group.querySelectorAll('li p')].map(e => e.textContent) };
     })()`)
-    assert.ok(candidateNotes, 'Pending notes stay outside Shipped changes: ' + lang)
-    assert.match(candidateNotes.title, { zh: /尚未发布/, en: /not yet released/, de: /noch nicht veröffentlicht/ }[lang])
+    assert.ok(candidateNotes, 'All included release rows stay out of the development backlog: ' + lang)
+    assert.match(candidateNotes.title, { zh: /本版改动/, en: /changes in this build/, de: /Änderungen in dieser Version/ }[lang])
+    assert.doesNotMatch(row.copy,/尚未发布|not yet released|noch nicht veröffentlicht/)
     assert.equal(candidateNotes.heroes.length, 7)
     assert.match(candidateNotes.heroes[0], lang === 'zh' ? /麦格雷戈/ : /McGregor/)
     assert.match(candidateNotes.heroes[1], lang === 'zh' ? /卢修斯/ : /Lucius/)
@@ -918,6 +938,7 @@ try {
     assert.match(candidateNotes.notes[4], { zh: /27\.18 秒改为 9 秒/, en: /9 s per grant instead of 27\.18 s/, de: /9 s statt 27,18 s/ }[lang])
     assert.match(candidateNotes.heroes[5], { zh: /不等于零伤害/, en: /not zero damage/, de: /nicht null Schaden/ }[lang])
     assert.match(candidateNotes.notes[6], { zh: /原始战报和历史存档保留/, en: /Raw reports and previous saves are retained/, de: /Originalberichte und frühere Speicherstände bleiben erhalten/ }[lang])
+    await click('[data-progress-included] summary')
     const expectedSupport = supportCopy[lang]
     const notes = await evalJs('(() => { const header = [...document.querySelectorAll("main section.card > h2")]' +
       '.find(el => el.textContent === ' + JSON.stringify(expectedSupport.heading) + ');' +

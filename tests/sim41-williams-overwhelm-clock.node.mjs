@@ -6,7 +6,7 @@ import { simulate4 as nativeAlpha } from '../src/sim41-core.js'
 import { makeV41DemoPair, simulate4WithEngine, simulate4AsyncWithEngine } from '../src/sim41.js'
 import { applyV41WilliamsOverwhelmSuppression, isV41WilliamsOverwhelmSuppression } from '../src/sim41-williams-overwhelm-clock.js'
 import { simulationScheduleStatus, v41WilliamsOverwhelmNotes } from '../src/sim41-basic-star-output.js'
-import { simulatorResultHtml, SIMULATOR_BATTLE_COUNT } from '../src/simulator-result.js'
+import { isSimulatorOpeningClock, simulatorResultHtml, SIMULATOR_BATTLE_COUNT } from '../src/simulator-result.js'
 import { attributeRules, classify } from '../scripts/attribute-v41-rules.mjs'
 import { read } from '../src/read.js'
 import { parsePlayers, restoreSimulationInputs, toPlayer } from '../src/players.js'
@@ -255,6 +255,10 @@ test('only the matching Alpha slot gains a localized explanatory note and an hon
     assert.ok(html.includes('data-skill="500780">'+label+'</span>'),lang)
   }
   const ui=readFileSync(new URL('../src/ui.js',import.meta.url),'utf8')
-  assert.match(ui,/engineApplied\.filter\(x=>[^\n]*!isV41WilliamsOverwhelmSuppression\(x\)/)
+  const w = e.applied.filter(isV41WilliamsOverwhelmSuppression)
+  assert.equal(w.length,1,'real Williams fixture must exercise the suppression receipt')
+  assert.equal(isSimulatorOpeningClock(w[0]),false,'an actual suppressed weapon effect is not an opening attack')
+  assert.deepEqual(e.applied.filter(isSimulatorOpeningClock),[],'this fixture must not render an opening timing change')
+  assert.match(ui,/const timings=last\.engineApplied\.filter\(isSimulatorOpeningClock\)/)
   assert.match(ui,/lines\.push\(\.\.\.v41WilliamsOverwhelmNotes\(last\.engineApplied,language\)\)/)
 })

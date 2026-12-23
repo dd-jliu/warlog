@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { SIMULATOR_BATTLE_COUNT, simulationDockText, simulationScore, simulatorResultHtml } from '../src/simulator-result.js'
+import { SIMULATOR_BATTLE_COUNT, simulationDockText, simulationScore, simulatorResultHtml, isSimulatorOpeningClock, simulationRulesEmptyText } from '../src/simulator-result.js'
 
 test('regular dock count and localized labels share one 500-battle batch size',()=>{
   assert.equal(SIMULATOR_BATTLE_COUNT,500)
@@ -33,4 +33,20 @@ test('result separates simulated duration, model ID, estimate caveat and experim
   assert.match(en,/Average of 500 battles/)
   assert.doesNotMatch(en,/1,000/)
   assert.match(simulatorResultHtml(result,'de'),/Mittlere Kampfdauer<\/dt><dd>42,5 s/)
+})
+
+test('only known opening attack receipts are described as opening rules',()=>{
+  const base={side:0,slot:1,heroId:50017,skillId:501755,stockFirstMs:675,firstMs:1650,repeatMs:1350}
+  const mc={...base,side:1,slot:5,heroId:50013,skillId:501345,stockFirstMs:1000,firstMs:1350}
+  for(const row of [base,mc,{...base,basis:'assumed-no-opening-75650'},{...mc,evidence:'opening-speed-assumption'}])
+    assert.equal(isSimulatorOpeningClock(row),true)
+  for(const row of [null,{},'unknown',{...base,kind:'future-stack'},{...base,side:2},{...base,slot:0},{...mc,skillId:501755},{...base,stockFirstMs:1650},{...base,firstMs:1000},{...base,repeatMs:null}])
+    assert.equal(isSimulatorOpeningClock(row),false)
+})
+test('unrecognized evidence is not displayed as a first-attack change or as no adjustment',()=>{
+  for(const [lang,p] of [['zh',/记录了调整/],['en',/recorded an adjustment/],['de',/Anpassung erfasst/]]){
+    assert.equal(simulationRulesEmptyText(lang,false,'unchanged'),'unchanged')
+    assert.match(simulationRulesEmptyText(lang,true,'unchanged'),p)
+    assert.doesNotMatch(simulationRulesEmptyText(lang,true,'unchanged'),/opening attack|首攻|ersten Angriff/i)
+  }
 })
