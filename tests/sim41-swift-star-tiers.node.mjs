@@ -262,9 +262,32 @@ test('schedule status includes the projected low-star parent; empty without it',
  assert.equal(sched2[0][2].omitted.includes(t2.parent),true)
 })
 
+test('two different low-star parents abstain even when rank matches one band',()=>{
+ const t2=TIERS[2],t3=TIERS[3]
+ const plan=(first,fl,second,sl)=>[[BASIC,5,1],[first,fl,2],[second,sl,8],
+  [501525,5,3],[501535,1,4],[501560,1,5],[ATTACK,1,6],[SELF,1,7]]
+ // Control: the exact same rows with only one low-star parent do project.
+ const single=fixture({star:2,rows:[[BASIC,5,1],[t2.parent,t2.lv,2],[501525,5,3],
+  [501535,1,4],[501560,1,5],[ATTACK,1,6],[SELF,1,7]]})
+ assert.ok(receipt(run(single),0),'single low-star parent control must still project')
+ for(const [name,rows] of [
+  ['matching-first',plan(t2.parent,t2.lv,t3.parent,t3.lv)],
+  ['matching-second',plan(t3.parent,t3.lv,t2.parent,t2.lv)],
+ ]){
+  const f=fixture({star:2,rank:t2.rank,rows}),res=run(f)
+  assert.equal(receipt(res,0),undefined,name)
+  assert.equal(res.engineExperiment.applied.some(isSwiftLowStarReceipt),false,name)
+  const stock=simulate4(...f.p,model,1,{trace:true})
+  assert.deepEqual(res.trace,stock.trace,name)
+ }
+})
+
 test('receipt validator rejects tampered shapes',()=>{
  const rc=receipt(run(fixture({star:2})),0)
  assert.equal(isSwiftLowStarReceipt(rc),true)
+ assert.match(rc.sourceNote,/WL-385 Dot board block note 2026-12-23T10:05:26\+00:00/)
+ assert.match(rc.sourceNote,/source formula 0\/1 star intercept1\.546,2\/3 1\.609,4\/5 2\.107/)
+ assert.match(rc.sourceNote,/Not independently cross-checked against the 1\.0\.328 tables_lua bullet_damage_rate/)
  for(const tamper of [
   {kind:'swift-low-star-parent',star:3},
   {skillId:501555},
@@ -279,6 +302,9 @@ test('receipt validator rejects tampered shapes',()=>{
   {evidence:'measured'},
   {reportVerified:true},
   {damageRatioFactor:0},
+  {sourceNote:''},
+  {sourceNote:'measured-from-battle-reports'},
+  {sourceNote:undefined},
  ]) assert.equal(isSwiftLowStarReceipt({...rc,...tamper}),false,JSON.stringify(tamper))
  assert.equal(isSwiftLowStarReceipt({...rc,attackStackStep:undefined,star:2}),true)
 })

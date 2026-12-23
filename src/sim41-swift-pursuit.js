@@ -196,6 +196,17 @@ export function swiftPursuitNotes(xs,lang) {
 // 501562 self-state write per actual linked parent dispatch, never per target;
 // the 501521 mitigation marker and five-star calibrated 5% mitigation path are
 // unchanged and not extended to low stars. Burn is not modeled here.
+// Traceability of the low-star intercepts: the three constants used below
+// (0/1-star 1.546, 2/3-star 1.609, 4/5-star 2.107) come from the block note
+// Dot wrote on board task WL-385 (2026-12-23T10:05:26+00:00). That note reads
+// verbatim: "source formula 0/1 star intercept1.546,2/3 1.609,4/5 2.107,
+// +.05*level times star1/1.3/1.3/1.7/1.7/2.2. Lv40 five-star903.54 already
+// includes bonus; no denominator to map fitted ratio to level." The repo's
+// docs/GOLD17-STAR-ENHANCEMENTS.md:29 records only the five-star
+// (2.107 + 0.05*L)*2.2 term. LIMITATION: this environment has no 1.0.328
+// source-table archive, so these low-star intercepts have NOT been
+// independently cross-checked against tables_lua's bullet_damage_rate.
+const LOW_SOURCE_NOTE='WL-385 Dot board block note 2026-12-23T10:05:26+00:00: "source formula 0/1 star intercept1.546,2/3 1.609,4/5 2.107, +.05*level times star1/1.3/1.3/1.7/1.7/2.2. Lv40 five-star903.54 already includes bonus; no denominator to map fitted ratio to level." Not independently cross-checked against the 1.0.328 tables_lua bullet_damage_rate source table (archive unavailable in this environment).'
 const LOW_KIND='swift-low-star-parent',STAR_GROUP=501550,STAR_SLOPE=.05,FIVE_INTERCEPT=2.107,FIVE_DR=2.2
 const LOW_STARS={501550:{star:0,nr:1,ml:1,dr:1,intercept:1.546},
  501551:{star:1,nr:6,ml:1,dr:1.3,intercept:1.546},
@@ -350,7 +361,7 @@ export function finalizeV41SwiftLowStar(projected,unit,allUnits,side){
   skillLv:projected.skillLv,weapon:projected.weapon,children:[...projected.children],parentScheduled:true,
   damageRatioFactor:projected.factor,damageRatio:projected.ratio,donorRatio:projected.donorRatio,
   clockMs:projected.clockMs,...(stack?{attackStackStep:projected.step}:{}),
-  evidence:'skill-table-estimate',reportVerified:false,sourceVersion:'1.0.328'}
+  evidence:'skill-table-estimate',reportVerified:false,sourceVersion:'1.0.328',sourceNote:LOW_SOURCE_NOTE}
 }
 export const isSwiftLowStarReceipt=x=>x?.kind===LOW_KIND&&x.heroId===HERO&&
  [0,1].includes(x.side)&&Number.isInteger(x.slot)&&x.slot>=1&&x.slot<=5&&
@@ -360,7 +371,7 @@ export const isSwiftLowStarReceipt=x=>x?.kind===LOW_KIND&&x.heroId===HERO&&
  Number.isFinite(x.damageRatioFactor)&&x.damageRatioFactor>0&&
  Number.isFinite(x.damageRatio)&&x.damageRatio>0&&x.donorRatio===3.2037&&x.clockMs===10000&&
  x.parentScheduled===true&&x.evidence==='skill-table-estimate'&&x.reportVerified===false&&
- x.sourceVersion==='1.0.328'&&Array.isArray(x.children)&&x.children.length>0&&
+ x.sourceVersion==='1.0.328'&&x.sourceNote===LOW_SOURCE_NOTE&&Array.isArray(x.children)&&x.children.length>0&&
  x.children.every(id=>id===STATE||id===SHOT)&&
  (x.attackStackStep===undefined||x.attackStackStep===.05||x.attackStackStep===.10)&&
  (x.attackStackStep===undefined||x.star>=2)&&
