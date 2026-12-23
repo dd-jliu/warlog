@@ -48,8 +48,9 @@ function checkedNativeCore(source) {
   // WL-391 changes only DVA opening cast accounting and trace metadata. Stripping the
   // DVA-only additions reproduced the accepted 73c6d28ed9a32a07b0f51dd31c8822d81beb5b8043f3a1cb1ca19979dc6c8761 core byte for byte.
   // No DVA proof exists in this Swift/Lucius fixture; all numeric/order assertions remain.
+  // WL-387 requires a proven exact 76050-zero Swift recipient; this fixture has no such proof.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'b5686192612b61e458509b7f640371858f3bff56a349a47bad9faf5d45b443cd','native core drift; review fixture transform before running')
+    '108a815522fb7ac0855488a458329d9c56392bb363f0737cff2144252f7c3fec','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

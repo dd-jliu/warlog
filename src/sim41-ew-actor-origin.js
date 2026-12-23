@@ -27,7 +27,7 @@ const rowEq=(a,b,keys)=>{
  }
  return true
 }
-export function makeEwActorOrigin({heroId:HERO, sourceOK, candidate, allowed}) {
+export function makeEwActorOrigin({heroId:HERO, sourceOK, candidate, allowed, additionalWitness=null}) {
   function verified(p,r,view=r) {
    if(!sourceOK||!p||!hasNoncombinedOpening(r)||own(r,'type')!==8||own(r,'version')!==8||
     own(view,'type')!==8||own(view,'version')!==8||!standaloneOpeningSource(p,view,r)||contradictsBoundOpening(p,8)||
@@ -73,8 +73,12 @@ export function makeEwActorOrigin({heroId:HERO, sourceOK, candidate, allowed}) {
     // Enhanced views retain independent immutable actor fields. Matching mutable
     // projections cannot repair different original bytes. Plain views retain the
     // normal displayed projection checks and require actual re-decoded cached bytes.
-    const agrees=p=>verified(p,r,view)&&(view===r||!hasNoncombinedOpening(view)||verified(p,view,view))
-    return agrees(player)&&(selected===player||agrees(selected))?r:null
+    const agrees=p=>{
+     const v=verified(p,r,view)
+     return v&&(view===r||!hasNoncombinedOpening(view)||verified(p,view,view))?v:null
+    }
+    const actor=agrees(player)
+    return actor&&(selected===player||agrees(selected))?{r,slot:actor.slot}:null
    }catch{return null}
   }
 
@@ -83,12 +87,16 @@ export function makeEwActorOrigin({heroId:HERO, sourceOK, candidate, allowed}) {
   // the handle: a detached cached re-decode cannot attest to a changed UI.
   const positiveReports=new WeakMap(),negativeReports=new WeakMap()
   function issue(tokens,strictBinding,player,view,bytes,selected=player){
-   const r=reportFor(player,view,bytes,selected)
-   if(!r||(strictBinding&&[player,selected].some(p=>boundToOpenedSource(p,view,r)===false)))return null
-   const handle=Object.freeze({})
+   const proof=reportFor(player,view,bytes,selected)
+   if(!proof||(strictBinding&&[player,selected].some(p=>boundToOpenedSource(p,view,proof.r)===false)))return null
+   const {r,slot}=proof,handle=Object.freeze({})
+   // Failure of an optional, narrower policy never invalidates the existing
+   // positive parent link. Remember it at issuance; check every actor again at use.
+   const extraAtIssue=!strictBinding&&additionalWitness?
+    additionalWitness(r,view,own(player,'side')*5+slot,true,[player,selected]):false
    // Side and report ID are values at issuance, not references into two
    // mutable Player objects that could both switch sides in a mirror lineup.
-   tokens.set(handle,{player,r,view,selected,issuedSide:own(player,'side'),issuedId:own(player,'reportId')})
+   tokens.set(handle,{player,r,view,selected,extraAtIssue,issuedSide:own(player,'side'),issuedId:own(player,'reportId')})
    return handle
   }
   function scope(tokens,strictBinding,p,source){
@@ -106,7 +114,10 @@ export function makeEwActorOrigin({heroId:HERO, sourceOK, candidate, allowed}) {
      if(!Object.is(own(q,'side'),browser.issuedSide)||own(q,'reportId')!==browser.issuedId||!agrees(q))return null
     }
    }else if(strictBinding&&boundToOpenedSource(p,r)!==true)return null
-   return verified(p,r,r)
+   const result=verified(p,r,r)
+   if(result&&!strictBinding&&additionalWitness)result.extra=(!browser||browser.extraAtIssue===true)&&
+    additionalWitness(r,browser?.view??r,p.side*5+result.slot,!!browser,browser?[p,browser.player,browser.selected]:[p])
+   return result
   }
   return Object.freeze({attest:(...a)=>issue(negativeReports,true,...a),
     negativeScope:(p,s)=>scope(negativeReports,true,p,s),

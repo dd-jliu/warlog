@@ -5,6 +5,7 @@ import { gearSlot } from './gear.js'
 import { dominatorTrain } from './dominator.js'
 import { reportHpFields } from './report-hp.js'
 import { openingWireObserver } from './opening-wire.js'
+import { swiftOpeningZeroObserver } from './swift-opening-taken.js'
 import { captureDeployment, deploymentMatches } from './gorilla-deployment.js'
 import { troopEnvelope, sameTroopSource } from './gorilla-entry-source.js'
 import { dvaUnitSourceObserver } from './dva-unit-source.js'
@@ -39,6 +40,7 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
  const wireEvidence = openingWire ? openingWireObserver() : null
  const envelope = troopEnvelope()
  const participants=playerOriginObserver(bytes),dvaSource=dvaUnitSourceObserver(bytes)
+ const swiftOpening=swiftOpeningZeroObserver()
  const deploy = deploymentWire ? captureDeployment() : null
  let combinedFlagSeen=false, noncombined=true
  let i=0;const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.length),string=new TextDecoder()
@@ -46,6 +48,7 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
  function parse(end,name,level=0,scope=null){
  if(end>bytes.length||level>35)throw Error('格式不支持')
  let o={},def=schema[name]||{},identityKind=level>2?0:participants.kind(name,level)
+ const swiftFields=level===1&&name==='.protobuf.LwBattleUnit'?1:level===2&&name==='.protobuf.BattleEffectInfo'?2:0
  while(i<end){
  const fieldStart=i
  let rawTag=n(),tagEnd=i,tag=Number(rawTag),w=tag&7,[k,t,sub,multi]=def[tag>>>3]||[],v,raw,headerEnd=tagEnd
@@ -70,6 +73,9 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
  if(level===0) envelope.field(rawTag,raw,tagEnd-fieldStart,i-tagEnd,i<=end)
  if(level===1&&name==='.protobuf.LwBattleUnit')dvaSource.field(o,k,fieldStart,i)
  if(identityKind)participants.field(identityKind,o,k,rawTag,raw,v,fieldStart,tagEnd,headerEnd,i)
+ if(swiftFields===2)swiftOpening.row(o,k,rawTag,raw,v,tagEnd-fieldStart,headerEnd-tagEnd,i-headerEnd,i<=end)
+ else if(swiftFields===1)swiftOpening.unit(o,k,rawTag,raw,v,tagEnd-fieldStart,headerEnd-tagEnd,i-headerEnd,i<=end)
+ else if(level===0&&k==='units')swiftOpening.envelope(rawTag,tagEnd-fieldStart,headerEnd-tagEnd,i-headerEnd,i<=end)
  if(scope) deploy.observe(o,scope,rawTag,raw,v,i<=end,tagEnd-fieldStart,headerEnd-tagEnd,i-headerEnd)
  if(wireEvidence) wireEvidence.observe(o,name,rawTag,raw,v,i<=end)
  if(k&&v!==undefined){if(multi)(o[k]??=[]).push(v);else o[k]=v}
@@ -93,7 +99,7 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
  const validTroopHeader=envelope.finish(report,participantPair)
  if(validTroopHeader&&participantPair){
   playerOrigins.set(report,participantPair)
-  if(report.type===8)dvaSource.finish(report,r.units)
+  if(report.type===8){dvaSource.finish(report,r.units);swiftOpening.finish(report,r.units)}
  }
  if(wireEvidence){
   wireEvidence.finish(report,r)

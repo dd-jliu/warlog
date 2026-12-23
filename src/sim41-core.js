@@ -1,5 +1,5 @@
 import {isDvaOpeningScope} from './sim41-dva-overdrive.js'
-import {swiftPursuitLink} from './sim41-swift-pursuit.js'
+import {swiftPursuitLink,measuredSwiftIncoming} from './sim41-swift-pursuit.js'
 import { swiftBurnTrace } from './sim41-swift-burn-trace.js'
 import {carlieFollowupLink} from './sim41-carlie-followup.js'
 import { WILLIAMS_TOP_WINDOW, usesWilliamsTopWindow } from './sim41-williams-top-window.js'
@@ -38,6 +38,8 @@ const staticDealtOf = (me, foe) => {
 }
 
 // Monte Carlo over the skill timeline: win counts, average duration and average damage per hero.
+const SWIFT_TAKEN_REPLACEMENT=.95/Math.pow(.95,TAKEN_STATE_EXPONENT)
+
 export function simulate4(a, b, m = builtinModel4, runs = 1000, opts = {}) {
   return simulateBatches(a, b, m, runs, opts, 0).next().value
 }
@@ -335,7 +337,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           const critDamage = me.critMult * critDamageShare(foe.critTaken) * critDamageShare(live)
           const crit = rand() < critChance ? critDamage : 1
           const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
-          const takenScale = useBuffs ? stateScale(takenModifier(live), sk.state.taken, TAKEN_STATE_EXPONENT) : 1
+          let takenScale = useBuffs ? stateScale(takenModifier(live), sk.state.taken, TAKEN_STATE_EXPONENT) : 1
+          // The live reader already included 0.95^e. Replace only this isolated Swift grant's
+          // marginal factor, not the fitted denominator, other states, or the pre-shield order.
+          if (live?.get(76050)===.05 && carried[foeSide][k].get(501521)?.swiftSelfMitigation===true &&
+              measuredSwiftIncoming(sk)) takenScale*=SWIFT_TAKEN_REPLACEMENT
           // The counter and the caster's own boosts, against the state the ratio was measured in.
           const counter = counterOver(me.army, foe.army, m, sk.state.countered)
           const statics = staticDealtOf(me, foe) / sk.state.staticDealt
@@ -483,6 +489,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 luciusBasePrimaryGrantsBySide[side]++
                 carried[side][selected].set(buff.id, { until: at + LUCIUS_BASE_PRIMARY_MS,
                   primaryStockOrderUntil: at + buff.every, effects: buff.effects })
+              } else if (link?.mitigation===buff && link.children.has(as) && sk.id===501562 &&
+                  side===aj && selected===ak && regular) {
+                // One persistent self marker. A repeat refreshes this same marker; it never
+                // accumulates. No marker exists until a real linked self-grant dispatches.
+                carried[side][selected].set(buff.id,{until:Infinity,effects:buff.effects,swiftSelfMitigation:true})
               } else if (link?.stack===buff && link.children.has(as) && sk.id===501562 &&
                   side===aj && selected===ak && regular) {
                 // One self grant per linked tactic, not per hit, projectile or

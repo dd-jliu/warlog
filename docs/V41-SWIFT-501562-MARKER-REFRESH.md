@@ -4,6 +4,8 @@
 
 **Later Alpha change:** the [five-star ATK stacking rule](V41-SWIFT-ATTACK-STACK.md) uses additional current-tooltip evidence, not a reinterpretation of these four-add traces. V4 and the recorded mitigation conclusions remain unchanged.
 
+**Later bounded damage estimate:** [five-star self mitigation](V41-SWIFT-SELF-MITIGATION.md) now models one 5% reduction of qualifying direct hits before shields. The two observations below did not establish its magnitude.
+
 ## Exact scope
 
 - Regular Swift `50015`, EW30 with the original exact `501555`, Lv.1 `501562`, and Lv.1 `501561` carries. Lower weapon levels, other tactics, and Burn are outside this check.

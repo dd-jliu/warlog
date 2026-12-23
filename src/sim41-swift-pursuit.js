@@ -6,6 +6,9 @@ import {heroes} from './dict/heroes.js'
 import {skillName} from './dict/skillnames.js'
 import {heroSkills} from './dict/heroskills.js'
 import {makeEwActorOrigin} from './sim41-ew-actor-origin.js'
+import {skillOf} from './skillmodel.js'
+import {showsSwiftOpeningTakenZero,boundSwiftOpeningAgrees} from './swift-opening-taken.js'
+import {boundToOpenedSource} from './gorilla-entry-source.js'
 const HERO=50015,PARENT=501555,STATE=501562,SHOT=501561,KIND='swift-pursuit-parent'
 const links=new WeakMap()
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
@@ -42,7 +45,10 @@ function vetoCarry(rows,ew){
    (i>=0 ? slot===i+1&&lv<=(i===3?1:30+Math.floor(ew/3)) : extra.has(id)&&lv===1)
  })
 }
-const positiveOrigin=makeEwActorOrigin({heroId:HERO,sourceOK,candidate:isSwiftPursuitCarry,allowed})
+const positiveOrigin=makeEwActorOrigin({heroId:HERO,sourceOK,candidate:isSwiftPursuitCarry,allowed,
+ additionalWitness:(raw,view,index,browser,participants)=>
+  (browser?raw!==view:boundToOpenedSource(participants[0],raw)===true)&&showsSwiftOpeningTakenZero(raw,index)&&
+  showsSwiftOpeningTakenZero(view,index)&&participants.every(p=>boundSwiftOpeningAgrees(p,index))})
 const negativeOrigin=makeEwActorOrigin({heroId:HERO,sourceOK,candidate:isSwiftStageVetoCarry,allowed:vetoCarry})
 export const swiftPursuitReport=positiveOrigin.attestPositive
 export const swiftVetoReport=negativeOrigin.attest
@@ -99,6 +105,18 @@ function stackWriter(scope,u,parent,stateIndex,allUnits,side) {
  }
  return writer
 }
+// Do not identify two writers of the same stat just because their numbers match.
+function mitigationWriter(scope,u,parent,stateIndex,allUnits,side){
+ if(!scope.extra||parent<0||stateIndex<0||!allUnits||![0,1].includes(side)||!Object.is(u.res?.[76050],0))return null
+ const w=u.skills[stateIndex]?.buffs?.[1]
+ if(!w||w.id!==501521||w.onEnemy!==false||w.count!==1||!(w.selfWeight>0)||w.slots?.size!==0||
+   w.effects?.size!==1||w.effects.get(76050)!==.05)return null
+ for(const [j,team] of allUnits().entries())for(const actor of team)for(const sk of actor.skills)for(const b of sk.buffs){
+  if(b===w||(b.onEnemy?1-j:j)!==side||!(b.id===501521||b.effects.has(76050)))continue
+  if(b.slots.size||(!b.onEnemy&&actor===u&&b.selfWeight>0))return null
+ }
+ return w
+}
 export function linkSwiftPursuit(p,r,team,allUnits,side) {
  // Re-used lineups must not retain an earlier authorization after a later
  // participant/source check fails.
@@ -119,9 +137,16 @@ export function linkSwiftPursuit(p,r,team,allUnits,side) {
  if(!cc.every((i,k)=>stock(u.skills[i],children[k]))||(parent>=0&&!stock(u.skills[parent],PARENT)))return null
  // Private identity, not a writable property on the player or a caller-provided fixture.
  const stack=stackWriter(scope,u,parent,idx(STATE),allUnits,side)
- links.set(u,{parent,children:new Set(cc),stack})
+ const mitigation=mitigationWriter(scope,u,parent,idx(STATE),allUnits,side)
+ links.set(u,{parent,children:new Set(cc),stack,mitigation})
  return {kind:KIND,slot:u.slot,heroId:HERO,skillId:PARENT,weapon:scope.ew,children,parentScheduled:parent>=0,
-  ...(stack?{attackStackStep:.10}:{}),evidence:'skill-table-estimate',reportVerified:false,sourceVersion:'1.0.328'}
+  ...(stack?{attackStackStep:.10}:{}),...(mitigation?{selfMitigationPct:.05}:{}),evidence:'skill-table-estimate',reportVerified:false,sourceVersion:'1.0.328'}
+}
+// loadoutOf falls back to one when no taken-state measurement exists. That
+// fallback is not evidence that the underlying skill ratio was unbuffed.
+export function measuredSwiftIncoming(skill){
+ const state=skillOf(skill.id)?.buffState
+ return !!state&&state.n>0&&Number.isFinite(state.taken)&&state.taken>0&&state.taken===skill.state.taken
 }
 export const swiftPursuitLink=u=>links.get(u)
 export const isSwiftPursuitReceipt=x=>x?.kind===KIND&&x.heroId===HERO&&x.skillId===PARENT&&[0,1].includes(x.side)&&
@@ -142,6 +167,11 @@ export function swiftPursuitNotes(xs,lang) {
     de:' Jede Selbstvergabe der 5-Sterne-Taktik erhöht ANG bis zum Kampfende um weitere 10 %. Laut Spieltext unbegrenzt; mehr als vier Stapel sind nicht bestätigt.',
     zh:' 五星战技每次给自身加成时，攻击再增加10%，持续到战斗结束。按当前游戏说明不设上限；超过四层未经实战验证。'
    }[l]:''
-  return 'AB'[x.side]+' '+(heroes[HERO][l]??heroes[HERO].name)+' · '+label+': '+msg+stacking
+  const mitigation=x.selfMitigationPct===.05&&x.parentScheduled&&x.children.includes(STATE)?{
+    en:' After the first self-grant, qualifying incoming hits deal 5% less damage before shields until battle end. It does not stack (tooltip estimate).',
+    de:' Ab der ersten Selbstvergabe verursachen geeignete Treffer bis Kampfende 5 % weniger Schaden vor Schilden. Nicht stapelbar (Schätzung aus dem Spieltext).',
+    zh:' 首次给自身加成后，符合条件的来袭伤害在护盾吸收前减少5%，持续到战斗结束，不叠加（按游戏说明估算）。'
+   }[l]:''
+  return 'AB'[x.side]+' '+(heroes[HERO][l]??heroes[HERO].name)+' · '+label+': '+msg+stacking+mitigation
  })
 }

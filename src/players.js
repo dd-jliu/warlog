@@ -6,6 +6,7 @@ import { readPlayerCache, writePlayerCache } from './player-storage.js'
 import { heroArmy } from './lookup.js'
 import { sideOfIndex } from './analyze.js'
 import { bindTroopPlayer } from './gorilla-entry-source.js'
+import { bindSwiftOpeningPlayer,keepSwiftOpeningOnCopy } from './swift-opening-taken.js'
 import { droneUnitOf } from './drone-unit.js'
 import { reportHpOf, withValidReportHp } from './report-hp.js'
 import { simulatorSnapshotIdentity } from './sim-selection-memory.js'
@@ -71,6 +72,7 @@ export function snapshotFallbackKey(p) {
 }
 
 function inheritSnapshotFallback(from, to) {
+  keepSwiftOpeningOnCopy(to, from)
   const key = unidentifiedSnapshots.get(from)
   if (key !== undefined) unidentifiedSnapshots.set(to, key)
   return to
@@ -122,6 +124,7 @@ export function toPlayer(report, side) {
   })
   p.key = playerKey(p)
   bindTroopPlayer(p,report)
+  bindSwiftOpeningPlayer(p,report)
   return p
 }
 
@@ -166,9 +169,9 @@ export function fillSquadFromReport(saved, original) {
   else if (droneUnit.id === original.droneUnit?.id) droneUnit = fill(droneUnit, original.droneUnit, ['level', 'skills', 'attack'])
   const withTime = fill(saved, original, ['battleTime', 'droneSkin'])
   if (heroes.every((hero, index) => hero === saved.heroes[index]) && gorilla === saved.gorilla && droneUnit === saved.droneUnit) {
-    return withTime
+    return withTime === saved ? saved : keepSwiftOpeningOnCopy(withTime, saved, original)
   }
-  return { ...withTime, heroes, gorilla, droneUnit }
+  return keepSwiftOpeningOnCopy({ ...withTime, heroes, gorilla, droneUnit }, saved, original)
 }
 
 export function restoreSimulationInputs(player, report) {
