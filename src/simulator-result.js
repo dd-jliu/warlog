@@ -93,7 +93,7 @@ export function simulatorResultHtml(result, language, {omissionsOpen=false}={}) 
     </div>
     <div class=sim-result-bar aria-hidden=true><i class=a style="width:${widths[0]}%"></i><i class=tie style="width:${widths[2]}%"></i><i class=b style="width:${widths[1]}%"></i></div>
     ${troopInputNotes(result.troopInputDifferences,locale).map(row=>`<p class=sim-result-caveat data-sim-troop-input-side="${row.side}">${esc(row.text)}</p>`).join('')}
-    <section class=sim-result-notes data-sim-experimental-notes hidden><h3>${esc(c.rules)}</h3><p data-sim-rules-scope hidden>${esc(c.ruleScope)}</p><ul></ul><p data-sim-rules-empty hidden></p><p data-sim-rule-assumption hidden></p></section>
+    <section class=sim-result-notes data-sim-experimental-notes hidden><h3>${esc(c.rules)}</h3><p data-sim-rules-scope hidden>${esc(c.ruleScope)}</p><ul class=sim-omission-groups></ul><p data-sim-rules-empty hidden></p><p data-sim-rule-assumption hidden></p></section>
     <p class=sim-result-caveat>${esc(c.caveat)}</p>
   </section>`
    +(mute.some(side=>side.length)?`<section class="card sim-result-omissions" translate=no><p>${esc(c.noCasts)}</p><div class=sim-omission-groups>${sidesHtml(mute,items=>'<p>'+items.join(locale==='zh'?'、':', ')+'</p>')}</div></section>`:'')
