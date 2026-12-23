@@ -1,6 +1,6 @@
 import {linkCarlieFollowup} from './sim41-carlie-followup.js'
 import {applyMarshallStageVeto} from './sim41-marshall-stage.js'
-import {linkSwiftPursuit,applySwiftStageVeto} from './sim41-swift-pursuit.js'
+import {linkSwiftPursuit,applySwiftStageVeto,projectV41SwiftLowStar,finalizeV41SwiftLowStar} from './sim41-swift-pursuit.js'
 import {applyMarshallLow,marshallCommandSide,safeMarshallLowBattle,marshallPeerFromSources} from './sim41-marshall-low-command.js'
 import { applySarahSubmax } from './sim41-sarah-ally-amount.js'
 import { williamsTopScopes, williamsTopReceipt } from './sim41-williams-top-window.js'
@@ -301,9 +301,28 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const receipt=linkCarlieFollowup(p,carlieReports[side],lineups[side])
     if(receipt)applied.push({side,...receipt})
   }
+  // Low-star Weakness Targeting II (501550-501554): a V4.1-only table
+  // projection. The carried low-star tactic has no measured skill-model row, so
+  // it is compiled here from its declared star tier and source clock. The
+  // five-star origin-bound link below is unchanged and never applied to it.
+  // Buffs-off keeps the stock forecast, exactly as the five-star link does.
+  const swiftLow = []
+  if (!isDemo && useBuffs) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41SwiftLowStar(raw[i], unit, i)
+      if (trial.projected) swiftLow.push({ side, projected: trial.projected })
+      return trial.unit
+    })
+  }
   let swiftAllUnits
   const swiftPeers = useBuffs ?
     ()=>swiftAllUnits??=lineups.map((heroes,j)=>[...heroes,...supportOf(pair[j])]) : null
+  for (const row of swiftLow) {
+    const unit = lineups[row.side][row.projected.slot - 1]
+    const receipt = finalizeV41SwiftLowStar(row.projected, unit, swiftPeers, row.side)
+    if (receipt) applied.push({ side: row.side, ...receipt })
+  }
   const swiftReports=Object.hasOwn(opts,'swiftPursuitReports')?opts.swiftPursuitReports:opts.openedReports
   if(!isDemo&&Array.isArray(swiftReports)&&swiftReports.length===2)for(const [side,p] of pair.entries()){
     const receipt=linkSwiftPursuit(p,swiftReports[side],lineups[side],swiftPeers,side)
