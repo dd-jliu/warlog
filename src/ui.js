@@ -1,4 +1,4 @@
-import {isSwiftPursuitCarry,swiftPursuitReport,isSwiftPursuitReceipt,swiftPursuitNotes} from './sim41-swift-pursuit.js'
+import {isSwiftStageVetoCarry,swiftVetoReport,isSwiftStageVetoReceipt,swiftStageVetoNotes,isSwiftPursuitCarry,swiftPursuitReport,isSwiftPursuitReceipt,swiftPursuitNotes} from './sim41-swift-pursuit.js'
 import {isMarshallLowEstimate,isMarshallLowCarry} from './sim41-marshall-low-command.js'
 import {marshallLowNotes} from './sim41-marshall-low-output.js'
 import { isWilliamsTopReceipt, williamsTopNotes } from './sim41-williams-top-window.js'
@@ -132,7 +132,7 @@ function drawEngineResult(){
  note.hidden=last.engineEffective!=='v4.1'
  if(note.hidden)return
  const lines=[]
- const timings=last.engineApplied.filter(x=>!isSwiftPursuitReceipt(x)&&!isGorillaEntry(x)&&!isMarshallLowEstimate(x)&&!isAdamBaseWindowReceipt(x)&&!isAdamBaseAmountReceipt(x)&&!isAdamBaseReceipt(x)&&!isV41ScarlettSelfEstimate(x)&&!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isMcgregorEw30FirstNormal(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x)&&!isMarshallTeamAttackWindow(x)&&!isLuciusBasePrimaryWindow(x)&&!isLuciusBaseRecipient(x)&&!isScarlettArmorReceipt(x)&&!isScarlettTopReceipt(x)&&!isMarshallBaseReceipt(x)&&!isWilliamsTopReceipt(x))
+ const timings=last.engineApplied.filter(x=>!isSwiftStageVetoReceipt(x)&&!isSwiftPursuitReceipt(x)&&!isGorillaEntry(x)&&!isMarshallLowEstimate(x)&&!isAdamBaseWindowReceipt(x)&&!isAdamBaseAmountReceipt(x)&&!isAdamBaseReceipt(x)&&!isV41ScarlettSelfEstimate(x)&&!isV41BasicStarAddition(x)&&!isV41WilliamsBaseIronWill(x)&&!isV41LuciusTeamMarkerWindow(x)&&!isV41LuciusTeamShieldWindow(x)&&!isV41LuciusAidShieldWindow(x)&&!isV41KimberlyTriggerSuppression(x)&&!isV41WilliamsOverwhelmSuppression(x)&&!isV41FionaTacticCadence(x)&&!isV41TeslaTacticCadence(x)&&!isV41SarahAllyWindow(x)&&!isV41McGregorSelfWindow(x)&&!isMcgregorEw30FirstNormal(x)&&!isV41ScarlettShieldWindow(x)&&!isV41AdamTeamDefenseWindow(x)&&!isV41MarshallTacticClock(x)&&!isV41MurphyBarrierWindow(x)&&!isMarshallTeamAttackWindow(x)&&!isLuciusBasePrimaryWindow(x)&&!isLuciusBaseRecipient(x)&&!isScarlettArmorReceipt(x)&&!isScarlettTopReceipt(x)&&!isMarshallBaseReceipt(x)&&!isWilliamsTopReceipt(x))
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
@@ -142,7 +142,7 @@ function drawEngineResult(){
   const sec=new Intl.NumberFormat(language,{maximumFractionDigits:3}).format(x.clockMs/1000)
   lines.push(language==='zh'?`Marshall 的已核对战技从 ${sec} 秒开始，每 ${sec} 秒一次。`:language==='de'?`Marshalls geprüfte Taktik startet nach ${sec} s und wiederholt sich alle ${sec} s.`:`Marshall’s verified tactic begins at ${sec} s and repeats every ${sec} s.`)
  }
- lines.push(...swiftPursuitNotes(last.engineApplied,language))
+ lines.push(...swiftPursuitNotes(last.engineApplied,language),...swiftStageVetoNotes(last.engineApplied,language))
  lines.push(...adamBaseNotes(last.engineApplied,language))
  lines.push(...v41BasicStarNotes(last.engineApplied,language,skillName))
  lines.push(...v41KimberlyTriggerNotes(last.engineApplied,language))
@@ -937,6 +937,8 @@ export async function run(){
   // Match the selected original itself, not a byte reparse performed by a hero rule.
   const basicStarOriginReports=selectedOriginals?.map((r,i)=>browserBasicStarOrigin(sides[i],r,binaries.get(sides[i].reportId)))
   const gorillaEntryReports=selectedOriginals?.map((r,i)=>browserGorillaEntryReport(sides[i],r,binaries.get(sides[i].reportId),selected[i].player))
+  const swiftVetoReports=sides.some(p=>p?.heroes?.some(isSwiftStageVetoCarry))?selectedOriginals?.map((view,i)=>
+    swiftVetoReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player)):undefined
   const swiftPursuitReports=sides.some(p=>p?.heroes?.some(isSwiftPursuitCarry))?selectedOriginals?.map((view,i)=>
     swiftPursuitReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player)):undefined
   const marshallLowReports=sides.some(p=>p?.heroes?.some(isMarshallLowCarry))?selectedOriginals?.map((report,i)=>
@@ -961,7 +963,7 @@ export async function run(){
     v41BrowserScarlettTopReport(sides[i],report,binaries.get(sides[i].reportId)))
   const luciusBasePrimaryReports=openedReports?.map((report,i)=>
     v41BrowserLuciusBasePrimaryReport(sides[i],report,binaries.get(sides[i].reportId)))
-  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,basicStarOriginReports,basicStarOriginViews:selectedOriginals,swiftPursuitReports,gorillaEntryReports,marshallLowReports,williamsLowReports,adamBaseReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettArmorReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
+  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,basicStarOriginReports,basicStarOriginViews:selectedOriginals,swiftPursuitReports,swiftVetoReports,gorillaEntryReports,marshallLowReports,williamsLowReports,adamBaseReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettArmorReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
   })
   if(!sim||!job.isCurrent())return

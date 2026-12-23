@@ -101,7 +101,20 @@ test('pre- or post-first-parent caster death prevents future acquisition/executi
 for(const kind of ['duplicate','duel','rank','wrong-slot','unknown-slot','unproved','summon','awaken','locked','round','combinePlayer','combined','understage'])
  test('explicit stage/structure outside this source branch retains stock: '+kind,()=>{
   const f=opening(0,kind==='understage'?29:30,kind),r=run(f),stock=run(f,'v4.1',4,[])
-  assert.deepEqual(receipt(r),[]);assert.deepEqual(r,stock)
+  assert.deepEqual(receipt(r),[])
+  if(kind==='understage'){
+   // The positive parent-link rule must still abstain on this mixed roster.
+   // Isolate its original full-result parity requirement and also check the
+   // combined runtime against a same-seed, stock simulation with only the
+   // illegal shot removed. Neither the parent nor the state can change.
+   assert.deepEqual(run(f,'v4.1',4,[f.r,f.r],{swiftVetoReports:[]}),stock)
+   const clean=structuredClone(f.p)
+   clean[0].heroes[0].skills=clean[0].heroes[0].skills.filter(s=>s.skillId!==shot)
+   const expected=run({...f,p:clean},'v4.1',4,[])
+   const {engineExperiment:actualMeta,...actual}=r,{engineExperiment:expectedMeta,...want}=expected
+   assert.deepEqual(actual,want)
+   assert.deepEqual(actualMeta.applied.map(x=>[x.kind,x.children]),[['swift-stage-veto',[shot]]])
+  }else assert.deepEqual(r,stock)
  })
 test('saved/manual and mutable actor projection mismatches cannot grant a new proof',()=>{
  for(const mutation of ['save','hp','level','stage','raw','side','carry']){

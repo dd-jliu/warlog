@@ -55,5 +55,12 @@ export function standaloneOpeningSource(player,displayed,original){
   return sameOpeningSource(player,displayed,original)&&current(displayed).standalone===true&&
     current(original).standalone===true&&(!players.has(player)||players.get(player)?.standalone===true)
 }
+// Object identity only: an unbound JSON/player is unknown, not an original.
+// This is opt-in; existing mechanics retain their prior source requirements.
+export function boundToOpenedSource(player,...opened){
+ if(!players.has(player))return null
+ const token=players.get(player)
+ return !!token&&opened.some(report=>report&&current(report)===token)
+}
 // Backwards-compatible name for the separately guarded Gorilla troop-input lane.
 export const sameTroopSource=sameOpeningSource

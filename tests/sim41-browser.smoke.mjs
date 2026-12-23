@@ -20,7 +20,9 @@ const gorillaEntryOnly = gorillaDuelOnly || (process.argv[2] === '--gorilla-entr
 const marshallMidOnly = process.argv[2] === '--marshall-mid' && process.argv.length === 3
 const marshallLowOnly = marshallMidOnly || (process.argv[2] === '--marshall-low' && process.argv.length === 3)
 const williamsLowOnly = process.argv[2] === '--williams-low' && process.argv.length === 3
-const swiftOnly=process.argv[2]==='--swift-pursuit'&&process.argv.length===3
+const swiftStageControls=process.argv[2]==='--swift-stage-controls'&&process.argv.length===3
+const swiftStageOnly=swiftStageControls||(process.argv[2]==='--swift-stage-gate'&&process.argv.length===3)
+const swiftOnly=swiftStageOnly||(process.argv[2]==='--swift-pursuit'&&process.argv.length===3)
 const sarahSubmaxOnly = process.argv[2] === '--sarah-submax' && process.argv.length === 3
 const adamBaseOnly = process.argv[2] === '--adam-base' && process.argv.length === 3
 const marshallBaseOnly = process.argv[2] === '--marshall-base' && process.argv.length === 3
@@ -28,7 +30,7 @@ const scarlettTopOnly = process.argv[2] === '--scarlett-top' && process.argv.len
 const luciusOnly = process.argv[2] === '--lucius-base' && process.argv.length === 3
 const mcgregorEw30Only = process.argv[2] === '--mcgregor-ew30' && process.argv.length === 3
 assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly || adamBaseOnly || swiftOnly || sarahSubmaxOnly || williamsLowOnly || marshallLowOnly || scarlettArmorOnly || gorillaEntryOnly || basicStarOriginOnly,
-  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --swift-pursuit, --williams-low, --marshall-low, --marshall-mid, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin or --drone-input is accepted')
+  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --swift-pursuit, --swift-stage-gate, --swift-stage-controls, --williams-low, --marshall-low, --marshall-mid, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin or --drone-input is accepted')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const chrome = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -121,7 +123,8 @@ const armorCases=scarlettArmorOnly?(await import('./simulator-scarlett-armor.bro
 const gorillaEntryCases = gorillaEntryOnly ? (await import('./simulator-gorilla-entry.browser-cases.mjs')).makeGorillaEntryCases({read,toPlayer,fixtures},gorillaDuelOnly) : []
 const marshallLowCases = marshallLowOnly ? (await import('./simulator-marshall-low.browser-cases.mjs')).makeMarshallLowBrowserCases({u,l,f,read,toPlayer,fixtures},marshallMidOnly) : []
 const williamsCases = williamsLowOnly ? (await import('./simulator-williams-low.browser-cases.mjs')).makeWilliamsLowBrowserCases({u,l,f,read,toPlayer,fixtures}) : []
-const swiftCases=swiftOnly?(await import('./simulator-swift-pursuit.browser-cases.mjs')).makeSwiftCases({u,l,f,read,toPlayer,fixtures}):[]
+const swiftCases=swiftStageOnly?(await import('./simulator-swift-stage.browser-cases.mjs')).makeSwiftStageCases({u,l,f,read,toPlayer,fixtures},swiftStageControls)
+ :swiftOnly?(await import('./simulator-swift-pursuit.browser-cases.mjs')).makeSwiftCases({u,l,f,read,toPlayer,fixtures}):[]
 const sarahCases = sarahSubmaxOnly ? (await import('./simulator-sarah-submax.browser-cases.mjs')).makeSarahBrowserCases({u,l,f,read,toPlayer,fixtures}) : []
 const luciusCases = luciusOnly ? ['eligible','omitted-ew','edited-roster','combined'].map((key,i)=>{
   const id='100000000000000000'+(5+i), name='Synthetic base Lucius '+key
@@ -602,6 +605,8 @@ try {
       ? await (await import('./simulator-marshall-low.browser-cases.mjs')).checkMarshallLowInBrowser({...common,fixtures:marshallLowCases})
       : williamsLowOnly
       ? await (await import('./simulator-williams-low.browser-cases.mjs')).checkWilliamsLowInBrowser({...common,fixtures:williamsCases})
+      : swiftStageOnly
+      ? await (await import('./simulator-swift-stage.browser-cases.mjs')).checkSwiftStage({...common,fixtures:swiftCases})
       : swiftOnly
       ? await (await import('./simulator-swift-pursuit.browser-cases.mjs')).checkSwift({...common,fixtures:swiftCases})
       : sarahSubmaxOnly

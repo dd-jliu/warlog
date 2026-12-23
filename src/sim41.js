@@ -1,4 +1,4 @@
-import {linkSwiftPursuit} from './sim41-swift-pursuit.js'
+import {linkSwiftPursuit,applySwiftStageVeto} from './sim41-swift-pursuit.js'
 import {applyMarshallLow,marshallCommandSide,safeMarshallLowBattle,marshallPeerFromSources} from './sim41-marshall-low-command.js'
 import { applySarahSubmax } from './sim41-sarah-ally-amount.js'
 import { williamsTopScopes, williamsTopReceipt } from './sim41-williams-top-window.js'
@@ -296,6 +296,13 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   if(!isDemo&&Array.isArray(swiftReports)&&swiftReports.length===2)for(const [side,p] of pair.entries()){
     const receipt=linkSwiftPursuit(p,swiftReports[side],lineups[side])
     if(receipt)applied.push({side,...receipt})
+  }
+  // The unedited roster was used above; removing an impossible carry must
+  // never qualify a different component for the positive parent link.
+  const vetoReports=Object.hasOwn(opts,'swiftVetoReports')?opts.swiftVetoReports:opts.openedReports
+  if(!isDemo&&Array.isArray(vetoReports)&&vetoReports.length===2)for(const [side,p] of pair.entries()){
+    const entry=applySwiftStageVeto(p,vetoReports[side],lineups[side])
+    if(entry){lineups[side][entry.receipt.slot-1]=entry.unit;applied.push({side,...entry.receipt})}
   }
   const mcgregorReports = opts.mcgregorEw30OpenedReports ?? opts.openedReports
   if (!isDemo && mcgregorReports) for (const entry of mcgregorEw30FirstNormalChanges(pair,mcgregorReports,lineups,pair.map(supportOf))) {

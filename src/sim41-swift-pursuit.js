@@ -1,11 +1,12 @@
 // Swift's explicitly carried Winning Pursuit components share a source parent, not a clock.
 // Source-estimated ordering only. No new damage model, target selector or Burn handling.
+import {swiftStageVetoIndexes} from './sim41-swift-stage.js'
 import {heroes} from './dict/heroes.js'
 import {skillName} from './dict/skillnames.js'
 import {heroSkills} from './dict/heroskills.js'
 import {hasNoncombinedOpening,read} from './read.js'
 import {originalOpeningWire,originalOpeningActorLevel} from './opening-wire.js'
-import {standaloneOpeningSource,contradictsBoundOpening} from './gorilla-entry-source.js'
+import {standaloneOpeningSource,contradictsBoundOpening,boundToOpenedSource} from './gorilla-entry-source.js'
 
 const HERO=50015,PARENT=501555,STATE=501562,SHOT=501561,KIND='swift-pursuit-parent'
 const links=new WeakMap()
@@ -53,18 +54,30 @@ function allowed(rows,ew) {
   Number.isSafeInteger(r.skillLv)&&r.skillLv>=1&&r.skillLv<=(core.includes(r.skillId)&&r.skillId!==501535 ? 30+Math.floor(ew/3) : def(r.skillId).ml))
 }
 
-function verified(p,r,view=r) {
+// The negative proof must never pass the positive parent-link roster test.
+export const isSwiftStageVetoCarry=h=>h?.id===HERO&&Number.isInteger(h.weapon)&&h.weapon>=0&&h.weapon<30&&
+ h.star===26&&Array.isArray(h.skills)&&h.skills.some(s=>s?.skillId===SHOT||(s?.skillId===STATE&&h.weapon<10))
+function vetoCarry(rows,ew){
+ const core=[ew===0?501505:501545,ew<10?501515:PARENT,501525,501535]
+ const extra=new Set([STATE,SHOT,...(ew>=20?[501560]:[])])
+ return Array.isArray(rows)&&rows.length>0&&rows.every(r=>{
+  const id=own(r,'skillId'),lv=own(r,'skillLv'),slot=own(r,'slot'),i=core.indexOf(id)
+  return Number.isSafeInteger(slot)&&slot>=1&&Number.isSafeInteger(lv)&&lv>=1&&
+   (i>=0 ? slot===i+1&&lv<=(i===3?1:30+Math.floor(ew/3)) : extra.has(id)&&lv===1)
+ })
+}
+function verified(p,r,view=r,negative=false) {
  if(!sourceOK||!p||!hasNoncombinedOpening(r)||own(r,'type')!==8||own(r,'version')!==8||
   own(view,'type')!==8||own(view,'version')!==8||!standaloneOpeningSource(p,view,r)||contradictsBoundOpening(p,8)||
   typeof own(p,'reportId')!=='string'||p.reportId!==own(r,'id')||own(view,'id')!==r.id||![0,1].includes(own(p,'side'))||own(p,'heroes')?.length!==5||
   !Array.isArray(r.units)||!r.sides?.every(s=>s?.npc===false&&s.monster===0&&s.heroes?.length===5))return null
  const a=p.heroes.filter(h=>h?.id===HERO)
- if(a.length!==1||!isSwiftPursuitCarry(a[0]))return null
+ if(a.length!==1||!(negative?isSwiftStageVetoCarry:isSwiftPursuitCarry)(a[0]))return null
  const h=a[0],slot=p.heroes.indexOf(h)+1,index=p.side*5+slot,who={reportId:r.id,side:p.side,slot,heroId:HERO}
  const w=originalOpeningWire(r,who),level=originalOpeningActorLevel(r,who),ew=h.weapon
  if(!w||!typed(w.weapon,ew)||!typed(w.rank,26)||!typed(w.awakening,0)||
   !(w.summon?.status==='absent'||typed(w.summon,0))||w.skillCarry?.status!=='present'||
-  !allowed(w.skillCarry.rows,ew)||!Number.isSafeInteger(level)||level<31)return null
+  !(negative?vetoCarry:allowed)(w.skillCarry.rows,ew)||!Number.isSafeInteger(level)||level<31)return null
  const proj=w.projection
  const conform=(v,unit=false)=>ordinaryUnit(v)&&zero(v)&&own(v,unit?'heroId':'id')===HERO&&
   (!unit||(own(v,'index')===index&&Object.is(own(v,'unitType'),1)&&
@@ -84,24 +97,73 @@ function verified(p,r,view=r) {
       own(heroes,slot-1)!==heroes[slot-1]||own(heroes[slot-1],'unitIndex')!==index||!conform(heroes[slot-1])||
       u[0].heroId!==HERO||!Object.is(own(u[0],'unitType'),1)||!conform(u[0],true))return null
  }
- return {slot,ew,ids:w.skillCarry.rows.map(s=>s.skillId)}
+ return {slot,ew,ids:w.skillCarry.rows.map(s=>s.skillId),wire:w}
 }
 
 // Reuse only already-opened bytes; an explicitly conflicting displayed source is not replaced.
-export function swiftPursuitReport(player,view,bytes,selected=player) {
+function reportFor(player,view,bytes,selected,negative) {
  try{
   if(!view||selected?.reportId!==player?.reportId||selected.side!==player.side||
-     contradictsBoundOpening(selected,8)||!player?.heroes?.some(isSwiftPursuitCarry))return null
+     contradictsBoundOpening(selected,8)||!player?.heroes?.some(negative?isSwiftStageVetoCarry:isSwiftPursuitCarry))return null
   const r=bytes?read(bytes,{openingWire:true}):view
   if(!standaloneOpeningSource(selected,view,r))return null
   // Enhanced views retain independent immutable actor fields. Matching mutable
   // projections cannot repair different original bytes. Plain views retain the
   // normal displayed projection checks and require actual re-decoded cached bytes.
-  const agrees=p=>verified(p,r,view)&&(view===r||!hasNoncombinedOpening(view)||verified(p,view))
+  const agrees=p=>verified(p,r,view,negative)&&(view===r||!hasNoncombinedOpening(view)||verified(p,view,view,negative))
   return agrees(player)&&(selected===player||agrees(selected))?r:null
  }catch{return null}
 }
 
+export const swiftPursuitReport=(player,view,bytes,selected=player)=>reportFor(player,view,bytes,selected,false)
+const negativeReports=new WeakMap()
+export function swiftVetoReport(player,view,bytes,selected=player){
+ const r=reportFor(player,view,bytes,selected,true)
+ if(!r||[player,selected].some(p=>boundToOpenedSource(p,view,r)===false))return null
+ // A browser proof belongs to this particular player, selection and displayed
+ // report; a bare or JSON-cloned handle cannot be reused as approval.
+ const handle=Object.freeze({})
+ negativeReports.set(handle,{player,r,view,selected})
+ return handle
+}
+
+export function applySwiftStageVeto(p,source,team) {
+ if(!p||!source)return null
+ const browser=negativeReports.get(source),r=browser?.r??source
+ if(browser){
+  if(browser.player!==p)return null
+  const {selected,view}=browser
+  const agrees=q=>verified(q,r,view,true)&&(view===r||!hasNoncombinedOpening(view)||verified(q,view,view,true))
+  if(!agrees(p)||(selected!==p&&!agrees(selected)))return null
+ }else if(boundToOpenedSource(p,r)!==true)return null
+ const scope=verified(p,r,r,true)
+ if(!scope)return null
+ const u=team[scope.slot-1]
+ if(u?.id!==HERO||u.army!=='missile'||u.gorilla!==false||u.slot!==scope.slot||u.hp!==p.heroes[u.slot-1].hp)return null
+ const indexes=new Set(swiftStageVetoIndexes(scope.wire.weapon,scope.wire.skillCarry,u.skills))
+ if(!indexes.size)return null
+ const suppressed=u.skills.filter((_,i)=>indexes.has(i)).map(s=>s.id)
+ return {unit:{...u,skills:u.skills.filter((_,i)=>!indexes.has(i))},receipt:{
+  kind:'swift-stage-veto',slot:u.slot,heroId:HERO,weapon:scope.ew,children:suppressed,
+  evidence:'opened-exact-carry',reportVerified:false,sourceVersion:'1.0.328'}}
+}
+export const isSwiftStageVetoReceipt=x=>x?.kind==='swift-stage-veto'&&x.heroId===HERO&&[0,1].includes(x.side)&&
+ Number.isInteger(x.slot)&&x.slot>=1&&x.slot<=5&&Number.isInteger(x.weapon)&&x.weapon>=0&&x.weapon<30&&
+ x.evidence==='opened-exact-carry'&&x.sourceVersion==='1.0.328'&&Array.isArray(x.children)&&x.children.length>0&&
+ x.children.every(id=>id===SHOT||(id===STATE&&x.weapon<10))
+export function swiftStageVetoNotes(xs,lang){
+ const l=['en','de','zh'].includes(lang)?lang:'en'
+ return (xs??[]).filter(isSwiftStageVetoReceipt).map(x=>{
+  const both=x.children.includes(STATE)&&x.children.includes(SHOT), shot=x.children.includes(SHOT)
+  const what=({en:both?'bonus shot and self-buff':shot?'bonus shot':'self-buff',
+   de:both?'Zusatzschuss und Selbstverstärkung':shot?'Zusatzschuss':'Selbstverstärkung',
+   zh:both?'追加攻击和自身增益':shot?'追加攻击':'自身增益'})[l]
+  return 'AB'[x.side]+' '+(heroes[HERO][l]??heroes[HERO].name)+' · '+({
+   zh:'此专武等级（'+x.weapon+'）尚未解锁'+what+'，本次不触发。',
+   en:'Weapon Lv. '+x.weapon+': '+what+' not yet unlocked; omitted from this run.',
+   de:'Waffenstufe '+x.weapon+': '+what+' noch nicht freigeschaltet und hier nicht ausgelöst.'})[l]
+ })
+}
 export function linkSwiftPursuit(p,r,team) {
  const scope=verified(p,r)
  if(!scope)return null

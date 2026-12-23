@@ -1,4 +1,4 @@
-import {isSwiftPursuitReceipt} from './sim41-swift-pursuit.js'
+import {isSwiftPursuitReceipt,isSwiftStageVetoReceipt} from './sim41-swift-pursuit.js'
 import {isMarshallLowEstimate} from './sim41-marshall-low-command.js'
 // Presentation for newly scheduled V4.1 table projections. Keep evidence
 // explicit and join omitted skills by side + slot + hero, never by ID alone.
@@ -103,7 +103,7 @@ export function simulationScheduleStatus(sides, experiment) {
         if (skipped.side === side && skipped.slot === slot && skipped.heroId === unit.id && carried.has(skipped.skillId))
           loaded.delete(skipped.skillId)
       }
-      for(const row of active)if(isSwiftPursuitReceipt(row)&&!row.parentScheduled&&
+      for(const row of active)if((isSwiftStageVetoReceipt(row)||(isSwiftPursuitReceipt(row)&&!row.parentScheduled))&&
         row.side===side&&row.slot===slot&&row.heroId===unit.id)for(const id of row.children)loaded.delete(id)
       return { unit, slot, scheduled: loaded.size > 0, omitted: [...carried].filter(id => !loaded.has(id)) }
     })
