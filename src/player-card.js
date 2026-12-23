@@ -2,7 +2,7 @@
 // same card and only differ in what they add, so what differs is an option here instead of a
 // second function of its own.
 import { esc, fmt } from './format.js'
-import { face, dominatorFace, iconImage, gor, drone, droneIcon, skills, gearTiles, skillTiles, componentTiles } from './art.js'
+import { face, dominatorFace, iconImage, gor, drone, droneIcon, skills, gearTiles, skillTiles, componentTiles, starRow, weaponCard, heroStars } from './art.js'
 import { icons } from './dict/icons.js'
 import { chipName, chipIcon, scienceName, scienceIcon } from './lookup.js'
 import { components } from './dict/components.js'
@@ -52,7 +52,12 @@ export function playerCard({state:s,index:i,mode='sim',mark=()=>'',baseline=null
  const p=s.player,h=s.h,pick=s.pick
  const view=mode!=='sim',solo=mode==='squad'
  const companion=p.gorilla?'<div class="tile companion">'+dominatorFace(p.gorilla.id,p.gorilla.rankLv)+'<b>Gorilla</b><small translate="no">'+esc(p.gorilla.name||'Overlord')+'</small></div>':''
- const tile=k=>'<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')">'+(face(h[k].id,h[k].weapon)||'<span class=badge>?</span>')+'<b>'+esc(h[k].name)+'</b><small>'+(k<2?'前':'后')+(k+1)+' · Lv.'+h[k].level+'</small></button>'
+ // The hero card: square portrait in a gold frame, the level in the lower-left corner
+ // and the stars under the card.
+ const tile=k=>{
+  const u=h[k],avatar=face(u.id,u.weapon)||'<span class=badge>?</span>'
+  return '<button class="tile '+(pick===k?'chosen':'')+'" onclick="choose('+i+','+k+')"><span class="hcard"><span class="hface">'+avatar+'<span class="hlv" translate="no">Lv.'+(u.level||0)+'</span></span>'+starRow(u.star)+'</span><b>'+esc(u.name)+'</b><small>'+(k<2?'前':'后')+(k+1)+'</small></button>'
+ }
  const gearAttrs=k=>view?null:(g,m)=>({onclick:'pickGear('+i+','+k+','+m+')',chosen:!!s.gearPick&&s.gearPick.k===k&&s.gearPick.m===m})
  const gearGrowth=u=>solo?g=>{
   const key='gear.'+u.id+'.'+gearSlot(g)
@@ -77,7 +82,7 @@ export function playerCard({state:s,index:i,mode='sim',mark=()=>'',baseline=null
  <div class=stats>${stat('兵力',fmt(p.soldiers)+mark('soldiers'))+stat('科技战力',fmt(p.tech)+mark('tech'))+stat(droneIcon(p.drone,p.droneSkin)+'无人机等级',fmt(p.drone)+mark('drone'))+stat('芯片总等级',fmt(p.chip)+mark('chip'))}</div>
  ${solo?heroTable(p,mark):''}
  <div class=heroes>${h.map((u,k)=>`<div class=hero><div class=hline><b>${k+1} · ${esc(u.name)}</b><small>专武 Lv.${u.weapon||0} · HP ${fmt(u.hp)}</small></div>
- <div class=tiles>${gearTiles(u.gear,gearAttrs(k),gearGrowth(u))}${skillTiles(u.skills,u.weapon,skillGrowth(u))}</div></div>`).join('')}</div>
+ <div class=tiles>${weaponCard(u.id,u.weapon)}${gearTiles(u.gear,gearAttrs(k),gearGrowth(u))}${skillTiles(u.skills,u.weapon,skillGrowth(u))}</div></div>`).join('')}</div>
  <details open><summary>Gorilla · 无人机与辅助单位</summary>${gor(p,solo?mark:null,lang)}${drone(p,solo?mark:null,droneSkinName(p,lang))}${chipRow}${componentRow}</details>
  ${view&&!solo?'':'<details><summary>科技进度与加成</summary>'+(p.science||[]).map(t=>'<div class=line><span>'+iconImage(scienceIcon(t.scienceTabId), 'tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%'+mark('research.'+t.scienceTabId)+'</b></div>').join('')+'</details>'}
  ${solo?buffBlock([p],mark,lang):''}
@@ -90,7 +95,7 @@ function heroTable(p,mark){
  const rows=p.heroes.map((u,k)=>{
   const key='hero.'+u.id+'.'
   return '<div translate=no>'+(k+1)+' · '+esc(u.name)+'</div><div>Lv.'+(u.level||0)+mark(key+'level')+
-   '</div><div>'+(u.star||0)+' ★'+mark(key+'star')+'</div><div>'+fmt(u.hp)+mark(key+'hp')+
+   '</div><div>'+heroStars(u.star)+' ★'+mark(key+'star')+'</div><div>'+fmt(u.hp)+mark(key+'hp')+
    '</div><div>Lv.'+(u.weapon||0)+mark(key+'weapon')+'</div><div>'+fmt(u.wp)+mark(key+'wp')+'</div>'
  }).join('')
  return '<h4 class=ah>英雄数据</h4><div class="atable c6">'+head+rows+'</div>'

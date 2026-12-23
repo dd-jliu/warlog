@@ -61,3 +61,11 @@ archive to become readable text.
    curve lives in the unique weapon table:
 
        python3 tools/dict/build_weapon_caps.py --tables <json dir>
+
+8. Unique weapon icons live in `assets/weapons` (`cell_01..60.webp`) and are
+   mapped to heroes in `tools/dict/weapons-map.json`. The map was confirmed
+   icon by icon against `lw_hero_unique_weapon.lua` and the UI icon pack; see
+   `assets/weapons/README.md` for the source, licence and the confirmed
+   cell -> archive icon table. Rebuild the dictionary after editing the map:
+
+       python3 tools/dict/build_weapons.py

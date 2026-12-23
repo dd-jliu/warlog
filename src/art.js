@@ -6,6 +6,7 @@ import { skills as skillTable } from './dict/skills.js'
 import { skillIcons } from './dict/skillicons.js'
 import { weaponSkillCaps } from './dict/weaponcaps.js'
 import { weaponFaces } from './dict/weaponfaces.js'
+import { weapons } from './dict/weapons.js'
 import { equipment } from './dict/equipment.js'
 import { components } from './dict/components.js'
 import { droneSkinFor } from './dict/drone.js'
@@ -19,7 +20,11 @@ export function icon(k){return '<svg aria-hidden="true" class="symbol s'+k+'" vi
 export function portrait(name){
  if(!name)return ''
  if(portraits[name])return portraits[name]
- return portraits[name.replace(/_(awaken|ur|zw)$/,'')]||''
+ const base=name.replace(/_(awaken|ur|zw)$/,''),leaf=base.split('/').pop()
+ if(portraits[base])return portraits[base]
+ if(portraits[leaf])return portraits[leaf]
+ const lower=leaf.toLowerCase(),key=Object.keys(portraits).find(k=>k.toLowerCase()===lower)
+ return key?portraits[key]:''
 }
 // The unique weapon changes the hero model at level 1, 10, 20 and 30; the game
 // shows the tier 4 portrait from level 30 on, and only for the heroes that have one.
@@ -28,6 +33,33 @@ export function face(id,weaponLevel){
  const special=weaponMaxed(weaponLevel)?weaponFaces[id]:null
  const src=(special&&portrait(special))||portrait(heroes[id]?.icon)
  return src?'<img class=face alt="" src="'+src+'">':''
+}
+// The game draws a hero's rank as 0 to 5 stars: every five rank levels add one and the
+// first five levels show none (wire rank 26 is five stars; rank 1 and 5 show none).
+export const heroStars=rankLv=>{const r=Number(rankLv);return Number.isFinite(r)&&r>0?Math.min(5,Math.max(0,Math.floor((r-1)/5))):0}
+export function starRow(rankLv){
+ const n=heroStars(rankLv)
+ return '<span class="hstars" data-stars="'+n+'" aria-label="星级">'+Array.from({length:n},()=>'<svg class="hstar" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths.star+'"/></svg>').join('')+'</span>'
+}
+// The unique weapon switches icon at level 10, 20 and 30; level 0 means the hero has none.
+export const weaponTier=level=>{const l=Number(level)||0;return l>=30?3:l>=20?2:l>=10?1:l>=1?0:-1}
+export function weaponIcon(id,level){
+ const tier=weaponTier(level)
+ return tier>=0?(weapons[id]?.[tier]||''):''
+}
+// The weapon card: blue face with the weapon image, the level in the lower-right corner
+// and the hero portrait in a gold frame overlapping the upper-left corner. A hero with
+// no weapon shows no card; a hero without a mapped icon falls back to the generic icon.
+export function weaponCard(id,level){
+ const l=Number(level)||0
+ if(l<=0)return ''
+ const src=weaponIcon(id,l)||icons.icon_hero_weapons||''
+ const hero=face(id,l)
+ return '<span class="wcard" aria-label="专武 Lv.'+l+'"><span class="wface">'+
+  (src?'<img class="wimg" alt="" src="'+src+'">':'<span class="wimg wnone"></span>')+
+  '<span class="wlv" translate="no">Lv.'+l+'</span></span>'+
+  (hero?'<span class="whero">'+hero+'</span>':'')+
+  '</span>'
 }
 // Weapons: icon with the promotion row underneath. The game packs stars and
 // tier into one promotion code and draws five slots, one gem per five steps.
