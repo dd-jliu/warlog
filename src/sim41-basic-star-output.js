@@ -1,6 +1,7 @@
 import {isCarlieFollowupReceipt} from './sim41-carlie-followup.js'
 import {isMarshallStageReceipt} from './sim41-marshall-stage.js'
 import {isSwiftPursuitReceipt,isSwiftStageVetoReceipt,isSwiftLowStarReceipt} from './sim41-swift-pursuit.js'
+import {isCarlieLowStarReceipt} from './sim41-carlie-low-star.js'
 import {isMarshallLowEstimate} from './sim41-marshall-low-command.js'
 // Presentation for newly scheduled V4.1 table projections. Keep evidence
 // explicit and join omitted skills by side + slot + hero, never by ID alone.
@@ -88,7 +89,7 @@ export function v41WilliamsOverwhelmNotes(applied, lang = 'en') {
 
 export function simulationScheduleStatus(sides, experiment) {
   const active = experiment?.effective === 'v4.1' ? experiment.applied ?? [] : []
-  const additions = active.filter(row => isMarshallLowEstimate(row) || isV41BasicStarAddition(row) || isV41WilliamsBaseIronWill(row) || isV41ScarlettSelfEstimate(row) || isSwiftLowStarReceipt(row))
+  const additions = active.filter(row => isMarshallLowEstimate(row) || isV41BasicStarAddition(row) || isV41WilliamsBaseIronWill(row) || isV41ScarlettSelfEstimate(row) || isSwiftLowStarReceipt(row) || isCarlieLowStarReceipt(row))
   const suppressions = active.filter(row => isV41KimberlyTriggerSuppression(row) || isV41WilliamsOverwhelmSuppression(row))
   return sides.map((roster, side) => {
     const regular = Array.isArray(roster) ? roster : roster?.heroes ?? []

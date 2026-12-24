@@ -1,4 +1,5 @@
 import {linkCarlieFollowup} from './sim41-carlie-followup.js'
+import {projectV41CarlieLowStar} from './sim41-carlie-low-star.js'
 import {applyMarshallStageVeto} from './sim41-marshall-stage.js'
 import {linkSwiftPursuit,applySwiftStageVeto,projectV41SwiftLowStar,finalizeV41SwiftLowStar} from './sim41-swift-pursuit.js'
 import {applyMarshallLow,marshallCommandSide,safeMarshallLowBattle,marshallPeerFromSources} from './sim41-marshall-low-command.js'
@@ -293,6 +294,19 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       const next=applyMarshallLow(p,lowCommandReports[j],u,j===commandSide)
       if(!next)return u
       applied.push({side:j,slot:u.slot,...next.applied});return next.unit
+    })
+  }
+  // Low-star Dual-string Rocket (501900-501903): a V4.1-only table
+  // projection. The lower-star normal has no measured skill-model row, so it
+  // is compiled here from its declared star tier and the fitted five-star
+  // donor. Five-star 501905 and the fitted 501904 row are untouched. No buff
+  // is projected, so this is not gated on useBuffs (unlike the five-star link).
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41CarlieLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
     })
   }
   // A verified, already-carried Carlie shot may follow only her own resolved tactic.
