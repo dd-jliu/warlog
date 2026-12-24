@@ -70,10 +70,11 @@ archive to become readable text.
 
        python3 tools/dict/build_weapons.py
 
-9. Unique weapon strengthen badge icons live in `assets/weapon-buffs` and are
-   mapped by strengthen slot (1 attack, 2 HP, 3 defense) in
-   `tools/dict/weapon-buffs-map.json`. The map is intentionally empty until the
-   three bitmaps exist; see `assets/weapon-buffs/README.md`. Rebuild after
-   editing the map:
+9. Unique weapon strengthen badge icons live in `assets/weapon-buffs`
+   (`slot_1..3.webp`) and are mapped by strengthen slot (1 attack, 2 HP,
+   3 defense) in `tools/dict/weapon-buffs-map.json`. Unlike the game-data
+   dictionaries, these three bitmaps were supplied by the project owner as
+   captures of their own game client; see `assets/weapon-buffs/README.md` for
+   the source, processing and provenance. Rebuild after editing the map:
 
        python3 tools/dict/build_weapon_buffs.py

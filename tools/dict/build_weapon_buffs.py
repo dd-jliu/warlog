@@ -5,8 +5,8 @@ Usage: python3 tools/dict/build_weapon_buffs.py
 
 The map keys are strengthen slots ("1" attack, "2" HP, "3" defense) and the
 values are icon names under assets/weapon-buffs/. Only mapped assets are
-inlined, so the map stays empty until the three badge bitmaps exist and the
-module exports an empty object without a placeholder image.
+inlined; a slot without a mapped asset exports no image and falls back to the
+CSS-drawn hexagon plate in the page.
 """
 import base64
 import json

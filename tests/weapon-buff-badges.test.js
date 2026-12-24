@@ -138,27 +138,63 @@ describe('unique weapon strengthen badges', () => {
     }
   })
 
-  it('keeps the number and emits no image when a slot has no registered icon', () => {
-    // This commit ships no badge bitmaps: the registry and the map are empty.
-    expect(weaponBuffIcons).toEqual({})
+  it('registers all three badge bitmaps and renders one non-empty image per badge', () => {
+    // All three slots are mapped to the shipped 64x64 WebP badges.
+    expect(Object.keys(weaponBuffIcons).sort()).toEqual(['1', '2', '3'])
     const map = JSON.parse(readFileSync(resolve('tools/dict/weapon-buffs-map.json'), 'utf8'))
-    expect(Object.keys(map).filter(k => !k.startsWith('_'))).toEqual([])
-    const assets = existsSync(resolve('assets/weapon-buffs'))
-      ? readdirSync(resolve('assets/weapon-buffs')).filter(f => /\.(webp|png|gif|jpg|jpeg)$/i.test(f))
-      : []
-    expect(assets).toEqual([])
-    expect(weaponBuffIcon(1)).toBe('')
+    expect(Object.keys(map).filter(k => !k.startsWith('_')).sort()).toEqual(['1', '2', '3'])
+    for (const slot of [1, 2, 3]) {
+      expect(weaponBuffIcon(slot)).toMatch(/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/)
+    }
+    expect(existsSync(resolve('assets/weapon-buffs'))).toBe(true)
+    const assets = readdirSync(resolve('assets/weapon-buffs')).filter(f => /\.(webp|png|gif|jpg|jpeg)$/i.test(f)).sort()
+    expect(assets).toEqual(['slot_1.webp', 'slot_2.webp', 'slot_3.webp'])
+    for (const f of assets) expect(readFileSync(resolve('assets/weapon-buffs', f)).length).toBeGreaterThan(0)
 
     const html = weaponBuffBadges([{ slot: 1, lv: 22 }, { slot: 2, lv: 20 }, { slot: 3, lv: 12 }], 30)
     expect(badgeData(html)).toEqual([{ slot: 1, lv: 22 }, { slot: 2, lv: 20 }, { slot: 3, lv: 12 }])
-    expect(html).toContain('class="wbuff-hex"')
-    expect(html).not.toContain('<img')
-    expect(html).not.toContain('src=')
+    // One image per badge, each with a non-empty src; no empty src anywhere.
+    expect((html.match(/<img class="wbuff-icon" alt="" src="[^"]+">/g) || []).length).toBe(3)
+    expect((html.match(/<img/g) || []).length).toBe(3)
+    for (const m of html.matchAll(/<img[^>]*\bsrc="([^"]*)"/g)) expect(m[1]).not.toBe('')
     expect(html).not.toContain('src=""')
+    // The image is the whole badge and the number stays directly beneath it.
+    expect((html.match(/<span class="wbuff-hex"><img class="wbuff-icon" alt="" src="[^"]+"><\/span><b class="wbuff-lv">\d+<\/b>/g) || []).length).toBe(3)
+    expect(html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).toBe('22 20 12')
+  })
+
+  it('keeps the CSS plate as the fallback and does not apply it when an icon is registered', () => {
+    const page = readFileSync(resolve('src/page.html'), 'utf8')
+    // Fallback: a slot without an icon still gets the CSS-drawn hexagon plate.
+    expect(page).toMatch(/\.wbuff-hex\{[^}]*background:linear-gradient\([^)]*\)/)
+    expect(page).toMatch(/\.wbuff-hex\{[^}]*clip-path:polygon\(50% 0/)
+    // Registered icon: the CSS plate is switched off and the image itself fills the badge.
+    expect(page).toMatch(/\.wbuff-hex:has\(> \.wbuff-icon\)\{[^}]*background:none[^}]*clip-path:none\}/)
+    expect(page).toMatch(/\.wbuff-icon\{[^}]*height:18px/)
+    expect(page).not.toMatch(/\.wbuff-icon\{[^}]*width:11px/)
+
+    const saved = { ...weaponBuffIcons }
+    for (const k of Object.keys(weaponBuffIcons)) delete weaponBuffIcons[k]
+    try {
+      expect(weaponBuffIcon(1)).toBe('')
+      expect(weaponBuffIcon(2)).toBe('')
+      expect(weaponBuffIcon(3)).toBe('')
+      const html = weaponBuffBadges([{ slot: 1, lv: 22 }, { slot: 2, lv: 20 }, { slot: 3, lv: 12 }], 30)
+      expect(badgeData(html)).toEqual([{ slot: 1, lv: 22 }, { slot: 2, lv: 20 }, { slot: 3, lv: 12 }])
+      expect((html.match(/<span class="wbuff-hex"><\/span>/g) || []).length).toBe(3)
+      expect(html).toContain('class="wbuff-hex"')
+      expect(html).not.toContain('<img')
+      expect(html).not.toContain('src=')
+      expect(html).not.toContain('src=""')
+    } finally {
+      for (const k of Object.keys(weaponBuffIcons)) delete weaponBuffIcons[k]
+      Object.assign(weaponBuffIcons, saved)
+    }
   })
 
   it('uses a registered slot icon when one is wired in, and degrades per slot', () => {
-    const saved = weaponBuffIcons['1']
+    const saved = { ...weaponBuffIcons }
+    for (const k of Object.keys(weaponBuffIcons)) delete weaponBuffIcons[k]
     weaponBuffIcons['1'] = 'data:image/webp;base64,AAAA'
     try {
       const html = weaponBuffBadges([{ slot: 1, lv: 22 }, { slot: 2, lv: 20 }], 30)
@@ -167,8 +203,8 @@ describe('unique weapon strengthen badges', () => {
       expect(badgeData(html)).toEqual([{ slot: 1, lv: 22 }, { slot: 2, lv: 20 }])
       expect(html).not.toContain('src=""')
     } finally {
-      if (saved === undefined) delete weaponBuffIcons['1']
-      else weaponBuffIcons['1'] = saved
+      for (const k of Object.keys(weaponBuffIcons)) delete weaponBuffIcons[k]
+      Object.assign(weaponBuffIcons, saved)
     }
   })
 

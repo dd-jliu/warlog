@@ -410,12 +410,15 @@ html[lang=zh] .sim-meta-a11y[lang=zh],html[lang=en] .sim-meta-a11y[lang=en],html
 .whero{position:absolute;top:-7px;left:-7px;display:block;width:27px;height:27px;border:2px solid #f5b301;border-radius:7px;overflow:hidden;background:linear-gradient(160deg,#2f5fb3,#16294f);box-shadow:0 1px 4px #0009}
 .whero .face{display:block;width:100%;height:100%;margin:0;border-radius:0;object-fit:cover}
 /* Unique weapon strengthen badges: one blue hexagonal plate with the white glyph
-   and the strengthen level underneath, in a row pinned below the weapon card. */
+   and the strengthen level underneath, in a row pinned below the weapon card.
+   A registered badge bitmap already contains the plate, so the CSS plate below
+   is only the fallback for a slot without an icon. */
 .wstack{display:inline-flex;flex-direction:column;align-items:center;flex:none}
 .wbuffs{display:flex;justify-content:center;align-items:flex-start;gap:4px;margin:0 12px 2px 8px}
 .wbuff{display:flex;flex-direction:column;align-items:center;gap:1px;flex:none}
 .wbuff-hex{display:grid;place-items:center;width:16px;height:18px;background:linear-gradient(165deg,#5fa8f5,#1d459c);clip-path:polygon(50% 0,95% 25%,95% 75%,50% 100%,5% 75%,5% 25%)}
-.wbuff-icon{display:block;width:11px;height:11px;object-fit:contain}
+.wbuff-hex:has(> .wbuff-icon){width:auto;height:18px;background:none;clip-path:none}
+.wbuff-icon{display:block;height:18px;width:auto}
 .wbuff-lv{font:800 11px/1 Arial,sans-serif;color:#fff;white-space:nowrap;text-shadow:-1px -1px 0 #141c2e,1px -1px 0 #141c2e,-1px 1px 0 #141c2e,1px 1px 0 #141c2e,0 1px 2px #000}
 </style>
 <header><nav><strong><i>///</i> WARLOG</strong><a href="/">对战模拟</a><a href="/squad">阵容</a><a href="/analysis">战报分析</a><a href="/report">战报上传</a><a href="/progress">进展</a><span class=spacer></span><small style="color:#adbdcf">LAST WAR　/　PvP</small><select id=language aria-label="Language"><option value=zh>中文</option><option value=en>EN</option><option value=de>DE</option></select></nav></header><div id=simDock><div id=versus></div><div id=simActions></div></div><script>

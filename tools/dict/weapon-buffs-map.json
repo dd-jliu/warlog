@@ -1,3 +1,6 @@
 {
-  "_comment": "Unique weapon strengthen badge icons: map slot (\"1\" attack, \"2\" HP, \"3\" defense) to an icon name in assets/weapon-buffs/<name>.webp. Intentionally empty until the three badge bitmaps exist; see assets/weapon-buffs/README.md."
+  "_comment": "Unique weapon strengthen badge icons: map slot (\"1\" attack, \"2\" HP, \"3\" defense) to an icon name in assets/weapon-buffs/<name>.webp. Each bitmap is the complete in-game badge (blue hexagonal plate and white glyph); see assets/weapon-buffs/README.md for provenance and processing.",
+  "1": "slot_1",
+  "2": "slot_2",
+  "3": "slot_3"
 }
