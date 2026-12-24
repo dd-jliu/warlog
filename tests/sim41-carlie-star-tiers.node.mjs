@@ -19,11 +19,16 @@ const TIERS={
  1:{rank:6,parent:501901,lv:1,dr:1.3},
  2:{rank:11,parent:501902,lv:5,dr:1.7},
  3:{rank:16,parent:501903,lv:10,dr:2.2},
+ // Non-projected rows: 4★ 501904 (declared rank 21, max skill level 20) is
+ // fitted noise (n=7); 5★ 501905 (rank 26, max level 30) is the fitted donor.
+ 4:{rank:21,parent:FOUR,lv:20},
+ 5:{rank:26,parent:FIVE,lv:30},
 }
 const FIVE_DR=3.7,FIVE_RATIO=0.6819178847484825
 const factor=dr=>dr/FIVE_DR
 function fixture({side=0,star=0,level=null,rank=null,rows=null,slot=3}={}) {
- const t=TIERS[star]??{rank:26,parent:FIVE,lv:30}
+ const t=TIERS[star]
+ if(!t)throw new RangeError('fixture: unknown star '+star)
  const j=side*5+slot-1, lv=level??t.lv
  const list=rows??[[t.parent,lv,1]]
  const bytes=make({j,heroId:HERO,unitIds:ids,mode:8,rank:rank??t.rank,opening:identity(0,0,0),
@@ -57,15 +62,23 @@ test('five-star 501905 is the fitted donor; 501904 noise is never a donor or pro
  assert.equal(carlieLowStarFactor(FIVE),null)
  assert.equal(carlieLowStarFactor(FOUR),null)
  for(const [id,t] of Object.entries(TIERS)) {
+  if(t.dr===undefined)continue
   assert.ok(near(carlieLowStarFactor(t.parent),factor(t.dr)),id)
  }
  // The fitted 501904 model row is untouched: same ratio and same V4/V4.1 trace.
  const four=loadoutOf({id:HERO,skills:[{skillId:FOUR,skillLv:20}]})[0]
  assert.equal(four.ratio,0.1043)
- const f=fixture({star:4}),v41=run(f),v4=run(f,{engineVersion:'v4'})
+ const f=fixture({star:4})
+ // The 4★ roster really carries 501904 at its declared rank/max level, not the 5★ 501905 template.
+ const rawFour=f.p[0].heroes[2]
+ assert.equal(rawFour.star,21)
+ assert.deepEqual(rawFour.skills,[{skillId:FOUR,skillLv:20,slot:1}])
+ const v41=run(f),v4=run(f,{engineVersion:'v4'})
  assert.equal(receipt(v41,0),undefined)
  assert.equal(v41.engineExperiment.applied.some(isCarlieLowStarReceipt),false)
  assert.deepEqual(v41.trace,v4.trace)
+ assert.ok(parentHits(v41,FOUR).length>0,'4-star 501904 casts must remain in the stock trace')
+ assert.equal(v41.trace.filter(e=>e.heroId===HERO).every(e=>e.skillId===FOUR),true)
 })
 
 test('five-star 501905 is untouched: fitted ratio is final, no low-star receipt, V4.1 equals V4',()=>{
