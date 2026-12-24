@@ -10,7 +10,7 @@ import {skillOf} from '../src/skillmodel.js'
 import {skillName} from '../src/dict/skillnames.js'
 import {isLuciusLowStarReceipt,luciusLowStarNotes,luciusLowStarFactor,projectV41LuciusLowStar} from '../src/sim41-lucius-low-star.js'
 import {simulationScheduleStatus,v41LuciusLowStarNotes} from '../src/sim41-basic-star-output.js'
-import {applyV41LuciusAidShieldWindow,isV41LuciusAidShieldWindow} from '../src/sim41-lucius-aid-shield-window.js'
+import {applyV41LuciusAidShieldWindow,isV41LuciusAidShieldWindow,lineUp41} from '../src/sim41-lucius-aid-shield-window.js'
 import {openedLuciusAirOnlyScopes} from '../src/sim41-lucius-aircraft-scope.js'
 import {isLuciusBasePrimaryCarry} from '../src/sim41-lucius-base-primary-window.js'
 
@@ -264,7 +264,8 @@ test('low-star parent never triggers the aid shield window; 502180/502190 keep e
  assert.equal(child.ratio,0);assert.equal(child.enemyCount,0)
  assert.deepEqual(child.buffs,[])
  assert.ok(child.shield&&child.shield.perCast>0&&child.shield.perAttack>0)
- assert.equal(child.shield.every,3000)
+ assert.equal(child.shield.every,21200)
+ assert.equal(lineUp41(f.p[0])[2].skills.find(s=>s.id===502180).shield.every,3000)
  assert.ok(child.shield.slots instanceof Map&&child.shield.slots.size>0)
  assert.ok(child.shield.total>0)
  const res=run(f)
@@ -285,7 +286,8 @@ test('low-star parent never triggers the aid shield window; 502180/502190 keep e
  assert.equal(directG.unit,gunit);assert.equal(directG.applied,null)
  assert.equal(directG.reason,'unverified-lucius-aid-carry')
  const gchild=gunit.skills.find(s=>s.id===502190)
- assert.ok(gchild&&gchild.shield&&gchild.shield.every===3000)
+ assert.ok(gchild&&gchild.shield&&gchild.shield.every===18715)
+ assert.equal(lineUp41(g.p[0])[2].skills.find(s=>s.id===502190).shield.every,3000)
  const gres=run(g)
  assert.equal(gres.engineExperiment.applied.some(x=>x.kind==='lucius-aid-shield-window'),false)
  assert.equal(gres.engineExperiment.applied.some(x=>x.kind==='lucius-team-shield-window'),false)

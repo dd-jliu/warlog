@@ -23,14 +23,14 @@ import { applyV41LuciusTeamMarkerWindows } from './sim41-lucius-team-window.js'
 import { marshallBaseScopes, marshallBaseReceipt } from './sim41-marshall-base-window.js'
 import { luciusBasePrimaryScopes, luciusBasePrimaryWindowReceipt, luciusBaseRecipientReceipt } from './sim41-lucius-base-primary-window.js'
 import { applyV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-window.js'
-import { applyV41LuciusAidShieldWindow } from './sim41-lucius-aid-shield-window.js'
+import { applyV41LuciusAidShieldWindow, lineUp41 } from './sim41-lucius-aid-shield-window.js'
 import { applyV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
 import { applyV41FionaTacticCadence } from './sim41-fiona-tactic-clock.js'
 import { applyV41TeslaTacticCadence } from './sim41-tesla-tactic-clock.js'
 import { heroesOf } from './sim.js'
 import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
-import { builtinModel4, lineUp4, supportOf, simulate4, simulate4Async } from './sim4.js'
+import { builtinModel4, supportOf, simulate4, simulate4Async } from './sim4.js'
 import { pairWithGorillaEntry } from './sim41-gorilla-entry.js'
 import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-core.js'
 import { openedClockCandidates, openedKimberlyTriggerScopes, openedMurphyBarrierScopes, openedMurphyBarrierAmount } from './sim41-opened-report.js'
@@ -152,7 +152,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const scope = candidateSource(pair[side].heroes[slot - 1], hero, weaponLevel)
     return scope ? [{ ...entry, scope }] : []
   })
-  const lineups = pair.map(lineUp4), applied = []
+  const lineups = pair.map(lineUp41), applied = []
   const useBuffs = typeof model?.buffs === 'number' && Number.isFinite(model.buffs) && model.buffs !== 0
   if (!isDemo) for(const [side, roster] of pair.entries()) {
     const raw = heroesOf(roster)
@@ -403,7 +403,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 function trialOptions(opts, lineups, sides, applied) {
   const { gorillaEntryReports, openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, murphyTacticReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
-  const compiled = lineups ?? sides.map(lineUp4)
+  const compiled = lineups ?? sides.map(lineUp41)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
   const teamAttackScopes = openedMarshallTeamAttackWindows(sides, marshallOpenedReports, compiled, marshallSides)
   const adamBase=adamBaseScopes(sides,adamBaseReports??openedReports,compiled)

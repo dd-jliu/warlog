@@ -218,7 +218,7 @@ async function detached(version) {
     code = code.replace(anchor, to)
   }
   const base = version === V4 ? 'const base = [lineUp4(a), lineUp4(b)]'
-    : 'const base = opts.demoLineups ?? [lineUp4(a), lineUp4(b)]'
+    : 'const base = opts.demoLineups ?? [lineUp41(a), lineUp41(b)]'
   repl(base, base.replace('const base = ', 'const base = opts.critShadowLineups ?? '))
   repl('const crit = rand() < critChance ? critDamage : 1', `
           const roll = rand(), rolled = roll < critChance

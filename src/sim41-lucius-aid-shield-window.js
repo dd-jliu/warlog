@@ -4,6 +4,7 @@ import { heroSkills } from './dict/heroskills.js'
 import { weaponSkillCaps } from './dict/weaponcaps.js'
 import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
+import { lineUp4 } from './sim4.js'
 
 const HERO = 50021, PARENT = 502145
 const AFTER = 3000, FIRST = 2000, REPEAT = 1000
@@ -19,6 +20,32 @@ const positive = n => Number.isFinite(n) && n > 0
 const slotInLine = n => Number.isSafeInteger(n) && n >= 1 && n <= 5
 const own = (o,k) => o && typeof o === 'object' ? Object.getOwnPropertyDescriptor(o,k)?.value : undefined
 const skip = (unit,reason) => ({ unit, applied: null, reason })
+
+// The WL-328 release changed the shared learned dictionary. Preserve its already
+// shipped Alpha stock forecast without changing V4/Fit again. This detached
+// compiler does not qualify any new carry or emit an experimental receipt:
+// the exact actor, EW, parent and marker admission below still governs receipts.
+// Only objects compiled here can prove they inherited the Alpha stock lifetime.
+const alphaStockShields = new WeakSet()
+export function lineUp41(side) {
+  return lineUp4(side).map(unit => {
+    if (unit.id !== HERO) return unit
+    let changed = false
+    const skills = unit.skills.map(cast => {
+      const rule = cast.id === EW_PRE30.skill ? EW_PRE30 : cast.id === EW30.skill ? EW30 : null
+      if (!rule) return cast
+      const learned = skillOf(rule.skill), stock = learned?.shields, marker = learned?.buffs?.[rule.marker]
+      if (stock?.durationMs !== rule.before || marker?.durationMs !== rule.before ||
+          cast.shield?.every !== rule.before) return cast
+      const shield = { ...cast.shield, every: AFTER }
+      alphaStockShields.add(shield)
+      changed = true
+      return { ...cast, shield }
+    })
+    return changed ? { ...unit, skills } : unit
+  })
+}
+
 
 export function isV41LuciusAidShieldWindow(row) {
   const rule = ruleFor(row?.weapon)
@@ -86,12 +113,12 @@ export function applyV41LuciusAidShieldWindow(raw,unit) {
     effectId: effect, markerId, fromMs: before, toMs: AFTER }
   // A corrected baseline lifetime carried by the dictionary and a runtime adjustment of a
   // still-historical compiled unit are different things. When the dictionary itself already
-  // carries the corrected lifetime, the compiled shield is exact by baseline: report provenance
-  // and leave the unit untouched. When the dictionary still carries the historical horizon, an
-  // already-exact compiled shield is evidence of an earlier runtime adjustment, which stays
-  // EW30-only and keeps the pre-EW30 abstention.
+  // carries the corrected lifetime, or the compiled shield came from the detached Alpha stock
+  // compiler, report provenance and leave the unit untouched. A bare already-exact synthetic
+  // unit on the historical dictionary is not evidence of that compilation: keep the existing
+  // EW30-only allowance and pre-EW30 abstention.
   if (shield.every === AFTER)
-    return stock.durationMs === AFTER || rule === EW30
+    return stock.durationMs === AFTER || alphaStockShields.has(shield) || rule === EW30
       ? { unit, applied, reason: null } : skip(unit,'lucius-aid-already-exact')
   if (shield.every !== before)
     return skip(unit,'lucius-aid-window-drift')

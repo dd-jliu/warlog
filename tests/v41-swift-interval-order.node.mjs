@@ -55,8 +55,12 @@ function checkedNativeCore(source) {
   // WL-382 adds a source-bound Murphy declaration counter only; this fixture
   // carries no eligible Murphy parent. Retain all original WL-430 Swift
   // numeric/order/RNG assertions, now checking the merged native-core hash.
+  // WL-328 isolates the existing Alpha aid stock compilation from archived V4.
+  // Invert its one import and fallback call to recover the pinned WL-382 core
+  // byte-for-byte; 448 full Swift probe results and 384 final RNG states match.
+  // The actual transform, HP-debit mutation rejection and numeric checks remain.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '84727dc12c343fd967bf13f125478cf38ac9f2309b567e9b47bffbb4cffcffc9','native core drift; review fixture transform before running')
+    'f20c68fd43b12ead6cfe9c385e85afa124bca46ade0e2cbb2cd7b0458d47ed1a','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyV41LuciusAidShieldWindow, isV41LuciusAidShieldWindow } from '../src/sim41-lucius-aid-shield-window.js'
+import { applyV41LuciusAidShieldWindow, isV41LuciusAidShieldWindow, lineUp41 } from '../src/sim41-lucius-aid-shield-window.js'
 import { applyV41LuciusTeamShieldWindow } from '../src/sim41-lucius-team-shield-window.js'
 import { v41LuciusAidShieldWindowNotes, v41LuciusTeamShieldWindowNotes } from '../src/sim41-lucius-team-shield-output.js'
 import { builtinModel4, lineUp4, simulate4 } from '../src/sim4.js'
@@ -19,8 +19,7 @@ const model = {...builtinModel4,buffs:0,counter:0,defScale:0,scale:0,spread:0,ca
 const plain = {trace:true,engineVersion:'v4.1'}
 const withoutMeta = ({engineExperiment,...result}) => result
 const clock = ({side,slot,heroId,skillId,t}) => [side,slot,heroId,skillId,t]
-// A unit compiled against the historical horizon. The corrected dictionary no longer produces
-// this state on its own, so the runtime-adjustment lane is exercised on it explicitly.
+// An independently authored shield horizon, without Alpha-stock object provenance.
 const historical=(unit,id,every)=>({...unit,skills:unit.skills.map(s=>s.id===id?{...s,shield:{...s.shield,every}}:s)})
 const shots = (run,side=1) => run.trace.filter(e=>e.side===side).flatMap(e=>e.hits.map(h=>[e.t,h.slot,h.damage,h.absorbed,h.hpAfter]))
 
@@ -129,7 +128,8 @@ test('public Alpha applies the aid-only rule and V4, disabled shields and async 
   assert.deepEqual(withoutMeta(out),nativeAlpha(a,b,off,1,{trace:true}))
   assert.deepEqual(simulate4WithEngine(a,b,model,1,{trace:true,engineVersion:'v4'}),
     simulate4(a,b,model,1,{trace:true}))
-  assert.deepEqual(simulate4(a,b,model,1,{trace:true}),plainAlpha)
+  assert.deepEqual(simulate4(a,b,model,1,{trace:true}),old)
+  assert.deepEqual(withoutMeta(next),plainAlpha)
 })
 
 test('new localized notes describe an already-applied aid shield, not the team shield or a new trigger',()=>{
@@ -156,10 +156,10 @@ test('new localized notes describe an already-applied aid shield, not the team s
 test('pre-EW30 aid uses its own exact expiry, without changing the proxy or EW30',async()=>{
   const early=sk(502180,2,1)
   for(const [weapon,cap] of [[1,30],[9,33],[10,33],[29,39]]) {
-    const h=lucius({weapon,skills:[sk(502145,1,cap),early]}), base=lineUp4([h])[0]
-    // The corrected dictionary compiles the aid shield at its nominal 3000 ms on its own.
+    const h=lucius({weapon,skills:[sk(502145,1,cap),early]}), base=lineUp41([h])[0]
+    // Alpha retains its shipped nominal shield; ordinary V4 compiles the historical stock.
     assert.equal(base.skills.find(s=>s.id===502180).shield.every,3000)
-    const stale=historical(base,502180,21200)
+    const stale=lineUp4([h])[0]
     const x=applyV41LuciusAidShieldWindow(h,stale)
     assert.equal(stale.skills.find(s=>s.id===502180).shield.every,21200)
     assert.deepEqual(x.unit,base)
@@ -229,10 +229,10 @@ test('EW30 exact compiled evidence leaves a matching unit unchanged; wrong carri
   }
 })
 
-test('a corrected baseline lifetime is provenance only; a historical compiled shield is a runtime adjustment',()=>{
+test('a corrected Alpha-stock lifetime is provenance only; a historical V4 compiled shield is a runtime adjustment',()=>{
   for(const [weapon,id,before,effect,marker] of [[29,502180,21200,5021451,502121],[30,502190,18715,5021452,502123]]){
     const h=lucius({weapon,skills:[sk(502145,1,weapon===30?40:39),sk(id,2,1)]})
-    const base=lineUp4([h])[0]
+    const base=lineUp41([h])[0]
     assert.equal(base.skills.find(s=>s.id===id).shield.every,3000)
     const exact=applyV41LuciusAidShieldWindow(h,base)
     assert.equal(exact.unit,base)
@@ -240,7 +240,13 @@ test('a corrected baseline lifetime is provenance only; a historical compiled sh
     assert.deepEqual(exact.applied,{kind:'lucius-aid-shield-window',basis:'observed-nominal-lucius-aid-shield-window',
       heroId:50021,weapon,skillId:id,skillLv:1,effectId:effect,markerId:marker,fromMs:before,toMs:3000})
     assert.ok(isV41LuciusAidShieldWindow({...exact.applied,side:0,slot:1}))
-    const stale=historical(base,id,before)
+    const stale=lineUp4([h])[0]
+    assert.equal(stale.skills.find(s=>s.id===id).shield.every,before)
+    // A caller-authored copy with an exact number alone has no Alpha compiler provenance.
+    if (weapon < 30) {
+      const ambiguous=historical(stale,id,3000)
+      assert.equal(applyV41LuciusAidShieldWindow(h,ambiguous).reason,'lucius-aid-already-exact')
+    }
     const adjusted=applyV41LuciusAidShieldWindow(h,stale)
     assert.notEqual(adjusted.unit,stale)
     assert.deepEqual(adjusted.unit,base)

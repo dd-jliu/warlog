@@ -9,7 +9,8 @@ import { SCARLETT_TOP_WINDOW, usesScarlettTopWindow } from './sim41-scarlett-top
 // Isolated V4.1 local-demo scheduler. Keep the archived V4 source byte-
 // identical. This body is the stock scheduler at e5b68085, with one optional
 // prepared-lineup seam before dispatch. sim41.js is the only application caller.
-import { builtinModel4, lineUp4, supportOf, GORILLA_SLOT } from './sim4.js'
+import { builtinModel4, supportOf, GORILLA_SLOT } from './sim4.js'
+import { lineUp41 } from './sim41-lucius-aid-shield-window.js'
 import { murphyTraceObserver } from './sim41-murphy-barrier-trace.js'
 import { pickTarget } from './targetrules.js'
 import { droneReceipt } from './sim-drone-receipt.js'
@@ -72,7 +73,7 @@ export async function simulate4Async(a, b, m = builtinModel4, runs = 1000, opts 
 }
 
 function* simulateBatches(a, b, m, runs, opts, batchSize) {
-  const base = opts.demoLineups ?? [lineUp4(a), lineUp4(b)]
+  const base = opts.demoLineups ?? [lineUp41(a), lineUp41(b)]
   // Everything on the field, heroes first: the Gorilla can be hit, the drone only casts.
   const heroes = [base[0].length, base[1].length]
   const units = [supportOf(a), supportOf(b)].map((sup, j) => [...base[j], ...sup])

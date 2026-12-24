@@ -4,6 +4,7 @@ import { applyV41LuciusTeamShieldWindow,isV41LuciusTeamShieldWindow } from '../s
 import { applyV41LuciusTeamMarkerWindows } from '../src/sim41-lucius-team-window.js'
 import { v41LuciusTeamShieldWindowNotes } from '../src/sim41-lucius-team-shield-output.js'
 import { builtinModel4,lineUp4,simulate4 } from '../src/sim4.js'
+import { lineUp41 } from '../src/sim41-lucius-aid-shield-window.js'
 import { simulate4 as nativeAlpha } from '../src/sim41-core.js'
 import { simulate4WithEngine,simulate4AsyncWithEngine } from '../src/sim41.js'
 
@@ -11,10 +12,9 @@ const sk=(skillId,slot=1,skillLv=33)=>({skillId,slot,skillLv})
 const hero=(id,skills=[],fields={})=>({id,skills,hp:100_000_000,soldiers:100,gear:[],
   effects:[{effectId:50015,value:10000},{effectId:75650,value:0}],...fields})
 const luc=(weapon,skillId,fields={})=>hero(50021,[sk(skillId)],{weapon,...fields})
-// The corrected dictionary compiles the aid shield at its nominal 3000 ms, so the aid row the
-// team rule must leave untouched now carries 3000 instead of the historical horizon.
-const branches=[[10,502155,5021550,502120,26186,502180,3000],[29,502155,5021550,502120,26186,502180,3000],
- [30,502165,5021650,502122,26184,502190,3000]]
+// Both engine-specific aid horizons must remain untouched by the separate team rule.
+const branches=[[10,502155,5021550,502120,26186,502180,21200],[29,502155,5021550,502120,26186,502180,21200],
+ [30,502165,5021650,502122,26184,502190,18715]]
 const model={...builtinModel4,buffs:1,shields:1,counter:0,defScale:0,scale:0,spread:0,cap:25}
 const options={trace:true,engineVersion:'v4.1'}
 const view=({engineExperiment,...value})=>value
@@ -26,7 +26,8 @@ test('both exact EW branches only change the team shield, separately from existi
  for(const [w,id,effect,marker,fromMs,aid,oldAid] of branches){
   const h=luc(w,id,{skills:[sk(id),sk(aid,2,1),sk(502145,3)]}), stock=lineUp4([h])[0]
   assert.deepEqual(stock,lineUp4([h])[0])
-  for(const u of [stock,applyV41LuciusTeamMarkerWindows(h,stock).unit]){
+  const alpha=lineUp41([h])[0]
+  for(const [fixture,horizon] of [[stock,oldAid],[alpha,3000]]) for(const u of [fixture,applyV41LuciusTeamMarkerWindows(h,fixture).unit]){
     const x=applyV41LuciusTeamShieldWindow(h,u), team=u.skills.find(s=>s.id===id)
     const result=x.unit.skills.find(s=>s.id===id), aidRow=u.skills.find(s=>s.id===aid)
     assert.deepEqual(x.applied,{kind:'lucius-team-shield-window',basis:'observed-nominal-lucius-team-shield-window',
@@ -34,7 +35,7 @@ test('both exact EW branches only change the team shield, separately from existi
     assert.deepEqual(result,{...team,shield:{...team.shield,every:8000}})
     assert.equal(result.buffs,team.buffs)
     assert.equal(result.shield.slots,team.shield.slots)
-    assert.equal(aidRow.shield.every,oldAid)
+    assert.equal(aidRow.shield.every,horizon)
     assert.equal(x.unit.skills.find(s=>s.id===aid),aidRow)
     assert.equal(applyV41LuciusTeamShieldWindow(h,x.unit).reason,'lucius-team-shield-window-already-exact')
   }
@@ -44,7 +45,7 @@ test('both exact EW branches only change the team shield, separately from existi
 function cells(w,id,shots,{buffs=1,shields=1,peer=false,aid=false,seed=1397}={}){
  const h=luc(w,id,{skills:[sk(id),...(aid?[sk(w<30?502180:502190,2,1)]:[])]})
  const a={heroes:[h,hero(50017),...(peer?[hero(50026,[sk(502615)])]:[])]}
- const b={heroes:[hero(50010,[sk(501005)])]}, left=lineUp4(a), right=lineUp4(b)
+ const b={heroes:[hero(50010,[sk(501005)])]}, left=lineUp41(a), right=lineUp41(b)
  const core=right[0].skills[0]
  right[0].skills=shots.map(([at,amount,s=2])=>({...core,at,every:Infinity,ratio:amount/right[0].attack,
    slots:{[s]:1},gorilla:0,rule:null,state:{dealt:1,taken:1,staticDealt:1,countered:0}}))
