@@ -447,3 +447,22 @@ test('this build explains three distinct trigger corrections without claiming ne
     for (const n of [69, 51, 120, 65, 718, 450]) assert.ok(counts.includes(String(n)), locale + ': coverage ' + n)
   }
 })
+
+
+test('compatibility and declaration changes remain separate from skill-coverage totals', () => {
+  const terms = {
+    zh: ['默认 V4','21.2 秒','18.715 秒','3 秒估算','本项时长兼容修复本身','护盾量','实际施放','次数与顺序','未模拟该充能','不改变伤害'],
+    en: ['Default V4','21.2 s','18.715 s','3-second estimate','lifetime-only compatibility fix','amount are unchanged','actual tactic cast','counts and ordering','not granted or consumed','damage is unchanged'],
+    de: ['V4 stellt','21,2 s','18,715 s','3 Sekunden','reinen Dauer-Korrektur','Schildmenge bleiben unverändert','tatsächlich eingesetzten Taktik','Anzahl und Reihenfolge','keine Ladung','ändert keinen Schaden']
+  }
+  for (const [locale, expected] of Object.entries(terms)) {
+    const html = progressEngineHtml(locale)
+    const marker = 'data-progress-compatibility-corrections>'
+    assert.equal(html.split(marker).length, 2)
+    const section = html.split(marker)[1].split('</div>')[0]
+    for (const phrase of expected) assert.ok(section.includes(phrase), locale + ': ' + phrase)
+    assert.equal((section.match(/<li>/g) ?? []).length, 2)
+    const coverage = html.split('data-progress-runtime-coverage>')[1].split('</div>')[0]
+    for (const n of [69, 51, 120, 65, 718, 450]) assert.ok(coverage.includes(String(n)), locale + ': coverage ' + n)
+  }
+})

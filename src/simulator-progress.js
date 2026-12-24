@@ -29,6 +29,13 @@ const releaseGroups = {
 
 const copy = {
   zh: {
+    compatibility: {
+      title: '兼容性与施放统计修正',
+      rows: [
+        ['卢修斯 · V4 / V4.1 援护护盾', '默认 V4 恢复已拟合的援护护盾时长：专武 1–29 级为 21.2 秒，30 级为 18.715 秒。V4.1 Alpha 保留 3 秒估算；本项时长兼容修复本身不改变护盾的触发、对象和护盾量。'],
+        ['墨菲 · 专武 30 级后续效果', '核实原普通 PvP 阵容后，后续触发统计跟随他本人实际施放的战技，修正次数与顺序。未模拟该充能的实际施加或消耗，不改变伤害。']
+      ]
+    },
     corrections: {
       title: '技能何时触发：本版三项修正',
       rows: [
@@ -122,6 +129,13 @@ const copy = {
     }
   },
   en: {
+    compatibility: {
+      title: 'Compatibility and cast-count corrections',
+      rows: [
+        ['Lucius · V4 / V4.1 aid shield', 'Default V4 restores the previously fitted aid-shield lifetimes: 21.2 s for weapon Lv. 1–29 and 18.715 s at Lv. 30. V4.1 Alpha retains the 3-second estimate. Within this lifetime-only compatibility fix, the shield trigger, recipients and amount are unchanged.'],
+        ['Murphy · weapon Lv. 30 follow-up', 'With a matching original ordinary PvP lineup, follow-up cast statistics track his own actual tactic cast, correcting counts and ordering. The charge itself is not granted or consumed by this rule, and damage is unchanged.']
+      ]
+    },
     corrections: {
       title: 'Three corrections to when skills trigger',
       rows: [
@@ -215,6 +229,13 @@ const copy = {
     }
   },
   de: {
+    compatibility: {
+      title: 'Kompatibilität und Einsatzstatistik',
+      rows: [
+        ['Lucius · Unterstützungsschild in V4 / V4.1', 'V4 stellt die zuvor angepasste Schilddauer wieder her: 21,2 s bei Waffenstufe 1–29 und 18,715 s bei Stufe 30. V4.1 Alpha behält die Schätzung von 3 Sekunden bei. Bei dieser reinen Dauer-Korrektur gilt: Auslöser, Empfänger und Schildmenge bleiben unverändert.'],
+        ['Murphy · Folgeeffekt auf Waffenstufe 30', 'Bei bestätigter Originalaufstellung eines normalen PvP-Kampfs folgt die Einsatzstatistik seiner eigenen tatsächlich eingesetzten Taktik; Anzahl und Reihenfolge werden korrigiert. Diese Regel gewährt oder verbraucht keine Ladung und ändert keinen Schaden.']
+      ]
+    },
     corrections: {
       title: 'Drei Korrekturen zur Auslösung von Fertigkeiten',
       rows: [
@@ -348,6 +369,10 @@ export function progressEngineHtml(language) {
           <summary>${esc(c.corrections.diagnosticTitle)}</summary>
           <p>${esc(c.corrections.diagnostic)}</p>
         </details>
+      </div>
+      <div class="progress-release-group" data-progress-compatibility-corrections>
+        <h4>${esc(c.compatibility.title)}</h4>
+        ${noteList(c.compatibility.rows)}
       </div>
       <div class="progress-release-group" data-progress-current-rules>
         <h4>${esc(c.focus.title)}</h4>
