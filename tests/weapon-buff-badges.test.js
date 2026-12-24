@@ -16,7 +16,7 @@ const player = heroes => ({
   chips: [], components: [], soldiers: 1000000, chip: 10, drone: 180, decor: 0, form: 0, heroes
 })
 const card = (p, mode) => playerCard({ state: init(p), index: 0, mode })
-const badgeData = html => [...html.matchAll(/<span class="wbuff" data-slot="(\d+)" aria-label="[^"]*"><span class="wbuff-hex">[\s\S]*?<\/span><b class="wbuff-lv">(\d+)<\/b><\/span>/g)]
+const badgeData = html => [...html.matchAll(/<span class="wbuff" data-slot="(\d+)" aria-label="[^"]*"><span class="wbuff-hex(?: has-icon)?">[\s\S]*?<\/span><b class="wbuff-lv">(\d+)<\/b><\/span>/g)]
   .map(m => ({ slot: Number(m[1]), lv: Number(m[2]) }))
 
 const embeddedReport = () => read(new Uint8Array(gunzipSync(Buffer.from(backup['1447880387786606626'], 'base64'))))
@@ -159,7 +159,7 @@ describe('unique weapon strengthen badges', () => {
     for (const m of html.matchAll(/<img[^>]*\bsrc="([^"]*)"/g)) expect(m[1]).not.toBe('')
     expect(html).not.toContain('src=""')
     // The image is the whole badge and the number stays directly beneath it.
-    expect((html.match(/<span class="wbuff-hex"><img class="wbuff-icon" alt="" src="[^"]+"><\/span><b class="wbuff-lv">\d+<\/b>/g) || []).length).toBe(3)
+    expect((html.match(/<span class="wbuff-hex has-icon"><img class="wbuff-icon" alt="" src="[^"]+"><\/span><b class="wbuff-lv">\d+<\/b>/g) || []).length).toBe(3)
     expect(html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).toBe('22 20 12')
   })
 
@@ -169,7 +169,7 @@ describe('unique weapon strengthen badges', () => {
     expect(page).toMatch(/\.wbuff-hex\{[^}]*background:linear-gradient\([^)]*\)/)
     expect(page).toMatch(/\.wbuff-hex\{[^}]*clip-path:polygon\(50% 0/)
     // Registered icon: the CSS plate is switched off and the image itself fills the badge.
-    expect(page).toMatch(/\.wbuff-hex:has\(> \.wbuff-icon\)\{[^}]*background:none[^}]*clip-path:none\}/)
+    expect(page).toMatch(/\.wbuff-hex\.has-icon\{[^}]*background:none[^}]*clip-path:none\}/)
     expect(page).toMatch(/\.wbuff-icon\{[^}]*height:18px/)
     expect(page).not.toMatch(/\.wbuff-icon\{[^}]*width:11px/)
 

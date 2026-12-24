@@ -85,7 +85,7 @@ export function weaponBuffBadges(strengthen,weaponLevel){
  if(!slots.length)return ''
  return '<span class="wbuffs">'+slots.map(({slot,lv})=>{
   const src=weaponBuffIcon(slot)
-  return '<span class="wbuff" data-slot="'+slot+'" aria-label="'+WEAPON_BUFF_LABELS[slot]+' '+lv+'"><span class="wbuff-hex">'+
+  return '<span class="wbuff" data-slot="'+slot+'" aria-label="'+WEAPON_BUFF_LABELS[slot]+' '+lv+'"><span class="wbuff-hex'+(src?' has-icon':'')+'">'+
    (src?'<img class="wbuff-icon" alt="" src="'+src+'">':'')+
    '</span><b class="wbuff-lv">'+lv+'</b></span>'
  }).join('')+'</span>'

@@ -25,14 +25,15 @@ covering the bottom tip of the hexagon. Processing:
   everything outside it was discarded; plate and glyph pixels inside were
   kept as captured (no recolouring, redrawing or clean-up of the glyph);
 - the badge's bottom wedge, hidden under the intruding element below the last
-  clean row (`y = 111` of the 134x118 capture), was reconstructed by
+  fully clean doubled row (`y = 108`–`109` of the 134x118 capture; the grey
+  intrusion tint already shows at source rows 110–111), was reconstructed by
   vertically mirroring the badge's own upper plate wedge onto it;
 - the outer edge is an anti-aliased hexagon mask sampled only from inside the
   plate/rim, so no pink background pixels bleed into the transparent edge;
 - the result was downscaled (never upscaled) into a 64x64 RGBA canvas: the
-  hexagon fills the height and keeps its true proportions (about 60x64, with
-  transparent margins at the left and right), so it is not stretched to a
-  square.
+  hexagon fills the height and keeps its true proportions (60x64 for
+  `slot_1`/`slot_2` and 62x64 for `slot_3`, with transparent margins at the
+  left and right), so it is not stretched to a square.
 
 ## Naming and size convention
 
