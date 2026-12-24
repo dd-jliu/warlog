@@ -586,9 +586,12 @@ try {
       const sameResult=await evalJs('document.querySelector("[data-sim-team-wins=a]").dataset.simWinCount')
       for(const lang of ['zh','en','de','en']){
         assert.equal(await selectValue('#language',lang),lang)
-        const rendered=await evalJs('(()=>{const e=document.querySelector("[data-sim-experimental-notes]");return {label:e.querySelector("h3").innerText,scope:e.querySelector("[data-sim-rules-scope]").hidden,empty:e.querySelector("[data-sim-rules-empty]").hidden,items:e.querySelector("[data-sim-rule-groups]").hidden,n:e.querySelectorAll("li").length,winning:document.querySelector("[data-sim-team-wins=a]").dataset.simWinCount};})()')
+        const rendered=await evalJs('(()=>{const e=document.querySelector("[data-sim-experimental-notes]");return {label:e.querySelector("h3").innerText,scope:e.querySelector("[data-sim-rules-scope]").hidden,empty:e.querySelector("[data-sim-rules-empty]").hidden,items:e.querySelector("[data-sim-rule-groups]").hidden,other:e.querySelector("[data-sim-rules-other]").hidden,sideCount:e.querySelectorAll("[data-sim-rule-groups] li").length,otherCount:e.querySelectorAll("[data-sim-rules-other] li").length,n:e.querySelectorAll("li").length,winning:document.querySelector("[data-sim-team-wins=a]").dataset.simWinCount};})()')
         assert.match(rendered.label,{zh:/本场启用/,en:/enabled for these lineups/,de:/Aufstellungen aktive/}[lang])
-        assert.equal(rendered.scope,!expectDva);assert.equal(rendered.empty,expectDva);assert.equal(rendered.items,!expectDva)
+        assert.equal(rendered.scope,!expectDva);assert.equal(rendered.empty,expectDva)
+        // The DVA saved-opening timing summary is global, not an A/B-prefixed actor rule.
+        assert.equal(rendered.items,true);assert.equal(rendered.other,!expectDva)
+        assert.equal(rendered.sideCount,0);assert.equal(rendered.otherCount,expectDva?1:0)
         assert.equal(rendered.n>0,expectDva);assert.equal(rendered.winning,sameResult)
       }
     }
