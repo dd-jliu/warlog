@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib'
 import { read } from '../src/read.js'
 import { backup } from '../src/backup.js'
 import { parsePlayers, toPlayer, fillSquadFromReport } from '../src/players.js'
-import { fillFromReport, fillWeaponStrengthen, lacksWeaponStrengthen } from '../src/squad-backfill.js'
+import { fillFromReport, fillWeaponStrengthen, lacksWeaponStrengthen, lacksSquadData } from '../src/squad-backfill.js'
 import { init, playerCard } from '../src/player-card.js'
 import { weaponBuffBadges, weaponBuffSlots, weaponBuffIcon } from '../src/art.js'
 import { weaponBuffIcons } from '../src/dict/weaponbuffs.js'
@@ -257,10 +257,10 @@ describe('unique weapon strengthen badges', () => {
     expect(fillSquadFromReport(edited, source).heroes[1].weaponStrengthen).toEqual([{ slot: 1, lv: 99 }])
   })
 
-  it('fills only the weapon fields through the runtime entry point used by /squad and pickPlayer', async () => {
+  it('fills the weapon fields and the legacy squad fields through the runtime entry point used by /squad and pickPlayer', async () => {
     const report = embeddedReport()
     const { source, legacy } = legacyFromReport(report, 1)
-    // A legacy record should be missing everything the narrow backfill must not recover.
+    // A legacy record is missing both the weapon fields and the legacy squad fields.
     expect(legacy.gorilla?.train).toBeUndefined()
     expect(legacy.battleTime).toBeUndefined()
     expect(legacy.droneSkin).toBeUndefined()
@@ -280,16 +280,26 @@ describe('unique weapon strengthen badges', () => {
     // The two weapon fields are filled exactly like the report side.
     expect(filled.heroes.map(h => h.weaponStrengthen)).toEqual(source.heroes.map(h => h.weaponStrengthen))
     expect(filled.weaponStrengTotalLv).toBe(source.weaponStrengTotalLv)
-    // Nothing else changed: the old refill stays a silent no-op.
-    const withoutWeaponFields = p => {
-      const { weaponStrengTotalLv, ...rest } = p
-      return { ...rest, heroes: rest.heroes.map(({ weaponStrengthen, ...h }) => h) }
-    }
-    expect(withoutWeaponFields(filled)).toEqual(withoutWeaponFields(before))
-    expect(filled.gorilla?.train).toBeUndefined()
+    // The legacy squad fields are recovered from the same report side.
+    expect(filled.gorilla?.train).toEqual(source.gorilla.train)
+    expect(filled.droneSkin).toBe(source.droneSkin)
+    expect(filled.heroes.map(h => h.soldiers)).toEqual(source.heroes.map(h => h.soldiers))
+    expect(filled.heroes.map(h => h.reportHp)).toEqual(source.heroes.map(h => h.reportHp))
+    // This embedded report carries no battleTime, so the field stays absent.
+    expect(source.battleTime).toBeUndefined()
     expect(filled.battleTime).toBeUndefined()
-    expect(filled.droneSkin).toBeUndefined()
-    expect(filled.heroes.every(h => h.soldiers === undefined && h.reportHp === undefined)).toBe(true)
+    // Nothing else changed: every other field keeps the value the record already had.
+    const withoutBackfilledFields = p => {
+      const { weaponStrengTotalLv, droneSkin, ...rest } = p
+      const gorilla = rest.gorilla ? (({ train, ...g }) => g)(rest.gorilla) : rest.gorilla
+      return {
+        ...rest,
+        ...(rest.gorilla ? { gorilla } : {}),
+        heroes: rest.heroes.map(({ weaponStrengthen, soldiers, reportHp, ...h }) => h)
+      }
+    }
+    expect(withoutBackfilledFields(filled)).toEqual(withoutBackfilledFields(before))
+    expect(lacksSquadData(filled)).toBe(false)
     // The saved record now renders the report's badges on /squad.
     const expected = source.heroes.flatMap(h => h.weaponStrengthen)
       .filter(e => Number.isInteger(e.slot) && e.slot >= 1 && e.slot <= 3 && Number.isInteger(e.lv) && e.lv > 0).length

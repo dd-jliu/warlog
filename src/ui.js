@@ -15,7 +15,7 @@ import { readSimulationSelections, writeSimulationSelection, resolveSimulationSe
 import { backup } from './backup.js'
 import { swapGear } from './gear.js'
 import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
-import { lacksWeaponStrengthen, fillFromReport } from './squad-backfill.js'
+import { lacksSquadData, fillFromReport } from './squad-backfill.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { builtinModel4, isV4 } from './sim4.js'
 import { v41BasicStarNotes, v41KimberlyTriggerNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
@@ -398,16 +398,21 @@ function saveFilled(filled){
  saveLibrary(next)
 }
 // The squad tab shows one saved player: fill it from its report when it still lacks the data.
+// A record whose report was already tried and could not fill is not retried, so a missing
+// report or a report without the fields does not repeat the lookup on every redraw.
 let squadRefreshing=false
+const squadRefillTried=new Set()
+const squadRefillKey=p=>p.reportId+':'+p.side
 async function refreshSquadPlayer(){
  if(squadRefreshing)return
  const player=squadCurrent
- if(!player||!lacksWeaponStrengthen(player))return
+ if(!player||!lacksSquadData(player)||squadRefillTried.has(squadRefillKey(player)))return
  squadRefreshing=true
  try{
   const filled=await fillFromReport(player,ensureReport)
-  if(filled===player)return
+  if(filled===player){squadRefillTried.add(squadRefillKey(player));return}
   saveFilled(filled)
+  if(lacksSquadData(filled))squadRefillTried.add(squadRefillKey(filled))
   draw()
  }finally{squadRefreshing=false}
 }
