@@ -340,9 +340,9 @@ test('included estimates and scoped marker correction appear in this build, not 
 
 test('included notes separate the conditional Scarlett estimate from Simulator and snapshot changes', () => {
   for (const [locale, scar, drone, gorilla] of [
-    ['en', ['Gold Scarlett', 'Rank 26', 'no exclusive weapon', 'Lv. 30 tactic in skill slot 2', 'own damage reduction', '9 s per grant instead of 27.18 s', 'unverified in battles at this rank', 'Ally protection and shields are unchanged'], ['regular Simulator', 'only when', 'supported direct attack has a target', 'skipped', 'own attack power is missing', 'not zero damage', 'formula is unchanged'], ['Newly saved lineups', 'per-skill totals', 'finished fight', 'Raw reports and previous saves are retained', 'Damage dealt and damage taken formulas are unchanged']],
-    ['zh', ['金色 Scarlett', '阶位 26', '无专武', '技能槽 2 的 30 级战技', '自身减伤', '27.18 秒改为 9 秒', '该阶位的实战时长未验证', '队友减伤和护盾不变'], ['普通模拟器仅在', '可攻击目标', '缺少自身攻击力', '跳过已支持的直接攻击', '不等于零伤害', '伤害公式不变'], ['新保存', '上一场', '技能结算统计', '原始战报和历史存档保留', '输出和承伤公式不变']],
-    ['de', ['Goldene Scarlett', 'Nur Rang 26', 'ohne Spezialwaffe', 'Stufe 30 in Fertigkeitsplatz 2', 'eigene Schadensreduktion', '9 s statt 27,18 s', 'Für diesen Rang ist die Dauer im Kampf nicht bestätigt', 'Schutz für Verbündete und Schilde bleiben unverändert'], ['reguläre Simulator', 'nur, wenn', 'unterstützter Direktangriff ein Ziel hat', 'fehlenden eigenen Angriffswerts der Drohne ausfällt', 'nicht null Schaden', 'Schadensformel bleibt unverändert'], ['Neu gespeicherte Aufstellungen', 'Fertigkeitsstatistik', 'abgeschlossenen Kampf', 'Originalberichte und frühere Speicherstände bleiben erhalten', 'verursachten und erlittenen Schaden ändern sich nicht']]
+    ['en', ['Gold Scarlett', 'Rank 26', 'no exclusive weapon', 'Lv. 30 tactic in skill slot 2', 'own damage reduction', '9 s per grant instead of 27.18 s', 'unverified in battles at this rank', 'Ally protection and shields are unchanged'], ['regular Simulator', 'only when', 'supported direct attack has a target', 'skipped', 'own attack power is missing', 'not zero damage', 'formula is unchanged'], ['Newly saved lineups', 'per-skill totals', 'finished fight', 'Raw reports and previous saves are retained', 'only models the damage the Gorilla takes', 'damage output and defensive skills are not implemented']],
+    ['zh', ['金色 Scarlett', '阶位 26', '无专武', '技能槽 2 的 30 级战技', '自身减伤', '27.18 秒改为 9 秒', '该阶位的实战时长未验证', '队友减伤和护盾不变'], ['普通模拟器仅在', '可攻击目标', '缺少自身攻击力', '跳过已支持的直接攻击', '不等于零伤害', '伤害公式不变'], ['新保存', '上一场', '技能结算统计', '原始战报和历史存档保留', '只计算 Gorilla 承受的伤害', '尚未实现其伤害输出和防御技能']],
+    ['de', ['Goldene Scarlett', 'Nur Rang 26', 'ohne Spezialwaffe', 'Stufe 30 in Fertigkeitsplatz 2', 'eigene Schadensreduktion', '9 s statt 27,18 s', 'Für diesen Rang ist die Dauer im Kampf nicht bestätigt', 'Schutz für Verbündete und Schilde bleiben unverändert'], ['reguläre Simulator', 'nur, wenn', 'unterstützter Direktangriff ein Ziel hat', 'fehlenden eigenen Angriffswerts der Drohne ausfällt', 'nicht null Schaden', 'Schadensformel bleibt unverändert'], ['Neu gespeicherte Aufstellungen', 'Fertigkeitsstatistik', 'abgeschlossenen Kampf', 'Originalberichte und frühere Speicherstände bleiben erhalten', 'nur den erlittenen Schaden des Gorillas', 'Schadensausstoß und seine Defensivfertigkeiten sind noch nicht implementiert']]
   ]) {
     const html = progressEngineHtml(locale)
     const group = html.match(/data-progress-included>([\s\S]*?)<\/details>/)?.[1] ?? ''
@@ -351,6 +351,7 @@ test('included notes separate the conditional Scarlett estimate from Simulator a
     for (const [row, terms] of [[lists[0][4], scar], [lists[1][0], drone], [lists[1][1], gorilla]]) {
       for (const term of terms) assert.ok(row.includes(term), locale + ': ' + term)
     }
+    assert.doesNotMatch(lists[1][1], /Damage dealt and damage taken formulas are unchanged|输出和承伤公式不变|Formeln für verursachten und erlittenen Schaden ändern sich nicht/i, locale + ': no implication of an implemented Gorilla damage-output formula')
   }
 })
 test('development separates native modeled effects from additional synthetic casts in every locale', () => {

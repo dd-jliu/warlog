@@ -79,7 +79,7 @@ const copy = {
       interfaceTitle: '模拟结果与玩家存档',
       interfaceRows: [
         ['无人机：未计算不等于零伤害', '普通模拟器仅在无人机已有可攻击目标，却因缺少自身攻击力而跳过已支持的直接攻击时提示。伤害公式不变。'],
-        ['Gorilla：区分开战数据与战后统计', '新保存的玩家阵容不再携带上一场的 Gorilla 技能结算统计。原始战报和历史存档保留；输出和承伤公式不变。'],
+        ['Gorilla：区分开战数据与战后统计', '新保存的玩家阵容不再携带上一场的 Gorilla 技能结算统计。原始战报和历史存档保留。模拟器目前只计算 Gorilla 承受的伤害，尚未实现其伤害输出和防御技能。'],
       ],
     },
     murphyWindow: '仅在原普通 PvP 阵容核实、墨菲的专武和战技分别为 15 级／35 级或 30 级／40 级时，钢铁壁垒Ⅱ型的原有减伤生效后持续 8 秒。当时只调整了时长，没有调整目标、减伤量、护盾或施放间隔。专武 30 级的实战中，首次减伤晚于施放；本次不调整模拟中的减伤生效时点，专武的其他效果也不变。',
@@ -179,7 +179,7 @@ const copy = {
       interfaceTitle: 'Simulation results and saved lineups',
       interfaceRows: [
         ['Drone: not calculated is not zero damage', 'The regular Simulator shows a notice only when a supported direct attack has a target but is skipped because the drone’s own attack power is missing. The damage formula is unchanged.'],
-        ['Gorilla: keep post-battle totals out of starting data', 'Newly saved lineups omit the Gorilla’s per-skill totals from the finished fight. Raw reports and previous saves are retained. Damage dealt and damage taken formulas are unchanged.'],
+        ['Gorilla: keep post-battle totals out of starting data', 'Newly saved lineups omit the Gorilla’s per-skill totals from the finished fight. Raw reports and previous saves are retained. The simulator currently only models the damage the Gorilla takes. Its damage output and defensive skills are not implemented.'],
       ],
     },
     murphyWindow: 'With a matching original ordinary PvP lineup and Murphy’s exclusive weapon and tactic at levels 15/35 or 30/40, Ironclad Barrier II’s existing damage reduction lasts 8 seconds after application. At weapon level 30, the first observed grant followed the cast declaration. This change does not adjust the modeled application time or separate exclusive-weapon effects. That earlier duration change did not alter recipients, strength, shields or cast timing.',
@@ -279,7 +279,7 @@ const copy = {
       interfaceTitle: 'Simulationsergebnisse und gespeicherte Aufstellungen',
       interfaceRows: [
         ['Drohne: nicht berechnet bedeutet nicht null Schaden', 'Der reguläre Simulator zeigt den Hinweis nur, wenn ein unterstützter Direktangriff ein Ziel hat, aber wegen des fehlenden eigenen Angriffswerts der Drohne ausfällt. Die Schadensformel bleibt unverändert.'],
-        ['Gorilla: Kampfstatistiken gehören nicht zu den Startwerten', 'Neu gespeicherte Aufstellungen enthalten keine Fertigkeitsstatistik des Gorillas aus dem abgeschlossenen Kampf. Originalberichte und frühere Speicherstände bleiben erhalten. Die Formeln für verursachten und erlittenen Schaden ändern sich nicht.'],
+        ['Gorilla: Kampfstatistiken gehören nicht zu den Startwerten', 'Neu gespeicherte Aufstellungen enthalten keine Fertigkeitsstatistik des Gorillas aus dem abgeschlossenen Kampf. Originalberichte und frühere Speicherstände bleiben erhalten. Der Simulator modelliert bisher nur den erlittenen Schaden des Gorillas. Sein eigener Schadensausstoß und seine Defensivfertigkeiten sind noch nicht implementiert.'],
       ],
     },
     murphyWindow: 'Bei passender Originalaufstellung eines normalen PvP-Kampfs und Murphys Spezialwaffe und Taktik auf den Stufen 15/35 oder 30/40 hält die bestehende Schadensreduktion von Eiserne Festung II nach der Anwendung 8 Sekunden. Bei Spezialwaffenstufe 30 setzte die erstmals beobachtete Reduktion nach dem Einsatz ein. Der modellierte Anwendungszeitpunkt und separate Spezialwaffeneffekte bleiben unverändert. Die damalige Änderung der Dauer betraf weder Empfänger noch Stärke, Schilde oder Einsatzzeitpunkt.',
