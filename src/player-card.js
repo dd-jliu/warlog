@@ -70,6 +70,13 @@ export function playerCard({state:s,index:i,mode='sim',mark=()=>'',baseline=null
   return level+mark(key+'.item',key+'.level',key+'.stars',key+'.tier')
  }:null
  const skillGrowth=u=>solo?v=>mark('skill.'+u.id+'.'+v.skillId):null
+ // Each group gets its own row: the weapon card (with its strengthen badges), the gear
+ // tiles and then the skill tiles. A hero without a unique weapon draws no weapon row
+ // at all, so no empty row pushes the gear and skill rows down.
+ const heroTiles=(u,k)=>{
+  const weapon=weaponTile(u)
+  return (weapon?'<div class=wrow>'+weapon+'</div>':'')+gearTiles(u.gear,gearAttrs(k),gearGrowth(u))+skillTiles(u.skills,u.weapon,skillGrowth(u))
+ }
  const componentGrowth=solo?c=>{
   const key='component.'+(c.slot??Math.floor(c.id/100)%10)
   return mark(key+'.level',key+'.progress')
@@ -87,7 +94,7 @@ export function playerCard({state:s,index:i,mode='sim',mark=()=>'',baseline=null
  <div class=stats>${stat('兵力',fmt(p.soldiers)+mark('soldiers'))+stat('科技战力',fmt(p.tech)+mark('tech'))+stat(droneIcon(p.drone,p.droneSkin)+'无人机等级',fmt(p.drone)+mark('drone'))+stat('芯片总等级',fmt(p.chip)+mark('chip'))}</div>
  ${solo?heroTable(p,mark):''}
  <div class=heroes>${h.map((u,k)=>`<div class=hero><div class=hline><b>${k+1} · ${esc(u.name)}</b><small>专武 Lv.${u.weapon||0} · HP ${fmt(u.hp)}</small></div>
- <div class=tiles>${weaponTile(u)}${gearTiles(u.gear,gearAttrs(k),gearGrowth(u))}${skillTiles(u.skills,u.weapon,skillGrowth(u))}</div></div>`).join('')}</div>
+ <div class=tiles>${heroTiles(u,k)}</div></div>`).join('')}</div>
  <details open><summary>Gorilla · 无人机与辅助单位</summary>${gor(p,solo?mark:null,lang)}${drone(p,solo?mark:null,droneSkinName(p,lang))}${chipRow}${componentRow}</details>
  ${view&&!solo?'':'<details><summary>科技进度与加成</summary>'+(p.science||[]).map(t=>'<div class=line><span>'+iconImage(scienceIcon(t.scienceTabId), 'tech')+esc(scienceName(t.scienceTabId))+'</span><b>'+(t.progress||0)+'%'+mark('research.'+t.scienceTabId)+'</b></div>').join('')+'</details>'}
  ${solo?buffBlock([p],mark,lang):''}
