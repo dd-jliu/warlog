@@ -1,3 +1,4 @@
+import {isMurphyDeclaration} from './sim41-murphy-tactic-declaration.js'
 import {isCarlieFollowupReceipt} from './sim41-carlie-followup.js'
 import {isMarshallStageReceipt} from './sim41-marshall-stage.js'
 import {isSwiftPursuitReceipt,isSwiftStageVetoReceipt,isSwiftLowStarReceipt} from './sim41-swift-pursuit.js'
@@ -112,7 +113,7 @@ export function simulationScheduleStatus(sides, experiment) {
         if (skipped.side === side && skipped.slot === slot && skipped.heroId === unit.id && carried.has(skipped.skillId))
           loaded.delete(skipped.skillId)
       }
-      for(const row of active)if((isMarshallStageReceipt(row)||isSwiftStageVetoReceipt(row)||((isSwiftPursuitReceipt(row)||isCarlieFollowupReceipt(row))&&!row.parentScheduled))&&
+      for(const row of active)if((isMarshallStageReceipt(row)||isSwiftStageVetoReceipt(row)||((isSwiftPursuitReceipt(row)||isCarlieFollowupReceipt(row)||isMurphyDeclaration(row))&&!row.parentScheduled))&&
         row.side===side&&row.slot===slot&&row.heroId===unit.id)for(const id of row.children)loaded.delete(id)
       return { unit, slot, scheduled: loaded.size > 0, omitted: [...carried].filter(id => !loaded.has(id)) }
     })

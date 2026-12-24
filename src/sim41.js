@@ -1,3 +1,4 @@
+import {armMurphyDeclaration} from './sim41-murphy-tactic-declaration.js'
 import {linkCarlieFollowup} from './sim41-carlie-followup.js'
 import {projectV41CarlieLowStar} from './sim41-carlie-low-star.js'
 import {applyMarshallStageVeto} from './sim41-marshall-stage.js'
@@ -337,6 +338,12 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       return trial.unit
     })
   }
+  // Power Armor's tactic branch is a declaration, not a second damage reduction.
+  const murphyTactic=Object.hasOwn(opts,'murphyTacticReports')?opts.murphyTacticReports:opts.openedReports
+  if(!isDemo&&useBuffs&&Array.isArray(murphyTactic)&&murphyTactic.length===2)for(const [side,p] of pair.entries()){
+    const receipt=armMurphyDeclaration(p,murphyTactic[side],lineups[side])
+    if(receipt)applied.push({side,...receipt})
+  }
   // A verified, already-carried Carlie shot may follow only her own resolved tactic.
   const carlieReports=Object.hasOwn(opts,'carlieFollowupReports')?opts.carlieFollowupReports:opts.openedReports
   if(!isDemo&&Array.isArray(carlieReports)&&carlieReports.length===2)for(const [side,p] of pair.entries()){
@@ -394,7 +401,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 }
 
 function trialOptions(opts, lineups, sides, applied) {
-  const { gorillaEntryReports, openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
+  const { gorillaEntryReports, openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, murphyTacticReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp4)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)

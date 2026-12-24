@@ -52,8 +52,11 @@ function checkedNativeCore(source) {
   // WL-430 adds only the linked self-ATK stack divisor plus comments in the existing
   // five-star stack branch; this fixture carries no linked Swift self-state writer and no
   // low-star parent, so its clock, payments, shield ledger and RNG are unchanged.
+  // WL-382 adds a source-bound Murphy declaration counter only; this fixture
+  // carries no eligible Murphy parent. Retain all original WL-430 Swift
+  // numeric/order/RNG assertions, now checking the merged native-core hash.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'd6d7b0ac975422451181e25bdd701b0db19731c54327f103d4a524bf3a19b426','native core drift; review fixture transform before running')
+    '84727dc12c343fd967bf13f125478cf38ac9f2309b567e9b47bffbb4cffcffc9','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

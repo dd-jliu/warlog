@@ -6,6 +6,10 @@ kept in the last section and must not be treated as established.
 Environment: `export PATH=$HOME/.local/node20/bin:$PATH`. Scripts live in `sim-explore/`
 and must be run with that directory as cwd (relative imports).
 
+## Murphy: EW30 Power Armor tactic declaration, not charge absorption
+
+Pinned 1.0.328 distinguishes the tactic child 500663 (generic/PvP trigger 6, parent family 500650) from normal child 500662 (generic 6 / PvP 8, parent 500640). The compiled tactic child has no executable damage, numerical buff or HP shield. In 32 synthetic seeds per side, 66/128 present-parent declarations appeared before the owner’s tactic; without that parent another 128 declarations persisted. Alpha records one declaration per modeled parent cast, confirmed by its own positive 500615/76051 write, not per target. This is not a game arrival rule: in one already reviewed EW30/Lv40 first cast, the parent declaration and 5006630→500641 grant were at 9,090 ms, while its 500615 numerical protection arrived at 9,354 ms. The latter delay is not assumed to be fixed. No 500641 charge delivery, consumption, damage effect or coverage increase follows from this correction. [Runtime boundaries, reproduction and remaining evidence](V41-MURPHY-TACTIC-DECLARATION.md).
+
 ## Gold17: one-to-five-star skill enhancement text (source only)
 
 The 17-hero pinned source has 51 base rankable families (255 localized lines) plus 40 rankable EW families (195 localized lines). DVA’s EW30 Overdrive is the only one with six rank-coded records but no five separate upgrade texts; its PvP child combat fields do not change between them. The 450 resolved lines are not 450 implemented effects. [See the reproducible census and Swift’s no-double-count example](GOLD17-STAR-ENHANCEMENTS.md).

@@ -1,3 +1,4 @@
+import {murphyDeclarationLink} from './sim41-murphy-tactic-declaration.js'
 import {isDvaOpeningScope} from './sim41-dva-overdrive.js'
 import {swiftPursuitLink,measuredSwiftIncoming} from './sim41-swift-pursuit.js'
 import { swiftBurnTrace } from './sim41-swift-burn-trace.js'
@@ -77,6 +78,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const units = [supportOf(a), supportOf(b)].map((sup, j) => [...base[j], ...sup])
   const dvaOpen=opts.dvaOpeningScopes?.some(isDvaOpeningScope)?opts.dvaOpeningScopes.map(x=>isDvaOpeningScope(x)?x:null):null
   const dvaCounts=[0,0];let openingCasts
+  const murphyLinks=units.map(team=>team.map(murphyDeclarationLink)), murphyDeclarations=[0,0]
   const parentLinks=units.map(team=>team.map(u=>swiftPursuitLink(u)??carlieFollowupLink(u)))
   const n = Math.max(base[0].length, base[1].length)
   const slots = Array.from({ length: n }, (_, k) => k)
@@ -262,6 +264,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       const sk = me.skills[as]
       const opener=activeDva?.[aj]
       const dvaImpact=!!opener&&opener.slot===ak+1&&opener.slot===me.slot&&opener.heroId===me.id&&opener.skillId===sk.id&&at===opener.nominalImpactMs
+      const murphy=useBuffs?murphyLinks[aj][ak]:null, emptyMurphyClock=!!murphy&&murphy.child===sk
+      let murphyGrant=false
       const link=parentLinks[aj][ak]
       next[aj][ak][as] = link?.children.has(as) ? Infinity : at + sk.every
 
@@ -270,10 +274,10 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
         bucket = Math.min(Math.floor(at / bucketMs), nb - 1)
         for (let x = lastBucket; x < bucket; x++) settle(x)
         lastBucket = bucket
-        if(!dvaImpact)castSum[aj][bucket]++
+        if(!dvaImpact&&!emptyMurphyClock)castSum[aj][bucket]++
       }
       const note = hits => {
-        if (!events) return
+        if (!events||emptyMurphyClock) return
         events.push({
           t: at,
           side: aj,
@@ -508,6 +512,10 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 own.set(buff.id,{until:Infinity,swiftStacks:stacks,effects:new Map([[75151,stacks/divisor]])})
               } else {
                 carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })
+                // This is a real 76051 write by the owner's support tactic, not
+                // proof of a later 500641 application, amount, or recipient.
+                if(murphy&&sk===murphy.parent&&side===aj&&selected<heroes[side]&&hp[side][selected]>0&&
+                   buff.id===500615&&buff.onEnemy===false&&buff.effects.get(76051)>0)murphyGrant=true
                 if (murphyObserver && buff.id === 500615)
                   murphyObserver.wrote(carried[side][selected], aj, me, sk, buff, at)
               }
@@ -540,6 +548,16 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       }
       if (burnTrace) burnTrace(aj, me, as, sk, hits)
       note(hits)
+      if(murphyGrant){
+        // Count once per actual parent grant dispatch (not per recipient).
+        // Keep the former inert scheduler slot as a silent random draw; it has
+        // no combat payload, so changing bookkeeping need not change any hit.
+        murphyDeclarations[aj]++
+        if(bucketMs)castSum[aj][bucket]++
+        if(events)events.push({t:at,side:aj,slot:me.slot,heroId:me.id,skillId:murphy.child.id,
+          modeledParentSkillId:sk.id,modeledTrigger:'own-ally-grant',hits:[],
+          hp:hp.map(s=>s.map(v=>Math.max(0,num(v))))})
+      }
       // Only a completed same-owner parent dispatch with an attempted target earns one
       // credit per already-carried component. Absorption, zero damage and HP loss are
       // not trigger conditions. Sibling/other equal-time draws keep ordinary tie handling.
@@ -600,6 +618,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     result.troopsStart = units.map(s => s.reduce((n, u) => n + num(u.soldiers), 0))
   }
   if (trace) result.trace = trace
+  if(murphyDeclarations.some(Boolean))result.engineRules={...result.engineRules,murphyTacticDeclarationsBySide:murphyDeclarations}
   if(openingCasts)result.openingCasts=openingCasts
   if(dvaCounts.some(Boolean))result.engineRules={...result.engineRules,dvaOpeningCastsBySide:dvaCounts}
   if (bucketMs) {
