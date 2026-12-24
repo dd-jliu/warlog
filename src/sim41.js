@@ -37,6 +37,7 @@ import { adamBaseScopes, adamBaseReceipt, adamBaseAmountReceipt, adamBaseWindowR
 import { murphyTraceWriters } from './sim41-murphy-barrier-trace.js'
 import { applyV41MurphyBarrierWindow } from './sim41-murphy-barrier-window.js'
 import { applyV41KimberlyTriggerSafety } from './sim41-kimberly-trigger-safety.js'
+import { applyV41KimberlyBarrageVolley } from './sim41-kimberly-barrage-volley.js'
 import { mcgregorEw30FirstNormalChanges } from './sim41-mcgregor-ew30-first-normal.js'
 import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
 import { applyV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
@@ -208,6 +209,17 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     lineups[side][slot - 1] = result.unit
     applied.push({ side, slot, mode, weaponLevel, ...result.applied, kind: 'kimberly-inert-trigger-suppression',
       evidence: 'opened-exact-carry' })
+  }
+  // Kimberly's carried Barrage Strike II (500955) resolves as a 16-entry
+  // volley. The fitted ratio, slots, Gorilla weight and clock stay untouched;
+  // only a runtime-only volley count is added to the compiled skill.
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = applyV41KimberlyBarrageVolley(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
   }
   if (!isDemo && useBuffs) for (const scope of openedMurphyBarrierScopes(pair, opts.openedReports)) {
     const { side, slot } = scope

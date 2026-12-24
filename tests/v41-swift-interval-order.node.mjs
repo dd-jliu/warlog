@@ -52,8 +52,14 @@ function checkedNativeCore(source) {
   // WL-430 adds only the linked self-ATK stack divisor plus comments in the existing
   // five-star stack branch; this fixture carries no linked Swift self-state writer and no
   // low-star parent, so its clock, payments, shield ledger and RNG are unchanged.
+  // V4.1-only runtime volley for Kimberly's carried 500955: a single guarded
+  // target-draw branch runs only when a compiled skill carries an integer
+  // volley > 1. This Swift/Lucius fixture has no Kimberly and no skill with a
+  // volley field, so its clock, payments, shield ledger, draws and RNG are
+  // unchanged; removing the volley block reproduces the previous core byte for
+  // byte (d6d7b0ac975422451181e25bdd701b0db19731c54327f103d4a524bf3a19b426).
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'd6d7b0ac975422451181e25bdd701b0db19731c54327f103d4a524bf3a19b426','native core drift; review fixture transform before running')
+    '5ad513bde358fc17bf78dee69eba4524a0a06e5a3d28dc44eca0ad3739225fc6','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

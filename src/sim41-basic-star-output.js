@@ -11,6 +11,7 @@ import { isV41ScarlettSelfEstimate } from './sim41-scarlett-self-estimate.js'
 import { heroes } from './dict/heroes.js'
 import { loadoutOf } from './sim4.js'
 import { isV41KimberlyTriggerSuppression } from './sim41-kimberly-trigger-safety.js'
+export { v41KimberlyBarrageVolleyNotes } from './sim41-kimberly-barrage-volley.js'
 import { isV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js'
 import { isV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
 
