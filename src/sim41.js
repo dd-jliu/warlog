@@ -1,4 +1,5 @@
 import {armMurphyDeclaration} from './sim41-murphy-tactic-declaration.js'
+import {armLuciusAidParent} from './sim41-lucius-aid-parent.js'
 import {linkCarlieFollowup} from './sim41-carlie-followup.js'
 import {projectV41CarlieLowStar} from './sim41-carlie-low-star.js'
 import {applyMarshallStageVeto} from './sim41-marshall-stage.js'
@@ -396,12 +397,17 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     lineups[side][slot-1]={...unit,skills:unit.skills.map(sk=>sk.id===skillId?{...sk,at:firstMs}:sk)}
     applied.push(entry)
   }
+  const luciusAidProof=Object.hasOwn(opts,'luciusAidParentReports')?opts.luciusAidParentReports:opts.openedReports
+  if(!isDemo&&model?.shields!==0&&Array.isArray(luciusAidProof)&&luciusAidProof.length===2)for(const [side,p] of pair.entries()){
+    const receipt=armLuciusAidParent(p,luciusAidProof[side],lineups[side])
+    if(receipt)applied.push({side,...receipt})
+  }
   if (!applied.length) return unchangedClocks(candidates.length ? 'stock-clock-drift' : 'unverified-opening-provenance')
   return { lineups, meta: { requested: 'v4.1', effective: 'v4.1', reason: null, applied } }
 }
 
 function trialOptions(opts, lineups, sides, applied) {
-  const { gorillaEntryReports, openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, murphyTacticReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
+  const { gorillaEntryReports, openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, murphyTacticReports, luciusAidParentReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp41)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)

@@ -1,3 +1,4 @@
+import {luciusAidParentLink,soleLuciusAidHolder} from './sim41-lucius-aid-parent.js'
 import {murphyDeclarationLink} from './sim41-murphy-tactic-declaration.js'
 import {isDvaOpeningScope} from './sim41-dva-overdrive.js'
 import {swiftPursuitLink,measuredSwiftIncoming} from './sim41-swift-pursuit.js'
@@ -80,6 +81,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const dvaOpen=opts.dvaOpeningScopes?.some(isDvaOpeningScope)?opts.dvaOpeningScopes.map(x=>isDvaOpeningScope(x)?x:null):null
   const dvaCounts=[0,0];let openingCasts
   const murphyLinks=units.map(team=>team.map(murphyDeclarationLink)), murphyDeclarations=[0,0]
+  const luciusAidLinks=units.map(team=>team.map(luciusAidParentLink)), luciusAidGrants=[0,0], luciusAidSilenced=[0,0]
   const parentLinks=units.map(team=>team.map(u=>swiftPursuitLink(u)??carlieFollowupLink(u)))
   const n = Math.max(base[0].length, base[1].length)
   const slots = Array.from({ length: n }, (_, k) => k)
@@ -156,6 +158,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
 
   for (let run = 0; run < runs; run++) {
     const hp = units.map(s => s.map(u => u.hp))
+    const luciusBasics=units.map(s=>s.map(()=>0)), luciusLastProxy=units.map(s=>s.map(()=>-Infinity))
     const next = units.map((s,j) => s.map((u,k) => u.skills.map((sk,i) => parentLinks[j][k]?.children.has(i)?Infinity:(sk.at ?? sk.every))))
     // The buffs each unit carries: buff id -> the moment it runs out and what it changes. A second
     // application replaces the first except for the source-scoped Swift ATK counter below.
@@ -267,6 +270,10 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       const dvaImpact=!!opener&&opener.slot===ak+1&&opener.slot===me.slot&&opener.heroId===me.id&&opener.skillId===sk.id&&at===opener.nominalImpactMs
       const murphy=useBuffs?murphyLinks[aj][ak]:null, emptyMurphyClock=!!murphy&&murphy.child===sk
       let murphyGrant=false
+      const luciusAid=useShields?luciusAidLinks[aj][ak]:null
+      const soleAid=!!luciusAid&&soleLuciusAidHolder(units[aj],hp[aj],heroes[aj],ak)
+      const silentAid=!!luciusAid&&sk===luciusAid.child&&(!luciusAid.parent||soleAid)
+      if(silentAid)luciusAidSilenced[aj]++
       const link=parentLinks[aj][ak]
       next[aj][ak][as] = link?.children.has(as) ? Infinity : at + sk.every
 
@@ -275,10 +282,10 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
         bucket = Math.min(Math.floor(at / bucketMs), nb - 1)
         for (let x = lastBucket; x < bucket; x++) settle(x)
         lastBucket = bucket
-        if(!dvaImpact&&!emptyMurphyClock)castSum[aj][bucket]++
+        if(!dvaImpact&&!emptyMurphyClock&&!silentAid)castSum[aj][bucket]++
       }
       const note = hits => {
-        if (!events||emptyMurphyClock) return
+        if (!events||emptyMurphyClock||silentAid) return
         events.push({
           t: at,
           side: aj,
@@ -525,7 +532,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           }
         }
       }
-      if (useShields && sk.shield) {
+      if (useShields && sk.shield && !silentAid) {
+        if(luciusAid&&sk===luciusAid.child)luciusLastProxy[aj][ak]=at
         // The cast hands its shield to the units of its own side the log shows it land on, split
         // the way the log splits it. A caster with an attack gives what the log measured per point
         // of attack; the drone has none and gives the measured amount.
@@ -549,6 +557,28 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       }
       if (burnTrace) burnTrace(aj, me, as, sk, hits)
       note(hits)
+      if(luciusAid&&sk===luciusAid.parent&&hits.length){
+        // Count actual completed own normal dispatches from the beginning,
+        // including fully absorbed hits. No wall-clock, ally or tactic credit.
+        const count=++luciusBasics[aj][ak]
+        if(count%2===0&&soleLuciusAidHolder(units[aj],hp[aj],heroes[aj],ak)&&luciusLastProxy[aj][ak]!==at){
+          const aid=luciusAid.child,sh=aid.shield,w=sh.slots.get(me.slot)
+          const amount=sh.perAttack!=null&&me.attack>0?sh.perAttack*me.attack:sh.perCast
+          const share=(amount*w)/w
+          if(Number.isFinite(share)&&share>0){
+            // Exact native one-holder fitted amount and same-skill replacement.
+            const list=shields[aj][ak]
+            for(let i=list.length-1;i>=0;i--)if(list[i].skill===aid.id)list.splice(i,1)
+            list.push({skill:aid.id,until:at+sh.every,left:share})
+            luciusAidGrants[aj]++
+            if(bucketMs)castSum[aj][bucket]++
+            if(events)events.push({t:at,side:aj,slot:me.slot,heroId:me.id,skillId:aid.id,
+              modeledParentSkillId:sk.id,modeledTrigger:'own-second-basic-sole-holder',
+              modeledAidShield:{slot:me.slot,amount:share,until:at+sh.every},hits:[],
+              hp:hp.map(s=>s.map(v=>Math.max(0,num(v))))})
+          }
+        }
+      }
       if(murphyGrant){
         // Count once per actual parent grant dispatch (not per recipient).
         // Keep the former inert scheduler slot as a silent random draw; it has
@@ -620,6 +650,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   }
   if (trace) result.trace = trace
   if(murphyDeclarations.some(Boolean))result.engineRules={...result.engineRules,murphyTacticDeclarationsBySide:murphyDeclarations}
+  if(luciusAidGrants.some(Boolean)||luciusAidSilenced.some(Boolean))result.engineRules={...result.engineRules,luciusAidGrantsBySide:luciusAidGrants,luciusAidSilencedBySide:luciusAidSilenced}
   if(openingCasts)result.openingCasts=openingCasts
   if(dvaCounts.some(Boolean))result.engineRules={...result.engineRules,dvaOpeningCastsBySide:dvaCounts}
   if (bucketMs) {

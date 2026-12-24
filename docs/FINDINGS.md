@@ -6,6 +6,10 @@ kept in the last section and must not be treated as established.
 Environment: `export PATH=$HOME/.local/node20/bin:$PATH`. Scripts live in `sim-explore/`
 and must be run with that directory as cwd (relative imports).
 
+## Lucius: bounded own-normal aid trigger (source estimate)
+
+The EW aid 502180/502190 is tied to Lucius's normal 502140 group (generic trigger 6, PvP type 8), not an independent shield-break cast. Pinned 1.0.328 normal text describes an aid shield after two own attacks; both aid markers have a three-second horizon. In the exact five-star, sole-living-regular-holder scope with no living target-bearing support, the simulation links the incumbent fitted whole shield to every second completed own normal, including a fully absorbed hit; a strictly corroborated missing parent can no longer issue an orphan. With multiple living holders, the existing forecast remains an estimate until relative/absolute HP and exact recipient evidence are resolved; no max HP is inferred. No new amount, haste conversion, or default V4/Fit change is implied. [Scope and controls](V41-LUCIUS-AID-PARENT.md).
+
 ## Murphy: EW30 Power Armor tactic declaration, not charge absorption
 
 Pinned 1.0.328 distinguishes the tactic child 500663 (generic/PvP trigger 6, parent family 500650) from normal child 500662 (generic 6 / PvP 8, parent 500640). The compiled tactic child has no executable damage, numerical buff or HP shield. In 32 synthetic seeds per side, 66/128 present-parent declarations appeared before the owner’s tactic; without that parent another 128 declarations persisted. Alpha records one declaration per modeled parent cast, confirmed by its own positive 500615/76051 write, not per target. This is not a game arrival rule: in one already reviewed EW30/Lv40 first cast, the parent declaration and 5006630→500641 grant were at 9,090 ms, while its 500615 numerical protection arrived at 9,354 ms. The latter delay is not assumed to be fixed. No 500641 charge delivery, consumption, damage effect or coverage increase follows from this correction. [Runtime boundaries, reproduction and remaining evidence](V41-MURPHY-TACTIC-DECLARATION.md).

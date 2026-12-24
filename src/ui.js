@@ -1,3 +1,4 @@
+import {isLuciusAidParentCarry,luciusAidParentReport,luciusAidParentNotes} from './sim41-lucius-aid-parent.js'
 import {isMurphyTacticCarry,murphyTacticReport,murphyDeclarationNotes} from './sim41-murphy-tactic-declaration.js'
 import {hasCarlieFollowup,carlieFollowupReport,carlieFollowupNotes} from './sim41-carlie-followup.js'
 import {isMarshallStageCarry,marshallStageReport,marshallStageNotes} from './sim41-marshall-stage.js'
@@ -136,7 +137,7 @@ function drawEngineResult(){
   const sec=new Intl.NumberFormat(language,{maximumFractionDigits:3}).format(x.clockMs/1000)
   lines.push(language==='zh'?`Marshall 的已核对战技从 ${sec} 秒开始，每 ${sec} 秒一次。`:language==='de'?`Marshalls geprüfte Taktik startet nach ${sec} s und wiederholt sich alle ${sec} s.`:`Marshall’s verified tactic begins at ${sec} s and repeats every ${sec} s.`)
  }
- lines.push(...murphyDeclarationNotes(last.engineApplied,language),...carlieFollowupNotes(last.engineApplied,language),...swiftPursuitNotes(last.engineApplied,language),...swiftStageVetoNotes(last.engineApplied,language),...marshallStageNotes(last.engineApplied,language),...dvaOpeningNotes(last.engineApplied,language))
+ lines.push(...luciusAidParentNotes(last.engineApplied,language),...murphyDeclarationNotes(last.engineApplied,language),...carlieFollowupNotes(last.engineApplied,language),...swiftPursuitNotes(last.engineApplied,language),...swiftStageVetoNotes(last.engineApplied,language),...marshallStageNotes(last.engineApplied,language),...dvaOpeningNotes(last.engineApplied,language))
  lines.push(...adamBaseNotes(last.engineApplied,language))
  lines.push(...v41BasicStarNotes(last.engineApplied,language,skillName))
  lines.push(...v41KimberlyTriggerNotes(last.engineApplied,language))
@@ -942,6 +943,8 @@ export async function run(){
   const dvaOverdriveReports=sides.some(p=>p?.heroes?.some(isDvaOverdriveCarry))?selectedOriginals?.map((view,i)=>dvaOverdriveReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player)):undefined
   const marshallStageReports=sides.some(p=>p?.heroes?.some(isMarshallStageCarry))?selectedOriginals?.map((view,i)=>
     marshallStageReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player)):undefined
+  const luciusAidParentReports=requestedEngine==='v4.1'&&sides.some(p=>p?.heroes?.some(isLuciusAidParentCarry))?selectedOriginals?.map((view,i)=>
+    luciusAidParentReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player)):undefined
   const murphyTacticReports=requestedEngine==='v4.1'&&sides.some(p=>p?.heroes?.some(isMurphyTacticCarry))?selectedOriginals?.map((view,i)=>
     murphyTacticReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player)):undefined
   const carlieFollowupReports=requestedEngine==='v4.1'&&sides.some(p=>p?.heroes?.some(hasCarlieFollowup))?selectedOriginals?.map((view,i)=>
@@ -972,7 +975,7 @@ export async function run(){
     v41BrowserScarlettTopReport(sides[i],report,binaries.get(sides[i].reportId)))
   const luciusBasePrimaryReports=openedReports?.map((report,i)=>
     v41BrowserLuciusBasePrimaryReport(sides[i],report,binaries.get(sides[i].reportId)))
-  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,basicStarOriginReports,basicStarOriginViews:selectedOriginals,murphyTacticReports,carlieFollowupReports,swiftPursuitReports,swiftVetoReports,marshallStageReports,dvaOverdriveReports,gorillaEntryReports,marshallLowReports,williamsLowReports,adamBaseReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettArmorReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
+  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,basicStarOriginReports,basicStarOriginViews:selectedOriginals,luciusAidParentReports,murphyTacticReports,carlieFollowupReports,swiftPursuitReports,swiftVetoReports,marshallStageReports,dvaOverdriveReports,gorillaEntryReports,marshallLowReports,williamsLowReports,adamBaseReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettArmorReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
   })
   if(!sim||!job.isCurrent())return

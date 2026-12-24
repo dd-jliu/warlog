@@ -153,6 +153,18 @@ test('Progress distinguishes Lucius’s 8-second team shield from his reduction 
   }
 })
 
+test('Progress states the bounded Lucius aid trigger, fallback, and unchanged amount without implying break haste',()=>{
+  for(const [locale,parts] of [
+    ['zh',['每完成两次自身五星普攻','唯一存活常规受益英雄','多人存活时保留原估算','护盾量不变','破盾攻速尚未模拟']],
+    ['en',['every second completed five-star normal attack','sole living regular holder','With multiple holders, the existing estimate remains','shield amount is unchanged','shield-break haste is not simulated']],
+    ['de',['jedem zweiten ausgeführten Fünf-Sterne-Standardangriff','einzige lebende reguläre Empfänger','Bei mehreren Empfängern bleibt die bisherige Schätzung','Schildstärke unverändert','Angriffstempo nach Schildbruch nicht simuliert']]
+  ]){
+    const row=progressEngineHtml(locale).match(/<p data-progress-lucius-aid-shield-window>([^<]+)<\/p>/)
+    assert.ok(row,locale)
+    for(const part of parts)assert.ok(row[1].includes(part),locale+' '+part)
+  }
+})
+
 const expectedLimits = {
   zh: {
     issuesTitle: '已知问题',

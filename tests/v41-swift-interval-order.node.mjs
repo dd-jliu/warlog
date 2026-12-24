@@ -59,8 +59,10 @@ function checkedNativeCore(source) {
   // Invert its one import and fallback call to recover the pinned WL-382 core
   // byte-for-byte; 448 full Swift probe results and 384 final RNG states match.
   // The actual transform, HP-debit mutation rejection and numeric checks remain.
+  // WL-383 adds a source-bound sole-holder Lucius aid seam only. This
+  // fixture has no qualified link; retain the exact original assertions.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'f20c68fd43b12ead6cfe9c385e85afa124bca46ade0e2cbb2cd7b0458d47ed1a','native core drift; review fixture transform before running')
+    'b043f6b962f37c7e69cf86a4af409595153749af4ee44e3c335dde5b783b0ba4','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)
