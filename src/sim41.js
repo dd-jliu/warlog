@@ -48,6 +48,7 @@ import { openedMarshallTeamAttackWindows } from './sim41-marshall-team-attack-wi
 import { applyWilliamsLow } from './sim41-williams-low-iron-will.js'
 import { applyV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js'
 import { applyV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
+import { projectV41WilliamsLowStar } from './sim41-williams-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -305,6 +306,19 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41CarlieLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Low-star Stun Bomb II (500740-500744): a V4.1-only table projection.
+  // The carried lower-star normal has no measured skill-model row, so it is
+  // compiled here from its declared star tier and the fitted five-star donor.
+  // Five-star 500745, base 500700-500705 and the other EW families are
+  // untouched. No buff is projected, so this is not gated on useBuffs.
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41WilliamsLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })
