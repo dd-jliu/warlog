@@ -1,7 +1,7 @@
 import {sameOpeningSource,contradictsBoundOpening,standaloneOpeningSource} from './gorilla-entry-source.js'
 import {openedMurphyBase,isMurphyBaseCarry} from './sim41-murphy-base-barrier.js'
 import {isLegacyMarshallCommand,openedMarshallLow,marshalRegularPeer,ordinaryMarshallSource,marshallBrowserGrant} from './sim41-marshall-low-command.js'
-import { openedWilliamsLow, isWilliamsLowCarry } from './sim41-williams-low-iron-will.js'
+import { openedWilliamsLow, ordinaryWilliamsLowSource, isWilliamsLowCarry } from './sim41-williams-low-iron-will.js'
 import { isScarlettArmorCarry, openedScarlettArmor } from './sim41-scarlett-armor-amount.js'
 import { isSarahSubmaxCarry, openedSarahSubmax } from './sim41-sarah-ally-amount.js'
 import { openedWilliamsTop, isWilliamsTopCarry } from './sim41-williams-top-window.js'
@@ -178,14 +178,18 @@ export function v41BrowserSarahAmountReport(player,report,bytes) {
 
 // Keep the low-rank wire receipt private: the existing high-rank paths do
 // not gain broader evidence merely because this helper decoded the cache.
+// Only an ordinary (type 8) source whose private receipt or cached bytes agree
+// with the displayed report and player may qualify; a Duel (mode 24) source,
+// a bound Duel player or contradictory bytes must abstain without aliasing.
 export function v41BrowserWilliamsLowReport(player,report,bytes) {
   try {
     if (!report || report.id!==player?.reportId || report.type!==8 || report.version!==8 ||
-        player.heroes?.length!==5 || !player.heroes.some(isWilliamsLowCarry)) return null
-    if (openedWilliamsLow(player,report)) return report
-    if (!bytes) return null
-    const candidate=read(bytes,{openingWire:true})
-    return candidate.id===report.id && openedWilliamsLow(player,candidate)?candidate:null
+        player.heroes?.length!==5 || !player.heroes.some(isWilliamsLowCarry) ||
+        !ordinaryWilliamsLowSource(player,report)) return null
+    const candidate=bytes?read(bytes,{openingWire:true}):report
+    if (!candidate || candidate.id!==report.id || !sameOpeningSource(player,report,candidate) ||
+        !ordinaryWilliamsLowSource(player,candidate)) return null
+    return openedWilliamsLow(player,candidate)?candidate:null
   } catch { return null }
 }
 

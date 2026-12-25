@@ -5,6 +5,7 @@ import { heroSkills } from './dict/heroskills.js'
 import { skillOf } from './skillmodel.js'
 import { matchBaseOpening } from './sim41-base-marker-opening.js'
 import { originalOpeningWire } from './opening-wire.js'
+import { sameOpeningSource } from './gorilla-entry-source.js'
 
 const HERO=50007, DEF=75251, KIND='williams-low-front-defense'
 const specs=new Map([[500710,{star:0,min:1,base:.15,bps:1550}],[500711,{star:1,min:6,base:.25,bps:2550}]])
@@ -27,9 +28,17 @@ function specFor(h){
  return {id,spec}
 }
 export const isWilliamsLowCarry=h=>!!specFor(h)
+// Ordinary-only mode identity: the current original report, its private
+// opening receipt and any bound selected player must agree on report ID, mode
+// and protocol. A saved player is unbound, not contradictory; a Duel (mode 24)
+// binding is not an alias for ordinary mode 8, and absent, malformed,
+// duplicated or conflicting mode markers fail closed through the receipt.
+export function ordinaryWilliamsLowSource(player,report){
+ return report?.type===8&&sameOpeningSource(player,report,report)
+}
 export function openedWilliamsLow(roster,report) {
  const h=roster?.heroes?.find(isWilliamsLowCarry)
- if(!h)return null
+ if(!h||!ordinaryWilliamsLowSource(roster,report))return null
  const p=matchBaseOpening(roster,report,isWilliamsLowCarry,{
   expectedRank:h.star,explicitZeroAwakening:true,expectMeasuredTacticSpeed:true})
  if(!p||!admitsSupportUnlock(h,roster,report))return null
