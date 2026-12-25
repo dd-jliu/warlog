@@ -14,6 +14,37 @@ import { configured as poolConfigured, saveReport, activeModel } from './pool.js
 const bin = (bytes, source) => new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'private, max-age=3600', 'x-warlog-source': source } })
 const pausedByHost = env => env.WARLOG_FETCH === 'off'
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } })
+// The /data/<id> route is public: an upstream failure reports one of six fixed public
+// reasons and never echoes a code, message, host, path, URL or token from the error.
+const upstreamReason = {
+  UPSTREAM_TIMEOUT: 'upstream timeout',
+  UPSTREAM_DNS: 'upstream DNS failure',
+  UPSTREAM_CONNECTION: 'upstream connection failed',
+  UPSTREAM_TLS: 'upstream TLS failure',
+  UPSTREAM_REDIRECT: 'upstream redirect refused',
+  UPSTREAM_ERROR: 'upstream fetch failed'
+}
+const upstreamByCause = {
+  ETIMEDOUT: 'UPSTREAM_TIMEOUT', ESOCKETTIMEDOUT: 'UPSTREAM_TIMEOUT',
+  UND_ERR_CONNECT_TIMEOUT: 'UPSTREAM_TIMEOUT', UND_ERR_HEADERS_TIMEOUT: 'UPSTREAM_TIMEOUT', UND_ERR_BODY_TIMEOUT: 'UPSTREAM_TIMEOUT',
+  ENOTFOUND: 'UPSTREAM_DNS', EAI_AGAIN: 'UPSTREAM_DNS', ENODATA: 'UPSTREAM_DNS',
+  ECONNREFUSED: 'UPSTREAM_CONNECTION', ECONNRESET: 'UPSTREAM_CONNECTION', EHOSTUNREACH: 'UPSTREAM_CONNECTION', ENETUNREACH: 'UPSTREAM_CONNECTION',
+  ECONNABORTED: 'UPSTREAM_CONNECTION', EPIPE: 'UPSTREAM_CONNECTION', UND_ERR_SOCKET: 'UPSTREAM_CONNECTION', UND_ERR_CLOSED: 'UPSTREAM_CONNECTION',
+  CERT_HAS_EXPIRED: 'UPSTREAM_TLS', DEPTH_ZERO_SELF_SIGNED_CERT: 'UPSTREAM_TLS', SELF_SIGNED_CERT_IN_CHAIN: 'UPSTREAM_TLS',
+  UNABLE_TO_VERIFY_LEAF_SIGNATURE: 'UPSTREAM_TLS', ERR_TLS_CERT_ALTNAME_INVALID: 'UPSTREAM_TLS', ERR_SSL_WRONG_VERSION_NUMBER: 'UPSTREAM_TLS',
+  ERR_TOO_MANY_REDIRECTS: 'UPSTREAM_REDIRECT', UND_ERR_REDIRECT: 'UPSTREAM_REDIRECT'
+}
+const upstreamFailure = e => {
+  const code = e?.cause?.code ?? e?.code
+  if (typeof code === 'string' && Object.hasOwn(upstreamByCause, code)) return upstreamByCause[code]
+  const text = (typeof e?.message === 'string' ? e.message : '') + ' ' + (typeof e?.cause?.message === 'string' ? e.cause.message : '')
+  if (/redirect/i.test(text)) return 'UPSTREAM_REDIRECT'
+  if (/timeout|timed out/i.test(text)) return 'UPSTREAM_TIMEOUT'
+  if (/\bdns\b|getaddrinfo|enotfound|eai_again/i.test(text)) return 'UPSTREAM_DNS'
+  if (/\b(?:ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ENETUNREACH|EPIPE|ECONNABORTED|UND_ERR_SOCKET|UND_ERR_CLOSED)\b/.test(text)) return 'UPSTREAM_CONNECTION'
+  if (/\btls\b|\bssl\b|certificate/i.test(text)) return 'UPSTREAM_TLS'
+  return 'UPSTREAM_ERROR'
+}
 // GET and PUT are both public: the library is shared, so no browser needs a credential to read it
 // or to add a player to it. Anyone can replace it, so an empty library is refused instead of
 // wiping what everyone else saved.
@@ -198,7 +229,7 @@ export function createWorker() {
  if(report.id!==id)return json({source:'parse',error:'战报编号校验失败'},422)
  remember(id,bytes)
  return bin(bytes,'cdn')
- }catch{return json({source:'network'},502)}
+ }catch(e){const code=upstreamFailure(e);return json({source:'network',code,error:upstreamReason[code]},502)}
 }}
 }
 
