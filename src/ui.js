@@ -20,7 +20,7 @@ import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, sa
 import { lacksSquadData, fillFromReport } from './squad-backfill.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { builtinModel4, isV4 } from './sim4.js'
-import { v41BasicStarNotes, v41KimberlyTriggerNotes, v41KimberlyBarrageVolleyNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
+import { v41BasicStarNotes, v41KimberlyTriggerNotes, v41KimberlyBarrageVolleyNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, v41LuciusLowStarNotes, v41MurphyLowStarNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
 import { mcgregorEw30FirstNormalNotes } from './sim41-mcgregor-ew30-first-normal.js'
 import { adamBaseNotes } from './sim41-adam-base-affinity.js'
 import { v41BrowserScarlettArmorReport, marshallLowSourceInput, v41BrowserWilliamsLowReport, v41BrowserAdamBaseReport, v41BrowserOpenedReport, v41BrowserMurphyAmountReport, v41BrowserMcgregorEw30Report, v41BrowserLuciusBasePrimaryReport, v41BrowserScarlettTopReport, v41BrowserMarshallBaseReport, v41BrowserWilliamsTopReport, v41BrowserSarahAmountReport } from './sim41-browser-opening.js'
@@ -159,6 +159,8 @@ function drawEngineResult(){
  lines.push(...mcgregorEw30FirstNormalNotes(last.engineApplied,language))
  lines.push(...v41LuciusTeamShieldWindowNotes(last.engineApplied,language))
  lines.push(...v41LuciusAidShieldWindowNotes(last.engineApplied,language))
+ lines.push(...v41LuciusLowStarNotes(last.engineApplied,language))
+ lines.push(...v41MurphyLowStarNotes(last.engineApplied,language))
  lines.push(...luciusBasePrimaryWindowNotes(last.engineApplied,language),...luciusBaseRecipientNotes(last.engineApplied,language),...luciusAircraftExcludedNotes(last.engineApplied,language))
  lines.push(...marshallTeamAttackWindowNotes(last.engineApplied,language),...marshallAttackWindowNotes(last.engineApplied,language))
  lines.push(...v41MurphyBarrierWindowNotes(last.engineApplied,language))

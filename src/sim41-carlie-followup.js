@@ -6,6 +6,7 @@ import {heroes} from './dict/heroes.js'
 import {skillName} from './dict/skillnames.js'
 import {loadoutOf} from './sim4.js'
 import {makeEwActorOrigin} from './sim41-ew-actor-origin.js'
+import {carlieLowStarNotes} from './sim41-carlie-low-star.js'
 
 const HERO=50019,PARENT=501955,CHILD=501961,KIND='carlie-followup-parent'
 const links=new WeakMap()
@@ -77,5 +78,5 @@ export function carlieFollowupNotes(xs,lang){
    ?{en:'The follow-up shot waits for Carlie’s own tactic (skill-table estimate).',de:'Der Folgeschuss wartet auf Carlies eigene Taktik (Schätzung aus der Skilltabelle).',zh:'追加攻击在卡莉自己的战技释放后触发（按技能表估算）。'}[l]
    :{en:'No follow-up shot: Carlie’s own tactic is absent (skill-table estimate).',de:'Kein Folgeschuss: Carlies eigene Taktik fehlt (Schätzung aus der Skilltabelle).',zh:'未安排追加攻击：卡莉没有携带对应战技（按技能表估算）。'}[l]
   return 'AB'[x.side]+' '+(heroes[HERO][l]??heroes[HERO].name)+' · '+skillName(CHILD,l)+': '+text
- })
+ }).concat(carlieLowStarNotes(xs,l))
 }
