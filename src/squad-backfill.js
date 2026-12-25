@@ -10,7 +10,7 @@
 // fields, so a legacy record gains the same inputs a fresh import would carry. Neither path
 // overwrites a value that is already present.
 
-import { restoreSimulationInputs } from './players.js'
+import { restoreSimulationInputs,fillWeaponStrengthen } from './players.js'
 
 // True only when a hero genuinely lacks an array weaponStrengthen.
 export const lacksWeaponStrengthen = p =>
@@ -39,25 +39,7 @@ export const lacksSquadData = p => lacksWeaponStrengthen(p) || lacksLegacySquadD
 // Copy the missing unique-weapon strengthen fields out of one parsed report object. Never
 // overwrites an existing value or touches any other field. Returns the same record when
 // nothing is filled, so a second pass does no work.
-export function fillWeaponStrengthen(saved, report) {
-  if (!saved || !report || report.id !== saved.reportId) return saved
-  const side = report.sides?.[saved.side]
-  if (!side || !Array.isArray(side.heroes) || !Array.isArray(saved.heroes)) return saved
-  const source = new Map(side.heroes.map(hero => [hero?.id, hero]))
-  let changed = false
-  const heroes = saved.heroes.map(hero => {
-    if (!hero || Array.isArray(hero.weaponStrengthen)) return hero
-    const weaponStrengthen = source.get(hero.id)?.weaponStrengthen
-    if (!Array.isArray(weaponStrengthen)) return hero
-    changed = true
-    return { ...hero, weaponStrengthen }
-  })
-  let next = changed ? { ...saved, heroes } : saved
-  if (next.weaponStrengTotalLv == null && side.weaponStrengTotalLv != null) {
-    next = { ...next, weaponStrengTotalLv: side.weaponStrengTotalLv }
-  }
-  return next
-}
+export { fillWeaponStrengthen } from './players.js'
 
 // The runtime entry point used by refreshSquadPlayer and pickPlayer. ensureReport resolves to
 // a parsed report object, or rejects when the report is not on this device. Nothing is

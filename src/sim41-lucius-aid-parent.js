@@ -8,6 +8,7 @@ import {skillName} from './dict/skillnames.js'
 import {loadoutOf} from './sim4.js'
 import {skillOf} from './skillmodel.js'
 import {makeEwActorOrigin} from './sim41-ew-actor-origin.js'
+import {luciusAidOpeningCandidate} from './lucius-aid-hp-proof.js'
 const HERO=50021,PARENT=502145,KIND='lucius-aid-own-second-basic'
 const ruleFor=w=>Number.isSafeInteger(w)&&w>=1&&w<=30?
   {child:w===30?502190:502180,marker:w===30?502123:502121,history:w===30?18715:21200,
@@ -40,8 +41,31 @@ function allowed(rows,ew){
  }
  return [...core.slice(1),...extra].every(id=>ids.has(id))
 }
-const origin=makeEwActorOrigin({heroId:HERO,sourceOK,candidate:isLuciusAidParentCarry,allowed})
-export const luciusAidParentReport=origin.attest
+// Parent-module private mint. No exported direct receipt writer. Opening
+// proof needs the actual current existing browser handle and legal carried parent.
+const openingReceipts=new WeakMap()
+function checkOpening(handle,context,player,view,opened,selected){
+ const result=luciusAidOpeningCandidate(context,player,view,opened,selected)
+ if(!result)return null // all known identity checks BEFORE existing scope accesses
+ const scope=origin.negativeScope(player,handle)
+ return scope?.ids.includes(PARENT)?result:null
+}
+function recordOpening(handle,context,player,view,opened,selected){
+ if(checkOpening(handle,context,player,view,opened,selected))openingReceipts.set(player,{handle,context,view,opened,selected})
+}
+const origin=makeEwActorOrigin({heroId:HERO,sourceOK,candidate:isLuciusAidParentCarry,allowed,proofOnlyWitness:recordOpening})
+export function luciusAidParentReport(player,view,bytes,selected=player,context=null){
+ openingReceipts.delete(player)
+ return origin.attest(player,view,bytes,selected,context)
+}
+export function luciusAidOpeningHpProof(player,handle){
+ try{const r=openingReceipts.get(player)
+ if(!r||r.handle!==handle)return null
+ const result=checkOpening(r.handle,r.context,player,r.view,r.opened,r.selected)
+ if(!result)openingReceipts.delete(player)
+ return result
+ }catch{openingReceipts.delete(player);return null}
+}
 const authorized=new WeakMap()
 const sameMap=(a,b)=>a instanceof Map&&b instanceof Map&&a.size===b.size&&[...a].every(([k,v])=>Object.is(b.get(k),v))
 const sameValues=(a,b)=>a&&b&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&Object.is(a[k],b[k]))

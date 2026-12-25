@@ -27,7 +27,7 @@ const rowEq=(a,b,keys)=>{
  }
  return true
 }
-export function makeEwActorOrigin({heroId:HERO, sourceOK, candidate, allowed, additionalWitness=null}) {
+export function makeEwActorOrigin({heroId:HERO, sourceOK, candidate, allowed, additionalWitness=null,proofOnlyWitness=null}) {
   function verified(p,r,view=r) {
    if(!sourceOK||!p||!hasNoncombinedOpening(r)||own(r,'type')!==8||own(r,'version')!==8||
     own(view,'type')!==8||own(view,'version')!==8||!standaloneOpeningSource(p,view,r)||contradictsBoundOpening(p,8)||
@@ -86,7 +86,7 @@ export function makeEwActorOrigin({heroId:HERO, sourceOK, candidate, allowed, ad
   // Keep the displayed report and both selections until the engine consumes
   // the handle: a detached cached re-decode cannot attest to a changed UI.
   const positiveReports=new WeakMap(),negativeReports=new WeakMap()
-  function issue(tokens,strictBinding,player,view,bytes,selected=player){
+  function issue(tokens,strictBinding,player,view,bytes,selected=player,proofOnlyContext=null){
    const proof=reportFor(player,view,bytes,selected)
    if(!proof||(strictBinding&&[player,selected].some(p=>boundToOpenedSource(p,view,proof.r)===false)))return null
    const {r,slot}=proof,handle=Object.freeze({})
@@ -97,6 +97,9 @@ export function makeEwActorOrigin({heroId:HERO, sourceOK, candidate, allowed, ad
    // Side and report ID are values at issuance, not references into two
    // mutable Player objects that could both switch sides in a mirror lineup.
    tokens.set(handle,{player,r,view,selected,extraAtIssue,issuedSide:own(player,'side'),issuedId:own(player,'reportId')})
+   // Narrow optional opening provenance only; exact existing token already
+   // issued. The callback never changes this established parent return.
+   if(strictBinding&&proofOnlyContext&&proofOnlyWitness){try{proofOnlyWitness(handle,proofOnlyContext,player,view,r,selected)}catch{}}
    return handle
   }
   function scope(tokens,strictBinding,p,source){

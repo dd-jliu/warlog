@@ -10,10 +10,95 @@ import { bindSwiftOpeningPlayer,keepSwiftOpeningOnCopy } from './swift-opening-t
 import { droneUnitOf } from './drone-unit.js'
 import { reportHpOf, withValidReportHp } from './report-hp.js'
 import { simulatorSnapshotIdentity } from './sim-selection-memory.js'
+import {luciusAidReportState,sameLuciusAidReportOrigin} from './read.js'
+import {snapshotAidPlayer,snapshotAidLineup,aidGraphCurrent,aidGraphValuesEqual} from './lucius-aid-owned-graph.js'
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 // The soldiers a hero leads: the report sends them as a list of soldier types with a count each.
 const soldiersOf = h => (Array.isArray(h.soldiers) ? h.soldiers.reduce((n, s) => n + num(Number(s?.total ?? s)), 0) : num(h.soldiers))
+
+// Opening HP proof-only lineage. No exported caller-built object adoption.
+// Every positive graph is minted only at the existing internal allocation seam.
+const aidPlayers=new WeakMap(),aidWorking=new WeakMap(),aidSlices=new WeakMap(),aidSelections=new WeakMap()
+const invalidAid=Object.freeze({})
+const currentAid=p=>{
+ const o=aidPlayers.get(p)
+ if(!o||o===invalidAid)return null
+ const original=o.root.source,source=aidPlayers.get(original)
+ const sourceOK=!!source&&source!==invalidAid&&aidGraphCurrent(original,source.graph)&&luciusAidReportState(o.root.report)==='bound'
+ if(!sourceOK&&source&&source!==invalidAid)aidPlayers.set(original,invalidAid)
+ if(!sourceOK||!aidGraphCurrent(p,o.graph)){aidPlayers.set(p,invalidAid);return null}
+ // A prepared copy is authorized by the exact internally minted slice, not
+ // merely another equal-valued working roster from the same original.
+ if(o.prepared&&currentAidSlice(o.prepared.selected,o.prepared.lineup)!==o.prepared.slice){aidPlayers.set(p,invalidAid);return null}
+ return o
+}
+export function luciusAidHpOriginState(p){
+ if(!aidPlayers.has(p))return 'unbound'
+ return currentAid(p)?'bound':'contradiction'
+}
+function invalidCopy(target,primary){if(aidPlayers.has(primary))aidPlayers.set(target,invalidAid);return target}
+function bindAidPlayer(player,report,side){
+ if(luciusAidReportState(report)==='unbound')return
+ const graph=luciusAidReportState(report)==='bound'?snapshotAidPlayer(player):null
+ if(graph)aidPlayers.set(player,{root:Object.freeze({report,side,source:player}),graph})
+ else aidPlayers.set(player,invalidAid)
+}
+function copyAidPlayer(target,primary,secondary=null,restorePrepared=false){
+ if(target===primary)return target
+ const root=currentAid(primary),other=secondary&&currentAid(secondary)
+ if(!root||root.prepared&&!restorePrepared||secondary&&(!other||root.root.side!==other.root.side||!sameLuciusAidReportOrigin(root.root.report,other.root.report)))return invalidCopy(target,primary)
+ // Only internal allocation can reach here. Existing copies may fill display
+ // metadata, but never repair/upgrade a changed proof-bound projection.
+ const graph=snapshotAidPlayer(target)
+ if(!graph||!aidGraphValuesEqual(root.graph,graph))return invalidCopy(target,primary)
+ aidPlayers.set(target,{root:root.root,graph,...(root.prepared&&restorePrepared?{prepared:root.prepared}:{})});return target
+}
+export function cloneLuciusAidLineup(player){
+ const prior=currentAid(player),h=structuredClone(player?.heroes??[])
+ if(prior&&!prior.prepared&&currentAid(player)===prior){
+  const graph=snapshotAidLineup(h),original=snapshotAidLineup(player.heroes)
+  if(graph&&original&&aidGraphValuesEqual(graph,original))aidWorking.set(h,{player,root:prior.root,graph})
+ }
+ return h
+}
+export function sliceLuciusAidLineup(player,working){
+ const prior=currentAid(player),entry=aidWorking.get(working),same=!!prior&&!prior.prepared&&entry?.player===player&&entry.root===prior.root,ok=same&&aidGraphCurrent(working,entry.graph)
+ if(same&&!ok)aidWorking.delete(working)
+ const lineup=working.slice()
+ if(ok){const graph=snapshotAidLineup(lineup);if(graph&&aidGraphValuesEqual(graph,entry.graph))aidSlices.set(lineup,{entry,working,graph})}
+ return lineup
+}
+function currentAidSlice(player,lineup){
+ const prior=currentAid(player),x=aidSlices.get(lineup)
+ if(!prior||prior.prepared||!x||x.entry.player!==player||x.entry.root!==prior.root||aidWorking.get(x.working)!==x.entry)return null
+ if(!aidGraphCurrent(x.working,x.entry.graph)){aidWorking.delete(x.working);aidSlices.delete(lineup);return null}
+ if(!aidGraphCurrent(lineup,x.graph)){aidSlices.delete(lineup);return null}
+ return x
+}
+export function prepareLuciusAidPlayer(player,lineup){
+ const prior=currentAid(player),x=currentAidSlice(player,lineup),target={...player,heroes:lineup}
+ if(!prior||prior.prepared||!x)return invalidCopy(target,player)
+ copyAidPlayer(target,player)
+ const bound=currentAid(target)
+ if(bound)aidPlayers.set(target,{...bound,prepared:Object.freeze({selected:player,lineup,slice:x})})
+ return target
+}
+export function captureLuciusAidHpSelection(player,lineup){
+ const prior=currentAid(player),x=currentAidSlice(player,lineup)
+ if(!prior||prior.prepared||!x)return null
+ const handle=Object.freeze({});aidSelections.set(handle,{player,lineup,prior:prior.root,slice:x});return handle
+}
+export function currentLuciusAidHpSelection(context,prepared,selected){
+ const c=aidSelections.get(context),p=currentAid(prepared),s=currentAid(selected)
+ if(!c||!p||!s||s.prepared||c.player!==selected||p.root!==c.prior||s.root!==c.prior||
+   !p.prepared||p.prepared.selected!==selected||p.prepared.lineup!==c.lineup||p.prepared.slice!==c.slice||
+   currentAidSlice(selected,c.lineup)!==c.slice||!aidGraphValuesEqual(p.graph,s.graph))return null
+ return c.prior.report
+}
+// Application constructors keep exactly the ordinary previous copy behavior.
+export function withLuciusAidImportedAt(next,importedAt){return copyAidPlayer({...next,importedAt},next)}
+export function mergeLuciusAidFilledPlayer(primary,filled){return copyAidPlayer({...primary,...filled},primary,filled)}
 
 const SEEDED = 'warlog.players.seeded'
 const SIDE_FIELDS = ['name', 'server', 'power', 'tech', 'science', 'scienceEffects', 'buffs', 'powers', 'decor', 'form', 'chip', 'drone', 'droneSkin', 'chips', 'components', 'ape', 'gorilla', 'soldiers', 'maxSoldierCount', 'weaponStrengTotalLv']
@@ -73,6 +158,7 @@ export function snapshotFallbackKey(p) {
 
 function inheritSnapshotFallback(from, to) {
   keepSwiftOpeningOnCopy(to, from)
+  copyAidPlayer(to, from)
   const key = unidentifiedSnapshots.get(from)
   if (key !== undefined) unidentifiedSnapshots.set(to, key)
   return to
@@ -125,12 +211,15 @@ export function toPlayer(report, side) {
   p.key = playerKey(p)
   bindTroopPlayer(p,report)
   bindSwiftOpeningPlayer(p,report)
+  bindAidPlayer(p,report,side)
   return p
 }
 
 // Only fill fields recovered from the same original report side. Keep any existing
 // equipment edits, arrangement, import metadata and known combat inputs.
-export function fillSquadFromReport(saved, original) {
+export function fillSquadFromReport(saved, original) {return fillSquadFromReportInternal(saved,original,false)}
+// Only the existing selected-player restore seam may retain a prepared anchor.
+function fillSquadFromReportInternal(saved,original,restorePrepared){
   if (saved.reportId !== original.reportId || saved.side !== original.side) return saved
   const originals = new Map(original.heroes.map(hero => [hero.id, hero]))
   if (saved.heroes.length !== original.heroes.length || !saved.heroes.every(hero => originals.has(hero.id))) return saved
@@ -169,14 +258,35 @@ export function fillSquadFromReport(saved, original) {
   else if (droneUnit.id === original.droneUnit?.id) droneUnit = fill(droneUnit, original.droneUnit, ['level', 'skills', 'attack'])
   const withTime = fill(saved, original, ['battleTime', 'droneSkin', 'weaponStrengTotalLv'])
   if (heroes.every((hero, index) => hero === saved.heroes[index]) && gorilla === saved.gorilla && droneUnit === saved.droneUnit) {
-    return withTime === saved ? saved : keepSwiftOpeningOnCopy(withTime, saved, original)
+    return withTime === saved ? saved : copyAidPlayer(keepSwiftOpeningOnCopy(withTime, saved, original), saved, original, restorePrepared)
   }
-  return keepSwiftOpeningOnCopy({ ...withTime, heroes, gorilla, droneUnit }, saved, original)
+  return copyAidPlayer(keepSwiftOpeningOnCopy({ ...withTime, heroes, gorilla, droneUnit }, saved, original), saved, original, restorePrepared)
+}
+
+export function fillWeaponStrengthen(saved, report) {
+  if (!saved || !report || report.id !== saved.reportId) return saved
+  const side = report.sides?.[saved.side]
+  if (!side || !Array.isArray(side.heroes) || !Array.isArray(saved.heroes)) return saved
+  const source = new Map(side.heroes.map(hero => [hero?.id, hero]))
+  let changed = false
+  const heroes = saved.heroes.map(hero => {
+    if (!hero || Array.isArray(hero.weaponStrengthen)) return hero
+    const weaponStrengthen = source.get(hero.id)?.weaponStrengthen
+    if (!Array.isArray(weaponStrengthen)) return hero
+    changed = true
+    return { ...hero, weaponStrengthen }
+  })
+  let next = changed ? { ...saved, heroes } : saved
+  if (next.weaponStrengTotalLv == null && side.weaponStrengTotalLv != null) {
+    next = { ...next, weaponStrengTotalLv: side.weaponStrengTotalLv }
+  }
+  const prior=currentAid(saved)
+  return next===saved?saved:prior&&sameLuciusAidReportOrigin(prior.root.report,report)?copyAidPlayer(next,saved):invalidCopy(next,saved)
 }
 
 export function restoreSimulationInputs(player, report) {
   if (report?.id == null || report.id !== player.reportId || !report.sides?.[player.side]?.heroes) return player
-  return fillSquadFromReport(player, toPlayer(report, player.side))
+  return fillSquadFromReportInternal(player,toPlayer(report,player.side),true)
 }
 
 // A side that entered the fight with fewer soldiers than it can field fought at a handicap: the

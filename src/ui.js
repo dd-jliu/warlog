@@ -21,7 +21,7 @@ import { language } from './lang.js'
 import { readSimulationSelections, writeSimulationSelection, resolveSimulationSelection, simulatorSnapshotIdentity, simulatorManualPickKey, isSimulatorEngine, readSimulationEngine, writeSimulationEngine } from './sim-selection-memory.js'
 import { backup } from './backup.js'
 import { swapGear } from './gear.js'
-import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded } from './players.js'
+import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded, sliceLuciusAidLineup, prepareLuciusAidPlayer, captureLuciusAidHpSelection, withLuciusAidImportedAt, mergeLuciusAidFilledPlayer } from './players.js'
 import { lacksSquadData, fillFromReport } from './squad-backfill.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { builtinModel4, isV4 } from './sim4.js'
@@ -281,7 +281,7 @@ async function store(change){
   change.add=change.add.map(p=>{
    const prior=known.get(p.reportId+':'+p.side)
    const next=change.bytes&&prior?fillSquadFromReport(prior,p):p
-   return {...next,importedAt:next.importedAt??prior?.importedAt??importedAt}
+   return withLuciusAidImportedAt(next,next.importedAt??prior?.importedAt??importedAt)
   })
  }
  const removed=change.remove
@@ -404,7 +404,7 @@ function withOverlordData(player){
 }
 // Keep the refreshed record in the library, so the next visit shows it right away.
 function saveFilled(filled){
- const next=squadSnapshots.map(q=>q.reportId===filled.reportId&&q.side===filled.side?{...q,...filled}:q)
+ const next=squadSnapshots.map(q=>q.reportId===filled.reportId&&q.side===filled.side?mergeLuciusAidFilledPlayer(q,filled):q)
  saveLibrary(next)
 }
 // The squad tab shows one saved player: fill it from its report when it still lacks the data.
@@ -925,9 +925,10 @@ function paintSimulationProgress(){
 export async function run(){
  if(page!==0||!canRun()||activeSimulation?.isCurrent())return
  const selected=states.slice()
- const lineups=selected.map(s=>s.h.slice())
+ const lineups=selected.map(s=>sliceLuciusAidLineup(s.player,s.h))
  const summaries=selected.map(({player},i)=>simulationSideSummary(player,lineups[i]))
  const requestedEngine=engineVersion
+ const luciusAidHpSelections=requestedEngine==='v4.1'?selected.map(({player},i)=>captureLuciusAidHpSelection(player,lineups[i])):null
  const runModel={...model,seed:((Math.random()*4294967296)>>>0)||1}
  const job={count:0,isCurrent:()=>activeSimulation===job&&page===0&&engineVersion===requestedEngine&&selected.every((state,i)=>state===states[i]&&state.h.length===lineups[i].length&&state.h.every((h,k)=>h===lineups[i][k]))}
  activeSimulation=job
@@ -940,7 +941,7 @@ export async function run(){
    return missing&&available?ensureReport(p.reportId).catch(()=>null):null
   }))
   if(!job.isCurrent())return
-  sides=selected.map(({player},i)=>restoreSimulationInputs({...player,heroes:lineups[i]},reports[i]))
+  sides=selected.map(({player},i)=>restoreSimulationInputs(prepareLuciusAidPlayer(player,lineups[i]),reports[i]))
   // Reuse already-opened originals only; these Alpha rules do not initiate a read.
   const selectedOriginals=requestedEngine==='v4.1'?selected.map(({player},i)=>reports[i]??cache.get(player.reportId)??null):null
   const murphyBaseReports=selectedOriginals?.map((report,i)=>v41BrowserMurphyBaseReport(sides[i],report,binaries.get(sides[i].reportId)))
@@ -953,7 +954,7 @@ export async function run(){
   const marshallStageReports=sides.some(p=>p?.heroes?.some(isMarshallStageCarry))?selectedOriginals?.map((view,i)=>
     marshallStageReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player)):undefined
   const luciusAidParentReports=requestedEngine==='v4.1'&&sides.some(p=>p?.heroes?.some(isLuciusAidParentCarry))?selectedOriginals?.map((view,i)=>
-    luciusAidParentReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player)):undefined
+    luciusAidParentReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player,luciusAidHpSelections?.[i])):undefined
   const luciusBreakSpeedReports=requestedEngine==='v4.1'&&sides.some(p=>p?.heroes?.some(h=>h?.id===50021&&h.weapon===30&&isLuciusAidParentCarry(h)))?selectedOriginals?.map((view,i)=>
     luciusBreakSpeedReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player)):undefined
   const murphyTacticReports=requestedEngine==='v4.1'&&sides.some(p=>p?.heroes?.some(isMurphyTacticCarry))?selectedOriginals?.map((view,i)=>

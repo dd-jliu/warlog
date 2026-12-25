@@ -10,10 +10,10 @@ import { droneSkinFor } from './dict/drone.js'
 import { gearSlot } from './gear.js'
 import { prefix } from './prefix.js'
 import { buffPanel } from './buffs.js'
-import { playerLabel, playerParts, armyLabel, armyMajority } from './players.js'
+import { playerLabel, playerParts, armyLabel, armyMajority, cloneLuciusAidLineup } from './players.js'
 
 // The working copy of a player, or an empty simulator side before one is selected.
-export function init(p=null){return {player:p,h:structuredClone(p?.heroes??[]),pick:null,gearPick:null,query:''}}
+export function init(p=null){return {player:p,h:cloneLuciusAidLineup(p),pick:null,gearPick:null,query:''}}
 
 const compName=(c,lang)=>{const i=components[c.id]||{};return lang==='zh'?i.zh:lang==='de'?i.de:i.name||'#'+c.id}
 // The skin the drone wears: the one the report names, or the one its level unlocks.

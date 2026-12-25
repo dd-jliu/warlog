@@ -7,10 +7,25 @@ import { reportHpFields } from './report-hp.js'
 import { openingWireObserver } from './opening-wire.js'
 import { swiftOpeningZeroObserver } from './swift-opening-taken.js'
 import { captureDeployment, deploymentMatches } from './gorilla-deployment.js'
-import { troopEnvelope, sameTroopSource } from './gorilla-entry-source.js'
+import { troopEnvelope, sameTroopSource, standaloneOpeningSource } from './gorilla-entry-source.js'
 import { dvaUnitSourceObserver } from './dva-unit-source.js'
 import { playerOriginObserver, samePlayerOrigin } from './report-player-origin.js'
-const playerOrigins=new WeakMap()
+import {luciusAidHpWireObserver,hasLuciusAidHpWireWitness,agreesLuciusAidHpWire} from './lucius-aid-hp-wire.js'
+import {snapshotAidReport,aidGraphCurrent,aidGraphValuesEqual} from './lucius-aid-owned-graph.js'
+const playerOrigins=new WeakMap(),aidOrigins=new WeakMap()
+// Private parser-created report identity. Unknown caller objects are never reflected.
+export function luciusAidReportState(report){
+ if(!aidOrigins.has(report))return 'unbound'
+ const source=aidOrigins.get(report)
+ if(source&&aidGraphCurrent(report,source.graph))return 'bound'
+ if(source)aidOrigins.set(report,null) // observed contradiction cannot be laundered
+ return 'contradiction'
+}
+export function sameLuciusAidReportOrigin(a,b){
+ if(luciusAidReportState(a)!=='bound'||luciusAidReportState(b)!=='bound')return false
+ const x=aidOrigins.get(a),y=aidOrigins.get(b)
+ return x.id===y.id&&samePlayerOrigin(x.pair,y.pair)&&aidGraphValuesEqual(x.graph,y.graph)&&agreesLuciusAidHpWire(a,b)
+}
 const ownSideValue=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 function currentPlayerSides(report){
  const sides=ownSideValue(report,'sides')
@@ -41,6 +56,7 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
  const envelope = troopEnvelope()
  const participants=playerOriginObserver(bytes),dvaSource=dvaUnitSourceObserver(bytes)
  const swiftOpening=swiftOpeningZeroObserver()
+ const aidHp=luciusAidHpWireObserver()
  const deploy = deploymentWire ? captureDeployment() : null
  let combinedFlagSeen=false, noncombined=true
  let i=0;const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.length),string=new TextDecoder()
@@ -72,6 +88,8 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
  // Retain only the small root envelope, even on the ordinary UI cache decode.
  if(level===0) envelope.field(rawTag,raw,tagEnd-fieldStart,i-tagEnd,i<=end)
  if(level===1&&name==='.protobuf.LwBattleUnit')dvaSource.field(o,k,fieldStart,i)
+ if(level===1&&name==='.protobuf.LwBattleUnit')aidHp.unit(o,rawTag,raw,v,tagEnd-fieldStart,i-tagEnd,i<=end)
+ else if(level===0)aidHp.envelope(rawTag,v,tagEnd-fieldStart,headerEnd-tagEnd,i-headerEnd,i<=end)
  if(identityKind)participants.field(identityKind,o,k,rawTag,raw,v,fieldStart,tagEnd,headerEnd,i)
  if(swiftFields===2)swiftOpening.row(o,k,rawTag,raw,v,tagEnd-fieldStart,headerEnd-tagEnd,i-headerEnd,i<=end)
  else if(swiftFields===1)swiftOpening.unit(o,k,rawTag,raw,v,tagEnd-fieldStart,headerEnd-tagEnd,i-headerEnd,i<=end)
@@ -105,6 +123,11 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
   wireEvidence.finish(report,r,noncombined)
   if(openingWire&&noncombined) noncombinedOpenings.add(report)
  }
+ aidHp.finish(report,r,!!(noncombined&&validTroopHeader&&participantPair),openingWire)
+ // Keep only opening projection, no outcomes or additional data reads. Distinct
+ // source objects require corroborated private participant identifiers.
+ const aidGraph=validTroopHeader&&standaloneOpeningSource({reportId:report.id},report,report)&&participantPair?.every(x=>typeof x==='string'&&x.length>0)&&hasLuciusAidHpWireWitness(report)?snapshotAidReport(report):null
+ aidOrigins.set(report,aidGraph?Object.freeze({id:report.id,pair:participantPair,graph:aidGraph}):null)
  if(deploy && noncombined && validTroopHeader) deployments.set(report,deploy.finish(r,report))
  return report
 }
