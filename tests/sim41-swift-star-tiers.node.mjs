@@ -10,6 +10,14 @@ import {simulationScheduleStatus} from '../src/sim41-basic-star-output.js'
 import {DEALT_STATE_EXPONENT} from '../src/buffmodel.js'
 
 const HERO=50015,BASIC=501545,ATTACK=501561,SELF=501562,FIVE=501555
+// Hypothetical low-star carry fixtures. The projected parent rows 501550-501554 are
+// stage-matched to the actor rank (need_rank 1/6/11/16/21). The basic and passive slots
+// keep the five-star rows 501545 and 501525 on purpose: the runtime dictionaries
+// (castinterval, counterstate, skillmodel, skilllevels, staticstate) admit only the
+// five-star row of groups 501540 and 501520, so a lower-star row there is not a modelled
+// cast and would silently remove the actor's own attacks from the fight. These fixtures
+// exercise the projection math only; they are not a claim that the game permits any
+// low-star EW behaviour, nor that this carry is stage-legal in those two slots.
 const ids=[50006,50009,50022,50021,50014,50010,50016,50017,50014,50012]
 const model={...builtinModel4,buffs:1,shields:0,counter:0,defScale:0,scale:0,spread:0,seed:11,cap:78}
 const stat=(key,value)=>speed(float(2,value),key)
@@ -25,8 +33,10 @@ const TIERS={
 const FIVE_RANK=26
 function fixture({side=0,star=0,ew=30,level=null,rank=null,marker=false,duplicateAttack=false,rows=null,heroLevel=150}={}) {
  const t=TIERS[star]??{rank:FIVE_RANK,parent:FIVE,lv:30}, j=side*5+2, lv=level??t.lv
+ // 501560 is the EW20 Missile Specialist and must not be carried below EW20.
+ const ewRow=ew>=20?[[501560,1,5]]:[]
  const list=rows??[[BASIC,Math.min(30,lv),1],[t.parent,lv,2],[501525,Math.min(30,lv),3],
-  [501535,1,4],[501560,1,5],[ATTACK,1,6],[SELF,1,7]]
+  [501535,1,4],...ewRow,[ATTACK,1,6],[SELF,1,7]]
  const effects=[...stat(50015,1000),...(marker?[...stat(75151,0)]:[]),
   ...(duplicateAttack?[...stat(50015,1000)]:[])]
  const bytes=make({j,heroId:HERO,unitIds:ids,mode:8,rank:rank??t.rank,opening:identity(ew,0,0),
@@ -128,6 +138,8 @@ for (const star of [2,3,4]) for (const side of [0,1]) test('star '+star+' side '
    if(own&&e.skillId===SELF){assert.equal(priorParents,n+1,'cannot grow on another actor or bonus shot');n++}
   }
   assert.equal(n,7);assert.deepEqual([...covered].sort((x,y)=>x-y),[0,1,2,3,4,5,6,7])
+  // Coverage floor on the mixed-rank fixture: the companion slots carry the five-star rows
+  // because only those are modelled, so this asserts damage math only, not stage legality.
   assert.ok(hits>50)
  }
 })
@@ -195,10 +207,14 @@ test('opening 75151 or duplicate 50015 abstains from stacking only; parent still
 
 test('unverified low-star casts abstain to the stock forecast',()=>{
  const t2=TIERS[2],t3=TIERS[3],t4=TIERS[4]
+ // Abstention fixtures. The basic and passive slots carry the five-star rows 501545 and
+ // 501525, which need_rank 26, while the actor rank here is 12 or lower: this carry is
+ // deliberately mixed-rank and proves only the asserted abstention, never a stage-consistent
+ // positive. The competing parents are the other deliberate contradiction.
  const rows={
   'no-children':[[BASIC,5,1],[t2.parent,5,2],[501525,5,3],[501535,1,4]],
-  'state-only':[[BASIC,5,1],[t2.parent,5,2],[501525,5,3],[501535,1,4],[501560,1,5],[SELF,1,7]],
-  'shot-only':[[BASIC,5,1],[t2.parent,5,2],[501525,5,3],[501535,1,4],[501560,1,5],[ATTACK,1,6]],
+  'state-only':[[BASIC,5,1],[t2.parent,5,2],[501525,5,3],[501535,1,4],[SELF,1,7]],
+  'shot-only':[[BASIC,5,1],[t2.parent,5,2],[501525,5,3],[501535,1,4],[ATTACK,1,6]],
   'both-parents':[[BASIC,20,1],[t4.parent,20,2],[FIVE,20,8],[501525,20,3],[501535,1,4],[501560,1,5],[ATTACK,1,6],[SELF,1,7]],
   'duplicate-parent':[[BASIC,5,1],[t2.parent,5,2],[t2.parent,5,8],[501525,5,3],[501535,1,4],[501560,1,5],[ATTACK,1,6],[SELF,1,7]],
   'unknown-carry':[[BASIC,5,1],[t2.parent,5,2],[999999,5,3],[501535,1,4],[ATTACK,1,6],[SELF,1,7]],
@@ -341,6 +357,9 @@ test('sync/async parity, per-run isolation and V4 fallback for low-star carries'
 
 test('low-star guard: old 501515 and new 501552 competing replacement parents abstain',()=>{
  const t=TIERS[2]
+ // 501515 is the deliberately contradictory old competing parent. The basic and passive
+ // slots stay the five-star rows, so this fixture is mixed-rank and proves only the
+ // competing-parent abstention.
  const rows=[[BASIC,5,1],[t.parent,t.lv,2],[501515,30,8],[501525,5,3],[501535,1,4],[501560,1,5],[SELF,1,7]]
  const f=fixture({star:2,ew:29,rows})
  const res=run(f)
@@ -350,7 +369,7 @@ test('low-star guard: old 501515 and new 501552 competing replacement parents ab
  assert.deepEqual(res.trace,stock.trace)
 })
 
-test('low-star guard: EW10-29 501561 stage contradiction abstains; EW30 and state-only EW10 stay legal',()=>{
+test('low-star guard: EW10-29 501561 stage contradiction abstains; EW30 and state-only EW10 still project on the mixed-rank fixture',()=>{
  for(const ew of [10,20,29]){
   const f=fixture({star:2,ew})
   const res=run(f)
@@ -359,9 +378,12 @@ test('low-star guard: EW10-29 501561 stage contradiction abstains; EW30 and stat
   const stock=simulate4(...f.p,model,1,{trace:true})
   assert.deepEqual(res.trace,stock.trace,'EW'+ew)
  }
- assert.ok(receipt(run(fixture({star:2,ew:30})),0),'EW30 shot is legal')
- const stateRows=[[BASIC,5,1],[TIERS[2].parent,TIERS[2].lv,2],[501525,5,3],[501535,1,4],[501560,1,5],[SELF,1,7]]
- assert.ok(receipt(run(fixture({star:2,ew:10,rows:stateRows})),0),'EW10 state-only remains legal')
+ assert.ok(receipt(run(fixture({star:2,ew:30})),0),'EW30 shot projects on the mixed-rank fixture')
+ // EW10 state-only carry without the EW20 501560 and without a 501561 shot. The companion
+ // slots are still the five-star rows, so this is a mixed-rank damage-math fixture and not a
+ // stage-consistent admission claim; the matched hypothetical test below carries that claim.
+ const stateRows=[[BASIC,5,1],[TIERS[2].parent,TIERS[2].lv,2],[501525,5,3],[501535,1,4],[SELF,1,7]]
+ assert.ok(receipt(run(fixture({star:2,ew:10,rows:stateRows})),0),'EW10 state-only projects on the mixed-rank fixture')
 })
 
 test('low-star guard: Lv0 original actor abstains to stock',()=>{
@@ -380,7 +402,7 @@ test('low-star guard: carry slot99 abstains; canonical slots still project',()=>
  assert.equal(res.engineExperiment.applied.some(isSwiftLowStarReceipt),false)
  const stock=simulate4(...f.p,model,1,{trace:true})
  assert.deepEqual(res.trace,stock.trace)
- assert.ok(receipt(run(fixture({star:2})),0),'legal canonical slots control must project')
+ assert.ok(receipt(run(fixture({star:2})),0),'canonical slots control must project on the mixed-rank fixture')
 })
 
 test('low-star guard: tampered factor 99 fails receipt math and never displays 9900%',()=>{
@@ -406,4 +428,26 @@ test('low-star guard: four-star estimate is disclosed as a fixed reference, not 
   }
  }
  assert.equal(new Set(factors).size,1)
+})
+
+// Correctly matched hypothetical carry: rank 12 actor at EW10 with every companion row on
+// the same star tier as the parent, basic 501542, parent 501552, passive 501522, 501532,
+// plus the 501562 state child and no EW20 501560 and no 501561 shot. This is the separate
+// stage-consistent admission assertion; it stays hypothetical and claims no game eligibility.
+test('matched hypothetical rank12 EW10 carry is admitted on both sides',()=>{
+ const t=TIERS[2]
+ const rows=[[501542,5,1],[t.parent,t.lv,2],[501522,5,3],[501532,1,4],[SELF,1,7]]
+ for(const side of [0,1]){
+  const f=fixture({star:2,side,ew:10,rank:t.rank,rows})
+  const res=run(f),rc=receipt(res,side)
+  assert.ok(rc,'side '+side+' matched hypothetical must be admitted')
+  assert.equal(isSwiftLowStarReceipt(rc),true)
+  assert.deepEqual(rc.children,[SELF])
+  const casts=parentHits(res,t.parent,side)
+  assert.equal(casts.length,7,'side '+side+' parent casts')
+  assert.equal(casts.reduce((a,e)=>a+e.hits.length,0),21,'side '+side+' parent hits')
+  const states=res.trace.filter(e=>e.side===side&&e.heroId===HERO&&e.skillId===SELF)
+  assert.equal(states.length,7,'side '+side+' state grants')
+  assert.equal(res.trace.some(e=>e.side===side&&e.skillId===ATTACK),false,'side '+side+' no 501561 child at EW10')
+ }
 })
