@@ -2,6 +2,7 @@
 // Ordinary old replay evidence: four first casts, six adjacent exact gaps,
 // only at explicit +41.2% or +42% 75750, with no dynamic 75750 observed.
 import { heroSkills } from './dict/heroskills.js'
+import { originalOpeningWire } from './opening-wire.js'
 const HERO = 50008, SKILL = 500855, BUFF = 75750, CD = 12000, INCUMBENT = 8474
 const def = heroSkills[HERO]?.skills?.find(s => s.id === SKILL)
 const tacticIds = new Set((heroSkills[HERO]?.skills ?? []).filter(s => [500810,500850].includes(s.g)).map(s => s.id))
@@ -11,7 +12,48 @@ export function isV41MarshallTacticClock(value) {
   return value?.kind === kind && value.heroId === HERO && value.skillId === SKILL
 }
 
-export function applyV41MarshallTacticClock(raw, unit, { originalOrdinary = false, stableTacticSpeed = false } = {}) {
+// This is a negative-only scope check. Ordinary matched legacy reports were
+// already used for the measured clock and may omit rank/stage metadata. Do
+// not demand a new opening receipt or reinterpret a projected default zero
+// as an explicit zero weapon level. If a typed original is already offered,
+// its known rank, weapon and carry are additional source observations.
+function contradictsTopTactic(raw, unit, carry, originalReport, originalSide) {
+  const ordinarySide = originalSide === 0 || originalSide === 1
+  const sideHero = ordinarySide ? originalReport?.sides?.[originalSide]?.heroes?.[unit.slot - 1] : null
+  const originalUnit = ordinarySide ? originalReport?.units?.find(u => u.index === originalSide * 5 + unit.slot) : null
+  const wire = ordinarySide && originalReport ? originalOpeningWire(originalReport, {
+    reportId: originalReport.id, side: originalSide, slot: unit.slot, heroId: HERO
+  }) : null
+  const ranks = [raw.star, sideHero?.star, originalUnit?.rankLv,
+    wire?.rank.status === 'present' ? wire.rank.value : undefined].filter(Number.isSafeInteger)
+  if (ranks.some(rank => rank !== 26)) return true
+  const stageViews = [raw.weapon, sideHero?.weapon, originalUnit?.weapon]
+  const wireWeapon = wire?.weapon.status === 'present' ? wire.weapon.value : undefined
+  const stages = stageViews.filter(v => Number.isSafeInteger(v) && v !== 0)
+  if (Number.isSafeInteger(wireWeapon)) {
+    stages.push(wireWeapon)
+    if (stageViews.some(v => Number.isSafeInteger(v) && v !== wireWeapon)) return true
+  }
+  // An explicit selected zero contradicts a positively known source stage;
+  // absent/untyped source zero by itself is ambiguous after normalization.
+  if (raw.weapon === 0 && stages.some(v => v > 0)) return true
+  if (new Set(stages).size > 1 || stages.some(v => v < 10 || v > 30)) return true
+  if (carry.skillLv > 40 || stages.some(v => carry.skillLv > 30 + Math.floor(v / 3))) return true
+  const frozenRows = wire?.skillCarry.status === 'present' ? wire.skillCarry.rows : null
+  if (frozenRows) {
+    const top = frozenRows.filter(row => tacticIds.has(row.skillId))
+    if (top.length !== 1 || top[0].skillId !== SKILL ||
+        top[0].skillLv !== carry.skillLv || top[0].slot !== carry.slot) return true
+  }
+  // The canonical tactic slot is known when original/selected rank, stage
+  // or typed carry is present. Older ordinary reports lack those facts;
+  // preserve their existing clock estimate rather than inventing legality.
+  return (ranks.length > 0 || stages.length > 0 || frozenRows != null) && carry.slot !== 2
+}
+
+export function applyV41MarshallTacticClock(raw, unit, {
+  originalOrdinary = false, stableTacticSpeed = false, originalReport = null, originalSide = null
+} = {}) {
   const skip = { unit, applied: null }
   if (!originalOrdinary || !stableTacticSpeed || raw?.id !== HERO || unit?.id !== HERO ||
       !Number.isInteger(unit.slot) || unit.slot < 1 || unit.slot > 5 || !(unit.hp > 0) ||
@@ -24,6 +66,7 @@ export function applyV41MarshallTacticClock(raw, unit, { originalOrdinary = fals
       !Number.isInteger(carry.skillLv) || carry.skillLv <= 0 ||
       !Number.isInteger(carry.slot) || carry.slot < 0 ||
       raw.skills.filter(s => s.slot === carry.slot).length !== 1) return skip
+  if (contradictsTopTactic(raw, unit, carry, originalReport, originalSide)) return skip
   const rows = raw.effects.filter(e => e?.effectId === BUFF)
   if (rows.length !== 1 || !Number.isFinite(rows[0].value)) return skip
   const rateBps = [4120,4200].find(x => Math.abs(x / 10000 - rows[0].value) <= 5e-8)

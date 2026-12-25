@@ -2487,3 +2487,16 @@ The [pinned-source eligibility census](V41-GOLD17-LEGAL-CARRY.md) retains all 71
 ### WL-491: historical 526-based preparation (superseded by WL495)
 
 Published 526bf607 withdrew Swift 501550–501554, Carlie 501900–501903, Williams 500740–500744 and Lucius 502140–502144 projections, their dedicated helpers/tests, public receipts and the low-star Swift divisor. Exact WL491 526→295f6ac3 preparation preserved that historical rollback and independently retained WL-392/398/453/458/461/463/464 with the WL-475 test/doc amendment. Canonical e0450f79 subsequently reintroduced these guarded families plus Murphy, retaining the linked divisor. WL495 reconciles the reviewed independent work with that newer canonical state: it does not restore the old withdrawal or override the upstream guarded estimates. New exact reconciliation review and owner release authorization remain separate.
+
+### Murphy base Ironclad Barrier (WL401, source 1.0.328)
+
+The six legal ordinary base variants 500610–500615 apply the
+distinct timed 76051 physical-protection markers with nominal
+five-to-eight-second windows, a 10-second source clock, and front
+scope at 0–3 stars / whole-team scope at 4–5 stars. Base and EW
+tactics share the primary marker families, not the EW supplemental
+charge. Raw marker values differ at the two-star gain and use the
+one-based level convention. This is pinned source evidence, not
+matched real battle application or damage calibration. The bounded
+Alpha estimate, recipient policy, explicit exclusions and audit are
+documented in [V41-MURPHY-BASE-BARRIER.md](V41-MURPHY-BASE-BARRIER.md).

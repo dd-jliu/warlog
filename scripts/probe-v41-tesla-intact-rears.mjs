@@ -138,8 +138,8 @@ async function compileDetachedAlpha() {
     '          heroCount:heroes, hp, live, targets, ambiguousClock:teslaAmbiguousClock===at,\n' +
     '          beforeSelection:teslaBeforeSelection, afterSelection:teslaProbeDraws, selectedSeed:seed })\n' +
     '        if (teslaDecision?.changed) targets = teslaDecision.selected\n\n' + payout)
-  code = once(code, '        }\n      }\n\n      if (useBuffs && sk.buffs.length)',
-    '        }\n        teslaProbe?.finish(teslaDecision, teslaProbeDraws, seed)\n      }\n\n      if (useBuffs && sk.buffs.length)')
+  code = once(code, '        }\n      }\n\n      const baseBarrier=murphyBaseGrants&&useBuffs&&ak<heroes[aj]&&murphyBaseCastSpec(me,sk)',
+    '        }\n        teslaProbe?.finish(teslaDecision, teslaProbeDraws, seed)\n      }\n\n      const baseBarrier=murphyBaseGrants&&useBuffs&&ak<heroes[aj]&&murphyBaseCastSpec(me,sk)')
   const data = moduleData(absolutize(code, core))
   const entry = await readFile(wrapper, 'utf8')
   if (entry.split("from './sim41-core.js'").length !== 2)

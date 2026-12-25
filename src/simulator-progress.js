@@ -50,6 +50,7 @@ const copy = {
     focus: {
       title: "本版新增的技能规则",
       rows: [
+        ['墨菲 · 基础战技（无专武）', '在匹配原普通 PvP 阵容、明确战技加速为零且技能已解锁时，按技能表每 10 秒为存活前排（0–3 星）或全体普通英雄（4–5 星）施加物理防护标记，持续 5–8 秒。仅部分物理技能应用校准后的减伤；能量/未知伤害、重叠标记和 Gorilla 不变。此为估算，不是已通过战报验证的完整技能。'],
         ["低星技能表估算（条件规则）", "保留主分支已有的条件估算：卡莉 4 个基础普攻，以及威廉姆斯、卢修斯、斯威夫特和墨菲的 20 个专武变体。合计 24 个变体（19 个普攻、5 个战技），不是实战验证或专武解锁证明。"],
         ["亚当 · 五星前专武", "5 个未解锁专武变体不再由通用估算安排施放；保存的装备、现有常规施放和五星技能保留。"],
         ["五星专武修正规则", "金伯利的弹幕、麦克雷戈和亚当的减伤/防御及 DVA 首次普攻需明确五星和适用专武阶段。若已有战报，阶位与携带技能必须可核对；未知或矛盾时沿用原来的模拟数值，不删除原始技能。"],
@@ -157,6 +158,7 @@ const copy = {
     focus: {
       title: "New skill rules in this build",
       rows: [
+        ['Murphy · base tactic (no exclusive weapon)', 'In matching ordinary PvP lineups with unlocked carry and explicit zero tactic speed, the table estimate grants a 5–8-second physical protection marker every 10 seconds to living front heroes at 0–3 stars or all regular allies at 4–5 stars. Only selected exact physical skill IDs use the calibrated modifier; energy/unknown damage, overlapping markers and Gorilla are unchanged. This is not a report-verified full skill.'],
         ["Guarded low-star table estimates", "The existing guarded estimates are retained: four Carlie base attacks plus 20 exclusive-weapon variants for Williams, Lucius, Swift and Murphy. These 24 variants (19 normals, five tactics) are not game-confirmed effects or proof of an exclusive-weapon unlock."],
         ["Adam · exclusive weapon before five stars", "Five locked exclusive-weapon variants are excluded from generic scheduling. Saved equipment, existing stock casts and five-star skills are retained."],
         ["Five-star EW correction eligibility", "Kimberly’s volley, McGregor’s self-protection, DVA’s opener and Adam’s team defense require an explicit five-star rank and the correct exclusive-weapon stage. If an original report is offered, the rank and carried skill must agree; otherwise the original modeled behavior remains."],
@@ -264,6 +266,7 @@ const copy = {
     focus: {
       title: "Neue Fertigkeitsregeln in dieser Version",
       rows: [
+        ['Murphy · Basistaktik (ohne Spezialwaffe)', 'Bei passender normaler PvP-Originalaufstellung mit freigeschalteter Fähigkeit und ausdrücklich null Taktiktempo gewährt die Tabellenschätzung alle 10 Sekunden physischen Schutz für 5–8 Sekunden: bei 0–3 Sternen für lebende Fronthelden, bei 4–5 Sternen für alle regulären Verbündeten. Nur ausgewählte eindeutige physische Fähigkeiten nutzen den kalibrierten Faktor; Energie-/unbekannter Schaden, überlappende Marker und Gorilla bleiben unverändert. Keine vollständige, durch Kampfberichte bestätigte Fähigkeit.'],
         ["Bedingte Schätzungen niedriger Sternstufen", "Die bestehenden abgesicherten Schätzungen bleiben erhalten: vier Carlie-Basisangriffe und 20 Exklusivvarianten von Williams, Lucius, Swift und Murphy. Diese 24 Varianten (19 Standardangriffe, fünf Taktiken) sind weder im Spiel bestätigte Wirkungen noch ein Nachweis einer Waffenfreischaltung."],
         ["Adam · Exklusivwaffe vor fünf Sternen", "Fünf gesperrte Exklusivvarianten werden nicht mehr generisch eingeplant. Gespeicherte Ausrüstung, reguläre Auslösungen und Fünf-Sterne-Fähigkeiten bleiben erhalten."],
         ["Voraussetzungen für Exklusivkorrekturen", "Kimberlys Salve, McGregors Eigenschutz, DVAs erster Angriff und Adams Teamverteidigung setzen fünf Sterne sowie die passende Waffenstufe voraus. Bei einem vorhandenen Originalbericht müssen Rang und Fertigkeit übereinstimmen; andernfalls bleibt das bisherige Modellverhalten erhalten."],

@@ -2,6 +2,7 @@ import {luciusAidParentLink,soleLuciusAidHolder} from './sim41-lucius-aid-parent
 import {makeStormRun,cancelStormTies,settleStorm} from './sim41-dva-storm.js'
 import {makeLuciusBreakRun,tagLuciusBreakShield,beforeLuciusBreakDebit,potentialLuciusShieldAt,finishLuciusBreakDebit,cancelLuciusBreakTies,settleLuciusBreak} from './sim41-lucius-break-speed.js'
 import {murphyDeclarationLink} from './sim41-murphy-tactic-declaration.js'
+import {murphyBaseCastSpec,murphyBasePhysicalFactor} from './sim41-murphy-base-barrier.js'
 import {isDvaOpeningScope} from './sim41-dva-overdrive.js'
 import {swiftPursuitLink,measuredSwiftIncoming} from './sim41-swift-pursuit.js'
 import { swiftBurnTrace } from './sim41-swift-burn-trace.js'
@@ -85,6 +86,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const stormGrants=[0,0],stormShortened=[0,0]
   const luciusBreakCounts=[null,null]
   const murphyLinks=units.map(team=>team.map(murphyDeclarationLink)), murphyDeclarations=[0,0]
+  const murphyBaseActive=base.some(team=>team.some(u=>u.skills.some(sk=>murphyBaseCastSpec(u,sk))))
   const luciusAidLinks=units.map(team=>team.map(luciusAidParentLink)), luciusAidGrants=[0,0], luciusAidSilenced=[0,0]
   const parentLinks=units.map(team=>team.map(u=>swiftPursuitLink(u)??carlieFollowupLink(u)))
   const n = Math.max(base[0].length, base[1].length)
@@ -167,6 +169,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     // The buffs each unit carries: buff id -> the moment it runs out and what it changes. A second
     // application replaces the first except for the source-scoped Swift ATK counter below.
     const carried = units.map(s => s.map(() => new Map()))
+    // Keep the new source-owned marker separate from the legacy flattened 76051 map.
+    const murphyBaseGrants=murphyBaseActive?base.map(s=>s.map(()=>null)):null
     // The shields each unit carries: what is left of every grant, and when it runs out.
     const shields = units.map(s => s.map(() => []))
     const shieldOf = (j, k, at) => {
@@ -277,7 +281,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       const opener=activeDva?.[aj]
       const dvaImpact=!!opener&&opener.slot===ak+1&&opener.slot===me.slot&&opener.heroId===me.id&&opener.skillId===sk.id&&at===opener.nominalImpactMs
       const murphy=useBuffs?murphyLinks[aj][ak]:null, emptyMurphyClock=!!murphy&&murphy.child===sk
-      let murphyGrant=false
+      let murphyGrant=false, murphyBaseGrantNote
       const luciusAid=useShields?luciusAidLinks[aj][ak]:null
       const soleAid=!!luciusAid&&soleLuciusAidHolder(units[aj],hp[aj],heroes[aj],ak)
       const silentAid=!!luciusAid&&sk===luciusAid.child&&(!luciusAid.parent||soleAid)
@@ -302,6 +306,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           skillId: sk.id,
           ...(dvaImpact?{modeledCastAtMs:0,modeledImpactAtMs:at}:{}),
           hits,
+          ...(murphyBaseGrantNote?{murphyBaseGrant:murphyBaseGrantNote}:{}),
           hp: [hp[0].map(v => Math.max(0, num(v))), hp[1].map(v => Math.max(0, num(v)))]
         })
       }
@@ -380,6 +385,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           // marginal factor, not the fitted denominator, other states, or the pre-shield order.
           if (live?.get(76050)===.05 && carried[foeSide][k].get(501521)?.swiftSelfMitigation===true &&
               measuredSwiftIncoming(sk)) takenScale*=SWIFT_TAKEN_REPLACEMENT
+          if(murphyBaseGrants&&useBuffs)takenScale*=murphyBasePhysicalFactor(murphyBaseGrants[foeSide][k],at,me,sk,live)
           // The counter and the caster's own boosts, against the state the ratio was measured in.
           const counter = counterOver(me.army, foe.army, m, sk.state.countered)
           const statics = staticDealtOf(me, foe) / sk.state.staticDealt
@@ -414,6 +420,17 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
         }
       }
 
+      const baseBarrier=murphyBaseGrants&&useBuffs&&ak<heroes[aj]&&murphyBaseCastSpec(me,sk)
+      if(baseBarrier&&heroes[aj]===5){
+        const recipients=[]
+        // Deterministic source scope, no random target draws or back-row fallback.
+        for(let k=0;k<baseBarrier.targetCount;k++)if(hp[aj][k]>0&&units[aj][k].target!==false){
+          murphyBaseGrants[aj][k]={at,until:at+baseBarrier.windowMs,valueBps:baseBarrier.valueBps}
+          if(events)recipients.push(k+1)
+        }
+        if(events)murphyBaseGrantNote={markerId:sk.id,statId:76051,grantedAt:at,
+          expiresAt:at+baseBarrier.windowMs,valueBps:baseBarrier.valueBps,recipients}
+      }
       if (useBuffs && sk.buffs.length) {
         // The cast hands its buffs to the units the log shows them land on: the caster's own side,
         // the caster itself included, or the enemy side.

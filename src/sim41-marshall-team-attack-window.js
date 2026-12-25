@@ -89,7 +89,9 @@ export function openedMarshallTeamAttackWindows(sides, reports, lineups, ordinar
     if (!receipt || receipt.rank.status !== 'present' || !typed(receipt.summon, 0) ||
         receipt.weapon.status !== 'present' || receipt.skillCarry.status !== 'present') return null
     const rank = receipt.rank.value, weapon = receipt.weapon.value, rows = receipt.skillCarry.rows
-    if (!Number.isSafeInteger(rank) || rank <= 0 || !Number.isSafeInteger(weapon) || !Array.isArray(rows)) return null
+    // The top EW tactic requires the original hero's fifth star. A lower
+    // rank carrying its stored EW row is not a playable top tactic.
+    if (rank !== 26 || !Number.isSafeInteger(weapon) || !Array.isArray(rows)) return null
     if (start.star !== rank || source0.star !== rank || unit.rankLv !== rank) return null
     if ([start, source0, unit].some(h => h.weapon !== weapon)) return null
     if (!sameRows(start.skills, rows, skillKeys) || !sameRows(source0.skills, rows, skillKeys) ||
@@ -105,7 +107,7 @@ export function openedMarshallTeamAttackWindows(sides, reports, lineups, ordinar
     const carry = rows.filter(r => r.skillId === SKILL)
     const siblings = rows.filter(r => r.skillId !== SKILL &&
       ((r.skillId >= 500810 && r.skillId <= 500815) || (r.skillId >= 500850 && r.skillId <= 500854)))
-    if (carry.length !== 1 || !Number.isSafeInteger(carry[0].slot) || carry[0].slot < 0 ||
+    if (carry.length !== 1 || carry[0].slot !== 2 ||
         rows.filter(r => r.slot === carry[0].slot).length !== 1 || siblings.length) return null
     const stage = `${weapon}:${carry[0].skillLv}`
     if (!STAGES.has(stage)) return null

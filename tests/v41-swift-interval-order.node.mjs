@@ -73,8 +73,11 @@ function checkedNativeCore(source) {
   // seams are activated only by their own authenticated scope, absent here.
   // The DVA/Lucius local core hunk payloads invert to the exact e0450f79
   // core, with the canonical guarded low-star stack divisor preserved.
+  // WL401 adds an owned no-EW Murphy barrier only; this fixture has no admitted
+  // base marker. The seven exact new core hunks invert to published 7041ac7 core
+  // 677e4a1fea5668e9ab0d535f5950e5caebeda097784cf85c4398f06f37beb6b0.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '677e4a1fea5668e9ab0d535f5950e5caebeda097784cf85c4398f06f37beb6b0','native core drift; review fixture transform before running')
+    'f5dd7e719c31e808a6fde64afa84628a36f4e4500cd77e79b9c024555a66de21','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

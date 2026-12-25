@@ -54,13 +54,14 @@ function bytes({ roster = ROSTER_A, carries = { 2: { weapon: 20, level: 36 } },
     const spec = carries[k]
     const other = others[k]
     const skills = spec
-      ? [...m(5, [...s(1, 500855), ...s(2, spec.level), ...s(3, 2)]), ...(spec.extra ?? []).map(row => m(5, row))]
+      ? [...m(5, [...s(1, 500855), ...s(2, spec.level), ...s(3, spec.slot ?? 2)]), ...(spec.extra ?? []).map(row => m(5, row))]
       : [...m(5, other ? [...s(1, other.skillId), ...s(2, other.level), ...s(3, other.slot ?? 1)]
         : [...s(1, 595900 + k), ...s(2, 1), ...s(3, 1)])]
     return m(8, [
-      ...s(1, id), ...s(3, k + 1), ...s(7, 10000000), ...s(9, 10000000), ...s(10, ranks[k] ?? 26), ...s(16, 1),
+      ...s(1, id), ...s(3, k + 1), ...s(7, 10000000), ...s(9, 10000000), ...(ranks[k] === null ? [] : s(10, ranks[k] ?? 26)), ...s(16, 1),
       ...s(18, spec?.weapon ?? other?.weapon ?? 0), ...s(20, 0), ...s(25, 0),
       ...m(6, [...s(1, 50015), ...f(2, 100000 + k)]),
+      ...(spec?.speed == null ? [] : m(6, [...s(1, 75750), ...f(2, spec.speed)])),
       ...m(24, [...s(1, 1), ...m(2, [...s(1, 500001), ...s(6, 500)])]),
       ...skills
     ])
@@ -426,4 +427,40 @@ test('a dead regular ally leaves four opening grants; a living Gorilla cannot re
     { ...alpha, demoLineups: compiled, marshallTeamAttackScopes: scopes })
   assert.equal(result.engineRules?.marshallTeamAttackWindowsShortened, 4)
   assert.deepEqual(result.engineRules.marshallTeamGrantsBySide, [4,0])
+})
+
+
+// Ordinary authored source rows only: a valid top carry remains legal at its
+// two observed marker stages; an explicitly contradictory rank/stage/slot
+// cannot introduce either Alpha adjustment. Missing original rank retains
+// the pre-existing ordinary clock estimate, not the typed marker window.
+test('WL493 typed ordinary Full Assault rank, stage and source slot controls', () => {
+  const cases = [
+    { rank: 26, weapon: 20, level: 36, slot: 2, window: true, clock: true },
+    { rank: 26, weapon: 30, level: 40, slot: 2, window: true, clock: true },
+    { rank: 25, weapon: 20, level: 36, slot: 2, window: false, clock: false },
+    { rank: 26, weapon: 0, level: 30, slot: 2, window: false, clock: false },
+    { rank: 26, weapon: 9, level: 33, slot: 2, window: false, clock: false },
+    { rank: 26, weapon: 20, level: 37, slot: 2, window: false, clock: false },
+    { rank: 26, weapon: 20, level: 36, slot: 1, window: false, clock: false },
+    { rank: null, weapon: 20, level: 36, slot: 2, window: false, clock: true }
+  ]
+  for (const side of [0, 1]) for (const c of cases) {
+    const k = side * 5 + 2
+    const roster = side === 0 ? ROSTER_A : ROSTER_B.map((id, i) => i === 2 ? 50019 : id)
+    const report = typedReport({ roster, ranks: { [k]: c.rank }, carries: { [k]: { ...c, speed: .42 } } })
+    const players = playersOf(report), reports = side === 0 ? [report, null] : [null, report]
+    const before = JSON.stringify(players), tiny = { ...model, cap: 9 }
+    const result = simulate4WithEngine(...players, tiny, 1, { ...alpha, marshallOpenedReports: reports })
+    const stock = simulate4(...players, tiny, 1, alpha)
+    const label = JSON.stringify([side, c.rank, c.weapon, c.level, c.slot])
+    const notices = result.engineExperiment.applied
+    assert.equal(notices.filter(x => isMarshallTeamAttackWindow(x) && x.side === side).length, Number(c.window), label + ' window')
+    assert.equal(notices.filter(x => x.kind === 'marshall-observed-tactic-clock' && x.side === side).length, Number(c.clock), label + ' clock')
+    for (const [run, expected] of [[stock, 8474], [result, c.clock ? 8450 : 8474]]) {
+      const first = run.trace.find(e => e.side === side && e.heroId === MARSHALL && e.skillId === 500855)
+      assert.equal(first?.t, expected, label)
+    }
+    assert.equal(JSON.stringify(players), before, label)
+  }
 })

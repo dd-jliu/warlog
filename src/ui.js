@@ -8,6 +8,8 @@ import {isMarshallStageCarry,marshallStageReport,marshallStageNotes} from './sim
 import {isSwiftStageVetoCarry,swiftVetoReport,isSwiftStageVetoReceipt,swiftStageVetoNotes,isSwiftPursuitCarry,swiftPursuitReport,isSwiftPursuitReceipt,swiftPursuitNotes} from './sim41-swift-pursuit.js'
 import {isMarshallLowEstimate,isMarshallLowCarry} from './sim41-marshall-low-command.js'
 import {marshallLowNotes} from './sim41-marshall-low-output.js'
+import {murphyBaseNotes} from './sim41-murphy-base-barrier.js'
+import {v41BrowserMurphyBaseReport} from './sim41-browser-opening.js'
 import { williamsTopNotes } from './sim41-williams-top-window.js'
 import { esc, fmt } from './format.js'
 import { read } from './read.js'
@@ -145,7 +147,7 @@ function drawEngineResult(){
  lines.push(...v41BasicStarNotes(last.engineApplied,language,skillName))
  lines.push(...v41KimberlyTriggerNotes(last.engineApplied,language))
  lines.push(...v41KimberlyBarrageVolleyNotes(last.engineApplied,language))
- lines.push(...marshallLowNotes(last.engineApplied,language,skillName))
+ lines.push(...marshallLowNotes(last.engineApplied,language,skillName),...murphyBaseNotes(last.engineApplied,language))
  lines.push(...v41WilliamsBaseIronWillNotes(last.engineApplied,language,skillName))
  lines.push(...v41WilliamsOverwhelmNotes(last.engineApplied,language))
  lines.push(...v41FionaTacticCadenceNotes(last.engineApplied,language))
@@ -941,6 +943,7 @@ export async function run(){
   sides=selected.map(({player},i)=>restoreSimulationInputs({...player,heroes:lineups[i]},reports[i]))
   // Reuse already-opened originals only; these Alpha rules do not initiate a read.
   const selectedOriginals=requestedEngine==='v4.1'?selected.map(({player},i)=>reports[i]??cache.get(player.reportId)??null):null
+  const murphyBaseReports=selectedOriginals?.map((report,i)=>v41BrowserMurphyBaseReport(sides[i],report,binaries.get(sides[i].reportId)))
   const openedReports=selectedOriginals?.map((r,i)=>v41BrowserOpenedReport(selected[i].player,r,binaries.get(selected[i].player.reportId)))
   // Match the selected original itself, not a byte reparse performed by a hero rule.
   const basicStarOriginReports=selectedOriginals?.map((r,i)=>browserBasicStarOrigin(sides[i],r,binaries.get(sides[i].reportId)))
@@ -983,7 +986,7 @@ export async function run(){
     v41BrowserScarlettTopReport(sides[i],report,binaries.get(sides[i].reportId)))
   const luciusBasePrimaryReports=openedReports?.map((report,i)=>
     v41BrowserLuciusBasePrimaryReport(sides[i],report,binaries.get(sides[i].reportId)))
-  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,fixedEwAdmissionReports,basicStarOriginReports,basicStarOriginViews:selectedOriginals,luciusAidParentReports,luciusBreakSpeedReports,murphyTacticReports,carlieFollowupReports,swiftPursuitReports,swiftVetoReports,marshallStageReports,dvaOverdriveReports,gorillaEntryReports,marshallLowReports,williamsLowReports,adamBaseReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettArmorReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
+  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,fixedEwAdmissionReports,basicStarOriginReports,basicStarOriginViews:selectedOriginals,luciusAidParentReports,luciusBreakSpeedReports,murphyTacticReports,murphyBaseReports,carlieFollowupReports,swiftPursuitReports,swiftVetoReports,marshallStageReports,dvaOverdriveReports,gorillaEntryReports,marshallLowReports,williamsLowReports,adamBaseReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettArmorReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
   })
   if(!sim||!job.isCurrent())return

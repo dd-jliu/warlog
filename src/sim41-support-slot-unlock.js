@@ -3,7 +3,7 @@
 import {originalOpeningActorLevel,originalOpeningWire} from './opening-wire.js'
 
 const unlock=[1,5,21,31]
-const baseByHero=new Map([[50007,500700],[50008,500800],[50021,502100],
+const baseByHero=new Map([[50006,500600],[50007,500700],[50008,500800],[50021,502100],
  [50022,502200],[50026,502600],[50027,502700]])
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 
@@ -18,7 +18,7 @@ export function admitsSupportUnlock(actor,player,report,manual=false){
  for(const row of rows){
    const slot=own(row,'slot')
    if(!Number.isSafeInteger(slot)||slot<1||slot>4||slots.has(slot)||
-     own(row,'skillId')!==base+10*(slot-1)+star)return false
+     own(row,'skillId')!==base+10*(slot-1)+star||(id===50006&&slot===4&&rank<21))return false
    slots.add(slot)
  }
  if(!slots.has(2))return false

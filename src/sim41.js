@@ -2,6 +2,7 @@ import { admitsFixedEwRule } from './sim41-fixed-ew-admission.js'
 import {dvaStormReceipt} from './sim41-dva-storm.js'
 import {armLuciusBreakSpeed,luciusBreakSpeedReceipt} from './sim41-lucius-break-speed.js'
 import {armMurphyDeclaration} from './sim41-murphy-tactic-declaration.js'
+import {applyMurphyBase,isMurphyBaseCarry} from './sim41-murphy-base-barrier.js'
 import {armLuciusAidParent} from './sim41-lucius-aid-parent.js'
 import {linkCarlieFollowup} from './sim41-carlie-followup.js'
 import {projectV41CarlieLowStar} from './sim41-carlie-low-star.js'
@@ -258,7 +259,10 @@ function experimentFor(a, b, opts, model = builtinModel4) {
         if (!ordinary[side]) continue
         const raw = heroesOf(roster)
         lineups[side] = lineups[side].map((unit, i) => {
-          const trial = applyV41MarshallTacticClock(raw[i], unit, { originalOrdinary: true, stableTacticSpeed: true })
+          const trial = applyV41MarshallTacticClock(raw[i], unit, {
+            originalOrdinary: true, stableTacticSpeed: true,
+            originalReport: opts.marshallOpenedReports?.[side], originalSide: roster.side
+          })
           if (trial.applied) applied.push({ side, slot: unit.slot, ...trial.applied })
           return trial.unit
         })
@@ -440,12 +444,26 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   const breakProof=Object.hasOwn(opts,'luciusBreakSpeedReports')?opts.luciusBreakSpeedReports:opts.openedReports
   if(!isDemo&&model?.shields!==0&&useBuffs&&pair.some(p=>p?.heroes?.some(h=>h?.id===50021&&h.weapon===30)))
     armLuciusBreakSpeed(pair,breakProof,lineups)
+  const murphyBaseReports=Object.hasOwn(opts,'murphyBaseReports')?opts.murphyBaseReports:opts.openedReports
+  if(!isDemo&&useBuffs&&Array.isArray(murphyBaseReports)&&murphyBaseReports.length===2&&
+     pair.some(p=>p?.heroes?.some(isMurphyBaseCarry))&&noModeledTacticSpeedChanges([...lineups,...pair.map(supportOf)])){
+    for(const [side,p] of pair.entries()){
+      if(!murphyBaseReports[side]||lineups[side].length!==5||
+         !lineups[side].every((u,k)=>u?.army&&u.slot===k+1&&u.id===p.heroes[k]?.id))continue
+      lineups[side]=lineups[side].map(u=>{
+        const next=applyMurphyBase(p,murphyBaseReports[side],u,true)
+        if(!next)return u
+        applied.push({side,...next.applied})
+        return next.unit
+      })
+    }
+  }
   if (!applied.length) return unchangedClocks(candidates.length ? 'stock-clock-drift' : 'unverified-opening-provenance')
   return { lineups, meta: { requested: 'v4.1', effective: 'v4.1', reason: null, applied } }
 }
 
 function trialOptions(opts, lineups, sides, applied) {
-  const { fixedEwAdmissionReports, gorillaEntryReports, openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, murphyTacticReports, luciusAidParentReports, luciusBreakSpeedReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
+  const { fixedEwAdmissionReports, gorillaEntryReports, openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, murphyTacticReports, murphyBaseReports, luciusAidParentReports, luciusBreakSpeedReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp41)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)

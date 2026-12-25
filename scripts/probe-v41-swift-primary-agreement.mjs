@@ -83,9 +83,9 @@ async function isolatedCore() {
   const payout='        // What the caster carries and what the target carries, against the state the ratio was'
   src=once(src,payout,`        const observation = sk.id===${BASIC} ? opts.swiftProbe({raw:[a,b], side:aj, actor:ak,\n`+
     '          at,tie,units,hp,heroCount:heroes,skill:sk,live,targets,before,after:draws,selectedSeed:seed}) : null\n'+payout)
-  src=once(src,'        }\n      }\n\n      if (useBuffs && sk.buffs.length)',
+  src=once(src,'        }\n      }\n\n      const baseBarrier=murphyBaseGrants&&useBuffs&&ak<heroes[aj]&&murphyBaseCastSpec(me,sk)',
     '        }\n        if(observation) Object.assign(observation,{awardDraws:draws-observation.after,paidSeed:seed})\n'+
-    '      }\n\n      if (useBuffs && sk.buffs.length)')
+    '      }\n\n      const baseBarrier=murphyBaseGrants&&useBuffs&&ak<heroes[aj]&&murphyBaseCastSpec(me,sk)')
   return (await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))).simulate4
 }
 let trial

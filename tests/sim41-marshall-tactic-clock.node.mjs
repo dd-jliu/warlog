@@ -46,3 +46,37 @@ test('unverified, changed, other-mode and adjacent carry controls refuse',()=>{
  assert.equal(applyV41MarshallTacticClock(sides[0].heroes[0],u,{originalOrdinary:true}).unit,u)
  assert.equal(noModeledTacticSpeedChanges([[{skills:[{buffs:[{effects:new Map([[75750,.1]])}]}]}]]),false)
 })
+
+
+// The old ordinary no-rank/no-weapon authored fixture remains the incumbent
+// estimate. Explicit selected/source rank and stage contradictions are
+// distinguishable, without requiring cached bytes for every legacy report.
+test('WL493 ordinary known rank and stage are negative-only; legacy estimates remain', () => {
+ const cases=[
+  {rank:26,weapon:10,level:33,slot:2,admit:true},
+  {rank:26,weapon:20,level:36,slot:2,admit:true},
+  {rank:26,weapon:30,level:40,slot:2,admit:true},
+  {rank:25,weapon:20,level:36,slot:2,admit:false},
+  {rank:26,weapon:9,level:33,slot:2,admit:false},
+  {rank:26,weapon:20,level:37,slot:2,admit:false},
+  {rank:26,weapon:20,level:36,slot:1,admit:false},
+  {rank:26,sourceRank:25,weapon:20,level:36,slot:2,admit:false},
+  {rank:26,weapon:20,sourceWeapon:30,level:36,slot:2,admit:false},
+  // The parsed default zero without an explicit wire weapon may be absent.
+  {rank:26,weapon:0,level:30,slot:2,admit:true}
+ ]
+ for(const side of [0,1])for(const c of cases){
+  const {sides,report}=fixture(Math.fround(.42))
+  const carry=[{skillId:500855,slot:c.slot,skillLv:c.level},{skillId:500845,slot:c.slot===2?1:2,skillLv:c.level}]
+  Object.assign(sides[0].heroes[0],{star:c.rank,weapon:c.weapon,skills:structuredClone(carry)})
+  for(const h of [report.sides[0].heroes[0],report.units[0]])Object.assign(h,{star:c.sourceRank??c.rank,rankLv:c.sourceRank??c.rank,weapon:c.sourceWeapon??c.weapon,skills:structuredClone(carry)})
+  const p=side===0?sides:[sides[1],sides[0]],tiny={...m,cap:9},label=JSON.stringify([side,c]),before=JSON.stringify(p)
+  const a=simulate4WithEngine(...p,tiny,1,opt(report)),stock=simulate4(...p,tiny,1,o)
+  assert.equal(changes(a).filter(x=>x.side===side).length,Number(c.admit),label)
+  const first=(r)=>r.trace.find(e=>e.side===side&&e.skillId===500855)?.t
+  assert.equal(first(stock),8474,label);assert.equal(first(a),c.admit?8450:8474,label)
+  if(!c.admit)assert.deepEqual(strip(a),stock,label)
+  assert.deepEqual(simulate4WithEngine(...p,tiny,1,{...opt(report),engineVersion:'v4'}),stock,label)
+  assert.equal(JSON.stringify(p),before,label)
+ }
+})

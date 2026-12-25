@@ -1,4 +1,5 @@
-import {sameOpeningSource,contradictsBoundOpening} from './gorilla-entry-source.js'
+import {sameOpeningSource,contradictsBoundOpening,standaloneOpeningSource} from './gorilla-entry-source.js'
+import {openedMurphyBase,isMurphyBaseCarry} from './sim41-murphy-base-barrier.js'
 import {isLegacyMarshallCommand,openedMarshallLow,marshalRegularPeer,ordinaryMarshallSource,marshallBrowserGrant} from './sim41-marshall-low-command.js'
 import { openedWilliamsLow, isWilliamsLowCarry } from './sim41-williams-low-iron-will.js'
 import { isScarlettArmorCarry, openedScarlettArmor } from './sim41-scarlett-armor-amount.js'
@@ -216,3 +217,15 @@ export function marshallLowSourceInput(player,report,bytes,selected=player){
 }
 // Both entry points must preserve a hard veto all the way to peer resolution.
 export const v41BrowserMarshallLowReport=marshallLowSourceInput
+
+// Dedicated private opening proof; no additional report fetch or unrelated reparse.
+export function v41BrowserMurphyBaseReport(player,report,bytes){
+ try{
+   if(!report||report.id!==player?.reportId||report.type!==8||report.version!==8||
+      !player.heroes?.some(isMurphyBaseCarry))return null
+   if(openedMurphyBase(player,report))return report
+   if(!bytes)return null
+   const candidate=read(bytes,{openingWire:true})
+   return standaloneOpeningSource(player,report,candidate)&&openedMurphyBase(player,candidate)?candidate:null
+ }catch{return null}
+}
