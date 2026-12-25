@@ -49,9 +49,10 @@ function checkedNativeCore(source) {
   // DVA-only additions reproduced the accepted 73c6d28ed9a32a07b0f51dd31c8822d81beb5b8043f3a1cb1ca19979dc6c8761 core byte for byte.
   // No DVA proof exists in this Swift/Lucius fixture; all numeric/order assertions remain.
   // WL-387 requires a proven exact 76050-zero Swift recipient; this fixture has no such proof.
-  // WL-430 adds only the linked self-ATK stack divisor plus comments in the existing
-  // five-star stack branch; this fixture carries no linked Swift self-state writer and no
-  // low-star parent, so its clock, payments, shield ledger and RNG are unchanged.
+  // The WL-430 low-star projection was rolled back: its linked self-ATK stack
+  // divisor is removed and the stock five-star stacks/10 branch is restored.
+  // This fixture carries no linked Swift self-state writer, so its clock,
+  // payments, shield ledger and RNG are unchanged.
   // WL-382 adds a source-bound Murphy declaration counter only; this fixture
   // carries no eligible Murphy parent. Retain all original WL-430 Swift
   // numeric/order/RNG assertions, now checking the merged native-core hash.
@@ -70,7 +71,7 @@ function checkedNativeCore(source) {
   // Reversing the approved local release patch restores 202ccd1 core
   // 5ad513bde358fc17bf78dee69eba4524a0a06e5a3d28dc44eca0ad3739225fc6.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '92968f59353b3cf58a7b8150555bc0cdeb26ee52ccba7231c81cdd8ac6da7349','native core drift; review fixture transform before running')
+    '440ed99356eb439251647880e6f45fadb8214c0b85029246a102825b181d457c','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

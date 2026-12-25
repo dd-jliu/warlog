@@ -1,9 +1,8 @@
 import {armMurphyDeclaration} from './sim41-murphy-tactic-declaration.js'
 import {armLuciusAidParent} from './sim41-lucius-aid-parent.js'
 import {linkCarlieFollowup} from './sim41-carlie-followup.js'
-import {projectV41CarlieLowStar} from './sim41-carlie-low-star.js'
 import {applyMarshallStageVeto} from './sim41-marshall-stage.js'
-import {linkSwiftPursuit,applySwiftStageVeto,projectV41SwiftLowStar,finalizeV41SwiftLowStar} from './sim41-swift-pursuit.js'
+import {linkSwiftPursuit,applySwiftStageVeto} from './sim41-swift-pursuit.js'
 import {applyMarshallLow,marshallCommandSide,safeMarshallLowBattle,marshallPeerFromSources} from './sim41-marshall-low-command.js'
 import { applySarahSubmax } from './sim41-sarah-ally-amount.js'
 import { williamsTopScopes, williamsTopReceipt } from './sim41-williams-top-window.js'
@@ -51,8 +50,6 @@ import { openedMarshallTeamAttackWindows } from './sim41-marshall-team-attack-wi
 import { applyWilliamsLow } from './sim41-williams-low-iron-will.js'
 import { applyV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js'
 import { applyV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
-import { projectV41WilliamsLowStar } from './sim41-williams-low-star.js'
-import { projectV41LuciusLowStar } from './sim41-lucius-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -312,45 +309,6 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       applied.push({side:j,slot:u.slot,...next.applied});return next.unit
     })
   }
-  // Low-star Dual-string Rocket (501900-501903): a V4.1-only table
-  // projection. The lower-star normal has no measured skill-model row, so it
-  // is compiled here from its declared star tier and the fitted five-star
-  // donor. Five-star 501905 and the fitted 501904 row are untouched. No buff
-  // is projected, so this is not gated on useBuffs (unlike the five-star link).
-  if (!isDemo) for (const [side, roster] of pair.entries()) {
-    const raw = heroesOf(roster)
-    lineups[side] = lineups[side].map((unit, i) => {
-      const trial = projectV41CarlieLowStar(raw[i], unit, i)
-      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
-      return trial.unit
-    })
-  }
-  // Low-star Stun Bomb II (500740-500744): a V4.1-only table projection.
-  // The carried lower-star normal has no measured skill-model row, so it is
-  // compiled here from its declared star tier and the fitted five-star donor.
-  // Five-star 500745, base 500700-500705 and the other EW families are
-  // untouched. No buff is projected, so this is not gated on useBuffs.
-  if (!isDemo) for (const [side, roster] of pair.entries()) {
-    const raw = heroesOf(roster)
-    lineups[side] = lineups[side].map((unit, i) => {
-      const trial = projectV41WilliamsLowStar(raw[i], unit, i)
-      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
-      return trial.unit
-    })
-  }
-  // Low-star Lightning Triple Strike II (502140-502144): a V4.1-only table
-  // projection. The carried lower-star normal has no measured skill-model row,
-  // so it is compiled here from its declared star tier and the fitted five-star
-  // 502145 donor. Five-star 502145, the base 502100 family and the 502180/502190
-  // aid children are untouched. No buff is projected, so this is not gated on useBuffs.
-  if (!isDemo) for (const [side, roster] of pair.entries()) {
-    const raw = heroesOf(roster)
-    lineups[side] = lineups[side].map((unit, i) => {
-      const trial = projectV41LuciusLowStar(raw[i], unit, i)
-      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
-      return trial.unit
-    })
-  }
   // Power Armor's tactic branch is a declaration, not a second damage reduction.
   const murphyTactic=Object.hasOwn(opts,'murphyTacticReports')?opts.murphyTacticReports:opts.openedReports
   if(!isDemo&&useBuffs&&Array.isArray(murphyTactic)&&murphyTactic.length===2)for(const [side,p] of pair.entries()){
@@ -363,28 +321,9 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const receipt=linkCarlieFollowup(p,carlieReports[side],lineups[side])
     if(receipt)applied.push({side,...receipt})
   }
-  // Low-star Weakness Targeting II (501550-501554): a V4.1-only table
-  // projection. The carried low-star tactic has no measured skill-model row, so
-  // it is compiled here from its declared star tier and source clock. The
-  // five-star origin-bound link below is unchanged and never applied to it.
-  // Buffs-off keeps the stock forecast, exactly as the five-star link does.
-  const swiftLow = []
-  if (!isDemo && useBuffs) for (const [side, roster] of pair.entries()) {
-    const raw = heroesOf(roster)
-    lineups[side] = lineups[side].map((unit, i) => {
-      const trial = projectV41SwiftLowStar(raw[i], unit, i)
-      if (trial.projected) swiftLow.push({ side, projected: trial.projected })
-      return trial.unit
-    })
-  }
   let swiftAllUnits
   const swiftPeers = useBuffs ?
     ()=>swiftAllUnits??=lineups.map((heroes,j)=>[...heroes,...supportOf(pair[j])]) : null
-  for (const row of swiftLow) {
-    const unit = lineups[row.side][row.projected.slot - 1]
-    const receipt = finalizeV41SwiftLowStar(row.projected, unit, swiftPeers, row.side)
-    if (receipt) applied.push({ side: row.side, ...receipt })
-  }
   const swiftReports=Object.hasOwn(opts,'swiftPursuitReports')?opts.swiftPursuitReports:opts.openedReports
   if(!isDemo&&Array.isArray(swiftReports)&&swiftReports.length===2)for(const [side,p] of pair.entries()){
     const receipt=linkSwiftPursuit(p,swiftReports[side],lineups[side],swiftPeers,side)

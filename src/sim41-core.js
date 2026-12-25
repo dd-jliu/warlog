@@ -529,13 +529,9 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 // One self grant per linked tactic, not per hit, projectile or
                 // unrelated cast. Replace the old 75151 grant, never multiply it
                 // again. Keep the fitted dealt-state denominator/exponent and RNG.
-                // Steps are additive until battle end and uncapped per the tooltip:
-                // 10% (4/5-star) or 5% (2/3-star through stackDivisor 20). Archive
-                // 1.0.328's max_level=4 conflicts; follow the tooltip per ruling.
                 const own=carried[side][selected]
                 const stacks=(own.get(buff.id)?.swiftStacks??0)+1
-                const divisor=link.stackDivisor??10
-                own.set(buff.id,{until:Infinity,swiftStacks:stacks,effects:new Map([[75151,stacks/divisor]])})
+                own.set(buff.id,{until:Infinity,swiftStacks:stacks,effects:new Map([[75151,stacks/10]])})
               } else {
                 carried[side][selected].set(buff.id, { until: at + buff.every, effects: buff.effects })
                 // This is a real 76051 write by the owner's support tactic, not
