@@ -160,16 +160,16 @@ export function isV41KimberlyBarrageVolleyReceipt(x) {
 }
 
 const TEXT = {
-  zh: (entries, ms, ratio, reports, casts) =>
-    '每次 ' + ms + ' 毫秒释放按 ' + entries + ' 个弹体条目结算为多目标齐射，每次命中沿用已拟合的单条伤害系数 ' + ratio +
+  zh: (ms, ratio, reports, casts) =>
+    '每次 ' + ms + ' 毫秒释放按战报已验证条目数结算为多目标齐射，每次命中沿用已拟合的单条伤害系数 ' + ratio +
     '，目标按实测站位权重有放回抽取；真实战报已验证释放时钟、条目数与多目标结构（' + reports + ' 份战报、' + casts +
     ' 次施放），到达时序与逐弹目标顺序未模拟。',
-  en: (entries, ms, ratio, reports, casts) =>
-    'each ' + ms + ' ms release resolves ' + entries + ' projectile entries as a multi-target volley; every hit reuses the fitted per-entry damage ratio ' +
+  en: (ms, ratio, reports, casts) =>
+    'each ' + ms + ' ms release resolves the battle-report-verified number of projectile entries as a multi-target volley; every hit reuses the fitted per-entry damage ratio ' +
     ratio + ' and draws targets with replacement by the measured slot weights. Battle reports verified the release clock, entry count and multi-target structure (' +
     reports + ' reports, ' + casts + ' casts); arrival timing and per-projectile target order are not simulated.',
-  de: (entries, ms, ratio, reports, casts) =>
-    'Jede Freigabe im Abstand von ' + ms + ' ms rechnet ' + entries + ' Projektil-Einträge als Mehrziel-Salve ab; jeder Treffer nutzt das angepasste Schadensverhältnis je Eintrag ' +
+  de: (ms, ratio, reports, casts) =>
+    'Jede Freigabe im Abstand von ' + ms + ' ms rechnet die durch Kampfberichte bestätigte Zahl der Projektil-Einträge als Mehrziel-Salve ab; jeder Treffer nutzt das angepasste Schadensverhältnis je Eintrag ' +
     ratio + ' und zieht Ziele mit Zurücklegen nach den gemessenen Position-Gewichten. Kampfberichte belegten Freigabe-Takt, Eintragszahl und Mehrziel-Struktur (' +
     reports + ' Berichte, ' + casts + ' Einsätze); Ankunftszeitpunkt und Zielreihenfolge je Projektil werden nicht simuliert.'
 }
@@ -185,7 +185,7 @@ export function v41KimberlyBarrageVolleyNotes(applied, lang = 'en') {
     const rawLabel = skillName(x.skillId, locale)
     const label = String(rawLabel || '').replace(/<[^>]*>/g, '')
       .replace(/^(?:\[[^\]]*\]|【[^】]*】)\s*/, '') || 'Barrage Strike II'
-    const detail = TEXT[locale](number.format(x.entryCount), number.format(x.firstCastMs), ratio,
+    const detail = TEXT[locale](number.format(x.firstCastMs), ratio,
       number.format(REPORTS), number.format(CASTS))
     return 'AB'[x.side] + ' ' + actor + ' · ' + label + (locale === 'zh' ? '：' : ': ') + detail
   })
