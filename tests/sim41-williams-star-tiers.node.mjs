@@ -116,6 +116,7 @@ for(const star of [0,1,2,3,4]) test('tier '+star+': real rank, declared 1350 ms 
  assert.equal(rc.evidence,'skill-table-estimate');assert.equal(rc.reportVerified,false)
  assert.equal(rc.sourceVersion,'1.0.328')
  assert.match(rc.sourceNote,/fitted 5-star 500745 ratio 0\.7701591153187067/)
+ assert.match(rc.sourceNote,/Target selection inherits the fitted five-star 500745 target rule \(odd 1 \/ even 2, fitted accuracy 0\.934\) and its slot\/Gorilla weights and buff state, and was not separately validated for lower stars/)
  assert.match(rc.sourceNote,/Not independently cross-checked against the 1\.0\.328 tables_lua archive/)
  assert.match(rc.sourceNote,/Skill-table estimate, not report-confirmed/)
  assert.ok(near(rc.damageRatioFactor,t.dr/FIVE_DR),'tier factor '+rc.damageRatioFactor)
@@ -292,6 +293,10 @@ for(const lang of ['en','de','zh']) test('notes are complete for low tiers: '+la
   const injected=v41WilliamsOverwhelmNotes(applied,lang)
   assert.ok(injected.includes(lines[0]),'UI note injection must include the low-star line')
   assert.match(injected.find(s=>re[lang].test(s))??'',re[lang])
+  const targetRe={en:/Target selection inherits the five-star 500745 target rule \(odd 1 \/ even 2\)/,
+   de:/Die Zielauswahl übernimmt die Zielregel des 5-Sterne-Angriffs 500745 \(ungerade 1 \/ gerade 2\)/,
+   zh:/目标选择沿用五星 500745 的目标规则（奇数位 1 \/ 偶数位 2）/}[lang]
+  assert.match(injected.find(s=>targetRe.test(s))??'',targetRe)
  }
  assert.deepEqual(williamsLowStarNotes(run(fixture({star:5})).engineExperiment.applied,lang),[])
 })

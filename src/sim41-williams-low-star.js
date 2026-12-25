@@ -21,7 +21,7 @@ const LOW_STARS={
  500743:{star:3,nr:16,ml:10,dr:2.2},
  500744:{star:4,nr:21,ml:20,dr:2.85},
 }
-const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted 5-star 500745 ratio 0.7701591153187067 * (declared dr / 5-star dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 500740-500744, 1350 ms source clock. Star tiers replace, never add. Carried 500740-500744 implies EW1 or higher: EW1 replaces base 500700 with the 500740 family. Not independently cross-checked against the 1.0.328 tables_lua archive. Skill-table estimate, not report-confirmed.'
+const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted 5-star 500745 ratio 0.7701591153187067 * (declared dr / 5-star dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 500740-500744, 1350 ms source clock. Star tiers replace, never add. Target selection inherits the fitted five-star 500745 target rule (odd 1 / even 2, fitted accuracy 0.934) and its slot/Gorilla weights and buff state, and was not separately validated for lower stars. Carried 500740-500744 implies EW1 or higher: EW1 replaces base 500700 with the 500740 family. Not independently cross-checked against the 1.0.328 tables_lua archive. Skill-table estimate, not report-confirmed.'
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 const source=()=>heroSkills[HERO]?.skills??[]
 const def=id=>source().find(s=>s.id===id)
@@ -106,6 +106,10 @@ export function williamsLowStarNotes(xs,lang){
    en:'Star '+x.star+' normal (skill Lv.'+x.skillLv+'): '+pct+'% of the five-star damage ratio; star tiers replace, never add (skill-table estimate).',
    de:'Standardangriff mit '+x.star+' Sternen (Skill-Stufe '+x.skillLv+'): '+pct+' % des 5-Sterne-Schadensverhältnisses; Sternstufen ersetzen, addieren nie (Schätzung aus der Skilltabelle).',
    zh:x.star+'星普攻（技能等级'+x.skillLv+'）：五星伤害系数的'+pct+'%；星级层级替换而不累加（技能表估算）。'}[l]
-  return 'AB'[x.side]+' '+(heroes[HERO][l]??heroes[HERO].name)+' · '+label+': '+head+fixedReferenceDisclosure(l,true)
+  const target={
+   en:' Target selection inherits the five-star 500745 target rule (odd 1 / even 2).',
+   de:' Die Zielauswahl übernimmt die Zielregel des 5-Sterne-Angriffs 500745 (ungerade 1 / gerade 2).',
+   zh:' 目标选择沿用五星 500745 的目标规则（奇数位 1 / 偶数位 2）。'}[l]
+  return 'AB'[x.side]+' '+(heroes[HERO][l]??heroes[HERO].name)+' · '+label+': '+head+target+fixedReferenceDisclosure(l,true)
  })
 }
