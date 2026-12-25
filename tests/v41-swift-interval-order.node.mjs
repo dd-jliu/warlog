@@ -61,8 +61,16 @@ function checkedNativeCore(source) {
   // The actual transform, HP-debit mutation rejection and numeric checks remain.
   // WL-383 adds a source-bound sole-holder Lucius aid seam only. This
   // fixture has no qualified link; retain the exact original assertions.
+  // V4.1-only runtime volley for Kimberly's carried 500955: a single guarded
+  // target-draw branch runs only when a compiled skill carries an integer
+  // volley > 1. This Swift/Lucius fixture has no Kimberly and no skill with a
+  // volley field, so its clock, payments, shield ledger, draws and RNG are
+  // unchanged; independent exact reverse of the volley patch restores c939
+  // core b043f6b962f37c7e69cf86a4af409595153749af4ee44e3c335dde5b783b0ba4.
+  // Reversing the approved local release patch restores 202ccd1 core
+  // 5ad513bde358fc17bf78dee69eba4524a0a06e5a3d28dc44eca0ad3739225fc6.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'b043f6b962f37c7e69cf86a4af409595153749af4ee44e3c335dde5b783b0ba4','native core drift; review fixture transform before running')
+    '92968f59353b3cf58a7b8150555bc0cdeb26ee52ccba7231c81cdd8ac6da7349','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

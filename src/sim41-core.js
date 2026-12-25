@@ -313,13 +313,31 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           ctx.hp[k + 1] = hp[foeSide][k]
         }
         let targets = []
+        // V4.1 runtime volley (Kimberly 500955): a named count of weighted
+        // hits drawn with replacement instead of distinct declared targets.
+        // Only a compiled skill carrying an integer volley > 1 takes this path;
+        // every other skill keeps the stock draw and RNG order below.
+        const volley = Number.isSafeInteger(sk.volley) && sk.volley > 1
+        if (volley) {
+          const pool = live
+            .map(k => ({ k, w: (units[foeSide][k].slot === GORILLA_SLOT ? sk.gorilla : sk.slots[k + 1]) || 0 }))
+            .filter(p => p.w > 0)
+          for (let n = 0; n < sk.volley && pool.length; n++) {
+            const total = pool.reduce((x, p) => x + p.w, 0)
+            if (!(total > 0)) break
+            let r = rand() * total
+            let i = 0
+            while (i < pool.length - 1 && (r -= pool[i].w) > 0) i++
+            targets.push(pool[i].k)
+          }
+        }
         // A rule only orders the hero slots, so a skill that also lands on the Gorilla draws its
         // targets from the measured weights instead.
-        if (sk.rule && sk.enemyCount === 1 && !(sk.gorilla > 0 && live.length > heroLive.length)) {
+        if (!volley && sk.rule && sk.enemyCount === 1 && !(sk.gorilla > 0 && live.length > heroLive.length)) {
           const pick = pickTarget(sk.rule, me.slot, ctx)
           if (pick !== undefined) targets = [pick - 1]
         }
-        if (!targets.length) {
+        if (!volley && !targets.length) {
           // Otherwise the target is drawn from the slots the log shows this skill hitting.
           const pool = live
             .map(k => ({ k, w: (units[foeSide][k].slot === GORILLA_SLOT ? sk.gorilla : sk.slots[k + 1]) || 0 }))

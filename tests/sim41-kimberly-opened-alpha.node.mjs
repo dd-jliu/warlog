@@ -68,7 +68,7 @@ test('real Alpha wrapper uses any opened exact original; V4 and an unrelated lin
   assert.equal(actorsDoing(stock, C).length, 2)
   assert.deepEqual(actorsDoing(forecast, C), [])
   assert.deepEqual(actorsDoing(forecast, B).map(x => x.t), [9090, 9090])
-  assert(actorsDoing(forecast, B).every(e => e.hits.length === 1))
+  assert(actorsDoing(forecast, B).every(e => e.hits.length === 16))
   assert.deepEqual(forecast.trace.filter(x => x.t < 3100), stock.trace.filter(x => x.t < 3100))
   assert.deepEqual(mechanical(forecast), mechanical(alpha(sides.map(p => ({
     ...p, heroes: p.heroes.map(h => h.id !== H ? h : { ...h, skills: h.skills.filter(s => s.skillId !== C) })

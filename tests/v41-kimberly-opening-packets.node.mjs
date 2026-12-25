@@ -23,17 +23,24 @@ test('native V4 and V4.1 cannot emit the two already-exposed unmarked opening pa
     const fixture={side:w.casterSide,slot:w.casterSlot,gorilla,seed}
     const stock=nativeOpening({...fixture,engine:'v4'}), alpha=nativeOpening({...fixture,engine:'v4.1'})
     assert.equal(alpha.engine,'v4.1')
-    assert.deepEqual({...alpha,engine:'v4'},stock)
+    assert.deepEqual(alpha.schedule,stock.schedule)
     assert.deepEqual(alpha.schedule.barrage,{firstMs:9090,repeatMs:9090,enemyCount:1,ratio:.0887,buffs:0,shield:false})
+    // V4 keeps the fitted single-entry dispatch; V4.1 expands the same release
+    // into a 16-entry volley without moving its clock or fitted ratio.
+    assert.equal(stock.barrage.length,1)
+    assert.equal(stock.barrage[0].positive.length,1)
     assert.equal(alpha.barrage.length,1)
-    assert.equal(alpha.barrage[0].positive.length,1)
-    assert.equal(alpha.barrage[0].positive[0].critical,false)
-    assert.equal(alpha.barrage[0].positive[0].absorbed,0)
+    assert.equal(alpha.barrage[0].timeMs,9090)
+    assert.equal(alpha.barrage[0].positive.length,16)
+    assert(alpha.barrage[0].positive.every(x=>x.gross>0 && x.critical===false && x.absorbed===0))
+    const before9090=x=>x.timeMs<9090
+    assert.deepEqual(alpha.normal.filter(before9090),stock.normal.filter(before9090))
+    assert.deepEqual(alpha.timer.filter(before9090),stock.timer.filter(before9090))
     assert.deepEqual(alpha.normal.map(x=>x.timeMs),[1550,3100,4650,6200,7750,9300,10850])
     assert(alpha.normal.every(x=>x.positive.length===1 && x.positive[0].gross>0))
     assert.deepEqual(alpha.timer,[{timeMs:3100,positive:[]}])
     const score=compareOpening(alpha,w)
-    assert.deepEqual([score.nativePositivePacketsAtRelease,score.nativePositivePacketsInObservedInterval],[1,0])
+    assert.deepEqual([score.nativePositivePacketsAtRelease,score.nativePositivePacketsInObservedInterval],[16,0])
     assert.equal(score.observedPositivePacketsInObservedInterval,w.scope==='ordinary-A'?16:20)
     assert.equal(score.observedDistinctRecipients,w.scope==='ordinary-A'?6:5)
   }
@@ -47,7 +54,8 @@ test('native async entry agrees and skill level, weapon metadata or inert-clock 
       const row=nativeOpening(o)
       assert.deepEqual(await nativeOpeningAsync(o),row)
       assert.equal(row.schedule.barrage.ratio,.0887)
-      assert.equal(compareOpening(row,w).nativePositivePacketsAtRelease,1)
+      assert.equal(row.barrage[0].positive.length,16)
+      assert.equal(compareOpening(row,w).nativePositivePacketsAtRelease,16)
       if (choice.includeTimer===false) assert.deepEqual(row.timer,[])
     }
   }
