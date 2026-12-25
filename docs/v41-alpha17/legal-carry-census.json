@@ -1,0 +1,5226 @@
+{
+  "schema": "warlog/gold17-legal-carry-census-v1",
+  "source": {
+    "sourceVersion": "1.0.328",
+    "catalogSnapshot": "8a79c161a9d1b8ed9271cb9a094271d0acc0a932",
+    "catalogSha256": "369d9263022d215987f10e1773a2bb2689dc7e149e7c18de66102608b088c050",
+    "auditHelperSha256": "2689959f8fdd294d290e174e748903e2cbd56e7937a0dafa65cb71f505265f4c",
+    "archiveSha256": "f53659712df444fcf97f50e13ab9a6426bb3618ee258b37871f10e3a89e4486f",
+    "localeSha256": "cea34a24d1fd0e70c3e6cdf604181bc53aa55df39733169886cb37add2f9072d",
+    "tablesSha256": {
+      "lw_hero": "aeeb35c7c215e10d6117e5979336876165acb92fb6b922a793e18cfcb2f59d05",
+      "lw_hero_unique_weapon": "edf10249df323a79e5d7619d2c0aade9a292057ffb63e5498a09d003cbfd20bc",
+      "lw_hero_skill": "8dfe281cbd63960bd9635f9d1ffa76716a18c2ca90ce84076f4539d44f3152f5",
+      "lw_hero_skill_effect_pvp": "5043a8953061a3d9b1c6f1121a9373af0a86a416cf963b36dfdbb4cf673d0a1a",
+      "lw_buff": "9c52e9374da41f516d161c3c13b1e53b4af847938df9497eb8dc8b21869601d8"
+    },
+    "localeReleaseAssociationVerified": false
+  },
+  "scope": {
+    "sourceDefinitions": 718,
+    "sourceGroups": 168,
+    "ordinaryStarEwFamilies": 40,
+    "ewStageRows": 450,
+    "seasonDeferral": {
+      "userReportedS4ToS5HeroIds": [
+        50010,
+        50014,
+        50020
+      ],
+      "alreadyInactiveSubFive": 40
+    },
+    "currentServerVerified": false,
+    "runtimeCoverage": false,
+    "independentCastCount": false
+  },
+  "localeUnlockKeys": {
+    "hero_unique_weapon_tips1": "1. Exclusive Weapon systems will be available for heroes who reach a 5-star tier once the Warzone enters the S1 season.\n2. Every UR Hero comes with a unique Exclusive Weapon, though the availability times differ for each hero.\n3. To activate and upgrade Exclusive Weapons, you'll need to use specific shards associated with each hero's weapon.\n4. Exclusive weapons unlock new vehicle appearances and skills at levels 1, 10, 20, and 30.\n5. Upgrading exclusive weapons significantly boosts various attributes and increases the maximum levels of existing skills.",
+    "activity_hero_change_unique_weapon_lock_tips": "Temporarily locked and inactive in battle. Upgrade to 5 stars to reactivate exclusive weapon.",
+    "activity_hero_change_cofirm_unique_weapon_tips_2": "This will remain locked until the hero reaches 5 stars"
+  },
+  "sourceRoleCounts": {
+    "base-replaced": 186,
+    "base-retained": 222,
+    "direct-EW": 291,
+    "non-direct": 19
+  },
+  "bucketCounts": {
+    "residual-definition": 469,
+    "inactive-sub-five-star-EW": 200,
+    "unknown-or-auxiliary": 32,
+    "season-deferred-EW": 17
+  },
+  "bucketIds": {
+    "inactive-sub-five-star-EW": [
+      500640,
+      500641,
+      500642,
+      500643,
+      500644,
+      500650,
+      500651,
+      500652,
+      500653,
+      500654,
+      500740,
+      500741,
+      500742,
+      500743,
+      500744,
+      500750,
+      500751,
+      500752,
+      500753,
+      500754,
+      500770,
+      500771,
+      500772,
+      500773,
+      500774,
+      500840,
+      500841,
+      500842,
+      500843,
+      500844,
+      500850,
+      500851,
+      500852,
+      500853,
+      500854,
+      500940,
+      500941,
+      500942,
+      500943,
+      500944,
+      500950,
+      500951,
+      500952,
+      500953,
+      500954,
+      501040,
+      501041,
+      501042,
+      501043,
+      501044,
+      501050,
+      501051,
+      501052,
+      501053,
+      501054,
+      501090,
+      501091,
+      501092,
+      501093,
+      501094,
+      501340,
+      501341,
+      501342,
+      501343,
+      501344,
+      501350,
+      501351,
+      501352,
+      501353,
+      501354,
+      501370,
+      501371,
+      501372,
+      501373,
+      501374,
+      501440,
+      501441,
+      501442,
+      501443,
+      501444,
+      501450,
+      501451,
+      501452,
+      501453,
+      501454,
+      501460,
+      501461,
+      501462,
+      501463,
+      501464,
+      501540,
+      501541,
+      501542,
+      501543,
+      501544,
+      501550,
+      501551,
+      501552,
+      501553,
+      501554,
+      501640,
+      501641,
+      501642,
+      501643,
+      501644,
+      501650,
+      501651,
+      501652,
+      501653,
+      501654,
+      501660,
+      501661,
+      501662,
+      501663,
+      501664,
+      501670,
+      501671,
+      501672,
+      501673,
+      501674,
+      501740,
+      501741,
+      501742,
+      501743,
+      501744,
+      501750,
+      501751,
+      501752,
+      501753,
+      501754,
+      501760,
+      501761,
+      501762,
+      501763,
+      501764,
+      501770,
+      501771,
+      501772,
+      501773,
+      501774,
+      501840,
+      501841,
+      501842,
+      501843,
+      501844,
+      501850,
+      501851,
+      501852,
+      501853,
+      501854,
+      501940,
+      501941,
+      501942,
+      501943,
+      501944,
+      501950,
+      501951,
+      501952,
+      501953,
+      501954,
+      502040,
+      502041,
+      502042,
+      502043,
+      502044,
+      502050,
+      502051,
+      502052,
+      502053,
+      502054,
+      502140,
+      502141,
+      502142,
+      502143,
+      502144,
+      502150,
+      502151,
+      502152,
+      502153,
+      502154,
+      502160,
+      502161,
+      502162,
+      502163,
+      502164,
+      502240,
+      502241,
+      502242,
+      502243,
+      502244,
+      502250,
+      502251,
+      502252,
+      502253,
+      502254,
+      502260,
+      502261,
+      502262,
+      502263,
+      502264
+    ],
+    "residual-definition": [
+      500600,
+      500601,
+      500602,
+      500603,
+      500604,
+      500605,
+      500610,
+      500611,
+      500612,
+      500613,
+      500614,
+      500615,
+      500620,
+      500621,
+      500622,
+      500623,
+      500624,
+      500625,
+      500630,
+      500631,
+      500632,
+      500633,
+      500634,
+      500635,
+      500645,
+      500655,
+      500660,
+      500661,
+      500662,
+      500663,
+      500664,
+      500700,
+      500701,
+      500702,
+      500703,
+      500704,
+      500705,
+      500710,
+      500711,
+      500712,
+      500713,
+      500714,
+      500715,
+      500720,
+      500721,
+      500722,
+      500723,
+      500724,
+      500725,
+      500730,
+      500731,
+      500732,
+      500733,
+      500734,
+      500735,
+      500745,
+      500755,
+      500760,
+      500775,
+      500800,
+      500801,
+      500802,
+      500803,
+      500804,
+      500805,
+      500810,
+      500811,
+      500812,
+      500813,
+      500814,
+      500815,
+      500820,
+      500821,
+      500822,
+      500823,
+      500824,
+      500825,
+      500830,
+      500831,
+      500832,
+      500833,
+      500834,
+      500835,
+      500845,
+      500855,
+      500860,
+      500861,
+      500862,
+      500900,
+      500901,
+      500902,
+      500903,
+      500904,
+      500905,
+      500910,
+      500911,
+      500912,
+      500913,
+      500914,
+      500915,
+      500920,
+      500921,
+      500922,
+      500923,
+      500924,
+      500925,
+      500930,
+      500931,
+      500932,
+      500933,
+      500934,
+      500935,
+      500945,
+      500955,
+      500960,
+      500970,
+      501000,
+      501001,
+      501002,
+      501003,
+      501004,
+      501005,
+      501010,
+      501011,
+      501012,
+      501013,
+      501014,
+      501015,
+      501020,
+      501021,
+      501022,
+      501023,
+      501024,
+      501025,
+      501030,
+      501031,
+      501032,
+      501033,
+      501034,
+      501035,
+      501300,
+      501301,
+      501302,
+      501303,
+      501304,
+      501305,
+      501310,
+      501311,
+      501312,
+      501313,
+      501314,
+      501315,
+      501320,
+      501321,
+      501322,
+      501323,
+      501324,
+      501325,
+      501330,
+      501331,
+      501332,
+      501333,
+      501334,
+      501335,
+      501345,
+      501355,
+      501360,
+      501361,
+      501362,
+      501375,
+      501400,
+      501401,
+      501402,
+      501403,
+      501404,
+      501405,
+      501410,
+      501411,
+      501412,
+      501413,
+      501414,
+      501415,
+      501420,
+      501421,
+      501422,
+      501423,
+      501424,
+      501425,
+      501430,
+      501431,
+      501432,
+      501433,
+      501434,
+      501435,
+      501500,
+      501501,
+      501502,
+      501503,
+      501504,
+      501505,
+      501510,
+      501511,
+      501512,
+      501513,
+      501514,
+      501515,
+      501520,
+      501521,
+      501522,
+      501523,
+      501524,
+      501525,
+      501530,
+      501531,
+      501532,
+      501533,
+      501534,
+      501535,
+      501545,
+      501555,
+      501560,
+      501561,
+      501562,
+      501600,
+      501601,
+      501602,
+      501603,
+      501604,
+      501605,
+      501610,
+      501611,
+      501612,
+      501613,
+      501614,
+      501615,
+      501620,
+      501621,
+      501622,
+      501623,
+      501624,
+      501625,
+      501630,
+      501631,
+      501632,
+      501633,
+      501634,
+      501635,
+      501645,
+      501655,
+      501665,
+      501675,
+      501700,
+      501701,
+      501702,
+      501703,
+      501704,
+      501705,
+      501710,
+      501711,
+      501712,
+      501713,
+      501714,
+      501715,
+      501720,
+      501721,
+      501722,
+      501723,
+      501724,
+      501725,
+      501730,
+      501731,
+      501732,
+      501733,
+      501734,
+      501735,
+      501745,
+      501755,
+      501765,
+      501775,
+      501800,
+      501801,
+      501802,
+      501803,
+      501804,
+      501805,
+      501810,
+      501811,
+      501812,
+      501813,
+      501814,
+      501815,
+      501820,
+      501821,
+      501822,
+      501823,
+      501824,
+      501825,
+      501830,
+      501831,
+      501832,
+      501833,
+      501834,
+      501835,
+      501845,
+      501855,
+      501860,
+      501861,
+      501900,
+      501901,
+      501902,
+      501903,
+      501904,
+      501905,
+      501910,
+      501911,
+      501912,
+      501913,
+      501914,
+      501915,
+      501920,
+      501921,
+      501922,
+      501923,
+      501924,
+      501925,
+      501930,
+      501931,
+      501932,
+      501933,
+      501934,
+      501935,
+      501945,
+      501955,
+      501960,
+      501961,
+      501962,
+      501963,
+      502000,
+      502001,
+      502002,
+      502003,
+      502004,
+      502005,
+      502010,
+      502011,
+      502012,
+      502013,
+      502014,
+      502015,
+      502020,
+      502021,
+      502022,
+      502023,
+      502024,
+      502025,
+      502030,
+      502031,
+      502032,
+      502033,
+      502034,
+      502035,
+      502100,
+      502101,
+      502102,
+      502103,
+      502104,
+      502105,
+      502110,
+      502111,
+      502112,
+      502113,
+      502114,
+      502115,
+      502120,
+      502121,
+      502122,
+      502123,
+      502124,
+      502125,
+      502130,
+      502131,
+      502132,
+      502133,
+      502134,
+      502135,
+      502145,
+      502155,
+      502165,
+      502170,
+      502180,
+      502190,
+      502200,
+      502201,
+      502202,
+      502203,
+      502204,
+      502205,
+      502210,
+      502211,
+      502212,
+      502213,
+      502214,
+      502215,
+      502220,
+      502221,
+      502222,
+      502223,
+      502224,
+      502225,
+      502230,
+      502231,
+      502232,
+      502233,
+      502234,
+      502235,
+      502245,
+      502255,
+      502265,
+      502270,
+      502280,
+      502290,
+      502600,
+      502601,
+      502602,
+      502603,
+      502604,
+      502605,
+      502610,
+      502611,
+      502612,
+      502613,
+      502614,
+      502615,
+      502620,
+      502621,
+      502622,
+      502623,
+      502624,
+      502625,
+      502630,
+      502631,
+      502632,
+      502633,
+      502634,
+      502635,
+      502700,
+      502701,
+      502702,
+      502703,
+      502704,
+      502705,
+      502710,
+      502711,
+      502712,
+      502713,
+      502714,
+      502715,
+      502720,
+      502721,
+      502722,
+      502723,
+      502724,
+      502725,
+      502730,
+      502731,
+      502732,
+      502733,
+      502734,
+      502735
+    ],
+    "season-deferred-EW": [
+      501045,
+      501055,
+      501060,
+      501070,
+      501080,
+      501095,
+      501445,
+      501455,
+      501465,
+      501470,
+      502045,
+      502055,
+      502060,
+      502080,
+      502081,
+      502090,
+      502091
+    ],
+    "unknown-or-auxiliary": [
+      500699,
+      500780,
+      500790,
+      500799,
+      500899,
+      500999,
+      501099,
+      501399,
+      501480,
+      501499,
+      501599,
+      501680,
+      501681,
+      501682,
+      501683,
+      501684,
+      501685,
+      501699,
+      501780,
+      501781,
+      501782,
+      501783,
+      501784,
+      501785,
+      501799,
+      501899,
+      501964,
+      501965,
+      501999,
+      502099,
+      502199,
+      502299
+    ]
+  },
+  "residualSubclasses": {
+    "superSensingOpeningStat": [
+      500630,
+      500631,
+      500632,
+      500633,
+      500634,
+      500635,
+      500730,
+      500731,
+      500732,
+      500733,
+      500734,
+      500735,
+      500830,
+      500831,
+      500832,
+      500833,
+      500834,
+      500835,
+      500930,
+      500931,
+      500932,
+      500933,
+      500934,
+      500935,
+      501030,
+      501031,
+      501032,
+      501033,
+      501034,
+      501035,
+      501330,
+      501331,
+      501332,
+      501333,
+      501334,
+      501335,
+      501430,
+      501431,
+      501432,
+      501433,
+      501434,
+      501435,
+      501530,
+      501531,
+      501532,
+      501533,
+      501534,
+      501535,
+      501630,
+      501631,
+      501632,
+      501633,
+      501634,
+      501635,
+      501730,
+      501731,
+      501732,
+      501733,
+      501734,
+      501735,
+      501830,
+      501831,
+      501832,
+      501833,
+      501834,
+      501835,
+      501930,
+      501931,
+      501932,
+      501933,
+      501934,
+      501935,
+      502030,
+      502031,
+      502032,
+      502033,
+      502034,
+      502035,
+      502130,
+      502131,
+      502132,
+      502133,
+      502134,
+      502135,
+      502230,
+      502231,
+      502232,
+      502233,
+      502234,
+      502235,
+      502630,
+      502631,
+      502632,
+      502633,
+      502634,
+      502635,
+      502730,
+      502731,
+      502732,
+      502733,
+      502734,
+      502735
+    ],
+    "monsterOnly": [
+      502720,
+      502721,
+      502722,
+      502723,
+      502724,
+      502725
+    ]
+  },
+  "unknownOrAuxiliaryReasons": {
+    "500699": "no base/EW direct grant; activation owner unproven",
+    "500780": "ordered EW list 507780 conflicts with explicit addition 500780",
+    "500790": "no base/EW direct grant; activation owner unproven",
+    "500799": "no base/EW direct grant; activation owner unproven",
+    "500899": "no base/EW direct grant; activation owner unproven",
+    "500999": "no base/EW direct grant; activation owner unproven",
+    "501099": "no base/EW direct grant; activation owner unproven",
+    "501399": "no base/EW direct grant; activation owner unproven",
+    "501480": "no base/EW direct grant; activation owner unproven",
+    "501499": "no base/EW direct grant; activation owner unproven",
+    "501599": "no base/EW direct grant; activation owner unproven",
+    "501680": "six maxStar=0/nr=1 Specialist definitions; exact carry resolver unproven",
+    "501681": "six maxStar=0/nr=1 Specialist definitions; exact carry resolver unproven",
+    "501682": "six maxStar=0/nr=1 Specialist definitions; exact carry resolver unproven",
+    "501683": "six maxStar=0/nr=1 Specialist definitions; exact carry resolver unproven",
+    "501684": "six maxStar=0/nr=1 Specialist definitions; exact carry resolver unproven",
+    "501685": "six maxStar=0/nr=1 Specialist definitions; exact carry resolver unproven",
+    "501699": "no base/EW direct grant; activation owner unproven",
+    "501780": "six maxStar=0/nr=1 Specialist definitions; exact carry resolver unproven",
+    "501781": "six maxStar=0/nr=1 Specialist definitions; exact carry resolver unproven",
+    "501782": "six maxStar=0/nr=1 Specialist definitions; exact carry resolver unproven",
+    "501783": "six maxStar=0/nr=1 Specialist definitions; exact carry resolver unproven",
+    "501784": "six maxStar=0/nr=1 Specialist definitions; exact carry resolver unproven",
+    "501785": "six maxStar=0/nr=1 Specialist definitions; exact carry resolver unproven",
+    "501799": "no base/EW direct grant; activation owner unproven",
+    "501899": "no base/EW direct grant; activation owner unproven",
+    "501964": "summon-dependent separate actor",
+    "501965": "summon-dependent separate actor",
+    "501999": "no base/EW direct grant; activation owner unproven",
+    "502099": "no base/EW direct grant; activation owner unproven",
+    "502199": "no base/EW direct grant; activation owner unproven",
+    "502299": "no base/EW direct grant; activation owner unproven"
+  },
+  "groups": [
+    {
+      "hero": "Murphy",
+      "heroId": 50006,
+      "groupId": 500600,
+      "role": "base-replaced",
+      "ids": [
+        500600,
+        500601,
+        500602,
+        500603,
+        500604,
+        500605
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Murphy",
+      "heroId": 50006,
+      "groupId": 500610,
+      "role": "base-replaced",
+      "ids": [
+        500610,
+        500611,
+        500612,
+        500613,
+        500614,
+        500615
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Murphy",
+      "heroId": 50006,
+      "groupId": 500620,
+      "role": "base-retained",
+      "ids": [
+        500620,
+        500621,
+        500622,
+        500623,
+        500624,
+        500625
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Murphy",
+      "heroId": 50006,
+      "groupId": 500630,
+      "role": "base-retained",
+      "ids": [
+        500630,
+        500631,
+        500632,
+        500633,
+        500634,
+        500635
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Murphy",
+      "heroId": 50006,
+      "groupId": 500640,
+      "role": "direct-EW",
+      "ids": [
+        500640,
+        500641,
+        500642,
+        500643,
+        500644,
+        500645
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Murphy",
+      "heroId": 50006,
+      "groupId": 500650,
+      "role": "direct-EW",
+      "ids": [
+        500650,
+        500651,
+        500652,
+        500653,
+        500654,
+        500655
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Murphy",
+      "heroId": 50006,
+      "groupId": 500660,
+      "role": "direct-EW",
+      "ids": [
+        500660
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Murphy",
+      "heroId": 50006,
+      "groupId": 500661,
+      "role": "direct-EW",
+      "ids": [
+        500661
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Murphy",
+      "heroId": 50006,
+      "groupId": 500662,
+      "role": "direct-EW",
+      "ids": [
+        500662
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Murphy",
+      "heroId": 50006,
+      "groupId": 500663,
+      "role": "direct-EW",
+      "ids": [
+        500663
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Murphy",
+      "heroId": 50006,
+      "groupId": 500664,
+      "role": "direct-EW",
+      "ids": [
+        500664
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Murphy",
+      "heroId": 50006,
+      "groupId": 500699,
+      "role": "non-direct",
+      "ids": [
+        500699
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Williams",
+      "heroId": 50007,
+      "groupId": 500700,
+      "role": "base-replaced",
+      "ids": [
+        500700,
+        500701,
+        500702,
+        500703,
+        500704,
+        500705
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Williams",
+      "heroId": 50007,
+      "groupId": 500710,
+      "role": "base-replaced",
+      "ids": [
+        500710,
+        500711,
+        500712,
+        500713,
+        500714,
+        500715
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Williams",
+      "heroId": 50007,
+      "groupId": 500720,
+      "role": "base-retained",
+      "ids": [
+        500720,
+        500721,
+        500722,
+        500723,
+        500724,
+        500725
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Williams",
+      "heroId": 50007,
+      "groupId": 500730,
+      "role": "base-retained",
+      "ids": [
+        500730,
+        500731,
+        500732,
+        500733,
+        500734,
+        500735
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Williams",
+      "heroId": 50007,
+      "groupId": 500740,
+      "role": "direct-EW",
+      "ids": [
+        500740,
+        500741,
+        500742,
+        500743,
+        500744,
+        500745
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Williams",
+      "heroId": 50007,
+      "groupId": 500750,
+      "role": "direct-EW",
+      "ids": [
+        500750,
+        500751,
+        500752,
+        500753,
+        500754,
+        500755
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Williams",
+      "heroId": 50007,
+      "groupId": 500760,
+      "role": "direct-EW",
+      "ids": [
+        500760
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Williams",
+      "heroId": 50007,
+      "groupId": 500770,
+      "role": "direct-EW",
+      "ids": [
+        500770,
+        500771,
+        500772,
+        500773,
+        500774,
+        500775
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Williams",
+      "heroId": 50007,
+      "groupId": 500780,
+      "role": "direct-EW",
+      "ids": [
+        500780
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Williams",
+      "heroId": 50007,
+      "groupId": 500790,
+      "role": "non-direct",
+      "ids": [
+        500790
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Williams",
+      "heroId": 50007,
+      "groupId": 500799,
+      "role": "non-direct",
+      "ids": [
+        500799
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Marshall",
+      "heroId": 50008,
+      "groupId": 500800,
+      "role": "base-replaced",
+      "ids": [
+        500800,
+        500801,
+        500802,
+        500803,
+        500804,
+        500805
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Marshall",
+      "heroId": 50008,
+      "groupId": 500810,
+      "role": "base-replaced",
+      "ids": [
+        500810,
+        500811,
+        500812,
+        500813,
+        500814,
+        500815
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Marshall",
+      "heroId": 50008,
+      "groupId": 500820,
+      "role": "base-retained",
+      "ids": [
+        500820,
+        500821,
+        500822,
+        500823,
+        500824,
+        500825
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Marshall",
+      "heroId": 50008,
+      "groupId": 500830,
+      "role": "base-retained",
+      "ids": [
+        500830,
+        500831,
+        500832,
+        500833,
+        500834,
+        500835
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Marshall",
+      "heroId": 50008,
+      "groupId": 500840,
+      "role": "direct-EW",
+      "ids": [
+        500840,
+        500841,
+        500842,
+        500843,
+        500844,
+        500845
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Marshall",
+      "heroId": 50008,
+      "groupId": 500850,
+      "role": "direct-EW",
+      "ids": [
+        500850,
+        500851,
+        500852,
+        500853,
+        500854,
+        500855
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Marshall",
+      "heroId": 50008,
+      "groupId": 500860,
+      "role": "direct-EW",
+      "ids": [
+        500860
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Marshall",
+      "heroId": 50008,
+      "groupId": 500861,
+      "role": "direct-EW",
+      "ids": [
+        500861
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Marshall",
+      "heroId": 50008,
+      "groupId": 500862,
+      "role": "direct-EW",
+      "ids": [
+        500862
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Marshall",
+      "heroId": 50008,
+      "groupId": 500899,
+      "role": "non-direct",
+      "ids": [
+        500899
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Kimberly",
+      "heroId": 50009,
+      "groupId": 500900,
+      "role": "base-replaced",
+      "ids": [
+        500900,
+        500901,
+        500902,
+        500903,
+        500904,
+        500905
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Kimberly",
+      "heroId": 50009,
+      "groupId": 500910,
+      "role": "base-replaced",
+      "ids": [
+        500910,
+        500911,
+        500912,
+        500913,
+        500914,
+        500915
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Kimberly",
+      "heroId": 50009,
+      "groupId": 500920,
+      "role": "base-retained",
+      "ids": [
+        500920,
+        500921,
+        500922,
+        500923,
+        500924,
+        500925
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Kimberly",
+      "heroId": 50009,
+      "groupId": 500930,
+      "role": "base-retained",
+      "ids": [
+        500930,
+        500931,
+        500932,
+        500933,
+        500934,
+        500935
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Kimberly",
+      "heroId": 50009,
+      "groupId": 500940,
+      "role": "direct-EW",
+      "ids": [
+        500940,
+        500941,
+        500942,
+        500943,
+        500944,
+        500945
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Kimberly",
+      "heroId": 50009,
+      "groupId": 500950,
+      "role": "direct-EW",
+      "ids": [
+        500950,
+        500951,
+        500952,
+        500953,
+        500954,
+        500955
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Kimberly",
+      "heroId": 50009,
+      "groupId": 500960,
+      "role": "direct-EW",
+      "ids": [
+        500960
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Kimberly",
+      "heroId": 50009,
+      "groupId": 500970,
+      "role": "direct-EW",
+      "ids": [
+        500970
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Kimberly",
+      "heroId": 50009,
+      "groupId": 500999,
+      "role": "non-direct",
+      "ids": [
+        500999
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Stetmann",
+      "heroId": 50010,
+      "groupId": 501000,
+      "role": "base-replaced",
+      "ids": [
+        501000,
+        501001,
+        501002,
+        501003,
+        501004,
+        501005
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Stetmann",
+      "heroId": 50010,
+      "groupId": 501010,
+      "role": "base-replaced",
+      "ids": [
+        501010,
+        501011,
+        501012,
+        501013,
+        501014,
+        501015
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Stetmann",
+      "heroId": 50010,
+      "groupId": 501020,
+      "role": "base-retained",
+      "ids": [
+        501020,
+        501021,
+        501022,
+        501023,
+        501024,
+        501025
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Stetmann",
+      "heroId": 50010,
+      "groupId": 501030,
+      "role": "base-retained",
+      "ids": [
+        501030,
+        501031,
+        501032,
+        501033,
+        501034,
+        501035
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Stetmann",
+      "heroId": 50010,
+      "groupId": 501040,
+      "role": "direct-EW",
+      "ids": [
+        501040,
+        501041,
+        501042,
+        501043,
+        501044,
+        501045
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Stetmann",
+      "heroId": 50010,
+      "groupId": 501050,
+      "role": "direct-EW",
+      "ids": [
+        501050,
+        501051,
+        501052,
+        501053,
+        501054,
+        501055
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Stetmann",
+      "heroId": 50010,
+      "groupId": 501060,
+      "role": "direct-EW",
+      "ids": [
+        501060
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Stetmann",
+      "heroId": 50010,
+      "groupId": 501070,
+      "role": "direct-EW",
+      "ids": [
+        501070
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Stetmann",
+      "heroId": 50010,
+      "groupId": 501080,
+      "role": "direct-EW",
+      "ids": [
+        501080
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Stetmann",
+      "heroId": 50010,
+      "groupId": 501090,
+      "role": "direct-EW",
+      "ids": [
+        501090,
+        501091,
+        501092,
+        501093,
+        501094,
+        501095
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Stetmann",
+      "heroId": 50010,
+      "groupId": 501099,
+      "role": "non-direct",
+      "ids": [
+        501099
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "McGregor",
+      "heroId": 50013,
+      "groupId": 501300,
+      "role": "base-replaced",
+      "ids": [
+        501300,
+        501301,
+        501302,
+        501303,
+        501304,
+        501305
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "McGregor",
+      "heroId": 50013,
+      "groupId": 501310,
+      "role": "base-replaced",
+      "ids": [
+        501310,
+        501311,
+        501312,
+        501313,
+        501314,
+        501315
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "McGregor",
+      "heroId": 50013,
+      "groupId": 501320,
+      "role": "base-retained",
+      "ids": [
+        501320,
+        501321,
+        501322,
+        501323,
+        501324,
+        501325
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "McGregor",
+      "heroId": 50013,
+      "groupId": 501330,
+      "role": "base-retained",
+      "ids": [
+        501330,
+        501331,
+        501332,
+        501333,
+        501334,
+        501335
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "McGregor",
+      "heroId": 50013,
+      "groupId": 501340,
+      "role": "direct-EW",
+      "ids": [
+        501340,
+        501341,
+        501342,
+        501343,
+        501344,
+        501345
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "McGregor",
+      "heroId": 50013,
+      "groupId": 501350,
+      "role": "direct-EW",
+      "ids": [
+        501350,
+        501351,
+        501352,
+        501353,
+        501354,
+        501355
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "McGregor",
+      "heroId": 50013,
+      "groupId": 501360,
+      "role": "direct-EW",
+      "ids": [
+        501360
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "McGregor",
+      "heroId": 50013,
+      "groupId": 501361,
+      "role": "direct-EW",
+      "ids": [
+        501361
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "McGregor",
+      "heroId": 50013,
+      "groupId": 501362,
+      "role": "direct-EW",
+      "ids": [
+        501362
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "McGregor",
+      "heroId": 50013,
+      "groupId": 501370,
+      "role": "direct-EW",
+      "ids": [
+        501370,
+        501371,
+        501372,
+        501373,
+        501374,
+        501375
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "McGregor",
+      "heroId": 50013,
+      "groupId": 501399,
+      "role": "non-direct",
+      "ids": [
+        501399
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Fiona",
+      "heroId": 50014,
+      "groupId": 501400,
+      "role": "base-replaced",
+      "ids": [
+        501400,
+        501401,
+        501402,
+        501403,
+        501404,
+        501405
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Fiona",
+      "heroId": 50014,
+      "groupId": 501410,
+      "role": "base-replaced",
+      "ids": [
+        501410,
+        501411,
+        501412,
+        501413,
+        501414,
+        501415
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Fiona",
+      "heroId": 50014,
+      "groupId": 501420,
+      "role": "base-retained",
+      "ids": [
+        501420,
+        501421,
+        501422,
+        501423,
+        501424,
+        501425
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Fiona",
+      "heroId": 50014,
+      "groupId": 501430,
+      "role": "base-retained",
+      "ids": [
+        501430,
+        501431,
+        501432,
+        501433,
+        501434,
+        501435
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Fiona",
+      "heroId": 50014,
+      "groupId": 501440,
+      "role": "direct-EW",
+      "ids": [
+        501440,
+        501441,
+        501442,
+        501443,
+        501444,
+        501445
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Fiona",
+      "heroId": 50014,
+      "groupId": 501450,
+      "role": "direct-EW",
+      "ids": [
+        501450,
+        501451,
+        501452,
+        501453,
+        501454,
+        501455
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Fiona",
+      "heroId": 50014,
+      "groupId": 501460,
+      "role": "direct-EW",
+      "ids": [
+        501460,
+        501461,
+        501462,
+        501463,
+        501464,
+        501465
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Fiona",
+      "heroId": 50014,
+      "groupId": 501470,
+      "role": "direct-EW",
+      "ids": [
+        501470
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Fiona",
+      "heroId": 50014,
+      "groupId": 501480,
+      "role": "non-direct",
+      "ids": [
+        501480
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Fiona",
+      "heroId": 50014,
+      "groupId": 501499,
+      "role": "non-direct",
+      "ids": [
+        501499
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Swift",
+      "heroId": 50015,
+      "groupId": 501500,
+      "role": "base-replaced",
+      "ids": [
+        501500,
+        501501,
+        501502,
+        501503,
+        501504,
+        501505
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Swift",
+      "heroId": 50015,
+      "groupId": 501510,
+      "role": "base-replaced",
+      "ids": [
+        501510,
+        501511,
+        501512,
+        501513,
+        501514,
+        501515
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Swift",
+      "heroId": 50015,
+      "groupId": 501520,
+      "role": "base-retained",
+      "ids": [
+        501520,
+        501521,
+        501522,
+        501523,
+        501524,
+        501525
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Swift",
+      "heroId": 50015,
+      "groupId": 501530,
+      "role": "base-retained",
+      "ids": [
+        501530,
+        501531,
+        501532,
+        501533,
+        501534,
+        501535
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Swift",
+      "heroId": 50015,
+      "groupId": 501540,
+      "role": "direct-EW",
+      "ids": [
+        501540,
+        501541,
+        501542,
+        501543,
+        501544,
+        501545
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Swift",
+      "heroId": 50015,
+      "groupId": 501550,
+      "role": "direct-EW",
+      "ids": [
+        501550,
+        501551,
+        501552,
+        501553,
+        501554,
+        501555
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Swift",
+      "heroId": 50015,
+      "groupId": 501560,
+      "role": "direct-EW",
+      "ids": [
+        501560
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Swift",
+      "heroId": 50015,
+      "groupId": 501561,
+      "role": "direct-EW",
+      "ids": [
+        501561
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Swift",
+      "heroId": 50015,
+      "groupId": 501562,
+      "role": "direct-EW",
+      "ids": [
+        501562
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Swift",
+      "heroId": 50015,
+      "groupId": 501599,
+      "role": "non-direct",
+      "ids": [
+        501599
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Tesla",
+      "heroId": 50016,
+      "groupId": 501600,
+      "role": "base-replaced",
+      "ids": [
+        501600,
+        501601,
+        501602,
+        501603,
+        501604,
+        501605
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Tesla",
+      "heroId": 50016,
+      "groupId": 501610,
+      "role": "base-replaced",
+      "ids": [
+        501610,
+        501611,
+        501612,
+        501613,
+        501614,
+        501615
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Tesla",
+      "heroId": 50016,
+      "groupId": 501620,
+      "role": "base-retained",
+      "ids": [
+        501620,
+        501621,
+        501622,
+        501623,
+        501624,
+        501625
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Tesla",
+      "heroId": 50016,
+      "groupId": 501630,
+      "role": "base-retained",
+      "ids": [
+        501630,
+        501631,
+        501632,
+        501633,
+        501634,
+        501635
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Tesla",
+      "heroId": 50016,
+      "groupId": 501640,
+      "role": "direct-EW",
+      "ids": [
+        501640,
+        501641,
+        501642,
+        501643,
+        501644,
+        501645
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Tesla",
+      "heroId": 50016,
+      "groupId": 501650,
+      "role": "direct-EW",
+      "ids": [
+        501650,
+        501651,
+        501652,
+        501653,
+        501654,
+        501655
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Tesla",
+      "heroId": 50016,
+      "groupId": 501660,
+      "role": "direct-EW",
+      "ids": [
+        501660,
+        501661,
+        501662,
+        501663,
+        501664,
+        501665
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Tesla",
+      "heroId": 50016,
+      "groupId": 501670,
+      "role": "direct-EW",
+      "ids": [
+        501670,
+        501671,
+        501672,
+        501673,
+        501674,
+        501675
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Tesla",
+      "heroId": 50016,
+      "groupId": 501680,
+      "role": "direct-EW",
+      "ids": [
+        501680,
+        501681,
+        501682,
+        501683,
+        501684,
+        501685
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 6
+      }
+    },
+    {
+      "hero": "Tesla",
+      "heroId": 50016,
+      "groupId": 501699,
+      "role": "non-direct",
+      "ids": [
+        501699
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "DVA",
+      "heroId": 50017,
+      "groupId": 501700,
+      "role": "base-replaced",
+      "ids": [
+        501700,
+        501701,
+        501702,
+        501703,
+        501704,
+        501705
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "DVA",
+      "heroId": 50017,
+      "groupId": 501710,
+      "role": "base-replaced",
+      "ids": [
+        501710,
+        501711,
+        501712,
+        501713,
+        501714,
+        501715
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "DVA",
+      "heroId": 50017,
+      "groupId": 501720,
+      "role": "base-retained",
+      "ids": [
+        501720,
+        501721,
+        501722,
+        501723,
+        501724,
+        501725
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "DVA",
+      "heroId": 50017,
+      "groupId": 501730,
+      "role": "base-retained",
+      "ids": [
+        501730,
+        501731,
+        501732,
+        501733,
+        501734,
+        501735
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "DVA",
+      "heroId": 50017,
+      "groupId": 501740,
+      "role": "direct-EW",
+      "ids": [
+        501740,
+        501741,
+        501742,
+        501743,
+        501744,
+        501745
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "DVA",
+      "heroId": 50017,
+      "groupId": 501750,
+      "role": "direct-EW",
+      "ids": [
+        501750,
+        501751,
+        501752,
+        501753,
+        501754,
+        501755
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "DVA",
+      "heroId": 50017,
+      "groupId": 501760,
+      "role": "direct-EW",
+      "ids": [
+        501760,
+        501761,
+        501762,
+        501763,
+        501764,
+        501765
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "DVA",
+      "heroId": 50017,
+      "groupId": 501770,
+      "role": "direct-EW",
+      "ids": [
+        501770,
+        501771,
+        501772,
+        501773,
+        501774,
+        501775
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "DVA",
+      "heroId": 50017,
+      "groupId": 501780,
+      "role": "direct-EW",
+      "ids": [
+        501780,
+        501781,
+        501782,
+        501783,
+        501784,
+        501785
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 6
+      }
+    },
+    {
+      "hero": "DVA",
+      "heroId": 50017,
+      "groupId": 501799,
+      "role": "non-direct",
+      "ids": [
+        501799
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Schuyler",
+      "heroId": 50018,
+      "groupId": 501800,
+      "role": "base-replaced",
+      "ids": [
+        501800,
+        501801,
+        501802,
+        501803,
+        501804,
+        501805
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Schuyler",
+      "heroId": 50018,
+      "groupId": 501810,
+      "role": "base-replaced",
+      "ids": [
+        501810,
+        501811,
+        501812,
+        501813,
+        501814,
+        501815
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Schuyler",
+      "heroId": 50018,
+      "groupId": 501820,
+      "role": "base-retained",
+      "ids": [
+        501820,
+        501821,
+        501822,
+        501823,
+        501824,
+        501825
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Schuyler",
+      "heroId": 50018,
+      "groupId": 501830,
+      "role": "base-retained",
+      "ids": [
+        501830,
+        501831,
+        501832,
+        501833,
+        501834,
+        501835
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Schuyler",
+      "heroId": 50018,
+      "groupId": 501840,
+      "role": "direct-EW",
+      "ids": [
+        501840,
+        501841,
+        501842,
+        501843,
+        501844,
+        501845
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Schuyler",
+      "heroId": 50018,
+      "groupId": 501850,
+      "role": "direct-EW",
+      "ids": [
+        501850,
+        501851,
+        501852,
+        501853,
+        501854,
+        501855
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Schuyler",
+      "heroId": 50018,
+      "groupId": 501860,
+      "role": "direct-EW",
+      "ids": [
+        501860
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Schuyler",
+      "heroId": 50018,
+      "groupId": 501861,
+      "role": "direct-EW",
+      "ids": [
+        501861
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Schuyler",
+      "heroId": 50018,
+      "groupId": 501899,
+      "role": "non-direct",
+      "ids": [
+        501899
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Carlie",
+      "heroId": 50019,
+      "groupId": 501900,
+      "role": "base-retained",
+      "ids": [
+        501900,
+        501901,
+        501902,
+        501903,
+        501904,
+        501905
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Carlie",
+      "heroId": 50019,
+      "groupId": 501910,
+      "role": "base-replaced",
+      "ids": [
+        501910,
+        501911,
+        501912,
+        501913,
+        501914,
+        501915
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Carlie",
+      "heroId": 50019,
+      "groupId": 501920,
+      "role": "base-replaced",
+      "ids": [
+        501920,
+        501921,
+        501922,
+        501923,
+        501924,
+        501925
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Carlie",
+      "heroId": 50019,
+      "groupId": 501930,
+      "role": "base-retained",
+      "ids": [
+        501930,
+        501931,
+        501932,
+        501933,
+        501934,
+        501935
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Carlie",
+      "heroId": 50019,
+      "groupId": 501940,
+      "role": "direct-EW",
+      "ids": [
+        501940,
+        501941,
+        501942,
+        501943,
+        501944,
+        501945
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Carlie",
+      "heroId": 50019,
+      "groupId": 501950,
+      "role": "direct-EW",
+      "ids": [
+        501950,
+        501951,
+        501952,
+        501953,
+        501954,
+        501955
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Carlie",
+      "heroId": 50019,
+      "groupId": 501960,
+      "role": "direct-EW",
+      "ids": [
+        501960
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Carlie",
+      "heroId": 50019,
+      "groupId": 501961,
+      "role": "direct-EW",
+      "ids": [
+        501961
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Carlie",
+      "heroId": 50019,
+      "groupId": 501962,
+      "role": "direct-EW",
+      "ids": [
+        501962
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Carlie",
+      "heroId": 50019,
+      "groupId": 501963,
+      "role": "direct-EW",
+      "ids": [
+        501963
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Carlie",
+      "heroId": 50019,
+      "groupId": 501964,
+      "role": "non-direct",
+      "ids": [
+        501964
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Carlie",
+      "heroId": 50019,
+      "groupId": 501965,
+      "role": "non-direct",
+      "ids": [
+        501965
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Carlie",
+      "heroId": 50019,
+      "groupId": 501999,
+      "role": "non-direct",
+      "ids": [
+        501999
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Morrison",
+      "heroId": 50020,
+      "groupId": 502000,
+      "role": "base-replaced",
+      "ids": [
+        502000,
+        502001,
+        502002,
+        502003,
+        502004,
+        502005
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Morrison",
+      "heroId": 50020,
+      "groupId": 502010,
+      "role": "base-replaced",
+      "ids": [
+        502010,
+        502011,
+        502012,
+        502013,
+        502014,
+        502015
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Morrison",
+      "heroId": 50020,
+      "groupId": 502020,
+      "role": "base-retained",
+      "ids": [
+        502020,
+        502021,
+        502022,
+        502023,
+        502024,
+        502025
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Morrison",
+      "heroId": 50020,
+      "groupId": 502030,
+      "role": "base-retained",
+      "ids": [
+        502030,
+        502031,
+        502032,
+        502033,
+        502034,
+        502035
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Morrison",
+      "heroId": 50020,
+      "groupId": 502040,
+      "role": "direct-EW",
+      "ids": [
+        502040,
+        502041,
+        502042,
+        502043,
+        502044,
+        502045
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Morrison",
+      "heroId": 50020,
+      "groupId": 502050,
+      "role": "direct-EW",
+      "ids": [
+        502050,
+        502051,
+        502052,
+        502053,
+        502054,
+        502055
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Morrison",
+      "heroId": 50020,
+      "groupId": 502060,
+      "role": "direct-EW",
+      "ids": [
+        502060
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Morrison",
+      "heroId": 50020,
+      "groupId": 502080,
+      "role": "direct-EW",
+      "ids": [
+        502080
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Morrison",
+      "heroId": 50020,
+      "groupId": 502081,
+      "role": "direct-EW",
+      "ids": [
+        502081
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Morrison",
+      "heroId": 50020,
+      "groupId": 502090,
+      "role": "direct-EW",
+      "ids": [
+        502090
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Morrison",
+      "heroId": 50020,
+      "groupId": 502091,
+      "role": "direct-EW",
+      "ids": [
+        502091
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "season-deferred-EW": 1
+      }
+    },
+    {
+      "hero": "Morrison",
+      "heroId": 50020,
+      "groupId": 502099,
+      "role": "non-direct",
+      "ids": [
+        502099
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Lucius",
+      "heroId": 50021,
+      "groupId": 502100,
+      "role": "base-replaced",
+      "ids": [
+        502100,
+        502101,
+        502102,
+        502103,
+        502104,
+        502105
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Lucius",
+      "heroId": 50021,
+      "groupId": 502110,
+      "role": "base-replaced",
+      "ids": [
+        502110,
+        502111,
+        502112,
+        502113,
+        502114,
+        502115
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Lucius",
+      "heroId": 50021,
+      "groupId": 502120,
+      "role": "base-retained",
+      "ids": [
+        502120,
+        502121,
+        502122,
+        502123,
+        502124,
+        502125
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Lucius",
+      "heroId": 50021,
+      "groupId": 502130,
+      "role": "base-retained",
+      "ids": [
+        502130,
+        502131,
+        502132,
+        502133,
+        502134,
+        502135
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Lucius",
+      "heroId": 50021,
+      "groupId": 502140,
+      "role": "direct-EW",
+      "ids": [
+        502140,
+        502141,
+        502142,
+        502143,
+        502144,
+        502145
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Lucius",
+      "heroId": 50021,
+      "groupId": 502150,
+      "role": "direct-EW",
+      "ids": [
+        502150,
+        502151,
+        502152,
+        502153,
+        502154,
+        502155
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Lucius",
+      "heroId": 50021,
+      "groupId": 502160,
+      "role": "direct-EW",
+      "ids": [
+        502160,
+        502161,
+        502162,
+        502163,
+        502164,
+        502165
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Lucius",
+      "heroId": 50021,
+      "groupId": 502170,
+      "role": "direct-EW",
+      "ids": [
+        502170
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Lucius",
+      "heroId": 50021,
+      "groupId": 502180,
+      "role": "direct-EW",
+      "ids": [
+        502180
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Lucius",
+      "heroId": 50021,
+      "groupId": 502190,
+      "role": "direct-EW",
+      "ids": [
+        502190
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Lucius",
+      "heroId": 50021,
+      "groupId": 502199,
+      "role": "non-direct",
+      "ids": [
+        502199
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Adam",
+      "heroId": 50022,
+      "groupId": 502200,
+      "role": "base-replaced",
+      "ids": [
+        502200,
+        502201,
+        502202,
+        502203,
+        502204,
+        502205
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Adam",
+      "heroId": 50022,
+      "groupId": 502210,
+      "role": "base-replaced",
+      "ids": [
+        502210,
+        502211,
+        502212,
+        502213,
+        502214,
+        502215
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Adam",
+      "heroId": 50022,
+      "groupId": 502220,
+      "role": "base-replaced",
+      "ids": [
+        502220,
+        502221,
+        502222,
+        502223,
+        502224,
+        502225
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Adam",
+      "heroId": 50022,
+      "groupId": 502230,
+      "role": "base-retained",
+      "ids": [
+        502230,
+        502231,
+        502232,
+        502233,
+        502234,
+        502235
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Adam",
+      "heroId": 50022,
+      "groupId": 502240,
+      "role": "direct-EW",
+      "ids": [
+        502240,
+        502241,
+        502242,
+        502243,
+        502244,
+        502245
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Adam",
+      "heroId": 50022,
+      "groupId": 502250,
+      "role": "direct-EW",
+      "ids": [
+        502250,
+        502251,
+        502252,
+        502253,
+        502254,
+        502255
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Adam",
+      "heroId": 50022,
+      "groupId": 502260,
+      "role": "direct-EW",
+      "ids": [
+        502260,
+        502261,
+        502262,
+        502263,
+        502264,
+        502265
+      ],
+      "exactOrdinaryStarFamily": true,
+      "counts": {
+        "inactive-sub-five-star-EW": 5,
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Adam",
+      "heroId": 50022,
+      "groupId": 502270,
+      "role": "direct-EW",
+      "ids": [
+        502270
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Adam",
+      "heroId": 50022,
+      "groupId": 502280,
+      "role": "direct-EW",
+      "ids": [
+        502280
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Adam",
+      "heroId": 50022,
+      "groupId": 502290,
+      "role": "direct-EW",
+      "ids": [
+        502290
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 1
+      }
+    },
+    {
+      "hero": "Adam",
+      "heroId": 50022,
+      "groupId": 502299,
+      "role": "non-direct",
+      "ids": [
+        502299
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "unknown-or-auxiliary": 1
+      }
+    },
+    {
+      "hero": "Scarlett",
+      "heroId": 50026,
+      "groupId": 502600,
+      "role": "base-retained",
+      "ids": [
+        502600,
+        502601,
+        502602,
+        502603,
+        502604,
+        502605
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Scarlett",
+      "heroId": 50026,
+      "groupId": 502610,
+      "role": "base-retained",
+      "ids": [
+        502610,
+        502611,
+        502612,
+        502613,
+        502614,
+        502615
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Scarlett",
+      "heroId": 50026,
+      "groupId": 502620,
+      "role": "base-retained",
+      "ids": [
+        502620,
+        502621,
+        502622,
+        502623,
+        502624,
+        502625
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Scarlett",
+      "heroId": 50026,
+      "groupId": 502630,
+      "role": "base-retained",
+      "ids": [
+        502630,
+        502631,
+        502632,
+        502633,
+        502634,
+        502635
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Sarah",
+      "heroId": 50027,
+      "groupId": 502700,
+      "role": "base-retained",
+      "ids": [
+        502700,
+        502701,
+        502702,
+        502703,
+        502704,
+        502705
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Sarah",
+      "heroId": 50027,
+      "groupId": 502710,
+      "role": "base-retained",
+      "ids": [
+        502710,
+        502711,
+        502712,
+        502713,
+        502714,
+        502715
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Sarah",
+      "heroId": 50027,
+      "groupId": 502720,
+      "role": "base-retained",
+      "ids": [
+        502720,
+        502721,
+        502722,
+        502723,
+        502724,
+        502725
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    },
+    {
+      "hero": "Sarah",
+      "heroId": 50027,
+      "groupId": 502730,
+      "role": "base-retained",
+      "ids": [
+        502730,
+        502731,
+        502732,
+        502733,
+        502734,
+        502735
+      ],
+      "exactOrdinaryStarFamily": false,
+      "counts": {
+        "residual-definition": 6
+      }
+    }
+  ],
+  "perHero": {
+    "Murphy": {
+      "baseGroupsReplaced": [
+        500600,
+        500610
+      ],
+      "baseGroupsRetained": [
+        500620,
+        500630
+      ],
+      "roles": {
+        "base-replaced": 12,
+        "base-retained": 12,
+        "direct-EW": 17,
+        "non-direct": 1
+      },
+      "buckets": {
+        "residual-definition": 31,
+        "inactive-sub-five-star-EW": 10,
+        "unknown-or-auxiliary": 1
+      },
+      "ewDirectGroups": [
+        500640,
+        500650,
+        500660,
+        500661,
+        500662,
+        500663,
+        500664
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            500610,
+            500620,
+            500630,
+            500640,
+            500660
+          ],
+          "ordered": [
+            500610,
+            500620,
+            500630,
+            500640,
+            500660
+          ]
+        },
+        "10": {
+          "explicit": [
+            500620,
+            500630,
+            500640,
+            500650,
+            500660,
+            500661
+          ],
+          "ordered": [
+            500620,
+            500630,
+            500640,
+            500650,
+            500660,
+            500661
+          ]
+        },
+        "20": {
+          "explicit": [
+            500620,
+            500630,
+            500640,
+            500650,
+            500660,
+            500661,
+            500664
+          ],
+          "ordered": [
+            500620,
+            500630,
+            500640,
+            500650,
+            500660,
+            500661,
+            500664
+          ]
+        },
+        "30": {
+          "explicit": [
+            500620,
+            500630,
+            500640,
+            500650,
+            500662,
+            500663,
+            500664
+          ],
+          "ordered": [
+            500620,
+            500630,
+            500640,
+            500650,
+            500662,
+            500663,
+            500664
+          ]
+        }
+      }
+    },
+    "Williams": {
+      "baseGroupsReplaced": [
+        500700,
+        500710
+      ],
+      "baseGroupsRetained": [
+        500720,
+        500730
+      ],
+      "roles": {
+        "base-replaced": 12,
+        "base-retained": 12,
+        "direct-EW": 20,
+        "non-direct": 2
+      },
+      "buckets": {
+        "residual-definition": 28,
+        "inactive-sub-five-star-EW": 15,
+        "unknown-or-auxiliary": 3
+      },
+      "ewDirectGroups": [
+        500740,
+        500750,
+        500760,
+        500770,
+        500780
+      ],
+      "orderedMismatch": [
+        500780,
+        507780
+      ],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            500710,
+            500720,
+            500730,
+            500740,
+            500780
+          ],
+          "ordered": [
+            500710,
+            500720,
+            500730,
+            500740,
+            507780
+          ]
+        },
+        "10": {
+          "explicit": [
+            500720,
+            500730,
+            500740,
+            500750,
+            500780
+          ],
+          "ordered": [
+            500720,
+            500730,
+            500740,
+            500750,
+            507780
+          ]
+        },
+        "20": {
+          "explicit": [
+            500720,
+            500730,
+            500740,
+            500750,
+            500760,
+            500780
+          ],
+          "ordered": [
+            500720,
+            500730,
+            500740,
+            500750,
+            500760,
+            507780
+          ]
+        },
+        "30": {
+          "explicit": [
+            500720,
+            500730,
+            500740,
+            500760,
+            500770,
+            500780
+          ],
+          "ordered": [
+            500720,
+            500730,
+            500740,
+            500760,
+            500770,
+            507780
+          ]
+        }
+      }
+    },
+    "Marshall": {
+      "baseGroupsReplaced": [
+        500800,
+        500810
+      ],
+      "baseGroupsRetained": [
+        500820,
+        500830
+      ],
+      "roles": {
+        "base-replaced": 12,
+        "base-retained": 12,
+        "direct-EW": 15,
+        "non-direct": 1
+      },
+      "buckets": {
+        "residual-definition": 29,
+        "inactive-sub-five-star-EW": 10,
+        "unknown-or-auxiliary": 1
+      },
+      "ewDirectGroups": [
+        500840,
+        500850,
+        500860,
+        500861,
+        500862
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            500810,
+            500820,
+            500830,
+            500840
+          ],
+          "ordered": [
+            500810,
+            500820,
+            500830,
+            500840
+          ]
+        },
+        "10": {
+          "explicit": [
+            500820,
+            500830,
+            500840,
+            500850
+          ],
+          "ordered": [
+            500820,
+            500830,
+            500840,
+            500850
+          ]
+        },
+        "20": {
+          "explicit": [
+            500820,
+            500830,
+            500840,
+            500850,
+            500860
+          ],
+          "ordered": [
+            500820,
+            500830,
+            500840,
+            500850,
+            500860
+          ]
+        },
+        "30": {
+          "explicit": [
+            500820,
+            500830,
+            500840,
+            500850,
+            500860,
+            500861,
+            500862
+          ],
+          "ordered": [
+            500820,
+            500830,
+            500840,
+            500850,
+            500860,
+            500861,
+            500862
+          ]
+        }
+      }
+    },
+    "Kimberly": {
+      "baseGroupsReplaced": [
+        500900,
+        500910
+      ],
+      "baseGroupsRetained": [
+        500920,
+        500930
+      ],
+      "roles": {
+        "base-replaced": 12,
+        "base-retained": 12,
+        "direct-EW": 14,
+        "non-direct": 1
+      },
+      "buckets": {
+        "residual-definition": 28,
+        "inactive-sub-five-star-EW": 10,
+        "unknown-or-auxiliary": 1
+      },
+      "ewDirectGroups": [
+        500940,
+        500950,
+        500960,
+        500970
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            500910,
+            500920,
+            500930,
+            500940
+          ],
+          "ordered": [
+            500910,
+            500920,
+            500930,
+            500940
+          ]
+        },
+        "10": {
+          "explicit": [
+            500920,
+            500930,
+            500940,
+            500950
+          ],
+          "ordered": [
+            500920,
+            500930,
+            500940,
+            500950
+          ]
+        },
+        "20": {
+          "explicit": [
+            500920,
+            500930,
+            500940,
+            500950,
+            500970
+          ],
+          "ordered": [
+            500920,
+            500930,
+            500940,
+            500950,
+            500970
+          ]
+        },
+        "30": {
+          "explicit": [
+            500920,
+            500930,
+            500940,
+            500950,
+            500960,
+            500970
+          ],
+          "ordered": [
+            500920,
+            500930,
+            500940,
+            500950,
+            500960,
+            500970
+          ]
+        }
+      }
+    },
+    "Stetmann": {
+      "baseGroupsReplaced": [
+        501000,
+        501010
+      ],
+      "baseGroupsRetained": [
+        501020,
+        501030
+      ],
+      "roles": {
+        "base-replaced": 12,
+        "base-retained": 12,
+        "direct-EW": 21,
+        "non-direct": 1
+      },
+      "buckets": {
+        "residual-definition": 24,
+        "inactive-sub-five-star-EW": 15,
+        "season-deferred-EW": 6,
+        "unknown-or-auxiliary": 1
+      },
+      "ewDirectGroups": [
+        501040,
+        501050,
+        501060,
+        501070,
+        501080,
+        501090
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            501010,
+            501020,
+            501030,
+            501040
+          ],
+          "ordered": [
+            501010,
+            501020,
+            501030,
+            501040
+          ]
+        },
+        "10": {
+          "explicit": [
+            501010,
+            501020,
+            501030,
+            501050,
+            501060
+          ],
+          "ordered": [
+            501010,
+            501020,
+            501030,
+            501050,
+            501060
+          ]
+        },
+        "20": {
+          "explicit": [
+            501010,
+            501020,
+            501030,
+            501050,
+            501060,
+            501070
+          ],
+          "ordered": [
+            501010,
+            501020,
+            501030,
+            501050,
+            501060,
+            501070
+          ]
+        },
+        "30": {
+          "explicit": [
+            501020,
+            501030,
+            501050,
+            501060,
+            501070,
+            501080,
+            501090
+          ],
+          "ordered": [
+            501020,
+            501030,
+            501050,
+            501060,
+            501070,
+            501080,
+            501090
+          ]
+        }
+      }
+    },
+    "McGregor": {
+      "baseGroupsReplaced": [
+        501300,
+        501310
+      ],
+      "baseGroupsRetained": [
+        501320,
+        501330
+      ],
+      "roles": {
+        "base-replaced": 12,
+        "base-retained": 12,
+        "direct-EW": 21,
+        "non-direct": 1
+      },
+      "buckets": {
+        "residual-definition": 30,
+        "inactive-sub-five-star-EW": 15,
+        "unknown-or-auxiliary": 1
+      },
+      "ewDirectGroups": [
+        501340,
+        501350,
+        501360,
+        501361,
+        501362,
+        501370
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            501310,
+            501320,
+            501330,
+            501340
+          ],
+          "ordered": [
+            501310,
+            501320,
+            501330,
+            501340
+          ]
+        },
+        "10": {
+          "explicit": [
+            501320,
+            501330,
+            501340,
+            501350
+          ],
+          "ordered": [
+            501320,
+            501330,
+            501340,
+            501350
+          ]
+        },
+        "20": {
+          "explicit": [
+            501320,
+            501330,
+            501340,
+            501350,
+            501360
+          ],
+          "ordered": [
+            501320,
+            501330,
+            501340,
+            501350,
+            501360
+          ]
+        },
+        "30": {
+          "explicit": [
+            501320,
+            501330,
+            501350,
+            501360,
+            501361,
+            501362,
+            501370
+          ],
+          "ordered": [
+            501320,
+            501330,
+            501350,
+            501360,
+            501361,
+            501362,
+            501370
+          ]
+        }
+      }
+    },
+    "Fiona": {
+      "baseGroupsReplaced": [
+        501400,
+        501410
+      ],
+      "baseGroupsRetained": [
+        501420,
+        501430
+      ],
+      "roles": {
+        "base-replaced": 12,
+        "base-retained": 12,
+        "direct-EW": 19,
+        "non-direct": 2
+      },
+      "buckets": {
+        "residual-definition": 24,
+        "inactive-sub-five-star-EW": 15,
+        "season-deferred-EW": 4,
+        "unknown-or-auxiliary": 2
+      },
+      "ewDirectGroups": [
+        501440,
+        501450,
+        501460,
+        501470
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            501410,
+            501420,
+            501430,
+            501440
+          ],
+          "ordered": [
+            501410,
+            501420,
+            501430,
+            501440
+          ]
+        },
+        "10": {
+          "explicit": [
+            501420,
+            501430,
+            501440,
+            501450
+          ],
+          "ordered": [
+            501420,
+            501430,
+            501440,
+            501450
+          ]
+        },
+        "20": {
+          "explicit": [
+            501420,
+            501430,
+            501440,
+            501450,
+            501470
+          ],
+          "ordered": [
+            501420,
+            501430,
+            501440,
+            501450,
+            501470
+          ]
+        },
+        "30": {
+          "explicit": [
+            501420,
+            501430,
+            501440,
+            501460,
+            501470
+          ],
+          "ordered": [
+            501420,
+            501430,
+            501440,
+            501460,
+            501470
+          ]
+        }
+      }
+    },
+    "Swift": {
+      "baseGroupsReplaced": [
+        501500,
+        501510
+      ],
+      "baseGroupsRetained": [
+        501520,
+        501530
+      ],
+      "roles": {
+        "base-replaced": 12,
+        "base-retained": 12,
+        "direct-EW": 15,
+        "non-direct": 1
+      },
+      "buckets": {
+        "residual-definition": 29,
+        "inactive-sub-five-star-EW": 10,
+        "unknown-or-auxiliary": 1
+      },
+      "ewDirectGroups": [
+        501540,
+        501550,
+        501560,
+        501561,
+        501562
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            501510,
+            501520,
+            501530,
+            501540
+          ],
+          "ordered": [
+            501510,
+            501520,
+            501530,
+            501540
+          ]
+        },
+        "10": {
+          "explicit": [
+            501520,
+            501530,
+            501540,
+            501550,
+            501562
+          ],
+          "ordered": [
+            501520,
+            501530,
+            501540,
+            501550,
+            501562
+          ]
+        },
+        "20": {
+          "explicit": [
+            501520,
+            501530,
+            501540,
+            501550,
+            501560,
+            501562
+          ],
+          "ordered": [
+            501520,
+            501530,
+            501540,
+            501550,
+            501560,
+            501562
+          ]
+        },
+        "30": {
+          "explicit": [
+            501520,
+            501530,
+            501540,
+            501550,
+            501560,
+            501561,
+            501562
+          ],
+          "ordered": [
+            501520,
+            501530,
+            501540,
+            501550,
+            501560,
+            501561,
+            501562
+          ]
+        }
+      }
+    },
+    "Tesla": {
+      "baseGroupsReplaced": [
+        501600,
+        501610
+      ],
+      "baseGroupsRetained": [
+        501620,
+        501630
+      ],
+      "roles": {
+        "base-replaced": 12,
+        "base-retained": 12,
+        "direct-EW": 30,
+        "non-direct": 1
+      },
+      "buckets": {
+        "residual-definition": 28,
+        "inactive-sub-five-star-EW": 20,
+        "unknown-or-auxiliary": 7
+      },
+      "ewDirectGroups": [
+        501640,
+        501650,
+        501660,
+        501670,
+        501680
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            501610,
+            501620,
+            501630,
+            501640
+          ],
+          "ordered": [
+            501610,
+            501620,
+            501630,
+            501640
+          ]
+        },
+        "10": {
+          "explicit": [
+            501620,
+            501630,
+            501640,
+            501650
+          ],
+          "ordered": [
+            501620,
+            501630,
+            501640,
+            501650
+          ]
+        },
+        "20": {
+          "explicit": [
+            501620,
+            501630,
+            501640,
+            501650,
+            501680
+          ],
+          "ordered": [
+            501620,
+            501630,
+            501640,
+            501650,
+            501680
+          ]
+        },
+        "30": {
+          "explicit": [
+            501620,
+            501630,
+            501640,
+            501650,
+            501660,
+            501670,
+            501680
+          ],
+          "ordered": [
+            501620,
+            501630,
+            501640,
+            501650,
+            501660,
+            501670,
+            501680
+          ]
+        }
+      }
+    },
+    "DVA": {
+      "baseGroupsReplaced": [
+        501700,
+        501710
+      ],
+      "baseGroupsRetained": [
+        501720,
+        501730
+      ],
+      "roles": {
+        "base-replaced": 12,
+        "base-retained": 12,
+        "direct-EW": 30,
+        "non-direct": 1
+      },
+      "buckets": {
+        "residual-definition": 28,
+        "inactive-sub-five-star-EW": 20,
+        "unknown-or-auxiliary": 7
+      },
+      "ewDirectGroups": [
+        501740,
+        501750,
+        501760,
+        501770,
+        501780
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            501710,
+            501720,
+            501730,
+            501740,
+            501750
+          ],
+          "ordered": [
+            501710,
+            501720,
+            501730,
+            501740,
+            501750
+          ]
+        },
+        "10": {
+          "explicit": [
+            501720,
+            501730,
+            501740,
+            501750,
+            501760
+          ],
+          "ordered": [
+            501720,
+            501730,
+            501740,
+            501750,
+            501760
+          ]
+        },
+        "20": {
+          "explicit": [
+            501720,
+            501730,
+            501740,
+            501750,
+            501760,
+            501780
+          ],
+          "ordered": [
+            501720,
+            501730,
+            501740,
+            501750,
+            501760,
+            501780
+          ]
+        },
+        "30": {
+          "explicit": [
+            501720,
+            501730,
+            501740,
+            501750,
+            501760,
+            501770,
+            501780
+          ],
+          "ordered": [
+            501720,
+            501730,
+            501740,
+            501750,
+            501760,
+            501770,
+            501780
+          ]
+        }
+      }
+    },
+    "Schuyler": {
+      "baseGroupsReplaced": [
+        501800,
+        501810
+      ],
+      "baseGroupsRetained": [
+        501820,
+        501830
+      ],
+      "roles": {
+        "base-replaced": 12,
+        "base-retained": 12,
+        "direct-EW": 14,
+        "non-direct": 1
+      },
+      "buckets": {
+        "residual-definition": 28,
+        "inactive-sub-five-star-EW": 10,
+        "unknown-or-auxiliary": 1
+      },
+      "ewDirectGroups": [
+        501840,
+        501850,
+        501860,
+        501861
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            501810,
+            501820,
+            501830,
+            501840
+          ],
+          "ordered": [
+            501810,
+            501820,
+            501830,
+            501840
+          ]
+        },
+        "10": {
+          "explicit": [
+            501820,
+            501830,
+            501840,
+            501850
+          ],
+          "ordered": [
+            501820,
+            501830,
+            501840,
+            501850
+          ]
+        },
+        "20": {
+          "explicit": [
+            501820,
+            501830,
+            501840,
+            501850,
+            501861
+          ],
+          "ordered": [
+            501820,
+            501830,
+            501840,
+            501850,
+            501861
+          ]
+        },
+        "30": {
+          "explicit": [
+            501820,
+            501830,
+            501840,
+            501850,
+            501860,
+            501861
+          ],
+          "ordered": [
+            501820,
+            501830,
+            501840,
+            501850,
+            501860,
+            501861
+          ]
+        }
+      }
+    },
+    "Carlie": {
+      "baseGroupsReplaced": [
+        501910,
+        501920
+      ],
+      "baseGroupsRetained": [
+        501900,
+        501930
+      ],
+      "roles": {
+        "base-retained": 12,
+        "base-replaced": 12,
+        "direct-EW": 16,
+        "non-direct": 3
+      },
+      "buckets": {
+        "residual-definition": 30,
+        "inactive-sub-five-star-EW": 10,
+        "unknown-or-auxiliary": 3
+      },
+      "ewDirectGroups": [
+        501940,
+        501950,
+        501960,
+        501961,
+        501962,
+        501963
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            501900,
+            501910,
+            501930,
+            501940,
+            501960
+          ],
+          "ordered": [
+            501900,
+            501910,
+            501930,
+            501940,
+            501960
+          ]
+        },
+        "10": {
+          "explicit": [
+            501900,
+            501930,
+            501940,
+            501950,
+            501960,
+            501961
+          ],
+          "ordered": [
+            501900,
+            501930,
+            501940,
+            501950,
+            501960,
+            501961
+          ]
+        },
+        "20": {
+          "explicit": [
+            501900,
+            501930,
+            501940,
+            501950,
+            501960,
+            501961,
+            501962
+          ],
+          "ordered": [
+            501900,
+            501930,
+            501940,
+            501950,
+            501960,
+            501961,
+            501962
+          ]
+        },
+        "30": {
+          "explicit": [
+            501900,
+            501930,
+            501940,
+            501950,
+            501960,
+            501961,
+            501962,
+            501963
+          ],
+          "ordered": [
+            501900,
+            501930,
+            501940,
+            501950,
+            501960,
+            501961,
+            501962,
+            501963
+          ]
+        }
+      }
+    },
+    "Morrison": {
+      "baseGroupsReplaced": [
+        502000,
+        502010
+      ],
+      "baseGroupsRetained": [
+        502020,
+        502030
+      ],
+      "roles": {
+        "base-replaced": 12,
+        "base-retained": 12,
+        "direct-EW": 17,
+        "non-direct": 1
+      },
+      "buckets": {
+        "residual-definition": 24,
+        "inactive-sub-five-star-EW": 10,
+        "season-deferred-EW": 7,
+        "unknown-or-auxiliary": 1
+      },
+      "ewDirectGroups": [
+        502040,
+        502050,
+        502060,
+        502080,
+        502081,
+        502090,
+        502091
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            502010,
+            502020,
+            502030,
+            502040,
+            502080
+          ],
+          "ordered": [
+            502010,
+            502020,
+            502030,
+            502040,
+            502080
+          ]
+        },
+        "10": {
+          "explicit": [
+            502020,
+            502030,
+            502040,
+            502050,
+            502080,
+            502090
+          ],
+          "ordered": [
+            502020,
+            502030,
+            502040,
+            502050,
+            502080,
+            502090
+          ]
+        },
+        "20": {
+          "explicit": [
+            502020,
+            502030,
+            502040,
+            502050,
+            502060,
+            502080,
+            502090
+          ],
+          "ordered": [
+            502020,
+            502030,
+            502040,
+            502050,
+            502060,
+            502080,
+            502090
+          ]
+        },
+        "30": {
+          "explicit": [
+            502020,
+            502030,
+            502040,
+            502050,
+            502060,
+            502081,
+            502091
+          ],
+          "ordered": [
+            502020,
+            502030,
+            502040,
+            502050,
+            502060,
+            502081,
+            502091
+          ]
+        }
+      }
+    },
+    "Lucius": {
+      "baseGroupsReplaced": [
+        502100,
+        502110
+      ],
+      "baseGroupsRetained": [
+        502120,
+        502130
+      ],
+      "roles": {
+        "base-replaced": 12,
+        "base-retained": 12,
+        "direct-EW": 21,
+        "non-direct": 1
+      },
+      "buckets": {
+        "residual-definition": 30,
+        "inactive-sub-five-star-EW": 15,
+        "unknown-or-auxiliary": 1
+      },
+      "ewDirectGroups": [
+        502140,
+        502150,
+        502160,
+        502170,
+        502180,
+        502190
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            502110,
+            502120,
+            502130,
+            502140,
+            502180
+          ],
+          "ordered": [
+            502110,
+            502120,
+            502130,
+            502140,
+            502180
+          ]
+        },
+        "10": {
+          "explicit": [
+            502120,
+            502130,
+            502140,
+            502150,
+            502180
+          ],
+          "ordered": [
+            502120,
+            502130,
+            502140,
+            502150,
+            502180
+          ]
+        },
+        "20": {
+          "explicit": [
+            502120,
+            502130,
+            502140,
+            502150,
+            502170,
+            502180
+          ],
+          "ordered": [
+            502120,
+            502130,
+            502140,
+            502150,
+            502170,
+            502180
+          ]
+        },
+        "30": {
+          "explicit": [
+            502120,
+            502130,
+            502140,
+            502160,
+            502170,
+            502190
+          ],
+          "ordered": [
+            502120,
+            502130,
+            502140,
+            502160,
+            502170,
+            502190
+          ]
+        }
+      }
+    },
+    "Adam": {
+      "baseGroupsReplaced": [
+        502200,
+        502210,
+        502220
+      ],
+      "baseGroupsRetained": [
+        502230
+      ],
+      "roles": {
+        "base-replaced": 18,
+        "base-retained": 6,
+        "direct-EW": 21,
+        "non-direct": 1
+      },
+      "buckets": {
+        "residual-definition": 30,
+        "inactive-sub-five-star-EW": 15,
+        "unknown-or-auxiliary": 1
+      },
+      "ewDirectGroups": [
+        502240,
+        502250,
+        502260,
+        502270,
+        502280,
+        502290
+      ],
+      "orderedMismatch": [],
+      "stageMilestones": {
+        "1": {
+          "explicit": [
+            502210,
+            502230,
+            502240,
+            502260
+          ],
+          "ordered": [
+            502210,
+            502230,
+            502240,
+            502260
+          ]
+        },
+        "10": {
+          "explicit": [
+            502230,
+            502240,
+            502250,
+            502260
+          ],
+          "ordered": [
+            502230,
+            502240,
+            502250,
+            502260
+          ]
+        },
+        "20": {
+          "explicit": [
+            502230,
+            502240,
+            502250,
+            502260,
+            502280
+          ],
+          "ordered": [
+            502230,
+            502240,
+            502250,
+            502260,
+            502280
+          ]
+        },
+        "30": {
+          "explicit": [
+            502230,
+            502240,
+            502250,
+            502260,
+            502270,
+            502280,
+            502290
+          ],
+          "ordered": [
+            502230,
+            502240,
+            502250,
+            502260,
+            502270,
+            502280,
+            502290
+          ]
+        }
+      }
+    },
+    "Scarlett": {
+      "baseGroupsReplaced": [],
+      "baseGroupsRetained": [
+        502600,
+        502610,
+        502620,
+        502630
+      ],
+      "roles": {
+        "base-retained": 24
+      },
+      "buckets": {
+        "residual-definition": 24
+      },
+      "ewDirectGroups": [],
+      "orderedMismatch": [],
+      "stageMilestones": {}
+    },
+    "Sarah": {
+      "baseGroupsReplaced": [],
+      "baseGroupsRetained": [
+        502700,
+        502710,
+        502720,
+        502730
+      ],
+      "roles": {
+        "base-retained": 24
+      },
+      "buckets": {
+        "residual-definition": 24
+      },
+      "ewDirectGroups": [],
+      "orderedMismatch": [],
+      "stageMilestones": {}
+    }
+  }
+}

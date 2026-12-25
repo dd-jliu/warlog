@@ -69,8 +69,12 @@ function checkedNativeCore(source) {
   // core b043f6b962f37c7e69cf86a4af409595153749af4ee44e3c335dde5b783b0ba4.
   // Reversing the approved local release patch restores 202ccd1 core
   // 5ad513bde358fc17bf78dee69eba4524a0a06e5a3d28dc44eca0ad3739225fc6.
+  // Canonical reconciliation: WL-392 DVA Storm and WL-398 Lucius break
+  // seams are activated only by their own authenticated scope, absent here.
+  // The DVA/Lucius local core hunk payloads invert to the exact e0450f79
+  // core, with the canonical guarded low-star stack divisor preserved.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '92968f59353b3cf58a7b8150555bc0cdeb26ee52ccba7231c81cdd8ac6da7349','native core drift; review fixture transform before running')
+    '677e4a1fea5668e9ab0d535f5950e5caebeda097784cf85c4398f06f37beb6b0','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

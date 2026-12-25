@@ -1,0 +1,578 @@
+{
+  "board_sha256": "80334ed259c84d72da0db27a08879c9e420dd7ab1ac82159b4a59f7fd435eed1",
+  "counts": {
+    "unaffected-or-meta": 31,
+    "partial": 10,
+    "entire": 17
+  },
+  "taskRows": [
+    {
+      "task": "WL-326",
+      "title": "Build Marshall Full Assault attack-only 8-second V4.1 candidate",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-327",
+      "title": "Review the landed held expiry dictionary candidate that changes default V4",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-372",
+      "title": "Williams low-star support original mode identity guard",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-397",
+      "title": "Lucius aid shield exact single recipient priority and maxHP coefficient",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-399",
+      "title": "Independent review of the Lucius aid correction landed on main",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-401",
+      "title": "Murphy base Ironclad Barrier 500610-500615 unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-402",
+      "title": "Swift base Weakness Targeting 501510-501515 lower star variants unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-403",
+      "title": "Swift Targeted Strike II 501540-501545 Burn 501520 write and lower star variants unimplemented",
+      "impact": "partial family; preserve five-star/other eligible behavior",
+      "inactiveRangeIds": [
+        501540,
+        501541,
+        501542,
+        501543,
+        501544
+      ],
+      "reviewedImpact": "partial; narrow to exact five-star/EW stage and remaining mechanism, not a lower-star donor"
+    },
+    {
+      "task": "WL-404",
+      "title": "Tesla base Lightning Chain 501600-501605 lower star variants unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-405",
+      "title": "Tesla Lightning Chain II 501640-501645 Burn 501640 writer and lower star variants unimplemented",
+      "impact": "partial family; preserve five-star/other eligible behavior",
+      "inactiveRangeIds": [
+        501640,
+        501641,
+        501642,
+        501643,
+        501644
+      ],
+      "reviewedImpact": "partial; narrow to exact five-star/EW stage and remaining mechanism, not a lower-star donor"
+    },
+    {
+      "task": "WL-406",
+      "title": "Tesla Electric Grid Lockdown II 501650-501655 501640 periodic branch and lower star variants unimplemented",
+      "impact": "partial family; preserve five-star/other eligible behavior",
+      "inactiveRangeIds": [
+        501650,
+        501651,
+        501652,
+        501653,
+        501654
+      ],
+      "reviewedImpact": "partial; narrow to exact five-star/EW stage and remaining mechanism, not a lower-star donor"
+    },
+    {
+      "task": "WL-407",
+      "title": "Tesla EW30 EM Induction A 501660-501665 unimplemented",
+      "impact": "partial family; preserve five-star/other eligible behavior",
+      "inactiveRangeIds": [
+        501660,
+        501661,
+        501662,
+        501663,
+        501664
+      ],
+      "reviewedImpact": "partial; narrow to exact five-star/EW stage and remaining mechanism, not a lower-star donor"
+    },
+    {
+      "task": "WL-408",
+      "title": "Tesla EW30 EM Induction B 501670-501675 unimplemented",
+      "impact": "partial family; preserve five-star/other eligible behavior",
+      "inactiveRangeIds": [
+        501670,
+        501671,
+        501672,
+        501673,
+        501674
+      ],
+      "reviewedImpact": "partial; narrow to exact five-star/EW stage and remaining mechanism, not a lower-star donor"
+    },
+    {
+      "task": "WL-409",
+      "title": "DVA base Steel Barrage 501710-501715 lower star variants unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-410",
+      "title": "DVA Vortex Missile II 501740-501745 second marker 501741 and lower star variants unimplemented",
+      "impact": "partial family; preserve five-star/other eligible behavior",
+      "inactiveRangeIds": [
+        501740,
+        501741,
+        501742,
+        501743,
+        501744
+      ],
+      "reviewedImpact": "partial; narrow to exact five-star/EW stage and remaining mechanism, not a lower-star donor"
+    },
+    {
+      "task": "WL-411",
+      "title": "DVA Steel Barrage II 501760-501765 501742 self speed layers and lower star variants unimplemented",
+      "impact": "partial family; preserve five-star/other eligible behavior",
+      "inactiveRangeIds": [
+        501760,
+        501761,
+        501762,
+        501763,
+        501764
+      ],
+      "reviewedImpact": "partial; narrow to exact five-star/EW stage and remaining mechanism, not a lower-star donor"
+    },
+    {
+      "task": "WL-412",
+      "title": "Schuyler base Blast Frenzy 501810-501815 lower star variants unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-413",
+      "title": "Schuyler Disruptive Beam 501840-501845 501820 marker and lower star variants unimplemented",
+      "impact": "partial family; preserve five-star/other eligible behavior",
+      "inactiveRangeIds": [
+        501840,
+        501841,
+        501842,
+        501843,
+        501844
+      ],
+      "reviewedImpact": "partial; narrow to exact five-star/EW stage and remaining mechanism, not a lower-star donor"
+    },
+    {
+      "task": "WL-414",
+      "title": "Carlie base Inferno Blaze 501910-501915 lower star variants unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-415",
+      "title": "Carlie Inferno Blaze II 501950-501955 lower star variants unimplemented",
+      "impact": "partial family; preserve five-star/other eligible behavior",
+      "inactiveRangeIds": [
+        501950,
+        501951,
+        501952,
+        501953,
+        501954
+      ],
+      "reviewedImpact": "entire stated low-star gap; original task add explicitly targets 501950–54, top 501955 already modeled; preserve existing five-star and separate WL380/WL108 work"
+    },
+    {
+      "task": "WL-416",
+      "title": "Carlie Energy Adaption II 501960 Gorilla recipient and 75968 consumer unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-417",
+      "title": "Adam EW Spike Armor II 502260-502265 counterattack reader unimplemented",
+      "impact": "partial family; preserve five-star/other eligible behavior",
+      "inactiveRangeIds": [
+        502260,
+        502261,
+        502262,
+        502263,
+        502264
+      ],
+      "reviewedImpact": "partial; narrow to exact five-star/EW stage and remaining mechanism, not a lower-star donor"
+    },
+    {
+      "task": "WL-418",
+      "title": "Marshall Command: Focus Fire 500840-500844 lower star variants unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        500840,
+        500841,
+        500842,
+        500843,
+        500844
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-419",
+      "title": "McGregor EW1-29 Relentless Assault 501340-501344 lower star variants unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        501340,
+        501341,
+        501342,
+        501343,
+        501344
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-420",
+      "title": "McGregor EW30 Relentless Assault 501370-501374 lower star variants unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        501370,
+        501371,
+        501372,
+        501373,
+        501374
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-421",
+      "title": "Kimberly EW Energy Assault II 500940-500944 lower star variants unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        500940,
+        500941,
+        500942,
+        500943,
+        500944
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-422",
+      "title": "Kimberly EW Barrage Strike II 500950-500954 lower star variants unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        500950,
+        500951,
+        500952,
+        500953,
+        500954
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-423",
+      "title": "Stetmann base Lightning Rush 501010-501013 lower star variants unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-424",
+      "title": "DVA EW1 Vortex Missile II 501750-501754 lower star variants unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        501750,
+        501751,
+        501752,
+        501753,
+        501754
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-425",
+      "title": "Murphy base Cannon Fire 500600-500605 unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-426",
+      "title": "Marshall base Triad Harmony 500800-500805 unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-427",
+      "title": "Kimberly base Energy Assault 500900-500905 unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-428",
+      "title": "Kimberly base Barrage Strike 500910-500915 unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-429",
+      "title": "Swift base Targeted Strike 501500-501504 lower star variants unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-431",
+      "title": "Tesla base Electric Grid Lockdown 501610-501614 lower star variants unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-432",
+      "title": "DVA base Vortex Missile 501700-501705 unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-433",
+      "title": "DVA EW30 Overdrive 501770-501774 lower star variants unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        501770,
+        501771,
+        501772,
+        501773,
+        501774
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-434",
+      "title": "Schuyler base Power Barrage 501800-501802 501804-501805 unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-435",
+      "title": "Schuyler EW Plasma Blast 501850-501855 marker writes and lower star variants unimplemented",
+      "impact": "partial family; preserve five-star/other eligible behavior",
+      "inactiveRangeIds": [
+        501850,
+        501851,
+        501852,
+        501853,
+        501854
+      ],
+      "reviewedImpact": "partial; narrow to exact five-star/EW stage and remaining mechanism, not a lower-star donor"
+    },
+    {
+      "task": "WL-437",
+      "title": "Carlie Pebble Strike summon template 450019 skills 501964-501965 unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "not a lower-star EW gap; separately typed summon-dependent auxiliary role, retain pending work"
+    },
+    {
+      "task": "WL-438",
+      "title": "Murphy Cannon Fire II 500640-500644 lower star gains unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        500640,
+        500641,
+        500642,
+        500643,
+        500644
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-439",
+      "title": "Murphy Ironclad Barrier II 500650-500654 lower star gains unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        500650,
+        500651,
+        500652,
+        500653,
+        500654
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-440",
+      "title": "Williams Stun Bomb 500700-500704 lower star gains unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-442",
+      "title": "Williams EW Iron Will 500750-500754 lower star gains unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        500750,
+        500751,
+        500752,
+        500753,
+        500754
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-443",
+      "title": "Williams EW30 Iron Will II 500770-500774 lower star gains unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        500770,
+        500771,
+        500772,
+        500773,
+        500774
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-444",
+      "title": "Marshall Command: Full Assault 500850-500854 lower star gains unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        500850,
+        500851,
+        500852,
+        500853,
+        500854
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-445",
+      "title": "McGregor Unyielding Heart 501310-501315 lower star gains and marker reader unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-446",
+      "title": "McGregor Indomitable Force 501350-501354 lower star gains unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        501350,
+        501351,
+        501352,
+        501353,
+        501354
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-447",
+      "title": "Fiona base Atomic Blast 501410-501414 lower star gains unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-448",
+      "title": "Morrison base Armor-Piercing Shot 502010-502014 lower star gains unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-449",
+      "title": "Lucius base Knight's Spirit 502112-502114 lower star gains unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-451",
+      "title": "Lucius EW10 Knight's Spirit II 502150-502154 lower star gains unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        502150,
+        502151,
+        502152,
+        502153,
+        502154
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-452",
+      "title": "Lucius EW30 Knight's Spirit II 502160-502164 lower star gains unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        502160,
+        502161,
+        502162,
+        502163,
+        502164
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-454",
+      "title": "Adam Counter Defense II 502250-502254 lower star gains unimplemented",
+      "impact": "entire stated low-star range (review task scope)",
+      "inactiveRangeIds": [
+        502250,
+        502251,
+        502252,
+        502253,
+        502254
+      ],
+      "reviewedImpact": "entire stated low-star-only implementation gap; preserve source definitions"
+    },
+    {
+      "task": "WL-455",
+      "title": "Sarah base Airspace Supremacy 502710-502714 lower star gains unimplemented",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-459",
+      "title": "Evaluate absolute source damage normalization across existing validated families (offline only)",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-460",
+      "title": "Resolve shared PvP condition5 gate for Gold Sarah and McGregor support/debuff variants",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "unaffected by the low-star EW exclusion (does not establish all other admission or scheduling gates)"
+    },
+    {
+      "task": "WL-461",
+      "title": "Gold17 legal gameplay skill census: distinguish inactive sub-5-star exclusive weapon definitions",
+      "impact": "no explicit excluded rank range in title; unaffected by this census unless deeper review finds one",
+      "inactiveRangeIds": [],
+      "reviewedImpact": "meta census task, unchanged"
+    }
+  ]
+}

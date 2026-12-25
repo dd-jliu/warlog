@@ -39,7 +39,7 @@ const copy = {
     corrections: {
       title: '技能何时触发：本版三项修正',
       rows: [
-        ['DVA · 超速启动', '五星、专武 30 级，敌方两名前排英雄都存活时，模型按技能说明把这次战技记在开场。若攻击命中，仍在约 1.14 秒结算伤害。不会增加伤害，也不保证打中猩猩。'],
+        ['DVA · 超速启动', '五星、专武 30 级，敌方两名前排英雄都存活时，模型按技能说明把这次战技记在开场。若攻击命中，仍在约 1.14 秒结算伤害。这项开场计数修正不会增加伤害，也不保证打中猩猩。另有一项基于技能表和说明的 Alpha 实验估算，仅适用于五飞机阵容：须核实显示战报与缓存原始战报完整一致、无其他已知攻速来源，且开局攻速未记录（假定无加成）。模拟的超速启动须实际命中两名原始前排；之后 DVA 后续普攻仅在保守的共同有效窗口 4 秒内以 675 毫秒间隔继续。首次普攻不变；游戏中的实际 4/5 秒持续时间、刷新及不足五名飞机的情况尚未验证，不符合条件的阵容保留原规则。'],
         ['卡莉 · 炽焰弥漫II型', '五星、专武 10–30 级：已携带的追加射击只跟随卡莉自己的战技，不再独立计时。没放战技就不追加。每发仍用原伤害公式和选敌规则；时机变化可能影响实际目标、总伤害和战果。'],
         ['马歇尔 · 指挥：极限重启', '若原战报显示专武未满 30 级却携带了 30 级才解锁的后续效果，模拟器本场不安排这些效果。原有的 30 级规则不变。']
       ],
@@ -50,20 +50,26 @@ const copy = {
     focus: {
       title: "本版新增的技能规则",
       rows: [
+        ["低星技能表估算（条件规则）", "保留主分支已有的条件估算：卡莉 4 个基础普攻，以及威廉姆斯、卢修斯、斯威夫特和墨菲的 20 个专武变体。合计 24 个变体（19 个普攻、5 个战技），不是实战验证或专武解锁证明。"],
+        ["亚当 · 五星前专武", "5 个未解锁专武变体不再由通用估算安排施放；保存的装备、现有常规施放和五星技能保留。"],
+        ["五星专武修正规则", "金伯利的弹幕、麦克雷戈和亚当的减伤/防御及 DVA 首次普攻需明确五星和适用专武阶段。若已有战报，阶位与携带技能必须可核对；未知或矛盾时沿用原来的模拟数值，不删除原始技能。"],
         ["斯威夫特 · 乘胜追击", "在可核对的原始阵容中，已携带的自身增益和追加攻击跟随斯威夫特本人的「弱点追踪Ⅱ型」，不再各按一个计时器释放。自身增益需专武 10 级，追加攻击需 30 级。"],
         ["斯威夫特 · 五星攻击叠层", "符合条件时，「弱点追踪Ⅱ型」每次实际给自己加成，攻击再加 10%，持续到战斗结束。Alpha 按游戏说明不设上限；旧技能表标为 4 层，实战上限尚未确认。"],
         ["马歇尔 · 战术指挥（二至四星）", "符合条件时给队友增加攻击；技能说明中的暴击率加成还没有模拟。"],
       ],
       inventoryTitle: "源数据清单，不是已实现的技能数",
-      inventory: "17 位金色英雄共 168 个技能系列、718 条定义。已核对 450 条中英文升星说明：基础技能 255 条，专武相关技能 195 条。DVA 的「超速启动」有 6 个效果相同的内部阶位，没有独立的逐星说明。"
+      inventory: "17 位金色英雄共 168 个技能系列、718 条定义。已核对 450 条中英文升星说明：基础技能 255 条，专武相关技能 195 条。DVA 的「超速启动」有 6 个效果相同的内部阶位，没有独立的逐星说明。",
+      eligibilityTitle: "技能适用范围（不代表覆盖率）",
+      eligibilityItems: ["依据固定的 1.0.328 源表及五星专武解锁说明，200 条低星专武定义不会处于激活状态。", "按已知的 S4 至 S5 赛季情况，另有 17 条专武定义暂缓；32 条属于特殊、辅助或待确认范围。", "剩余待分类的 469 条定义中包括 102 条超级感应开战属性定义、6 条仅对怪物生效的定义。"],
+      eligibilityScope: "718 条源定义全部保留。这不是当前服务器的实测、可施放技能总数或已实现覆盖率。"
     },
     coverage: {
       title: '合成测试测到了什么',
       rows: [
         ['V4：69 个变体', '引擎为这些技能变体计算了效果。'],
-        ['仅 V4.1：另有 51 个变体触发', '在符合条件的测试阵容中，只有 Alpha 触发了上面提到的 38 个星级普攻和 13 个仅实现部分效果的辅助技能变体。其中 3 个是 Marshall 的二至四星战技：已计入攻击加成，未模拟暴击率。']
+        ['仅 V4.1：另有 46 个变体触发', '在符合条件的测试阵容中，只有 Alpha 触发了上面提到的 33 个星级普攻和 13 个仅实现部分效果的辅助技能变体。其中 3 个是 Marshall 的二至四星战技：已计入攻击加成，未模拟暴击率。']
       ],
-      scope: '两组合计 120 个不同变体，涉及 65 个技能系列，不是 120 个完整技能。这次测试没有使用真实战报，结果不能推广到所有阵容。'
+      scope: '两组合计 115 个不同变体，涉及 65 个技能系列，不是 115 个完整技能。这次测试没有使用真实战报，结果不能推广到所有阵容。此通用审计不包含上述五个独立低星估算系列。'
     },
     included: {
       title: '更多本版改动及适用条件',
@@ -85,7 +91,7 @@ const copy = {
     murphyWindow: '仅在原普通 PvP 阵容核实、墨菲的专武和战技分别为 15 级／35 级或 30 级／40 级时，钢铁壁垒Ⅱ型的原有减伤生效后持续 8 秒。当时只调整了时长，没有调整目标、减伤量、护盾或施放间隔。专武 30 级的实战中，首次减伤晚于施放；本次不调整模拟中的减伤生效时点，专武的其他效果也不变。',
     luciusAircraft: '原普通 PvP 阵容核实后，卢修斯「骑士精神Ⅱ」的额外空军减伤不再发给已确认的坦克或导弹英雄。主减伤、护盾和持续时间不变；未核实的阵容沿用原规则。',
     luciusShieldWindow: '卢修斯的「骑士精神Ⅱ型」团队护盾生效后持续 8 秒。只调整团队护盾时长，不改变护盾量或对象。',
-    luciusAidWindow: '卢修斯专武 1–30 级、1 级「裂盾急攻」的已有援护护盾，生效后持续 3 秒。原战报核实后，若卢修斯是唯一存活常规受益英雄且无存活可被攻击的支援单位，他每完成两次自身五星普攻触发一次。多人存活时保留原估算；护盾量不变，破盾攻速尚未模拟。',
+    luciusAidWindow: '卢修斯专武 1–30 级、1 级「裂盾急攻」的已有援护护盾，生效后持续 3 秒。原战报核实后，若卢修斯是唯一存活常规受益英雄且无存活可被攻击的支援单位，他每完成两次自身五星普攻触发一次。多人存活时保留原估算；护盾量不变。专武30级、无支援单位、已核实开局攻速为零且自己是唯一存活持有者时，自有孤立护盾被敌方伤害扣尽后，Alpha仅估算单层5秒攻速窗内的后续完整普攻间隔（943毫秒）；重叠/多层及其他持有者的破盾攻速尚未模拟。压缩齐射扣盾或同钟已发/待发盾也不授权新攻速。',
     marshallCadence: (fullAssault, commandStrategy) => `Marshall 的「${fullAssault}」战技：仅在原普通 PvP 阵容匹配、没有模拟中的动态冷却加成，且原战报明确记录开局冷却速度 +41.2% 或 +42% 时调整。首次释放和之后的间隔分别为 8.498 秒或 8.450 秒。「${commandStrategy}」不变。`,
     adamTeamDefense: 'Adam 专武的团队防御增益持续时间按已核对的技能等级计算。尖刺护甲和反击触发不变。',
     scarlettWindow: '金色 Scarlett 的战技护盾生效后持续 9 秒；护盾量、目标和减伤不变。',
@@ -97,7 +103,7 @@ const copy = {
     mcgregorSelfWindow: '麦格雷戈专武 30 级的「乘胜追击」仅把已有的自身减伤持续时间改为 8 秒。施放时机、嘲讽和反击不变。',
     title: 'V4.1 Alpha 开发进度',
     version: 'V4 是默认版；V4.1 Alpha 是实验版，两版共用 Fit 模型参数。',
-    tableBasic: ['新增 38 个星级普攻变体', '依据技能表估算；此前的 67 份战报未验证这 38 项。'],
+    tableBasic: ['新增 33 个星级普攻变体', '依据技能表估算；此前的 67 份战报未验证这 33 项。'],
     detailsTitle: '查看英雄技能改动明细',
     groupTitles: { timing: '施放时机与触发', protection: '减伤与护盾', recipients: '增益目标与持续时间' },
     williams: 'Williams 的钢铁之心只保留抽中的前排英雄；不补选，其他团队增益不变。',
@@ -114,6 +120,7 @@ const copy = {
       confirmedLabel: '已确认的限制',
       confirmed: [
         '部分临时减伤会同时作用在物理和能量两种伤害上，可能与游戏内的表现不一致。',
+        '卢修斯两个团队技能的五星/原始战报准入修正尚待协调（WL496）。目前沿用主分支已有的盾与减伤估算，可能在阶位或来源有矛盾的阵容中仍生效；不代表游戏允许该技能。',
         '换装会影响装备评分，但不会重算最终抗性或受击暴击减免。',
         '模拟不给出经验证的幸存或不可用兵力数。'
       ],
@@ -139,7 +146,7 @@ const copy = {
     corrections: {
       title: 'Three corrections to when skills trigger',
       rows: [
-        ['DVA · Overdrive', 'With five stars, a Lv. 30 weapon and two living enemy front heroes, the model counts one tactic cast at battle start, as the tooltip suggests. If it hits, damage still resolves at about 1.14 s. This adds no damage and does not guarantee a Gorilla hit.'],
+        ['DVA · Overdrive', 'With five stars, a Lv. 30 weapon and two living enemy front heroes, the model counts one tactic cast at battle start, as the tooltip suggests. If it hits, damage still resolves at about 1.14 s. The opening-count correction adds no damage and does not guarantee a Gorilla hit. Separately, this is a source-based experimental Alpha estimate for five Aircraft only: it requires matching original-source views, no known competing speed writer and an unrecorded opening speed value (assumed absent). The modeled Overdrive must actually hit both original front heroes. Later basic attacks can recur at 675 ms only inside the conservative common 4-second window. The first basic attack is unchanged. Actual effect duration in the game (4/5 seconds), refresh and smaller Aircraft lineups remain unverified; unsupported selections keep stock behavior.'],
         ['Carlie · Inferno Blaze II', 'At five stars and weapon Lv. 10–30, a carried follow-up fires only after Carlie’s own tactic. No tactic cast means no follow-up. Each shot uses the same damage formula and targeting rules, but its timing can change the target hit, total damage and the outcome.'],
         ['Marshall · Command: Ultimate Reset', 'If the original report lists a Lv. 30 follow-up on a weapon below Lv. 30, that effect is excluded for the entire simulated battle. Existing Lv. 30 behavior is unchanged.']
       ],
@@ -150,20 +157,26 @@ const copy = {
     focus: {
       title: "New skill rules in this build",
       rows: [
+        ["Guarded low-star table estimates", "The existing guarded estimates are retained: four Carlie base attacks plus 20 exclusive-weapon variants for Williams, Lucius, Swift and Murphy. These 24 variants (19 normals, five tactics) are not game-confirmed effects or proof of an exclusive-weapon unlock."],
+        ["Adam · exclusive weapon before five stars", "Five locked exclusive-weapon variants are excluded from generic scheduling. Saved equipment, existing stock casts and five-star skills are retained."],
+        ["Five-star EW correction eligibility", "Kimberly’s volley, McGregor’s self-protection, DVA’s opener and Adam’s team defense require an explicit five-star rank and the correct exclusive-weapon stage. If an original report is offered, the rank and carried skill must agree; otherwise the original modeled behavior remains."],
         ["Swift · Winning Pursuit", "In matching original lineups, the carried self-buff and bonus shot follow Swift’s own Weakness Targeting II instead of running on separate timers. The self-buff unlocks at weapon Lv. 10; the shot at Lv. 30."],
         ["Swift · five-star attack stacks", "When eligible, each self-grant from Weakness Targeting II adds 10% ATK until battle end. Alpha follows the current tooltip with no cap; the archived table lists four stacks. The in-game cap remains unverified."],
         ["Marshall · Command Strategy (two to four stars)", "Eligible allies gain attack. The crit-rate bonus in the skill description is not simulated."],
       ],
       inventoryTitle: "Source inventory, not implemented skills",
-      inventory: "The 17 gold heroes have 168 skill families and 718 definitions. We matched 450 star-upgrade descriptions in English and Chinese: 255 for base skills and 195 for weapon skills. DVA’s Overdrive has six internal ranks with the same effect and no separate per-star descriptions."
+      inventory: "The 17 gold heroes have 168 skill families and 718 definitions. We matched 450 star-upgrade descriptions in English and Chinese: 255 for base skills and 195 for weapon skills. DVA’s Overdrive has six internal ranks with the same effect and no separate per-star descriptions.",
+      eligibilityTitle: "Eligibility review (not coverage)",
+      eligibilityItems: ["Under the pinned 1.0.328 source tables and five-star exclusive-weapon unlock rule, 200 lower-star weapon definitions are inactive.", "17 additional weapon definitions are deferred for the reported S4-to-S5 season; 32 are special, auxiliary or unresolved.", "The 469 residual definitions include 102 Super Sensing opening-stat definitions and 6 monster-only definitions."],
+      eligibilityScope: "All 718 source definitions remain in the catalog. This is not current-server verification, a count of legally cast skills or implementation coverage."
     },
     coverage: {
       title: 'What the synthetic tests show',
       rows: [
         ['V4: 69 modeled variants', 'V4 calculates an effect for each of these skill variants.'],
-        ['V4.1 only: 51 additional variants cast', 'In eligible test lineups, only Alpha cast the 38 basic-attack star variants noted above and 13 partially modeled support variants. Three are Marshall’s two- to four-star tactics: attack is applied, crit rate is not simulated.']
+        ['V4.1 only: 46 additional variants cast', 'In eligible test lineups, only Alpha cast the 33 basic-attack star variants noted above and 13 partially modeled support variants. Three are Marshall’s two- to four-star tactics: attack is applied, crit rate is not simulated.']
       ],
-      scope: 'These 120 distinct variants belong to 65 skill families. They are not 120 complete skills. This check used no real battle reports and does not establish behavior for every lineup.'
+      scope: 'These 115 distinct variants belong to 65 skill families. They are not 115 complete skills. This check used no real battle reports and does not establish behavior for every lineup. This generic audit does not enumerate the five separately guarded low-star families above.'
     },
     included: {
       title: 'More changes in this build and when they apply',
@@ -185,7 +198,7 @@ const copy = {
     murphyWindow: 'With a matching original ordinary PvP lineup and Murphy’s exclusive weapon and tactic at levels 15/35 or 30/40, Ironclad Barrier II’s existing damage reduction lasts 8 seconds after application. At weapon level 30, the first observed grant followed the cast declaration. This change does not adjust the modeled application time or separate exclusive-weapon effects. That earlier duration change did not alter recipients, strength, shields or cast timing.',
     luciusAircraft: 'Only with an authenticated original ordinary PvP lineup, Lucius’s extra Knight’s Spirit II protection no longer applies to known Tank or Missile allies. The main reduction, shields and durations are unchanged.',
     luciusShieldWindow: 'The Knight’s Spirit II team shield lasts 8 seconds after application. Its amount and recipients are unchanged.',
-    luciusAidWindow: 'The existing aid shield lasts 3 seconds after application. With an authenticated original report and matching exclusive weapon Lv. 1–30, Lucius grants it after every second completed five-star normal attack when he is the sole living regular holder and no targetable support remains. With multiple holders, the existing estimate remains; shield amount is unchanged and shield-break haste is not simulated.',
+    luciusAidWindow: 'The existing aid shield lasts 3 seconds after application. With an authenticated original report and matching exclusive weapon Lv. 1–30, Lucius grants it after every second completed five-star normal attack when he is the sole living regular holder and no targetable support remains. With multiple holders, the existing estimate remains; shield amount is unchanged. Alpha estimates only full subsequent normal intervals (943 ms) within one 5-second shield-break speed window when EW30 Lucius is the sole living holder with no support units and verified zero opening speed and an isolated own shield is exhausted by hostile damage. Overlap, multiple layers and other holders remain unmodeled. Compressed volley debits or same-clock shield grants (issued or pending) do not authorize a new speed window.',
     marshallCadence: (fullAssault, commandStrategy) => `Marshall’s “${fullAssault}” tactic changes only for a matching original ordinary PvP lineup with no modeled cooldown-speed changes and explicit opening cooldown speed of +41.2% or +42%. First use and subsequent intervals are 8.498 s or 8.450 s, respectively. “${commandStrategy}” is unchanged.`,
     adamTeamDefense: 'The duration of Adam’s exclusive-weapon team defense buff now uses verified skill levels. Spike Armor and counterattack triggers are unchanged.',
     scarlettWindow: 'Gold Scarlett’s tactic shield lasts 9 seconds after it is applied. Shield amount, recipients and damage reduction are unchanged.',
@@ -197,7 +210,7 @@ const copy = {
     mcgregorSelfWindow: 'With McGregor’s level-30 exclusive weapon, Winning Pursuit’s existing self damage reduction now lasts 8 seconds. Cast timing, taunt and counters are unchanged.',
     title: 'V4.1 Alpha progress',
     version: 'V4 is the default. V4.1 Alpha is experimental; both use the same Fit model parameters.',
-    tableBasic: ['38 more basic-attack star variants', 'Estimates from skill tables; not covered by the earlier 67-report check.'],
+    tableBasic: ['33 more basic-attack star variants', 'Estimates from skill tables; not covered by the earlier 67-report check.'],
     detailsTitle: 'See hero skill changes',
     groupTitles: { timing: 'Timing and triggers', protection: 'Damage reduction and shields', recipients: 'Buff targets and durations' },
     williams: 'Williams’s Iron Will now retains only drawn front-row heroes. No replacement is drawn, and his other team buffs are unchanged.',
@@ -214,6 +227,7 @@ const copy = {
       confirmedLabel: 'Confirmed limits',
       confirmed: [
         'Some temporary damage reduction applies to both physical and energy damage, which can differ from the game.',
+        'The five-star/original-report gate for Lucius’s two team variants is pending reconciliation (WL496). The existing main-branch shield and mitigation estimates are retained and can still apply on contradictory rank or source; that is not proof of game eligibility.',
         'Swapping gear changes the gear score but does not recalculate final resistances or received crit reduction.',
         'The simulation gives no validated survivor or unavailable troop counts.'
       ],
@@ -239,7 +253,7 @@ const copy = {
     corrections: {
       title: 'Drei Korrekturen zur Auslösung von Fertigkeiten',
       rows: [
-        ['DVA · Overdrive', 'Bei fünf Sternen, Waffenstufe 30 und zwei lebenden gegnerischen Fronthelden zählt das Modell den Einsatz laut Fertigkeitsbeschreibung zu Kampfbeginn. Trifft der Angriff, wird der Schaden wie bisher nach etwa 1,14 s verrechnet. Kein zusätzlicher Schaden, kein garantierter Treffer auf den Gorilla.'],
+        ['DVA · Overdrive', 'Bei fünf Sternen, Waffenstufe 30 und zwei lebenden gegnerischen Fronthelden zählt das Modell den Einsatz laut Fertigkeitsbeschreibung zu Kampfbeginn. Trifft der Angriff, wird der Schaden wie bisher nach etwa 1,14 s verrechnet. Für die Korrektur der Startzählung: Kein zusätzlicher Schaden, kein garantierter Treffer auf den Gorilla. Separat gilt eine experimentelle Alpha-Schätzung auf Basis der Quelle, ausschließlich für fünf Lufteinheiten: Voraussetzungen sind übereinstimmende Originalansichten, kein bekannter konkurrierender Angriffstempo-Effekt und nicht erfasstes Anfangstempo (ohne Bonus angenommen). Der modellierte Overdrive muss beide ursprünglichen Fronthelden tatsächlich treffen. Weitere Normalangriffe können nur im konservativen gemeinsamen Zeitfenster von 4 Sekunden alle 675 ms erfolgen. Der erste Normalangriff bleibt unverändert. Tatsächliche Effektdauer im Spiel (4/5 Sekunden), Erneuerung und Aufstellungen mit weniger Lufteinheiten sind unbestätigt; andere Aufstellungen behalten die bisherigen Regeln.'],
         ['Carlie · Pyro-Chaos II', 'Bei fünf Sternen und Waffenstufe 10–30 folgt der mitgeführte Folgeschuss nur auf Carlies eigene Taktik. Ohne diese Taktik entfällt der Folgeschuss. Schadensformel und Zielauswahlregeln pro Schuss bleiben gleich. Der Zeitpunkt kann das tatsächliche Ziel, den Gesamtschaden und den Kampfausgang ändern.'],
         ['Marshall · Befehl: Ultimatives Zurücksetzen', 'Führt der Originalbericht bei einer Waffe unter Stufe 30 einen Folgeeffekt auf, der erst mit Stufe 30 freigeschaltet wird, bleibt er im gesamten simulierten Kampf aus. Für Waffenstufe 30 ändert sich nichts.']
       ],
@@ -250,20 +264,26 @@ const copy = {
     focus: {
       title: "Neue Fertigkeitsregeln in dieser Version",
       rows: [
+        ["Bedingte Schätzungen niedriger Sternstufen", "Die bestehenden abgesicherten Schätzungen bleiben erhalten: vier Carlie-Basisangriffe und 20 Exklusivvarianten von Williams, Lucius, Swift und Murphy. Diese 24 Varianten (19 Standardangriffe, fünf Taktiken) sind weder im Spiel bestätigte Wirkungen noch ein Nachweis einer Waffenfreischaltung."],
+        ["Adam · Exklusivwaffe vor fünf Sternen", "Fünf gesperrte Exklusivvarianten werden nicht mehr generisch eingeplant. Gespeicherte Ausrüstung, reguläre Auslösungen und Fünf-Sterne-Fähigkeiten bleiben erhalten."],
+        ["Voraussetzungen für Exklusivkorrekturen", "Kimberlys Salve, McGregors Eigenschutz, DVAs erster Angriff und Adams Teamverteidigung setzen fünf Sterne sowie die passende Waffenstufe voraus. Bei einem vorhandenen Originalbericht müssen Rang und Fertigkeit übereinstimmen; andernfalls bleibt das bisherige Modellverhalten erhalten."],
         ["Swift · Nachsetzen", "Bei passenden Originalaufstellungen folgen der mitgeführte Eigenbonus und der Zusatzschuss Swifts eigenen Schwachpunkt-Angriffen II. Sie haben keinen separaten Timer. Der Eigenbonus wird auf Waffenstufe 10 freigeschaltet, der Schuss auf Stufe 30."],
         ["Swift · Angriffsbonus auf fünf Sternen", "Wenn die Bedingungen erfüllt sind, erhöht jeder durch die eigene Taktik gewährte Bonus den Angriff bis Kampfende um weitere 10 %. Die Alpha folgt der aktuellen Spielbeschreibung ohne Obergrenze; in der älteren Tabelle stehen vier Stapel. Das tatsächliche Limit ist nicht bestätigt."],
         ["Marshall · Befehlsstrategie (zwei bis vier Sterne)", "Berechtigte Verbündete erhalten einen Angriffsbonus. Der in der Beschreibung genannte Bonus auf die kritische Trefferchance wird noch nicht simuliert."],
       ],
       inventoryTitle: "Quellbestand, nicht die Anzahl umgesetzter Fertigkeiten",
-      inventory: "Die 17 goldenen Helden haben 168 Fertigkeitsfamilien und 718 Definitionen. 450 Sternaufwertungen sind sowohl auf Englisch als auch auf Chinesisch beschrieben: 255 für Basisfertigkeiten und 195 für Waffenfertigkeiten. DVAs Overdrive hat sechs interne Ränge mit gleicher Wirkung und ohne eigene Sternbeschreibungen."
+      inventory: "Die 17 goldenen Helden haben 168 Fertigkeitsfamilien und 718 Definitionen. 450 Sternaufwertungen sind sowohl auf Englisch als auch auf Chinesisch beschrieben: 255 für Basisfertigkeiten und 195 für Waffenfertigkeiten. DVAs Overdrive hat sechs interne Ränge mit gleicher Wirkung und ohne eigene Sternbeschreibungen.",
+      eligibilityTitle: "Prüfung der Einsatzvoraussetzungen (keine Abdeckung)",
+      eligibilityItems: ["Nach den festgehaltenen Quelltabellen 1.0.328 und der Fünf-Sterne-Freischaltregel für exklusive Waffen sind 200 Waffendefinitionen niedrigerer Sternstufen inaktiv.", "17 weitere Waffendefinitionen sind für den gemeldeten Saisonwechsel S4–S5 zurückgestellt; 32 sind speziell, Hilfsdefinitionen oder ungeklärt.", "Die 469 verbleibenden Definitionen enthalten 102 Super-Sensing-Startattributdefinitionen und 6 ausschließlich gegen Monster wirksame Definitionen."],
+      eligibilityScope: "Alle 718 Quelldefinitionen bleiben erhalten. Dies ist weder eine Prüfung des aktuellen Servers noch die Anzahl zulässiger Fertigkeitsauslösungen oder die Umsetzungsabdeckung."
     },
     coverage: {
       title: 'Was die synthetischen Tests zeigen',
       rows: [
         ['V4: 69 modellierte Varianten', 'V4 berechnet für jede dieser Fertigkeitsvarianten einen Effekt.'],
-        ['Nur V4.1: 51 weitere Varianten ausgelöst', 'In passenden Testaufstellungen löste nur die Alpha die oben genannten 38 Sternvarianten von Standardangriffen und 13 teilweise modellierte Unterstützungsvarianten aus. Bei Marshalls drei Taktikvarianten (2–4 Sterne) wird der Angriff berücksichtigt, die Krit-Chance nicht.']
+        ['Nur V4.1: 46 weitere Varianten ausgelöst', 'In passenden Testaufstellungen löste nur die Alpha die oben genannten 33 Sternvarianten von Standardangriffen und 13 teilweise modellierte Unterstützungsvarianten aus. Bei Marshalls drei Taktikvarianten (2–4 Sterne) wird der Angriff berücksichtigt, die Krit-Chance nicht.']
       ],
-      scope: 'Das sind 120 verschiedene Varianten aus 65 Fertigkeitsfamilien, nicht 120 vollständig umgesetzte Fertigkeiten. Für diesen Test wurden keine echten Kampfberichte verwendet. Ob das Ergebnis auf jede Aufstellung übertragbar ist, bleibt offen.'
+      scope: 'Das sind 115 verschiedene Varianten aus 65 Fertigkeitsfamilien, nicht 115 vollständig umgesetzte Fertigkeiten. Für diesen Test wurden keine echten Kampfberichte verwendet. Ob das Ergebnis auf jede Aufstellung übertragbar ist, bleibt offen. Diese generische Prüfung umfasst die fünf oben genannten separat abgesicherten Niedrigstern-Familien nicht.'
     },
     included: {
       title: 'Weitere Änderungen in dieser Version und ihre Bedingungen',
@@ -285,7 +305,7 @@ const copy = {
     murphyWindow: 'Bei passender Originalaufstellung eines normalen PvP-Kampfs und Murphys Spezialwaffe und Taktik auf den Stufen 15/35 oder 30/40 hält die bestehende Schadensreduktion von Eiserne Festung II nach der Anwendung 8 Sekunden. Bei Spezialwaffenstufe 30 setzte die erstmals beobachtete Reduktion nach dem Einsatz ein. Der modellierte Anwendungszeitpunkt und separate Spezialwaffeneffekte bleiben unverändert. Die damalige Änderung der Dauer betraf weder Empfänger noch Stärke, Schilde oder Einsatzzeitpunkt.',
     luciusAircraft: 'Nur bei passender Originalaufstellung eines normalen PvP-Kampfs wirkt Lucius’ zusätzlicher Schutz von Ritterlichkeit II nicht mehr auf bestätigte Panzer- oder Raketenhelden. Hauptreduktion, Schilde und Dauer bleiben unverändert.',
     luciusShieldWindow: 'Der Teamschild von Ritterlichkeit II hält nach der Anwendung 8 Sekunden. Schildstärke und Empfänger bleiben unverändert.',
-    luciusAidWindow: 'Bei Lucius hält der bestehende Unterstützungsschild nach der Anwendung 3 Sekunden. Bei bestätigtem Originalbericht und passender Spezialwaffe auf Stufe 1–30 gewährt er ihn nach jedem zweiten ausgeführten Fünf-Sterne-Standardangriff, wenn er der einzige lebende reguläre Empfänger ohne angreifbare Unterstützungseinheit ist. Bei mehreren Empfängern bleibt die bisherige Schätzung; Schildstärke unverändert, Angriffstempo nach Schildbruch nicht simuliert.',
+    luciusAidWindow: 'Bei Lucius hält der bestehende Unterstützungsschild nach der Anwendung 3 Sekunden. Bei bestätigtem Originalbericht und passender Spezialwaffe auf Stufe 1–30 gewährt er ihn nach jedem zweiten ausgeführten Fünf-Sterne-Standardangriff, wenn er der einzige lebende reguläre Empfänger ohne angreifbare Unterstützungseinheit ist. Bei mehreren Empfängern bleibt die bisherige Schätzung; Schildstärke unverändert. Bei EW30 ohne Unterstützungseinheiten und mit geprüftem anfänglichem Angriffstempo von null gilt: Ist Lucius der einzige lebende reguläre Empfänger und verbraucht ein gegnerischer Treffer seinen isolierten eigenen Schild vollständig, schätzt Alpha spätere vollständige Standardangriffsintervalle in einem einzelnen 5-Sekunden-Tempofenster auf 943 ms. Überlappung, mehrere Stapel und andere Empfänger bleiben unmodelliert. Komprimierte Salventreffer oder zeitgleiche bereits erfolgte oder ausstehende Schildgaben lösen kein neues Tempofenster aus.',
     marshallCadence: (fullAssault, commandStrategy) => `Marshalls Taktik „${fullAssault}“ ändert sich nur bei passender Originalaufstellung eines normalen PvP-Kampfs, ohne simulierte Änderungen des Abklingtempos und mit ausdrücklich erfasstem Start-Abklingtempo von +41,2 % oder +42 %. Erster Einsatz und Folgeintervalle liegen bei 8,498 s bzw. 8,450 s. „${commandStrategy}“ bleibt unverändert.`,
     adamTeamDefense: 'Die Dauer von Adams Team-Verteidigungsbonus mit Spezialwaffe richtet sich nach den geprüften Fertigkeitsstufen. Stachelpanzer und Konterauslösung bleiben unverändert.',
     scarlettWindow: 'Der Taktikschild der goldenen Scarlett hält nach der Anwendung 9 Sekunden. Schildstärke, Empfänger und Schadensreduktion bleiben unverändert.',
@@ -297,7 +317,7 @@ const copy = {
     mcgregorSelfWindow: 'Mit McGregors Spezialwaffe der Stufe 30 hält die bestehende eigene Schadensreduktion von Nachsetzen jetzt 8 Sekunden. Einsatzzeitpunkt, Verspotten und Konter bleiben unverändert.',
     title: 'V4.1 Alpha: Entwicklungsstand',
     version: 'V4 ist der Standard. V4.1 Alpha ist experimentell; beide verwenden dieselben Fit-Modellparameter.',
-    tableBasic: ['38 weitere Sternvarianten für Standardangriffe', 'Aus Fertigkeitstabellen geschätzt; die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.'],
+    tableBasic: ['33 weitere Sternvarianten für Standardangriffe', 'Aus Fertigkeitstabellen geschätzt; die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.'],
     detailsTitle: 'Heldenänderungen im Detail',
     groupTitles: { timing: 'Einsatzzeit und Auslöser', protection: 'Schadensreduktion und Schilde', recipients: 'Empfänger und Dauer von Boni' },
     williams: 'Williams’ Schutzbonus bleibt nur bei ausgelosten Helden der vorderen Reihe. Es wird kein Ersatz ausgelost; seine anderen Teamboni bleiben unverändert.',
@@ -314,6 +334,7 @@ const copy = {
       confirmedLabel: 'Bestätigte Grenzen',
       confirmed: [
         'Einige vorübergehende Schadensreduktionen wirken auf physischen und energetischen Schaden zugleich, was vom Spiel abweichen kann.',
+        'Die Fünf-Sterne-/Originalbericht-Prüfung für Lucius’ zwei Teamvarianten ist noch in Abstimmung (WL496). Die bestehenden Schild- und Schadensreduktionsschätzungen bleiben erhalten und können bei widersprüchlichem Rang oder Quelle noch wirken; das belegt keine Zulässigkeit im Spiel.',
         'Ein Ausrüstungstausch ändert den Ausrüstungswert, berechnet endgültige Resistenzen und erhaltene Krit-Reduktion aber nicht neu.',
         'Die Simulation liefert keine bestätigten Zahlen für Überlebende oder nicht verfügbare Truppen.'
       ],
@@ -406,6 +427,9 @@ export function progressEngineHtml(language) {
           <p>${esc(c.coverage.scope)}</p>
           <h5 data-progress-source-inventory>${esc(c.focus.inventoryTitle)}</h5>
           <p>${esc(c.focus.inventory)}</p>
+          <h5 data-progress-legal-carry-title>${esc(c.focus.eligibilityTitle)}</h5>
+          <ul class="notes" data-progress-legal-carry>${c.focus.eligibilityItems.map(text => `<li>${esc(text)}</li>`).join('')}</ul>
+          <p data-progress-legal-carry-scope>${esc(c.focus.eligibilityScope)}</p>
         </div>
 
       </section>

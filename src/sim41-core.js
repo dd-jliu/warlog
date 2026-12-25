@@ -1,4 +1,6 @@
 import {luciusAidParentLink,soleLuciusAidHolder} from './sim41-lucius-aid-parent.js'
+import {makeStormRun,cancelStormTies,settleStorm} from './sim41-dva-storm.js'
+import {makeLuciusBreakRun,tagLuciusBreakShield,beforeLuciusBreakDebit,potentialLuciusShieldAt,finishLuciusBreakDebit,cancelLuciusBreakTies,settleLuciusBreak} from './sim41-lucius-break-speed.js'
 import {murphyDeclarationLink} from './sim41-murphy-tactic-declaration.js'
 import {isDvaOpeningScope} from './sim41-dva-overdrive.js'
 import {swiftPursuitLink,measuredSwiftIncoming} from './sim41-swift-pursuit.js'
@@ -80,6 +82,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const units = [supportOf(a), supportOf(b)].map((sup, j) => [...base[j], ...sup])
   const dvaOpen=opts.dvaOpeningScopes?.some(isDvaOpeningScope)?opts.dvaOpeningScopes.map(x=>isDvaOpeningScope(x)?x:null):null
   const dvaCounts=[0,0];let openingCasts
+  const stormGrants=[0,0],stormShortened=[0,0]
+  const luciusBreakCounts=[null,null]
   const murphyLinks=units.map(team=>team.map(murphyDeclarationLink)), murphyDeclarations=[0,0]
   const luciusAidLinks=units.map(team=>team.map(luciusAidParentLink)), luciusAidGrants=[0,0], luciusAidSilenced=[0,0]
   const parentLinks=units.map(team=>team.map(u=>swiftPursuitLink(u)??carlieFollowupLink(u)))
@@ -227,6 +231,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     // learned RNG, Gorilla processing and impact draws exactly as before. If the
     // caster dies early there is still one cast, never a manufactured hit.
     const activeDva=dvaOpen&&!outOf(0)&&!outOf(1)?dvaOpen:null
+    const storm=makeStormRun(activeDva,units,useBuffs)
+    const luciusBreak=makeLuciusBreakRun(units,hp,heroes,useBuffs,useShields,storm)
     if(activeDva)for(let j=0;j<2;j++){
       const d=activeDva[j];if(!d)continue
       dvaCounts[j]++
@@ -239,6 +245,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       ? murphyTraceObserver(opts.murphyWriters) : null
     for (;;) {
       if (outOf(0) || outOf(1)) break
+      cancelStormTies(storm,next,hp)
+      cancelLuciusBreakTies(luciusBreak,next,hp,luciusBreakCounts,t)
       // The next cast anywhere in the fight.
       let at = Infinity
       for (const j of [0, 1]) {
@@ -380,6 +388,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counter * statics * dealtScale * takenScale * scale
           // A shield takes what it can of the hit; only the rest reaches the hit points. The hit
           // itself still counts as damage dealt and taken, as the report counts it.
+          let breakProbe=null
+          if(luciusBreak?.states[foeSide][k]){
+            shieldOf(foeSide,k,at)
+            breakProbe=beforeLuciusBreakDebit(luciusBreak,foeSide,k,shields[foeSide][k],at)
+          }
           const absorbed = useShields ? absorb(foeSide, k, Math.min(shieldOf(foeSide, k, at), dmg)) : 0
           hp[foeSide][k] -= dmg - absorbed
           if (ak < heroes[aj]) dealt[aj][ak] += dmg
@@ -387,6 +400,12 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           if (wantTaken) { if (k < heroes[foeSide]) taken[foeSide][k] += dmg; else takenSupport[foeSide] += dmg }
           if (bucketMs) dmgSum[aj][bucket] += dmg
           hits.push({ slot: foe.slot, damage: dmg, crit: crit > 1, absorbed, hpAfter: Math.max(0, hp[foeSide][k]) })
+          if(breakProbe){
+            const uncertainPacketClock=Number.isSafeInteger(sk.volley)&&sk.volley>1||
+              potentialLuciusShieldAt(luciusBreak,foeSide,k,{at,next,hp,basics:luciusBasics,lastProxy:luciusLastProxy})
+            const converted=finishLuciusBreakDebit(luciusBreak,breakProbe,{at,hostileRegular:ak<heroes[aj],damage:dmg,absorbed,hp,carried,next,counts:luciusBreakCounts,uncertainPacketClock})
+            if(converted&&events)hits[hits.length-1].modeledLuciusShieldBreak=converted
+          }
           if (murphyObserver && ak < heroes[aj] && k < heroes[foeSide]) {
             const hit = hits[hits.length - 1]
             const observation = murphyObserver.inspect(carried[foeSide][k], live, at, me, sk, hit)
@@ -571,6 +590,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           const list = shields[aj][p.k]
           for (let i = list.length - 1; i >= 0; i--) if (list[i].skill === sk.id) list.splice(i, 1)
           list.push({ skill: sk.id, until: at + sk.shield.every, left: (amount * p.w) / total })
+          if(luciusBreak)tagLuciusBreakShield(luciusBreak,aj,ak,p.k,sk,list[list.length-1],hp)
         }
       }
       if (burnTrace) burnTrace(aj, me, as, sk, hits)
@@ -588,6 +608,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
             const list=shields[aj][ak]
             for(let i=list.length-1;i>=0;i--)if(list[i].skill===aid.id)list.splice(i,1)
             list.push({skill:aid.id,until:at+sh.every,left:share})
+            if(luciusBreak)tagLuciusBreakShield(luciusBreak,aj,ak,ak,aid,list[list.length-1],hp,true)
             luciusAidGrants[aj]++
             if(bucketMs)castSum[aj][bucket]++
             if(events)events.push({t:at,side:aj,slot:me.slot,heroId:me.id,skillId:aid.id,
@@ -597,6 +618,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           }
         }
       }
+      settleStorm(storm,{aj,ak,as,at,dvaImpact,hits,next,hp,carried,grants:stormGrants,shortened:stormShortened})
+      settleLuciusBreak(luciusBreak,{aj,ak,as,at,hits,next,hp,carried,counts:luciusBreakCounts})
       if(murphyGrant){
         // Count once per actual parent grant dispatch (not per recipient).
         // Keep the former inert scheduler slot as a silent random draw; it has
@@ -671,6 +694,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   if(luciusAidGrants.some(Boolean)||luciusAidSilenced.some(Boolean))result.engineRules={...result.engineRules,luciusAidGrantsBySide:luciusAidGrants,luciusAidSilencedBySide:luciusAidSilenced}
   if(openingCasts)result.openingCasts=openingCasts
   if(dvaCounts.some(Boolean))result.engineRules={...result.engineRules,dvaOpeningCastsBySide:dvaCounts}
+  if(stormGrants.some(Boolean))result.engineRules={...result.engineRules,dvaStormGrantsBySide:stormGrants,dvaStormShortenedBySide:stormShortened}
+  if(luciusBreakCounts.some(c=>c?.grants>0))result.engineRules={...result.engineRules,luciusBreakSpeedBySide:luciusBreakCounts.map(c=>c?.grants>0?c:null)}
   if (bucketMs) {
     const buckets = []
     for (let b = 0; b < nb; b++) {

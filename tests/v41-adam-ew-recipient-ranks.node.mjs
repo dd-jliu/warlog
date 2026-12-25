@@ -43,7 +43,7 @@ const v41 = await import(moduleURL('sim41.js', body =>
   editOnce(body, "from './sim41-core.js'", "from '" + alpha + "'")
 ))
 
-const hero = id => ({ id, unitType: 1, hp: 100000000, skills: [], gear: [], effects: [] })
+const hero = id => ({ id, star:26, unitType: 1, hp: 100000000, skills: [], gear: [], effects: [] })
 const inactive = count => ({ heroes: [50008,50009,50010,50011,50012].slice(0,count).map(hero) })
 const makeSide = (ids, skillId = MAX, skillLv = 37, weapon = 29) => ({ heroes: ids.map(id =>
   id === ADAM ? { ...hero(id), weapon, skills: [{ skillId, skillLv, slot: 2 }] } : hero(id)) })

@@ -30,7 +30,7 @@ const ROSTER_B = [50009, 50006, 50008, 50021, 50013, 50017, 50018, 50008, 50020,
 // fixture can only show the shortened window when some allied cast lands in that 474 ms gap.
 // 50017 carrying 501755 is the one dictionary skill of these heroes that does.
 const GAP_ROSTER = [50017, 50006, 50008, 50021, 50013, 50018, 50019, 50020, 50027, 50009]
-const GAP_OTHERS = { 0: { skillId: 501755, level: 1, slot: 1 }, 3: { skillId: 502105, level: 1, slot: 1 } }
+const GAP_OTHERS = { 0: { skillId: 501755, level: 1, slot: 1, weapon:1 }, 3: { skillId: 502105, level: 1, slot: 1 } }
 const gapFixture = () => {
   const report = typedReport({ roster: GAP_ROSTER, carries: { 2: { weapon: 30, level: 40 } }, others: GAP_OTHERS })
   return { report, players: playersOf(report) }
@@ -59,7 +59,7 @@ function bytes({ roster = ROSTER_A, carries = { 2: { weapon: 20, level: 36 } },
         : [...s(1, 595900 + k), ...s(2, 1), ...s(3, 1)])]
     return m(8, [
       ...s(1, id), ...s(3, k + 1), ...s(7, 10000000), ...s(9, 10000000), ...s(10, ranks[k] ?? 26), ...s(16, 1),
-      ...s(18, spec?.weapon ?? 0), ...s(20, 0), ...s(25, 0),
+      ...s(18, spec?.weapon ?? other?.weapon ?? 0), ...s(20, 0), ...s(25, 0),
       ...m(6, [...s(1, 50015), ...f(2, 100000 + k)]),
       ...m(24, [...s(1, 1), ...m(2, [...s(1, 500001), ...s(6, 500)])]),
       ...skills

@@ -34,7 +34,7 @@ function artificialReport({ id = '1700000000000000001', mode = 8, version = 8, a
       skills.map(([s, level, slot]) => len(5, u(1, s),u(2, level),u(3, slot))),
       len(6, u(1, 50015), float(2, 20000 + i)), u(7, 100000000), u(9, 100000000),
       len(11, u(1, i % 2 ? 410300 : 510300), u(2, 40), u(3, i + 1)),
-      u(16, 1), A ? u(18, weapon) : null)
+      u(10,26),u(16, 1), A ? u(18, weapon) : null)
   })
   const r = read(cat(u(1, id), u(2, mode), person(0), person(1), units, u(20, version)))
   for (const key of ['actions', 'fightResult', 'duration']) {
@@ -87,16 +87,24 @@ test('no prior opened report, missing/other mode, older schema, wrong side, mism
   }
   for (const what of [{ mode: null }, { mode: 9 }, { mode: 24 }, { version: 7 }, { weapon: 29 }, { weapon: null }]) {
     const r = artificialReport(what), input = selected(r)
-    assert.deepEqual(alpha(input, [r, r]), alpha(input))
+    const opened=alpha(input,[r,r])
+    assert.deepEqual(note(opened),[])
+    assert.ok(actorsDoing(opened,B).every(e=>e.hits.length===1))
+    assert.ok(!opened.engineExperiment.applied.some(x=>x.kind==='kimberly-barrage-volley'))
+    assert.deepEqual(mechanical(opened),mechanical(simulate4(...input,model,1,options)))
     assert.equal(actorsDoing(alpha(input, [r, r]), C).length, 1)
   }
-  assert.deepEqual(alpha([{ ...sides[0], side: 1 }, sides[1]], [report, report]), alpha([{ ...sides[0], side: 1 }, sides[1]]))
+  const wrong=[{...sides[0],side:1},sides[1]],wa=alpha(wrong,[report,report])
+  assert.deepEqual(note(wa),[]);assert.ok(actorsDoing(wa,B).every(e=>e.hits.length===1))
+  assert.deepEqual(mechanical(wa),mechanical(simulate4(...wrong,model,1,options)))
   const kim = report.units.find(x => x.heroId === H)
   const invalid = {
     id: report.id, version: report.version, type: report.type, sides: report.sides,
     units: report.units.concat({ index: kim.index, unitType: 1, heroId: H, weapon: 30 })
   }
-  assert.deepEqual(alpha(sides, [invalid, report]), alpha(sides))
+  const forged=alpha(sides,[invalid,report])
+  assert.deepEqual(note(forged),[]);assert.ok(actorsDoing(forged,B).every(e=>e.hits.length===1))
+  assert.deepEqual(mechanical(forged),mechanical(simulate4(...sides,model,1,options)))
   const changedRoster = [{ ...sides[0], heroes: sides[0].heroes.map((h, k) => k === 4 ? { ...h, id: 50018 } : h) }, sides[1]]
   assert.deepEqual(alpha(changedRoster, [report, report]), alpha(changedRoster))
 })
@@ -116,10 +124,14 @@ test('supported gear and position edits keep the verified original; EW or exact 
   assert.equal(note(alpha(sides, reports))[0].slot, 1)
   assert.deepEqual(team[0].gear, swappedGear)
   team[0].weapon = 29
-  assert.deepEqual(alpha(sides, reports), alpha(sides))
+  {const opened=alpha(sides,reports)
+   assert.deepEqual(note(opened),[]);assert.ok(actorsDoing(opened,B).every(e=>e.hits.length===1))
+   assert.deepEqual(mechanical(opened),mechanical(simulate4(...sides,model,1,options)))}
   team[0].weapon = 30
   team[0].skills.find(s => s.skillId === C).skillLv = 2
-  assert.deepEqual(alpha(sides, reports), alpha(sides))
+  {const opened=alpha(sides,reports)
+   assert.deepEqual(note(opened),[]);assert.ok(actorsDoing(opened,B).every(e=>e.hits.length===1))
+   assert.deepEqual(mechanical(opened),mechanical(simulate4(...sides,model,1,options)))}
 })
 
 test('async call, exact schedule display and all three notes reflect the same suppression, not an opening-time adjustment', async () => {

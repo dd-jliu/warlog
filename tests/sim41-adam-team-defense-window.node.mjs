@@ -7,7 +7,7 @@ import { simulate4 as nativeAlpha } from '../src/sim41-core.js'
 import { simulate4WithEngine,simulate4AsyncWithEngine } from '../src/sim41.js'
 
 const sk=(skillId,slot=1,skillLv=30)=>({skillId,slot,skillLv})
-const hero=(id,skills=[],fields={})=>({id,skills,hp:100_000_000,soldiers:100,gear:[],
+const hero=(id,skills=[],fields={})=>({id,star:26,skills,hp:100_000_000,soldiers:100,gear:[],
   effects:[{effectId:50015,value:7000},{effectId:75650,value:0}],...fields})
 const adam=(level=37,fields={})=>hero(50022,[sk(502255,2,level)],{weapon:29,...fields})
 const unit=h=>lineUp4({heroes:[h]})[0]

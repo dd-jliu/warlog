@@ -7,7 +7,7 @@ import {simulate4WithEngine,simulate4AsyncWithEngine} from '../src/sim41.js'
 import {parsePlayers,restoreSimulationInputs} from '../src/players.js'
 
 const sk=(skillId,slot=1,skillLv=34)=>({skillId,slot,skillLv})
-const hero=(id,skills=[],fields={})=>({id,skills,hp:100000000,soldiers:600,gear:[],
+const hero=(id,skills=[],fields={})=>({id,star:26,skills,hp:100000000,soldiers:600,gear:[],
   effects:[{effectId:50015,value:22000}],...fields})
 const mcg=(fields={})=>hero(50013,[sk(501362,3,1),sk(501361,4,1),sk(501375,2)],{weapon:30,...fields})
 const fiona=hero(50014,[sk(501415)],{weapon:0,effects:[{effectId:50015,value:22000},{effectId:75750,value:.10}]})

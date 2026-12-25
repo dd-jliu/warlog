@@ -37,7 +37,7 @@ export const gorillaEntryOf = (player, report, original=report) => sameTroopSour
 const noncombinedOpenings = new WeakSet()
 export const hasNoncombinedOpening = report => noncombinedOpenings.has(report)
 export function read(bytes, { openingWire = false, deploymentWire = false } = {}){
- const wireEvidence = openingWire ? openingWireObserver() : null
+ const wireEvidence = openingWireObserver(openingWire)
  const envelope = troopEnvelope()
  const participants=playerOriginObserver(bytes),dvaSource=dvaUnitSourceObserver(bytes)
  const swiftOpening=swiftOpeningZeroObserver()
@@ -102,8 +102,8 @@ export function read(bytes, { openingWire = false, deploymentWire = false } = {}
   if(report.type===8){dvaSource.finish(report,r.units);swiftOpening.finish(report,r.units)}
  }
  if(wireEvidence){
-  wireEvidence.finish(report,r)
-  if(noncombined) noncombinedOpenings.add(report)
+  wireEvidence.finish(report,r,noncombined)
+  if(openingWire&&noncombined) noncombinedOpenings.add(report)
  }
  if(deploy && noncombined && validTroopHeader) deployments.set(report,deploy.finish(r,report))
  return report

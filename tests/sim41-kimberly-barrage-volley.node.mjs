@@ -14,7 +14,7 @@ const TANK = [50006, HERO, 50007, 50021, 50008]
 const AIR = [50021, 50019, 50018, 50017, 50027]
 
 function hero(id, overrides = {}) {
-  return { id, level: 150, hp: 100000000, soldiers: 500, gear: [],
+  return { id, star:26, level: 150, hp: 100000000, soldiers: 500, gear: [],
     effects: [{ effectId: 50015, value: 100000 }, { effectId: 50011, value: 0 }, { effectId: 50017, value: 30000 }],
     skills: [], ...overrides }
 }

@@ -153,11 +153,11 @@ test('Progress distinguishes Lucius’s 8-second team shield from his reduction 
   }
 })
 
-test('Progress states the bounded Lucius aid trigger, fallback, and unchanged amount without implying break haste',()=>{
+test('Progress states bounded Lucius aid and isolated single-layer break estimate, unchanged amount and unmodeled overlap',()=>{
   for(const [locale,parts] of [
-    ['zh',['每完成两次自身五星普攻','唯一存活常规受益英雄','多人存活时保留原估算','护盾量不变','破盾攻速尚未模拟']],
-    ['en',['every second completed five-star normal attack','sole living regular holder','With multiple holders, the existing estimate remains','shield amount is unchanged','shield-break haste is not simulated']],
-    ['de',['jedem zweiten ausgeführten Fünf-Sterne-Standardangriff','einzige lebende reguläre Empfänger','Bei mehreren Empfängern bleibt die bisherige Schätzung','Schildstärke unverändert','Angriffstempo nach Schildbruch nicht simuliert']]
+    ['zh',['每完成两次自身五星普攻','唯一存活常规受益英雄','多人存活时保留原估算','护盾量不变','943毫秒','单层5秒','重叠/多层及其他持有者的破盾攻速尚未模拟','压缩齐射扣盾或同钟已发/待发盾']],
+    ['en',['every second completed five-star normal attack','sole living regular holder','With multiple holders, the existing estimate remains','shield amount is unchanged','943 ms','one 5-second shield-break speed window','Overlap, multiple layers and other holders remain unmodeled','Compressed volley debits or same-clock shield grants (issued or pending)']],
+    ['de',['jedem zweiten ausgeführten Fünf-Sterne-Standardangriff','einzige lebende reguläre Empfänger','Bei mehreren Empfängern bleibt die bisherige Schätzung','Schildstärke unverändert','943 ms','einzelnen 5-Sekunden-Tempofenster','Überlappung, mehrere Stapel und andere Empfänger bleiben unmodelliert','Komprimierte Salventreffer oder zeitgleiche bereits erfolgte oder ausstehende Schildgaben']]
   ]){
     const row=progressEngineHtml(locale).match(/<p data-progress-lucius-aid-shield-window>([^<]+)<\/p>/)
     assert.ok(row,locale)
@@ -214,7 +214,8 @@ test('Progress labels confirmed limits separately from open investigations in ev
     assert.notEqual(confirmed[1], open[1], locale + ' labels must differ')
     const confirmedItems = [...confirmed[2].matchAll(/<li data-progress-limit="confirmed">([^<]+)<\/li>/g)].map(m => m[1])
     const openItems = [...open[2].matchAll(/<li data-progress-limit="open">([^<]+)<\/li>/g)].map(m => m[1])
-    assert.equal(confirmedItems.length, 3, locale + ' confirmed item count')
+    assert.equal(confirmedItems.length, 4, locale + ' confirmed item count')
+    assert.equal(confirmedItems.filter(item => item.includes('WL496')).length, 1, locale + ' explicit held Lucius confirmed limit')
     assert.equal(openItems.length, 1, locale + ' open item count')
     assert.equal(new Set(confirmedItems).size, confirmedItems.length, locale + ' confirmed items must be distinct')
     assert.equal(new Set(openItems).size, openItems.length, locale + ' open items must be distinct')
@@ -258,11 +259,11 @@ test('An unsupported language keeps the English limit labels and never renders s
 })
 
 
-test('The 38 basic-attack variants have a visible bold heading and a distinct evidence caveat', () => {
+test('The 33 basic-attack variants have a visible bold heading and a distinct evidence caveat', () => {
   for (const [locale, title, evidence] of [
-    ['zh', '新增 38 个星级普攻变体', '依据技能表估算；此前的 67 份战报未验证这 38 项。'],
-    ['en', '38 more basic-attack star variants', 'Estimates from skill tables; not covered by the earlier 67-report check.'],
-    ['de', '38 weitere Sternvarianten für Standardangriffe', 'Aus Fertigkeitstabellen geschätzt; die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.']
+    ['zh', '新增 33 个星级普攻变体', '依据技能表估算；此前的 67 份战报未验证这 33 项。'],
+    ['en', '33 more basic-attack star variants', 'Estimates from skill tables; not covered by the earlier 67-report check.'],
+    ['de', '33 weitere Sternvarianten für Standardangriffe', 'Aus Fertigkeitstabellen geschätzt; die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.']
   ]) {
     const html = progressEngineHtml(locale)
     const row = html.match(/<div class="progress-estimate" data-progress-basic-star>\s*<h4><strong>([^<]+)<\/strong><\/h4>\s*<p>([^<]+)<\/p>\s*<\/div>/)
@@ -399,7 +400,7 @@ test('this build explains three distinct trigger corrections without claiming ne
   const cases = {
     zh: [
       ['技能何时触发', '本版三项修正'],
-      ['五星', '30 级', '两名前排英雄都存活', '按技能说明', '战技记在开场', '若攻击命中', '约 1.14 秒', '不会增加伤害', '不保证打中猩猩'],
+      ['五星', '30 级', '两名前排英雄都存活', '按技能说明', '战技记在开场', '若攻击命中', '约 1.14 秒', '不会增加伤害', '不保证打中猩猩', '基于技能表和说明的 Alpha 实验估算', '仅适用于五飞机阵容', '开局攻速未记录（假定无加成）', '模拟的超速启动须实际命中两名原始前排', '共同有效窗口 4 秒', '675 毫秒', '首次普攻不变', '4/5 秒持续时间、刷新及不足五名飞机的情况尚未验证', '不符合条件的阵容保留原规则'],
       ['专武 10–30 级', '卡莉自己的战技', '没放战技就不追加', '每发仍用原伤害公式和选敌规则', '时机变化可能影响实际目标、总伤害和战果'],
       ['原战报', '未满 30 级', '本场不安排这些效果', '原有的 30 级规则不变'],
       ['双方是玩家', '选中哪一方', '缺失或相互矛盾', '不启用对应修正', '默认 V4 不变'],
@@ -407,7 +408,7 @@ test('this build explains three distinct trigger corrections without claiming ne
     ],
     en: [
       ['Three corrections', 'when skills trigger'],
-      ['five stars', 'Lv. 30', 'two living enemy front heroes', 'one tactic cast at battle start', 'tooltip suggests', 'If it hits', 'about 1.14 s', 'adds no damage', 'does not guarantee a Gorilla hit'],
+      ['five stars', 'Lv. 30', 'two living enemy front heroes', 'one tactic cast at battle start', 'tooltip suggests', 'If it hits', 'about 1.14 s', 'adds no damage', 'does not guarantee a Gorilla hit', 'source-based experimental Alpha estimate for five Aircraft only', 'unrecorded opening speed value (assumed absent)', 'modeled Overdrive must actually hit both original front heroes', 'conservative common 4-second window', '675 ms', 'first basic attack is unchanged', 'Actual effect duration in the game (4/5 seconds), refresh and smaller Aircraft lineups remain unverified', 'unsupported selections keep stock behavior'],
       ['weapon Lv. 10–30', 'Carlie’s own tactic', 'No tactic cast means no follow-up', 'Each shot uses the same damage formula and targeting rules', 'timing can change the target hit, total damage and the outcome'],
       ['original report', 'below Lv. 30', 'excluded for the entire simulated battle', 'Existing Lv. 30 behavior is unchanged'],
       ['two player sides', 'selected side', 'stays off', 'records are missing or conflict', 'default V4 engine is unchanged'],
@@ -415,7 +416,7 @@ test('this build explains three distinct trigger corrections without claiming ne
     ],
     de: [
       ['Drei Korrekturen', 'Auslösung von Fertigkeiten'],
-      ['fünf Sternen', 'Waffenstufe 30', 'zwei lebenden gegnerischen Fronthelden', 'laut Fertigkeitsbeschreibung', 'zu Kampfbeginn', 'Trifft der Angriff', 'etwa 1,14 s', 'Kein zusätzlicher Schaden', 'kein garantierter Treffer auf den Gorilla'],
+      ['fünf Sternen', 'Waffenstufe 30', 'zwei lebenden gegnerischen Fronthelden', 'laut Fertigkeitsbeschreibung', 'zu Kampfbeginn', 'Trifft der Angriff', 'etwa 1,14 s', 'Kein zusätzlicher Schaden', 'kein garantierter Treffer auf den Gorilla', 'experimentelle Alpha-Schätzung auf Basis der Quelle', 'ausschließlich für fünf Lufteinheiten', 'nicht erfasstes Anfangstempo (ohne Bonus angenommen)', 'modellierte Overdrive muss beide ursprünglichen Fronthelden tatsächlich treffen', 'konservativen gemeinsamen Zeitfenster von 4 Sekunden', '675 ms', 'erste Normalangriff bleibt unverändert', 'Tatsächliche Effektdauer im Spiel (4/5 Sekunden), Erneuerung und Aufstellungen mit weniger Lufteinheiten sind unbestätigt', 'andere Aufstellungen behalten die bisherigen Regeln'],
       ['Waffenstufe 10–30', 'Carlies eigene Taktik', 'Ohne diese Taktik entfällt der Folgeschuss', 'Schadensformel und Zielauswahlregeln pro Schuss bleiben gleich', 'Zeitpunkt kann das tatsächliche Ziel, den Gesamtschaden und den Kampfausgang ändern'],
       ['Originalbericht', 'unter Stufe 30', 'bleibt er im gesamten simulierten Kampf aus', 'Für Waffenstufe 30 ändert sich nichts'],
       ['beide Spielerseiten', 'gewählte Seite', 'widersprechen sie sich', 'greift die jeweilige Korrektur nicht', 'Standard-Engine V4 bleibt unverändert'],
@@ -445,7 +446,7 @@ test('this build explains three distinct trigger corrections without claiming ne
     assert.ok(done.indexOf('data-progress-skill-corrections') < done.indexOf('data-progress-current-rules'))
     assert.doesNotMatch(html, /not yet released|尚未发布|待发布|noch nicht veröffentlicht|data-progress-next-release/i)
     const counts = html.split('data-progress-runtime-coverage>')[1].split('</div>')[0]
-    for (const n of [69, 51, 120, 65, 718, 450]) assert.ok(counts.includes(String(n)), locale + ': coverage ' + n)
+    for (const n of [69, 46, 115, 65, 718, 450]) assert.ok(counts.includes(String(n)), locale + ': coverage ' + n)
   }
 })
 
@@ -464,6 +465,33 @@ test('compatibility and declaration changes remain separate from skill-coverage 
     for (const phrase of expected) assert.ok(section.includes(phrase), locale + ': ' + phrase)
     assert.equal((section.match(/<li>/g) ?? []).length, 2)
     const coverage = html.split('data-progress-runtime-coverage>')[1].split('</div>')[0]
-    for (const n of [69, 51, 120, 65, 718, 450]) assert.ok(coverage.includes(String(n)), locale + ': coverage ' + n)
+    for (const n of [69, 46, 115, 65, 718, 450]) assert.ok(coverage.includes(String(n)), locale + ': coverage ' + n)
   }
+})
+
+test('the public progress page distinguishes canonical guarded table estimates from the Adam-only generic exclusion',()=>{
+ const rows=[["zh", "低星技能表估算（条件规则）", "保留主分支已有的条件估算：卡莉 4 个基础普攻，以及威廉姆斯、卢修斯、斯威夫特和墨菲的 20 个专武变体。合计 24 个变体（19 个普攻、5 个战技），不是实战验证或专武解锁证明。"], ["zh", "亚当 · 五星前专武", "5 个未解锁专武变体不再由通用估算安排施放；保存的装备、现有常规施放和五星技能保留。"], ["en", "Guarded low-star table estimates", "The existing guarded estimates are retained: four Carlie base attacks plus 20 exclusive-weapon variants for Williams, Lucius, Swift and Murphy. These 24 variants (19 normals, five tactics) are not game-confirmed effects or proof of an exclusive-weapon unlock."], ["en", "Adam · exclusive weapon before five stars", "Five locked exclusive-weapon variants are excluded from generic scheduling. Saved equipment, existing stock casts and five-star skills are retained."], ["de", "Bedingte Schätzungen niedriger Sternstufen", "Die bestehenden abgesicherten Schätzungen bleiben erhalten: vier Carlie-Basisangriffe und 20 Exklusivvarianten von Williams, Lucius, Swift und Murphy. Diese 24 Varianten (19 Standardangriffe, fünf Taktiken) sind weder im Spiel bestätigte Wirkungen noch ein Nachweis einer Waffenfreischaltung."], ["de", "Adam · Exklusivwaffe vor fünf Sternen", "Fünf gesperrte Exklusivvarianten werden nicht mehr generisch eingeplant. Gespeicherte Ausrüstung, reguläre Auslösungen und Fünf-Sterne-Fähigkeiten bleiben erhalten."]]
+ for(const [lang,title,body] of rows){
+  const html=progressEngineHtml(lang),start=html.indexOf(title);assert.ok(start>=0,lang);assert.equal(html.split(title).length,2,lang)
+  assert.ok(html.slice(start,start+body.length+100).includes(body),lang+' exact current wording')
+ }
+ for(const [lang,scope] of [['zh','此通用审计不包含上述五个独立低星估算系列。'],['en','This generic audit does not enumerate the five separately guarded low-star families above.'],['de','Diese generische Prüfung umfasst die fünf oben genannten separat abgesicherten Niedrigstern-Familien nicht.']]){
+  assert.ok(progressEngineHtml(lang).includes(scope),lang+' measured generic cohort only')
+ }
+})
+
+test('fixed EW correction eligibility is explicit without counting new skill effects',()=>{
+ const rows=[['zh','五星专武修正规则'],['en','Five-star EW correction eligibility'],['de','Voraussetzungen für Exklusivkorrekturen']]
+ for(const [lang,title] of rows){
+   const html=progressEngineHtml(lang),start=html.indexOf(title)
+   assert.ok(start>=0,lang);assert.doesNotMatch(html.slice(start,start+450),/500955|501755|502155/)
+ }
+})
+
+ test('Progress distinguishes four active fixed-EW corrections from the held Lucius team-window known issue',()=>{
+ const rows=[["zh", "五星专武修正规则", "金伯利的弹幕、麦克雷戈和亚当的减伤/防御及 DVA 首次普攻需明确五星和适用专武阶段。若已有战报，阶位与携带技能必须可核对；未知或矛盾时沿用原来的模拟数值，不删除原始技能。", "卢修斯两个团队技能的五星/原始战报准入修正尚待协调（WL496）。目前沿用主分支已有的盾与减伤估算，可能在阶位或来源有矛盾的阵容中仍生效；不代表游戏允许该技能。"], ["en", "Five-star EW correction eligibility", "Kimberly’s volley, McGregor’s self-protection, DVA’s opener and Adam’s team defense require an explicit five-star rank and the correct exclusive-weapon stage. If an original report is offered, the rank and carried skill must agree; otherwise the original modeled behavior remains.", "The five-star/original-report gate for Lucius’s two team variants is pending reconciliation (WL496). The existing main-branch shield and mitigation estimates are retained and can still apply on contradictory rank or source; that is not proof of game eligibility."], ["de", "Voraussetzungen für Exklusivkorrekturen", "Kimberlys Salve, McGregors Eigenschutz, DVAs erster Angriff und Adams Teamverteidigung setzen fünf Sterne sowie die passende Waffenstufe voraus. Bei einem vorhandenen Originalbericht müssen Rang und Fertigkeit übereinstimmen; andernfalls bleibt das bisherige Modellverhalten erhalten.", "Die Fünf-Sterne-/Originalbericht-Prüfung für Lucius’ zwei Teamvarianten ist noch in Abstimmung (WL496). Die bestehenden Schild- und Schadensreduktionsschätzungen bleiben erhalten und können bei widersprüchlichem Rang oder Quelle noch wirken; das belegt keine Zulässigkeit im Spiel."]]
+ for(const [lang,title,body,issue] of rows){
+  const html=progressEngineHtml(lang),start=html.indexOf(title);assert.ok(start>=0,lang);assert.ok(html.slice(start,start+body.length+100).includes(body),lang)
+  assert.ok(html.includes(issue),lang+' known issue');assert.equal(html.split(issue).length,2,lang)
+ }
 })

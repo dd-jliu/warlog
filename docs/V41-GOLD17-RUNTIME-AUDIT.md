@@ -1,5 +1,8 @@
 # Gold17: measure scheduled paths, not “fully implemented skills”
 
+**Reading historical numbers:** the snapshot below predates the [five-star source contract and exact Adam generic gate](V41-EXCLUSIVE-LOW-STAR-LOCK.md). This measured generic-candidate command returns 46 Alpha-only variants (33 basic + 13 support), 115 distinct native-modeled-or-extra variants, and 65 families in its own cohort. Five Adam EW estimates stay in the historical 38-candidate source inventory but no longer cast in ordinary Alpha. The canonical five separately guarded low-star projection families are not enumerated by this generic audit; do not interpret these counts as exhaustive current engine coverage or add 24 unmeasured variants.
+
+
 From the checkout, run `node scripts/gold17-runtime-audit.mjs` with Node
 24.24.0. It prints a JSON receipt to stdout; no install, network, player
 reports, database model, or credentials are required. The receipt includes

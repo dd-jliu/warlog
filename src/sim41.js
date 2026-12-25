@@ -1,3 +1,6 @@
+import { admitsFixedEwRule } from './sim41-fixed-ew-admission.js'
+import {dvaStormReceipt} from './sim41-dva-storm.js'
+import {armLuciusBreakSpeed,luciusBreakSpeedReceipt} from './sim41-lucius-break-speed.js'
 import {armMurphyDeclaration} from './sim41-murphy-tactic-declaration.js'
 import {armLuciusAidParent} from './sim41-lucius-aid-parent.js'
 import {linkCarlieFollowup} from './sim41-carlie-followup.js'
@@ -152,7 +155,9 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   if (mixedDemo) return unchangedClocks('unverified-opening-provenance')
   const qualified = candidates.flatMap(entry => {
     const { hero, side, slot, weaponLevel } = entry
-    const scope = candidateSource(pair[side].heroes[slot - 1], hero, weaponLevel)
+    const actor=pair[side].heroes[slot-1]
+    if(!isDemo&&hero==='dva'&&!admitsFixedEwRule(pair[side],actor,opts,side,501755))return []
+    const scope = candidateSource(actor, hero, weaponLevel)
     return scope ? [{ ...entry, scope }] : []
   })
   const lineups = pair.map(lineUp41), applied = []
@@ -162,7 +167,8 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const basicProof = Object.hasOwn(opts,'basicStarOriginReports') ? opts.basicStarOriginReports?.[side] : opts.openedReports?.[side]
     const basicView = Object.hasOwn(opts,'basicStarOriginViews') ? opts.basicStarOriginViews?.[side] ?? null : basicProof
     lineups[side] = lineups[side].map((unit,i) => {
-      const trial = applyV41DvaFirstNormal(raw[i], unit)
+      const permitted=admitsFixedEwRule(roster,raw[i],opts,side)
+      const trial = permitted ? applyV41DvaFirstNormal(raw[i], unit) : {unit,applied:null}
       if (trial.applied) applied.push({ side, slot:unit.slot, ...trial.applied })
       // Only the detached allowlist can add a missing basic. Keep older Alpha
       // treatments and do not invent a cast when any scope guard fails.
@@ -171,6 +177,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
         ? {unit:trial.unit,applied:null} : proposed
       if (star.applied) applied.push({ side, slot:unit.slot, ...star.applied,
         kind:'basic-star-addition', evidence:'skill-table-estimate', reportVerified:false, sourceVersion:'1.0.328' })
+      // WL496: retain canonical Lucius team-window admission pending exact rank/source reconciliation.
       const team = useBuffs ? applyV41LuciusTeamMarkerWindows(raw[i], star.unit) : null
       if (team?.applied) applied.push({ side, slot:unit.slot, ...team.applied })
       const afterMarkers = team?.unit ?? star.unit
@@ -187,12 +194,12 @@ function experimentFor(a, b, opts, model = builtinModel4) {
         ? applySarahSubmax(roster, amountReports[side], window.unit) : null
       const sarah = amount ? {unit:amount.unit,applied:{...window.applied,amount:amount.amount}} : window
       if (sarah?.applied) applied.push({ side, slot:unit.slot, ...sarah.applied })
-      const pursuit = useBuffs ? applyV41McGregorSelfWindow(raw[i], sarah?.unit ?? fiona.unit) : null
+      const pursuit = useBuffs && permitted ? applyV41McGregorSelfWindow(raw[i], sarah?.unit ?? fiona.unit) : null
       if (pursuit?.applied) applied.push({ side, slot:unit.slot, ...pursuit.applied })
       const support = pursuit?.unit ?? sarah?.unit ?? fiona.unit
       const scarlett = model?.shields !== 0 ? prepareV41ScarlettSelectedShield(raw[i], support) : null
       if (scarlett?.applied) applied.push({ side, slot:unit.slot, ...scarlett.applied })
-      const adam = useBuffs ? applyV41AdamTeamDefenseWindow(raw[i], scarlett?.unit ?? support) : null
+      const adam = useBuffs && permitted ? applyV41AdamTeamDefenseWindow(raw[i], scarlett?.unit ?? support) : null
       if (adam?.applied) applied.push({ side, slot:unit.slot, ...adam.applied })
       const overwhelm = applyV41WilliamsOverwhelmSuppression(raw[i], adam?.unit ?? scarlett?.unit ?? support)
       if (overwhelm.applied) applied.push({ side, slot:unit.slot, ...overwhelm.applied })
@@ -219,6 +226,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   if (!isDemo) for (const [side, roster] of pair.entries()) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
+      if(!admitsFixedEwRule(roster,raw[i],opts,side,500955))return unit
       const trial = applyV41KimberlyBarrageVolley(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
@@ -429,12 +437,15 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const receipt=armLuciusAidParent(p,luciusAidProof[side],lineups[side])
     if(receipt)applied.push({side,...receipt})
   }
+  const breakProof=Object.hasOwn(opts,'luciusBreakSpeedReports')?opts.luciusBreakSpeedReports:opts.openedReports
+  if(!isDemo&&model?.shields!==0&&useBuffs&&pair.some(p=>p?.heroes?.some(h=>h?.id===50021&&h.weapon===30)))
+    armLuciusBreakSpeed(pair,breakProof,lineups)
   if (!applied.length) return unchangedClocks(candidates.length ? 'stock-clock-drift' : 'unverified-opening-provenance')
   return { lineups, meta: { requested: 'v4.1', effective: 'v4.1', reason: null, applied } }
 }
 
 function trialOptions(opts, lineups, sides, applied) {
-  const { gorillaEntryReports, openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, murphyTacticReports, luciusAidParentReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
+  const { fixedEwAdmissionReports, gorillaEntryReports, openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, murphyTacticReports, luciusAidParentReports, luciusBreakSpeedReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp41)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
@@ -470,13 +481,17 @@ function withMeasuredGrants(result, meta, trial) {
   const adamBase=result.engineRules?.adamBaseExclusionsBySide
   const adamAmounts=result.engineRules?.adamBaseAmountGrantsBySide
   const dva=result.engineRules?.dvaOpeningCastsBySide
+  const storm=result.engineRules?.dvaStormGrantsBySide
+  const luciusBreak=result.engineRules?.luciusBreakSpeedBySide
   const scarlettSelfShield=result.engineRules?.scarlettExcludedSelfShieldShares
   const luciusAircraft=result.engineRules?.luciusAircraftExcludedRecipients
   const marshallAttack=result.engineRules?.marshallAttackWindowsShortened
-  if (!dva && !armor && !adamAmounts && !adamBase && !counts && !primary && !secondary && !top && !baseMarshall && !topWilliams &&
+  if (!dva && !storm && !luciusBreak && !armor && !adamAmounts && !adamBase && !counts && !primary && !secondary && !top && !baseMarshall && !topWilliams &&
       !scarlettSelfShield && !luciusAircraft && !marshallAttack) return { ...result, engineExperiment: meta }
   const applied = [...meta.applied]
   for(const [side,n] of (dva??[]).entries()){const receipt=dvaOpeningReceipt(trial.dvaOpeningScopes[side],n);if(receipt)applied.push(receipt)}
+  for(const [side,n] of (storm??[]).entries()){const receipt=dvaStormReceipt(trial.dvaOpeningScopes[side],n,result.engineRules.dvaStormShortenedBySide[side]);if(receipt)applied.push(receipt)}
+  for(const [side,c] of (luciusBreak??[]).entries()){const receipt=luciusBreakSpeedReceipt(c,side);if(receipt)applied.push(receipt)}
   for(const [side,n] of (armor??[]).entries()){
     const receipt=scarlettArmorReceipt(trial.scarlettArmorScopes[side],n)
     if(receipt)applied.push(receipt)

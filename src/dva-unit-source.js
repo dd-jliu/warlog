@@ -1,7 +1,7 @@
 // An in-memory comparison of displayed vs separately opened pre-battle inputs.
 // Ordinary reads gain no general opening-wire authority. Keep only the four
 // regular front positions and any DVA, not raw reports, accounts or outcomes.
-const witnesses=new WeakMap()
+const witnesses=new WeakMap(),stormWitnesses=new WeakMap()
 const front=['index','unitType','heroId','summonId','hpBeforeStart']
 const actor=[...front,'heroLevel','rankLv','weaponLevel','awakenLv','skillInfos','effects','equipInfos']
 const fields=new Set(actor)
@@ -43,6 +43,22 @@ export function dvaUnitSourceObserver(bytes){
     kept.set(idx,{id:u.heroId,front:pack(f,front),actor:isDva?pack(f,actor):null})
    }
    if(kept.size)witnesses.set(report,kept)
+   // An additional bounded receipt for Storm roster corroboration. Ordinary
+   // views must also carry a witness when selected as the opponent of DVA.
+   // Preserve the original four-front/DVA receipt unchanged.
+   if(units?.length!==10)return
+   const complete=new Map();let total=0
+   for(const u of units){
+    const idx=u.index,parts=ranges.get(u)
+    if(!validPos(idx)||complete.has(idx)||u.unitType!==1||(u.summonId??0)!==0||!parts||
+       ['index','unitType','heroId','hpBeforeStart','heroLevel','rankLv','weaponLevel','awakenLv'].some(k=>parts.get(k)?.length!==1)||
+       parts.has('summonId')&&parts.get('summonId')?.length!==1)return
+    const packed=pack(parts,actor)
+    if(!packed||(total+=packed.length)>262144)return
+    complete.set(idx,{id:u.heroId,packed})
+   }
+   if(complete.size===10)stormWitnesses.set(report,complete)
+
   }
  }
 }
@@ -54,4 +70,12 @@ export function agreesDvaUnitSource(a,b,{side,slot,heroId},forCaster=false){
  if(![0,1].includes(side)||!Number.isSafeInteger(slot)||slot<1||slot>5)return false
  const idx=side*5+slot,x=witnesses.get(a)?.get(idx),y=witnesses.get(b)?.get(idx),key=forCaster?'actor':'front'
  return !!x&&!!y&&x.id===heroId&&y.id===heroId&&same(x[key],y[key])
+}
+
+// A boolean only: the private exact pre-battle spans never leave this module.
+export function agreesDvaStormSource(a,b){
+ const x=stormWitnesses.get(a),y=stormWitnesses.get(b)
+ return x?.size===10&&y?.size===10&&[...x].every(([i,v])=>{
+  const w=y.get(i);return w?.id===v.id&&same(v.packed,w.packed)
+ })
 }

@@ -10,7 +10,7 @@ import { v41McGregorSelfWindowNotes } from '../src/sim41-mcgregor-self-window-ou
 
 const sk = (skillId,slot=1,skillLv=30) => ({skillId,slot,skillLv})
 const hero = (id,skills=[],fields={}) => ({
-  id,skills,hp:100_000_000,soldiers:100,gear:[],effects:[{effectId:50015,value:7000},
+  id,star:26,skills,hp:100_000_000,soldiers:100,gear:[],effects:[{effectId:50015,value:7000},
     {effectId:75650,value:0}],...fields
 })
 const a={heroes:[hero(50026,[sk(502615)],{hp:12000}),hero(50017)]}

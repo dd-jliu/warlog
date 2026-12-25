@@ -73,6 +73,12 @@ function checkAll(kind,veto) {
   let total=0
   for(const c of candidates)for(const side of [0,1]){
     const f=fixture(c,side,kind), base=f.run('v4.1',false), a=f.run()
+    if(kind!=='stock' && c.heroId===50022 && c.skillId>=502240 && c.skillId<=502244){
+      assert.deepEqual(base.cast,[]); assert.deepEqual(base.damage,[]); assert.deepEqual(a,base)
+      assert.ok(!a.notes.some(n=>n.kind==='basic-star-addition'&&n.skillId===c.skillId&&n.side===side))
+      assert.deepEqual(f.run('v4'),f.run('v4',false))
+      continue // retained gear/provenance cannot revive a locked source-only projection
+    }
     assert.ok(base.cast.length && base.damage.some(n=>n>0),kind+' '+c.skillId)
     if(veto){
       assert.deepEqual(a.cast,[]);assert.deepEqual(a.damage,[])
@@ -81,7 +87,7 @@ function checkAll(kind,veto) {
     assert.deepEqual(f.run('v4'),f.run('v4',false))
     total+=base.cast.length
   }
-  assert.equal(total,kind==='stock'?304:314)
+  assert.equal(total,kind==='stock'?304:264)
 }
 for(const kind of ['zero','coherentLevel','allAlternate','gear','reorder','canonicalIds'])
   test('positive immutable contradiction vetoes only the extra projection: '+kind,()=>checkAll(kind,true))

@@ -16,13 +16,18 @@ const wantsScreenshot = process.argv[2] === '--screenshot' && process.argv.lengt
 const droneInputOnly = process.argv[2] === '--drone-input' && process.argv.length === 3
 const scarlettArmorOnly = process.argv[2] === '--scarlett-armor' && process.argv.length === 3
 const gorillaDuelOnly = process.argv[2] === '--gorilla-duel-entry' && process.argv.length === 3
-const basicStarOriginOnly = process.argv[2] === '--basic-star-origin' && process.argv.length === 3
+const fixedEwGroup = /^--fixed-ew-admission-([012])$/.exec(process.argv[2]??'')
+const fixedEwOnly = !!fixedEwGroup&&process.argv.length===3
+const lockedEwStarsOnly = process.argv[2] === '--locked-ew-stars' && process.argv.length === 3
+const basicStarOriginOnly = lockedEwStarsOnly || (process.argv[2] === '--basic-star-origin' && process.argv.length === 3)
 const gorillaEntryOnly = gorillaDuelOnly || (process.argv[2] === '--gorilla-entry' && process.argv.length === 3)
 const marshallMidOnly = process.argv[2] === '--marshall-mid' && process.argv.length === 3
 const marshallLowOnly = marshallMidOnly || (process.argv[2] === '--marshall-low' && process.argv.length === 3)
 const williamsLowOnly = process.argv[2] === '--williams-low' && process.argv.length === 3
 const murphyTacticOnly=process.argv[2]==='--murphy-tactic-declaration'&&process.argv.length===3
-const dvaOverdriveOnly=process.argv[2]==='--dva-overdrive-opening'&&process.argv.length===3
+const luciusBreakOnly=process.argv[2]==='--lucius-break-speed'&&process.argv.length===3
+const dvaStormOnly=process.argv[2]==='--dva-storm-window'&&process.argv.length===3
+const dvaOverdriveOnly=dvaStormOnly||(process.argv[2]==='--dva-overdrive-opening'&&process.argv.length===3)
 const marshallStageOnly=process.argv[2]==='--marshall-stage-gate'&&process.argv.length===3
 const carlieOnly=process.argv[2]==='--carlie-followup'&&process.argv.length===3
 const swiftStageControls=process.argv[2]==='--swift-stage-controls'&&process.argv.length===3
@@ -35,8 +40,8 @@ const marshallBaseOnly = process.argv[2] === '--marshall-base' && process.argv.l
 const scarlettTopOnly = process.argv[2] === '--scarlett-top' && process.argv.length === 3
 const luciusOnly = process.argv[2] === '--lucius-base' && process.argv.length === 3
 const mcgregorEw30Only = process.argv[2] === '--mcgregor-ew30' && process.argv.length === 3
-assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly || adamBaseOnly || carlieOnly || murphyTacticOnly || dvaOverdriveOnly || swiftOnly || marshallStageOnly || sarahSubmaxOnly || williamsLowOnly || marshallLowOnly || scarlettArmorOnly || gorillaEntryOnly || basicStarOriginOnly,
-  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --carlie-followup, --murphy-tactic-declaration, --dva-overdrive-opening, --swift-pursuit, --swift-mitigation-controls, --swift-stage-gate, --swift-stage-controls, --marshall-stage-gate, --williams-low, --marshall-low, --marshall-mid, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin or --drone-input is accepted')
+assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly || adamBaseOnly || carlieOnly || murphyTacticOnly || luciusBreakOnly || dvaOverdriveOnly || swiftOnly || marshallStageOnly || sarahSubmaxOnly || williamsLowOnly || marshallLowOnly || scarlettArmorOnly || gorillaEntryOnly || basicStarOriginOnly || fixedEwOnly,
+  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --carlie-followup, --murphy-tactic-declaration, --lucius-break-speed, --dva-overdrive-opening, --dva-storm-window, --swift-pursuit, --swift-mitigation-controls, --swift-stage-gate, --swift-stage-controls, --marshall-stage-gate, --williams-low, --marshall-low, --marshall-mid, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin or --drone-input is accepted')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const chrome = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -90,10 +95,21 @@ const fixtures = fixtureNames.map((name, side) => ({
       ...(id === 50017 ? [{ effectId: 75650, value: 0 }] : [])]
   }))
 }))
+// The cached no-recorded-opening-speed case alone is not proof of an
+// unlocked exclusive weapon. Keep it as an explicit negative and use a
+// separate saved-player input with the exact current five-star EW gate.
 const alphaFixtureName = 'Synthetic Alpha DVA'
-fixtures.push({ ...fixtures[0], name: alphaFixtureName, reportId: '1000000000000000003',
+const alphaUnknownFixtureName = 'Synthetic Alpha DVA unknown eligibility'
+const alphaUnknownFixture = { ...fixtures[0], name: alphaUnknownFixtureName, reportId: '1000000000000000005',
   heroes: fixtures[0].heroes.map(hero => ({ ...hero, effects: hero.effects.filter(e => e.effectId !== 75650) }))
-})
+}
+const alphaUnknownDva = alphaUnknownFixture.heroes.find(hero => hero.id === 50017)
+assert.ok(!Object.hasOwn(alphaUnknownDva,'star') && !Object.hasOwn(alphaUnknownDva,'weapon'))
+// Only the selected DVA's own rank and EW fields differ; omitted-skill
+// display fixtures and all original positive assertions remain the same.
+fixtures.push({ ...alphaUnknownFixture, name: alphaFixtureName, reportId: '1000000000000000003',
+  heroes: alphaUnknownFixture.heroes.map(hero => hero.id === 50017 ? { ...hero, star:26, weapon:30 } : hero)
+}, alphaUnknownFixture)
 // Minimal synthetic ordinary report, through the real reader and local library migration.
 const { read } = await import('../src/read.js')
 const { toPlayer } = await import('../src/players.js')
@@ -124,13 +140,15 @@ if (droneInputOnly) {
     droneUnit:{id:1000,level:1,...drone}})
 }
 const scarlettCases = scarlettTopOnly || marshallBaseOnly || adamBaseOnly ? (await import('./simulator-scarlett-top.browser-cases.mjs')).makeScarlettBrowserCases({u,l,f,read,toPlayer,fixtures},marshallBaseOnly,adamBaseOnly) : []
-const basicOriginCases=basicStarOriginOnly?(await import('./simulator-basic-star-origin.browser-cases.mjs')).makeBasicOriginCases({u,l,f,read,toPlayer,fixtures}):[]
+const fixedEwCases=fixedEwOnly?(await import("./simulator-fixed-ew-admission.browser-cases.mjs")).makeFixedEwCases({u,l,f,read,toPlayer,fixtures},Number(fixedEwGroup[1])):[]
+const basicOriginCases=basicStarOriginOnly?(await import('./simulator-basic-star-origin.browser-cases.mjs')).makeBasicOriginCases({u,l,f,read,toPlayer,fixtures,lockedOnly:lockedEwStarsOnly}):[]
 const armorCases=scarlettArmorOnly?(await import('./simulator-scarlett-armor.browser-cases.mjs')).makeScarlettArmorCases({u,l,f,read,toPlayer,fixtures}):[]
 const gorillaEntryCases = gorillaEntryOnly ? (await import('./simulator-gorilla-entry.browser-cases.mjs')).makeGorillaEntryCases({read,toPlayer,fixtures},gorillaDuelOnly) : []
 const marshallLowCases = marshallLowOnly ? (await import('./simulator-marshall-low.browser-cases.mjs')).makeMarshallLowBrowserCases({u,l,f,read,toPlayer,fixtures},marshallMidOnly) : []
 const williamsCases = williamsLowOnly ? (await import('./simulator-williams-low.browser-cases.mjs')).makeWilliamsLowBrowserCases({u,l,f,read,toPlayer,fixtures}) : []
 const murphyTacticCases=murphyTacticOnly?(await import('./simulator-murphy-tactic.browser-cases.mjs')).makeMurphyTacticCases({u,l,f,read,toPlayer,fixtures}):[]
-const dvaOverdriveCases=dvaOverdriveOnly?(await import('./simulator-dva-overdrive.browser-cases.mjs')).makeOverdriveBrowserCases({u,l,f,read,toPlayer,fixtures}):[]
+const luciusBreakCases=luciusBreakOnly?(await import('./simulator-lucius-break.browser-cases.mjs')).makeLuciusBreakBrowserCases({u,l,f,read,toPlayer,fixtures}):[]
+const dvaOverdriveCases=dvaStormOnly?(await import('./simulator-dva-storm.browser-cases.mjs')).makeStormBrowserCases({u,l,f,read,toPlayer,fixtures}):dvaOverdriveOnly?(await import('./simulator-dva-overdrive.browser-cases.mjs')).makeOverdriveBrowserCases({u,l,f,read,toPlayer,fixtures}):[]
 const marshallStageCases=marshallStageOnly?(await import('./simulator-marshall-stage.browser-cases.mjs')).makeMarshallStageCases({u,l,f,read,toPlayer,fixtures}):[]
 const carlieCases=carlieOnly?(await import('./simulator-carlie-followup.browser-cases.mjs')).makeCarlieCases({u,l,f,read,toPlayer,fixtures}):[]
 const swiftCases=swiftStageOnly?(await import('./simulator-swift-stage.browser-cases.mjs')).makeSwiftStageCases({u,l,f,read,toPlayer,fixtures},swiftStageControls)
@@ -273,7 +291,7 @@ try {
   const worker = (await import(pathToFileURL(workerPath).href)).default
   const get = path => worker.fetch(new Request('https://warlog.invalid' + path))
   let artifact
-  if(luciusOnly||mcgregorEw30Only||droneInputOnly||scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly){
+  if(luciusOnly||mcgregorEw30Only||droneInputOnly||scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly){
     const sha256=bytes=>createHash('sha256').update(bytes).digest('hex')
     const home=await get('/'), app=await get('/app.js'), invented=await get('/simulator')
     assert.equal(home.status,200);assert.equal(app.status,200);assert.equal(invented.status,404)
@@ -306,7 +324,7 @@ try {
   const seededCache = JSON.stringify(JSON.stringify({ v: 1, players: fixtures }))
   const seededReports = JSON.stringify(JSON.stringify({reports:[
     ...(mcgregorEw30Only?[]:[{ id:marshalId,side:0,at:1,bin:marshalBin.toString('base64') }]),
-    ...[...luciusCases,...mcgregorCases,...scarlettCases,...marshallStageCases,...carlieCases,...murphyTacticCases,...dvaOverdriveCases,...swiftCases,...sarahCases,...williamsCases,...marshallLowCases,...armorCases,...basicOriginCases.filter(c=>c.bin),...gorillaEntryCases.filter(c=>c.bin)].map(({id,bin},i)=>({id,bin,side:0,at:i+2}))]}))
+    ...[...luciusCases,...mcgregorCases,...scarlettCases,...marshallStageCases,...carlieCases,...murphyTacticCases,...luciusBreakCases.filter(c=>c.bin),...dvaOverdriveCases.filter(c=>c.bin),...swiftCases,...sarahCases,...williamsCases,...marshallLowCases,...armorCases,...basicOriginCases.filter(c=>c.bin),...fixedEwCases.filter(c=>c.bin),...gorillaEntryCases.filter(c=>c.bin)].map(({id,bin},i)=>({id,bin,side:0,at:i+2}))]}))
   const html = template.replace(appTag, match =>
     '<script>localStorage.setItem("warlog.players.seeded","1");' +
     'if(!localStorage.getItem("warLang"))localStorage.setItem("warLang","en");' +
@@ -615,10 +633,12 @@ try {
     assert.ok(stats.stats.some(([_, bar]) => Number.parseFloat(bar) > 0), 'Synthetic fixture did not exercise nonzero damage')
     ordinary.push({ version, completed: row.progress, effectiveVersion: row.label.split(' · ')[0], model: row.model, stats })
   }
-  if(scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly){
+  if(scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly){
     const {checkScarlettInBrowser}=await import('./simulator-scarlett-top.browser-cases.mjs')
     const common={selectValue,click,evalJs,result,waitUntil}
-    const cases=basicStarOriginOnly
+    const cases=fixedEwOnly
+      ? await (await import("./simulator-fixed-ew-admission.browser-cases.mjs")).checkFixedEwCases({...common,fixtures:fixedEwCases})
+      : basicStarOriginOnly
       ? await (await import('./simulator-basic-star-origin.browser-cases.mjs')).checkBasicOrigin({...common,fixtures:basicOriginCases})
       : scarlettArmorOnly
       ? await (await import('./simulator-scarlett-armor.browser-cases.mjs')).checkScarlettArmor({...common,fixtures:armorCases})
@@ -628,8 +648,12 @@ try {
       ? await (await import('./simulator-marshall-low.browser-cases.mjs')).checkMarshallLowInBrowser({...common,fixtures:marshallLowCases})
       : williamsLowOnly
       ? await (await import('./simulator-williams-low.browser-cases.mjs')).checkWilliamsLowInBrowser({...common,fixtures:williamsCases})
+      : luciusBreakOnly
+      ? await (await import('./simulator-lucius-break.browser-cases.mjs')).checkLuciusBreakInBrowser({...common,fixtures:luciusBreakCases})
       : murphyTacticOnly
       ? await (await import('./simulator-murphy-tactic.browser-cases.mjs')).checkMurphyTactic({...common,fixtures:murphyTacticCases})
+      : dvaStormOnly
+      ? await (await import('./simulator-dva-storm.browser-cases.mjs')).checkStormInBrowser({...common,fixtures:dvaOverdriveCases})
       : dvaOverdriveOnly
       ? await (await import('./simulator-dva-overdrive.browser-cases.mjs')).checkOverdriveInBrowser({...common,fixtures:dvaOverdriveCases})
       : marshallStageOnly
@@ -851,6 +875,22 @@ try {
   await regular('v4.1')
   assert.deepEqual(ordinary[0].stats, ordinary[1].stats, 'Same saved army, fixed seed and parameters must produce identical displayed stats when no V4.1 rule changes')
   const acceptedOrdinary = ordinary.map(({ stats, ...receipt }) => receipt)
+
+  stage = 'ordinary DVA unknown eligibility abstains'
+  const alphaUnknownOption = await waitUntil(() => evalJs('Array.from(document.querySelector("#playerSelect0").options)' +
+    '.find(o=>o.textContent.startsWith(' + JSON.stringify(alphaUnknownFixtureName + ' #') + '))?.value'), 'ordinary unknown Alpha fixture')
+  assert.equal(await selectValue('#playerSelect0', alphaUnknownOption), alphaUnknownOption)
+  await waitUntil(() => evalJs('document.querySelector("#versus .vside").textContent.includes(' + JSON.stringify(alphaUnknownFixtureName) + ')'),
+    'ordinary unknown Alpha fixture selected')
+  assert.equal(await selectValue('#simEngine','v4'),'v4')
+  await regular('v4')
+  const unknownStock = ordinary.at(-1)
+  assert.equal(await selectValue('#simEngine','v4.1'),'v4.1')
+  await regular('v4.1')
+  const unknownAlpha = ordinary.at(-1)
+  assert.deepEqual(unknownAlpha.stats, unknownStock.stats, 'Missing EW/rank must preserve the same displayed stock stats')
+  const unknownEligibility = await evalJs('({notes:document.querySelectorAll("[data-sim-experimental-notes] li").length,assumptionHidden:document.querySelector("[data-sim-rule-assumption]").hidden})')
+  assert.deepEqual(unknownEligibility,{notes:0,assumptionHidden:true},'Missing rank/weapon plus missing opening speed is not an admitted assumption')
 
   stage = 'ordinary DVA Alpha assumption'
   const alphaOption = await waitUntil(() => evalJs('Array.from(document.querySelector("#playerSelect0").options)' +
@@ -1080,7 +1120,7 @@ try {
   assert.ok(localPaths.has('/progress'), 'Direct /progress did not load from the loopback fixture')
   console.log(JSON.stringify({ ok: true, browser: product, fixture: 'synthetic demos and migrated cached players; backup excluded; no real reports',
     network: { browserDenyProxyProven: proxyProof, appExternalRequests: appOutside.size, forbiddenLocalRoutes: forbiddenLocal.size },
-    trials, lab:{ deterministicRepeat:true, requests:[...labRequests], locales:labLocales, screenshots }, ordinary: acceptedOrdinary, resultScreenshots, ordinaryAlpha: { version: ordinaryAlpha.effectiveVersion, completed: ordinaryAlpha.completed }, sameSeedDisplayedStats: true, staleChecks: 3, narrowSimulator, locales }))
+    trials, lab:{ deterministicRepeat:true, requests:[...labRequests], locales:labLocales, screenshots }, ordinary: acceptedOrdinary, resultScreenshots, ordinaryAlphaUnknown: { version: unknownAlpha.effectiveVersion, completed: unknownAlpha.completed, ...unknownEligibility, sameSeedDisplayedStockStats:true }, ordinaryAlpha: { version: ordinaryAlpha.effectiveVersion, completed: ordinaryAlpha.completed }, sameSeedDisplayedStats: true, staleChecks: 3, narrowSimulator, locales }))
   }
   await rpc('Browser.close').catch(() => {})
 } catch (error) {

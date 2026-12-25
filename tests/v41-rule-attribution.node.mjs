@@ -5,7 +5,7 @@ import { attributeRules, classify, knownRuleIds, parseEnvelope, hiddenScopes } f
 
 const sk = (skillId, slot = 1, skillLv = 30) => ({ skillId, slot, skillLv })
 const hero = (id, skills, fields = {}) => ({
-  id, skills, hp: 100000000, soldiers: 100, gear: [], effects: [{ effectId: 50015, value: 10000 }], ...fields
+  id, star:26, skills, hp: 100000000, soldiers: 100, gear: [], effects: [{ effectId: 50015, value: 10000 }], ...fields
 })
 const foe = () => ({ heroes: [hero(50010, [sk(501015)])] })
 const pair = h => [{ heroes: [h] }, foe()]
@@ -18,7 +18,7 @@ const adam = () => pair(hero(50022, [sk(502245, 1, 37), sk(502255, 2, 37), sk(50
   { weapon: 29, effects: [{ effectId: 50015, value: 7000 }, { effectId: 75650, value: 0 }] }))
 const mcg = () => pair(hero(50013, [sk(501362, 3, 1), sk(501361, 4, 1), sk(501375, 2)],
   { weapon: 30, effects: [{ effectId: 50015, value: 22000 }] }))
-const dva = () => pair(hero(50017, [sk(501755, 1, 30)], { effects: [{ effectId: 50015, value: 15000 }] }))
+const dva = () => pair(hero(50017, [sk(501755, 1, 30)], { weapon:1,effects: [{ effectId: 50015, value: 15000 }] }))
 const lucius = () => pair(hero(50021, [sk(502155, 1, 33), sk(502180, 2, 1), sk(502145, 3)],
   { weapon: 29, effects: [{ effectId: 50015, value: 10000 }, { effectId: 75650, value: 0 }] }))
 const plainPair = () => pair(hero(50010, [sk(501015)]))

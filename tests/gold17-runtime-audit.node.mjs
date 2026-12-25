@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 const cli = fileURLToPath(new URL('../scripts/gold17-runtime-audit.mjs', import.meta.url))
 const run = () => JSON.parse(execFileSync(process.execPath, [cli], { cwd: tmpdir(), encoding: 'utf8' }))
 const report = run()
+const locked = c => c.hero === 50022 && c.skillId >= 502240 && c.skillId <= 502244
 
 test('audit CLI measures the pinned inventory without regenerating the planning manifest', () => {
   const raw = readFileSync(new URL('../docs/v41-alpha17/skill-gaps.json', import.meta.url))
@@ -39,24 +40,26 @@ test('runtime-only candidates are distinct owner/IDs, with observed casts in Alp
   for (const c of cases) {
     for (const trial of c.kind === 'projectedBasic' ? [c.oneOpponent,c.fiveOpponents] : [c.supportFixture]) {
       assert.equal(trial.v4.casts, 0, c.skillId)
-      assert.ok(trial.alpha.casts > 0, c.skillId)
+      if (locked(c)) { assert.equal(trial.alpha.casts, 0); assert.equal(trial.alpha.positiveDamageHitRows, 0) }
+      else assert.ok(trial.alpha.casts > 0, c.skillId)
       if (c.supportFixture) assert.equal(trial.alpha.positiveDamageHitRows, 0)
     }
   }
   assert.equal(new Set(cases.map(c => c.hero+':'+c.skillId)).size, 51)
-  assert.equal(runtime.observedAlphaOnly.definitions, cases.length)
-  assert.equal(runtime.basicAlphaOnlyBothRosters, 38)
+  assert.equal(cases.filter(locked).length, 5)
+  assert.equal(runtime.observedAlphaOnly.definitions, cases.length - 5)
+  assert.equal(runtime.basicAlphaOnlyBothRosters, 33)
   assert.equal(runtime.supportAlphaOnly, 13)
-  assert.deepEqual(runtime.nativeModeledOrObservedExtra, { definitions: 120, families: 65, heroes: 17 })
-  assert.equal(runtime.nativeTimerOrObservedExtra.definitions, 138)
+  assert.deepEqual(runtime.nativeModeledOrObservedExtra, { definitions: 115, families: 65, heroes: 17 })
+  assert.equal(runtime.nativeTimerOrObservedExtra.definitions, 133)
 })
 
 test('one target versus five: four McGregor skills cast without positive damage on the thin roster', () => {
   const basics = report.cases.filter(c => c.kind === 'projectedBasic')
   assert.deepEqual(basics.filter(c => c.oneOpponent.alpha.positiveDamageHitRows === 0).map(c => c.skillId),
-    [501300,501301,501302,501303])
-  assert.ok(basics.every(c => c.fiveOpponents.alpha.positiveDamageHitRows > 0))
-  assert.equal(report.runtime.basicsWithPositiveDamageOneOpponent, 34)
-  assert.equal(report.runtime.basicsWithPositiveDamageFiveOpponents, 38)
+    [501300,501301,501302,501303,502240,502241,502242,502243,502244])
+  assert.ok(basics.filter(c => !locked(c)).every(c => c.fiveOpponents.alpha.positiveDamageHitRows > 0))
+  assert.equal(report.runtime.basicsWithPositiveDamageOneOpponent, 29)
+  assert.equal(report.runtime.basicsWithPositiveDamageFiveOpponents, 33)
   assert.deepEqual(run().cases, report.cases)
 })

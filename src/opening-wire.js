@@ -1,6 +1,8 @@
 // Evidence from the original in-memory packet only. No normalized fallback,
 // JSON persistence, or inference that the game exported every modifier.
 const originals = new WeakMap()
+// Independent, actor-local EW admission evidence from normal and enhanced decodes.
+const ewOpenings = new WeakMap()
 const tenRegularLevels = new WeakMap()
 const originalActorLevels = new WeakMap()
 const originalOpeningHps = new WeakMap()
@@ -16,7 +18,7 @@ const containers = {
   '.protobuf.LwBattleUnit': [5, 6]
 }
 
-export function openingWireObserver() {
+export function openingWireObserver(full = true) {
   const seen = new WeakMap()
   return {
     observe(object, type, tag, raw, value, within) {
@@ -27,6 +29,7 @@ export function openingWireObserver() {
       const validTag = tag > 0n && tag <= 0xffffffffn
       const number = validTag ? Number(tag >> 3n) : -1
       if (validTag && within && !Object.hasOwn(spec, number)) return
+      if(!full && type === ".protobuf.BattleEffectInfo")return
       let record = seen.get(object)
       if (!record) seen.set(object, record = new Map())
       if (!validTag || !within) { record.set(-1, true); return }
@@ -45,7 +48,7 @@ export function openingWireObserver() {
         ? (previous === 'invalid' || !valid ? 'invalid' : 'present')
         : valid ? { status: 'present', ...(wire === 2 ? {} : { value }) } : { status: 'malformed' })
     },
-    finish(report, decoded) {
+    finish(report, decoded, standalone = true) {
       const field = (object, n) => Object.freeze(seen.get(object)?.get(n) ?? { status: 'absent' })
       const hasValue = (object, n, value) => {
         const f = field(object, n)
@@ -58,16 +61,19 @@ export function openingWireObserver() {
           !report.sides.every((side, i) => side.npc === false && side.monster === 0 &&
             !invalid(decoded.player[i]) && field(decoded.player[i], 1).status === 'present')) return
 
-      const actors = new Map()
+      const actors = new Map(), indices = new Set()
       for (const unit of decoded.units) {
         // Use the original human index, not a renumbered lineup or a saved ID.
         if (!Number.isSafeInteger(unit.index) || unit.index < 1 || unit.index > 10) continue
-        if (actors.has(unit.index) || invalid(unit) || !hasValue(unit, 3, unit.index) ||
+        const duplicated=indices.has(unit.index)
+        indices.add(unit.index)
+        if (duplicated || invalid(unit) || !hasValue(unit, 3, unit.index) ||
             !hasValue(unit, 16, 1) || !Number.isSafeInteger(unit.heroId) ||
             unit.heroId <= 0 || !hasValue(unit, 1, unit.heroId)) {
           actors.set(unit.index, null)
           continue
         }
+        if(!full && ![50009,50013,50017,50022,50021].includes(unit.heroId))continue
         const rows = unit.effects ?? []
         const unknownEffects = seen.get(unit)?.get(6) === 'invalid' ||
           rows.some(row => invalid(row) || field(row, 1).status !== 'present')
@@ -90,7 +96,7 @@ export function openingWireObserver() {
         const original = report.sides[side]?.heroes?.[slot - 1]
         const snapshotRows = (items, keys) => !Array.isArray(items) ? null :
           Object.freeze(items.map(row => Object.freeze(Object.fromEntries(keys.map(key => [key, row?.[key]])))))
-        const projection = original?.id === unit.heroId && original.unitIndex === unit.index
+        const projection = full && original?.id === unit.heroId && original.unitIndex === unit.index
           ? Object.freeze({ hp: original.hp,
             gear: snapshotRows(original.gear, ['equipId', 'equipLv', 'promote']),
             effects: snapshotRows(original.effects, ['effectId', 'value']) })
@@ -106,6 +112,11 @@ export function openingWireObserver() {
         if(hp.status==='present' && typeof hp.value==='string' && Number.isSafeInteger(Number(hp.value)) && Number(hp.value)>0)
           originalOpeningHps.set(actors.get(unit.index),Number(hp.value))
       }
+      if(standalone)ewOpenings.set(report,new Map([...actors].map(([index,row])=>[index,row&&Object.freeze({
+        reportId:row.reportId,side:row.side,slot:row.slot,heroId:row.heroId,rank:row.rank,weapon:row.weapon,
+        summon:row.summon,skillCarry:row.skillCarry
+      })])))
+      if(!full)return
       originals.set(report, actors)
       // A regular hero receipt does not, by itself, prove there were no support
       // units elsewhere. Retain the ten-unit topology from decoded bytes, not
@@ -124,6 +135,14 @@ export function originalOpeningWire(report, { reportId, side, slot, heroId } = {
   if ((side !== 0 && side !== 1) || !Number.isSafeInteger(slot) || slot < 1 || slot > 5) return null
   const row = originals.get(report)?.get(side * 5 + slot)
   return row && row.reportId === reportId && row.heroId === heroId ? row : null
+}
+
+// This narrow observer must not make a normal read eligible for rules which
+// explicitly require an enhanced opening read. No fields are serialized.
+export function originalEwAdmissionActor(report,{reportId,side,slot,heroId}={}) {
+  if((side!==0&&side!==1)||!Number.isSafeInteger(slot)||slot<1||slot>5)return null
+  const row=ewOpenings.get(report)?.get(side*5+slot)
+  return row&&row.reportId===reportId&&row.heroId===heroId?row:null
 }
 
 // Typed pre-battle HP (#9), never normalized max HP or a post-battle value.

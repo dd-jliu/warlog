@@ -5,7 +5,7 @@ import { heroSkills } from '../src/dict/heroskills.js'
 import { builtinModel4, lineUp4, loadoutOf } from '../src/sim4.js'
 import { skillOf } from '../src/skillmodel.js'
 import { simulate4WithEngine } from '../src/sim41.js'
-import { applyV41BasicStar, v41BasicStarCandidates } from '../src/sim41-basic-star-rules.js'
+import { projectV41BasicStarForDiagnostics, applyV41BasicStar, v41BasicStarCandidates } from '../src/sim41-basic-star-rules.js'
 import { targetRules } from '../src/targetrules.js'
 
 const roster=[50006,50007,50008,50013,50009,50020,50010,50014,50019,50015,50017,50018,50016,50022,50021,50027,50026]
@@ -22,10 +22,11 @@ const h=(id,fields={})=>({id,hp:1_000_000_000,soldiers:100,weapon:0,gear:[],skil
   effects:[{effectId:50015,value:10000},{effectId:75650,value:0}],...fields})
 const row=(owner,skillId,w=weaponStarts.get(skillId)??0,lv=33)=>h(owner,{weapon:w,skills:skills(skillId,Math.min(lv,heroSkills[owner].skills.find(s=>s.id===skillId)?.ml??lv))})
 const estimated=new Map(v41BasicStarCandidates().map(x=>[x.skillId,x]))
+const lockedEW = id => id>=502240 && id<=502244
 const corpus=roster.flatMap(owner=>heroSkills[owner].skills.filter(match).map(s=>{
   const compiled=loadoutOf(row(owner,s.id))[0], learned=skillOf(s.id)
   return {owner,id:s.id,group:s.g,compiled,learned,
-    kind:compiled?.ratio>0&&compiled.enemyCount>0?'native':estimated.has(s.id)?'table-estimate':'no-positive-schedule'}
+    kind:compiled?.ratio>0&&compiled.enemyCount>0?'native':lockedEW(s.id)?'source-only-locked':estimated.has(s.id)?'table-estimate':'no-positive-schedule'}
 }))
 const native=corpus.filter(x=>x.kind==='native')
 const tag=sk=>Object.entries(targetRules).find(([_,f])=>f===sk?.rule)?.[0]??null
@@ -79,11 +80,12 @@ function predictor(sk,start,ctx,seed) {
   assert.fail('finite weighted draw should resolve')
 }
 
-test('the 17 gold heroes, exact family distinctions, and the 29 + 38 positive paths are fully classified',t=>{
+test('the 17 gold heroes, exact family distinctions, and the 29 + 33 positive paths and five source-only selectors are fully classified',t=>{
   assert.equal(new Set(corpus.map(x=>x.group)).size,33)
   assert.equal(corpus.length,198)
   assert.equal(native.length,29)
-  assert.equal(corpus.filter(x=>x.kind==='table-estimate').length,38)
+  assert.equal(corpus.filter(x=>x.kind==='table-estimate').length,33)
+  assert.deepEqual(corpus.filter(x=>x.kind==='source-only-locked').map(x=>x.id),[502240,502241,502242,502243,502244])
   assert.equal(corpus.filter(x=>x.kind==='no-positive-schedule').length,131)
   assert.deepEqual(native.filter(x=>tag(x.compiled)).map(x=>[x.id,tag(x.compiled),x.learned.targetRule.n]),
     [[500745,'odd 1 / even 2',519],[502705,'left 3 -> 1, right 2 -> 2',967]])
@@ -135,13 +137,20 @@ test('all additional table-estimate ranks inherit the exact donor selector; not 
     const raw=row(p.heroId,p.skillId,p.native?0:p.weaponLevels[0],Math.min(p.maxSkillLv,33))
     if(p.heroId===50026) raw.star=heroSkills[50026].skills.find(s=>s.id===p.skillId).nr
     const donor=loadoutOf(row(p.heroId,p.donorSkillId))[0]
-    const x=applyV41BasicStar(raw,lineUp4([raw])[0])
+    const x=projectV41BasicStarForDiagnostics(raw,lineUp4([raw])[0])
+    if(lockedEW(p.skillId)) assert.equal(applyV41BasicStar(raw,lineUp4([raw])[0]).applied,null)
     assert.equal(x.applied?.donorSkillId,p.donorSkillId)
     const sk=x.unit.skills[0]
     assert.equal(sk.rule,donor.rule)
     assert.equal(sk.enemyCount,donor.enemyCount)
     assert.deepEqual(sk.slots,donor.slots); assert.equal(sk.gorilla,donor.gorilla)
     for(const ctx of [contexts[0],contexts[3]]){
+      if(lockedEW(p.skillId)){
+        const res=simulate4WithEngine(...sides(raw,4,ctx,false),{...model,seed:seeds[0]},1,opts)
+        assert.ok(!res.trace.some(e=>e.heroId===p.heroId&&e.skillId===p.skillId))
+        assert.ok(!res.engineExperiment.applied.some(e=>e.skillId===p.skillId))
+        continue
+      }
       const [actual,applied]=targetOf(raw,4,ctx,false,seeds[0])
       assert.ok(applied.some(v=>v.skillId===p.skillId&&v.kind==='basic-star-addition'))
       assert.equal(actual,predictor(donor,4,ctx,seeds[0]))

@@ -1,0 +1,149 @@
+{
+  "schema": "wl495-canonical-held-lucius-v1",
+  "base": "e0450f794cf26b782d12ef7c0a1f6c788d5e87ce",
+  "tree": "a171e23256ff14e8e53917f92d0e3ab7bc090bcc",
+  "node": "v24.24.0",
+  "historicalOnExact": 192,
+  "historicalOnMismatch": [],
+  "mirror": [
+    {
+      "skill": 502155,
+      "lowSide": 0,
+      "expected": "0cdd4bc9c1587d982e656e20048cd521fa6bbb70384bd5f08bf24bed9a2dcbd1"
+    },
+    {
+      "skill": 502165,
+      "lowSide": 0,
+      "expected": "d7ba075c259c01e6d906c692355b7adda75e562376105f8f1adf246ddce8dbc1"
+    },
+    {
+      "skill": 502155,
+      "lowSide": 1,
+      "expected": "0cdd4bc9c1587d982e656e20048cd521fa6bbb70384bd5f08bf24bed9a2dcbd1"
+    },
+    {
+      "skill": 502165,
+      "lowSide": 1,
+      "expected": "d7ba075c259c01e6d906c692355b7adda75e562376105f8f1adf246ddce8dbc1"
+    }
+  ],
+  "overlap": [
+    {
+      "name": "upstream-mixed-rank11-duplicate-ew10",
+      "rank": 11,
+      "ew": 10,
+      "parent": 502142,
+      "plv": 5,
+      "tactic": 502155,
+      "lv": 30,
+      "duplicate": true,
+      "side": 0,
+      "v4": "baaddab56fafaf4dcf8fbdea7a78296156d4780d46a00b040940706568285fda",
+      "alpha": "837b3a9e6c0a646edac25798efbc6de4b2f1113aa5a62e0d00342747fd85c621"
+    },
+    {
+      "name": "mixed-rank11-unique-ew10",
+      "rank": 11,
+      "ew": 10,
+      "parent": 502142,
+      "plv": 5,
+      "tactic": 502155,
+      "lv": 30,
+      "duplicate": false,
+      "side": 0,
+      "v4": "baaddab56fafaf4dcf8fbdea7a78296156d4780d46a00b040940706568285fda",
+      "alpha": "0cbcb3840ef406d4a8b37c0f2e60e9968a5d4d224c0e89066fedde56f8069eb1"
+    },
+    {
+      "name": "upstream-top-rank26-duplicate-ew10",
+      "rank": 26,
+      "ew": 10,
+      "parent": 502145,
+      "plv": 30,
+      "tactic": 502155,
+      "lv": 30,
+      "duplicate": true,
+      "side": 0,
+      "v4": "e8a9802aeb42fb4ae8ffe55f8cf8a0b5326a68570589a2d2ba7c366067727c99",
+      "alpha": "9f9035dde8f4ec4341b5f9b2a16b9520cece65ddc4875c01735e01d262e11c98"
+    },
+    {
+      "name": "clean-top-rank26-unique-ew10",
+      "rank": 26,
+      "ew": 10,
+      "parent": 502145,
+      "plv": 30,
+      "tactic": 502155,
+      "lv": 30,
+      "duplicate": false,
+      "side": 0,
+      "v4": "e8a9802aeb42fb4ae8ffe55f8cf8a0b5326a68570589a2d2ba7c366067727c99",
+      "alpha": "db1fba87af623c154a638e1a768572ffe949e2e423f098998d503d42bcdcf56d"
+    },
+    {
+      "name": "clean-top-rank26-unique-ew10-B",
+      "rank": 26,
+      "ew": 10,
+      "parent": 502145,
+      "plv": 30,
+      "tactic": 502155,
+      "lv": 30,
+      "duplicate": false,
+      "side": 1,
+      "v4": "a20e5664d7f4a8bd06737d7f4a1603f8c5decaeabcf29b6d7093b439cb95e614",
+      "alpha": "59a503e1314bdaa2afa54dcc3a4f9713542c7371b891da97a7b227f316b0948f"
+    },
+    {
+      "name": "mixed-rank11-unique-ew30",
+      "rank": 11,
+      "ew": 30,
+      "parent": 502142,
+      "plv": 5,
+      "tactic": 502165,
+      "lv": 30,
+      "duplicate": false,
+      "side": 0,
+      "v4": "703be0eb39df8058df3561492c94aa093d8799e7c4348618cf49be7df8a492bd",
+      "alpha": "0c6d3a36e68776ae356a2cb8fd256e530a02df65a345400cf6f74f803c2a6578"
+    },
+    {
+      "name": "top-rank26-duplicate-ew30",
+      "rank": 26,
+      "ew": 30,
+      "parent": 502145,
+      "plv": 30,
+      "tactic": 502165,
+      "lv": 30,
+      "duplicate": true,
+      "side": 0,
+      "v4": "b193ca8b2655a34e2053b7984b1866a5b4e79e7a5796b6eceb19766878f97662",
+      "alpha": "3c7c7d7562c8c7d3a3175a0b03029660f16d25fc3bf31fa6aa8132e4beed985b"
+    },
+    {
+      "name": "clean-top-rank26-unique-ew30",
+      "rank": 26,
+      "ew": 30,
+      "parent": 502145,
+      "plv": 30,
+      "tactic": 502165,
+      "lv": 30,
+      "duplicate": false,
+      "side": 0,
+      "v4": "b193ca8b2655a34e2053b7984b1866a5b4e79e7a5796b6eceb19766878f97662",
+      "alpha": "2c35176e5054058a87d20868290b3ccb98f86f14c4a6fcba9c892d08a5223318"
+    },
+    {
+      "name": "clean-top-rank26-unique-ew30-B",
+      "rank": 26,
+      "ew": 30,
+      "parent": 502145,
+      "plv": 30,
+      "tactic": 502165,
+      "lv": 30,
+      "duplicate": false,
+      "side": 1,
+      "v4": "6c74806dc871c0544b542cdc914629a1f0c3ed3ce93d2fe4ad3413706e9f4e3e",
+      "alpha": "651f44a7d5607418263c3a9d56f99a421e28cc840619a51d09c7bbb6f4f73ed1"
+    }
+  ]
+}

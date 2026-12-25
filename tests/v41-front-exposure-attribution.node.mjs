@@ -18,7 +18,7 @@ function fixture({ gorilla = true, sarahSlot = 5, dvaNewClock = false } = {}) {
   const attacker = [50013, 50019, SCHUYLER, DVA, SARAH]
   ;[attacker[sarahSlot - 1], attacker[4]] = [attacker[4], attacker[sarahSlot - 1]]
   const hero = (id, skills) => ({
-    id, hp: HP, soldiers: 100, gear: [],
+    id, star:26, ...(id===DVA?{weapon:1}:{}), hp: HP, soldiers: 100, gear: [],
     // The explicit-speed control retains DVA's stock opening clock. Without that field
     // selected Alpha may use its separate 1650 ms first-cast rule.
     effects: [{ effectId: 50015, value: 1000 }, ...(!dvaNewClock ? [{ effectId: 75650, value: 0 }] : [])],

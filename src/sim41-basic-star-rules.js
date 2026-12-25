@@ -72,7 +72,24 @@ export function v41BasicStarCandidates() {
   }))
 }
 
+// The pinned 1.0.328 unlock requires a five-star hero. These exact enhanced
+// Adam rows encode a *lower* star tier: neither a stored positive EW level nor
+// an edited five-star rank makes the carry a playable five-star row. Retain all
+// 38 source candidates for historical/offline math, but do not append these
+// five to a real lineup (before slot/RNG, origin checks, or an applied receipt).
+const ordinaryCandidates = new Map([...candidateById].filter(([id, c]) =>
+  !(c.heroId === 50022 && c.groupId === 502240 && id >= 502240 && id <= 502244)))
+
 export function applyV41BasicStar(rawHero, unit) {
+  return projectBasicStar(rawHero, unit, ordinaryCandidates)
+}
+
+// Diagnostic source calculation only; no selected-engine option uses this map.
+export function projectV41BasicStarForDiagnostics(rawHero, unit) {
+  return projectBasicStar(rawHero, unit, candidateById)
+}
+
+function projectBasicStar(rawHero, unit, candidates) {
   const rawId = own(rawHero, 'id'), hp = own(rawHero, 'hp'), unitType = own(rawHero,'unitType')
   if (!positive(rawId) || unit?.id !== rawId || (unitType !== undefined && unitType !== 1) ||
       unit.target === false || !Number.isFinite(hp) || hp <= 0 || hp !== unit.hp ||
@@ -86,7 +103,7 @@ export function applyV41BasicStar(rawHero, unit) {
   const normals = carried.filter(s => known.get(own(s,'skillId'))?.na === 1)
   const carry = normals[0], skillId = own(carry,'skillId'), slot = own(carry,'slot')
   if (normals.length !== 1) return unchanged(unit,'missing-or-competing-basic-star-carry')
-  const candidate = candidateById.get(skillId)
+  const candidate = candidates.get(skillId)
   if (candidate?.heroId !== rawId) return unchanged(unit,'no-admitted-basic-star-variant')
   if (!Number.isSafeInteger(slot) || slot < 0 || carried.filter(s=>own(s,'slot')===slot).length !== 1 ||
       !positive(own(carry,'skillLv')) || own(carry,'skillLv') > candidate.maxSkillLv)

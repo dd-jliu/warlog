@@ -47,7 +47,7 @@ export function learnedReceipt() {
 function syntheticInput({ side = 0, slot = 2, level = 40, weapon = 30, gorilla = false, includeTimer = true, seed = 1397 } = {}) {
   const tank = TANK.slice()
   ;[tank[slot-1], tank[1]] = [tank[1], tank[slot-1]]
-  const hero = id => ({ id, level:150, hp:100000000, soldiers:500, gear:[], skills:[],
+  const hero = id => ({ id, star:26, level:150, hp:100000000, soldiers:500, gear:[], skills:[],
     effects:[{effectId:50015,value:100000},{effectId:50011,value:0},{effectId:50017,value:30000}] })
   const attacker = { power:63360000, heroes:tank.map(hero) }
   const defender = { power:53830000, heroes:AIR.map(hero) }
