@@ -35,15 +35,21 @@ const upstreamByCause = {
   ERR_TOO_MANY_REDIRECTS: 'UPSTREAM_REDIRECT', UND_ERR_REDIRECT: 'UPSTREAM_REDIRECT'
 }
 const upstreamFailure = e => {
-  const code = e?.cause?.code ?? e?.code
-  if (typeof code === 'string' && Object.hasOwn(upstreamByCause, code)) return upstreamByCause[code]
-  const text = (typeof e?.message === 'string' ? e.message : '') + ' ' + (typeof e?.cause?.message === 'string' ? e.cause.message : '')
-  if (/redirect/i.test(text)) return 'UPSTREAM_REDIRECT'
-  if (/timeout|timed out/i.test(text)) return 'UPSTREAM_TIMEOUT'
-  if (/\bdns\b|getaddrinfo|enotfound|eai_again/i.test(text)) return 'UPSTREAM_DNS'
-  if (/\b(?:ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ENETUNREACH|EPIPE|ECONNABORTED|UND_ERR_SOCKET|UND_ERR_CLOSED)\b/.test(text)) return 'UPSTREAM_CONNECTION'
-  if (/\btls\b|\bssl\b|certificate/i.test(text)) return 'UPSTREAM_TLS'
-  return 'UPSTREAM_ERROR'
+  // Reading a field of the thrown error can itself throw through a hostile accessor, so the
+  // whole classification is total: any throw falls back to the fixed generic code.
+  try {
+    const code = e?.cause?.code ?? e?.code
+    if (typeof code === 'string' && Object.hasOwn(upstreamByCause, code)) return upstreamByCause[code]
+    const text = (typeof e?.message === 'string' ? e.message : '') + ' ' + (typeof e?.cause?.message === 'string' ? e.cause.message : '')
+    if (/redirect/i.test(text)) return 'UPSTREAM_REDIRECT'
+    if (/timeout|timed out/i.test(text)) return 'UPSTREAM_TIMEOUT'
+    if (/\bdns\b|getaddrinfo|enotfound|eai_again/i.test(text)) return 'UPSTREAM_DNS'
+    if (/\b(?:ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ENETUNREACH|EPIPE|ECONNABORTED|UND_ERR_SOCKET|UND_ERR_CLOSED)\b/.test(text)) return 'UPSTREAM_CONNECTION'
+    if (/\btls\b|\bssl\b|certificate/i.test(text)) return 'UPSTREAM_TLS'
+    return 'UPSTREAM_ERROR'
+  } catch {
+    return 'UPSTREAM_ERROR'
+  }
 }
 // GET and PUT are both public: the library is shared, so no browser needs a credential to read it
 // or to add a player to it. Anyone can replace it, so an empty library is refused instead of

@@ -245,4 +245,50 @@ describe.sequential('report fetch upstream diagnostic contract', () => {
     expect(body.source).toBe('parse')
     expect(Object.keys(body).sort()).toEqual(['error', 'source'])
   })
+
+  // Hostile error objects whose accessors throw must not reject the handler: every
+  // classification step is total, so the route still answers 502 with fixed literals.
+  const throwingGetter = (target, property, thrown) =>
+    Object.defineProperty(target, property, { get() { throw thrown }, configurable: true })
+  const FALLBACK = { source: 'network', code: 'UPSTREAM_ERROR', error: 'upstream fetch failed' }
+  const expectFallback = async (error, secrets = []) => {
+    const { body, raw } = await expectDiagnostic(error)
+    expect(body).toEqual(FALLBACK)
+    expect(raw).toBe(JSON.stringify(FALLBACK))
+    expectNoSecrets(raw, secrets)
+    return { body, raw }
+  }
+
+  const throwingAccessors = [
+    ['a cause getter throws', () => throwingGetter(new TypeError('fetch failed'), 'cause', new Error('boom secret-CAUSE-GETTER')), 'secret-CAUSE-GETTER'],
+    ['a code getter throws', () => throwingGetter(new Error('fetch failed'), 'code', new Error('boom secret-CODE-GETTER')), 'secret-CODE-GETTER'],
+    ['a message getter throws', () => throwingGetter(new Error('fetch failed'), 'message', new Error('boom secret-MESSAGE-GETTER')), 'secret-MESSAGE-GETTER'],
+    ['a cause.code getter throws', () => withCause('fetch failed', throwingGetter(new Error('inner'), 'code', new Error('boom secret-CAUSE-CODE'))), 'secret-CAUSE-CODE'],
+    ['a cause.message getter throws', () => withCause('fetch failed', throwingGetter(new Error('inner'), 'message', new Error('boom secret-CAUSE-MSG'))), 'secret-CAUSE-MSG']
+  ]
+  for (const [name, make, secret] of throwingAccessors) {
+    it('still answers 502 with the fixed fallback when ' + name, async () => {
+      await expectFallback(make(), [secret, 'boom'])
+    })
+  }
+
+  it('falls back to the fixed literal when an accessor throws otherwise-valid upstream data', async () => {
+    const validLooking = withCause('getaddrinfo ENOTFOUND', withCode('getaddrinfo ENOTFOUND', 'ENOTFOUND'))
+    await expectFallback(throwingGetter(new TypeError('fetch failed'), 'cause', validLooking),
+      ['ENOTFOUND', 'getaddrinfo', 'valid-looking-secret'])
+  })
+
+  it('still answers with a fixed literal when an accessor returns valid data before throwing', async () => {
+    let reads = 0
+    const err = new TypeError('fetch failed')
+    Object.defineProperty(err, 'cause', {
+      get() {
+        reads += 1
+        if (reads === 1) return new Error('connect refused')
+        throw new Error('boom secret-SECOND-READ')
+      },
+      configurable: true
+    })
+    await expectFallback(err, ['secret-SECOND-READ', 'connect refused', 'boom'])
+  })
 })
