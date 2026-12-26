@@ -6,6 +6,10 @@ kept in the last section and must not be treated as established.
 Environment: `export PATH=$HOME/.local/node20/bin:$PATH`. Scripts live in `sim-explore/`
 and must be run with that directory as cwd (relative imports).
 
+## DVA Steel Barrage II: separate native self attack-speed timing estimate
+
+Pinned 1.0.328 rows 501760–501765 explicitly describe one self 501742 layer per friendly Aircraft hero after hit. 501742 is +20% Attack Speed with five-layer/100% cap; the linked card says 4 seconds and raw buff table 5 seconds. The narrowly proposed Alpha rule retains existing 501765 settlement and only shortens the owner's later existing 501755 normal inside the common minimum window after a qualified payment with five original living Aircraft, exact EW10–19 carry and no competing speed. It treats separated grants only, not refresh, active EW20–30, lesser layers, lower variants, true projectile arrival or game-measured effects. See `V41-DVA-STEEL-BARRAGE-COMMON-WINDOW.md`.
+
 ## Exclusive weapons: lower-star data is not a playable enhanced skill
 
 Pinned 1.0.328 unlock text requires a five-star hero; a retained weapon level is not proof its exclusive skill is active. WL495 excludes only Adam’s five generic Alpha estimates (502240–502244) from ordinary dispatch. Canonical e0450f79 already retained five separately guarded table-projection families: four Carlie native normals, and 20 EW variants for Williams, Lucius, Swift and Murphy (19 normals and five Swift tactics across all five families). These are modeled estimates, not confirmation of a legal lower-star EW unlock or real-game effects. The source definitions and generic audit remain separate from this runtime behavior. [Exact IDs, coverage and reproduction](V41-EXCLUSIVE-LOW-STAR-LOCK.md). Saved gear, existing stock and five-star actions, default V4 and Fit are not changed.
@@ -2508,3 +2512,7 @@ one-based level convention. This is pinned source evidence, not
 matched real battle application or damage calibration. The bounded
 Alpha estimate, recipient policy, explicit exclusions and audit are
 documented in [V41-MURPHY-BASE-BARRIER.md](V41-MURPHY-BASE-BARRIER.md).
+
+### WL517 DVA — Steel Barrage II EW20–29 exact Specialist admission
+
+Pinned archive 1.0.328 (`f53659712df444fcf97f50e13ab9a6426bb3618ee258b37871f10e3a89e4486f`) confirms the only added carry family at EW20–29 is Aircraft Specialist. Both exact 501780/501785 source variants are Lv1 and their PvP rows 5017800/5017850 declare property-only HP/ATK/DEF (75050/75150/75250), cast_count 0, with no attack-speed writer; EW19–30 weapon attrs have no 75650. Preserve source/typed admission of the actual 501765 hit, five living Aircraft, no competing speed, conservative 4-second min of raw5/card4 and existing 1350→675ms owner-only repeat, separate grants only. Rank26 EW20–29 six complete families may be admitted with exact one Lv1 Specialist, own slots1–4 and verified supplemental slots5/6; all property/schedules otherwise unchanged. The source supports this narrow estimate, not actual observed game stacking or refresh, lower-star/mixed/dead or EW30. See [Steel Barrage II common window](V41-DVA-STEEL-BARRAGE-COMMON-WINDOW.md).

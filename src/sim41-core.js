@@ -1,5 +1,6 @@
 import {luciusAidParentLink,soleLuciusAidHolder} from './sim41-lucius-aid-parent.js'
 import {makeStormRun,cancelStormTies,settleStorm} from './sim41-dva-storm.js'
+import {makeSteelRun,cancelSteelTies,settleSteel} from './sim41-dva-steel-barrage.js'
 import {makeLuciusBreakRun,tagLuciusBreakShield,beforeLuciusBreakDebit,potentialLuciusShieldAt,finishLuciusBreakDebit,cancelLuciusBreakTies,settleLuciusBreak} from './sim41-lucius-break-speed.js'
 import {murphyDeclarationLink} from './sim41-murphy-tactic-declaration.js'
 import {murphyBaseCastSpec,murphyBasePhysicalFactor} from './sim41-murphy-base-barrier.js'
@@ -84,6 +85,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const dvaOpen=opts.dvaOpeningScopes?.some(isDvaOpeningScope)?opts.dvaOpeningScopes.map(x=>isDvaOpeningScope(x)?x:null):null
   const dvaCounts=[0,0];let openingCasts
   const stormGrants=[0,0],stormShortened=[0,0]
+  const steelGrants=[0,0],steelShortened=[0,0]
   const luciusBreakCounts=[null,null]
   const murphyLinks=units.map(team=>team.map(murphyDeclarationLink)), murphyDeclarations=[0,0]
   const murphyBaseActive=base.some(team=>team.some(u=>u.skills.some(sk=>murphyBaseCastSpec(u,sk))))
@@ -236,6 +238,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     // caster dies early there is still one cast, never a manufactured hit.
     const activeDva=dvaOpen&&!outOf(0)&&!outOf(1)?dvaOpen:null
     const storm=makeStormRun(activeDva,units,useBuffs)
+    const steel=makeSteelRun(opts.dvaSteelScopes,units,useBuffs)
     const luciusBreak=makeLuciusBreakRun(units,hp,heroes,useBuffs,useShields,storm)
     if(activeDva)for(let j=0;j<2;j++){
       const d=activeDva[j];if(!d)continue
@@ -250,6 +253,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     for (;;) {
       if (outOf(0) || outOf(1)) break
       cancelStormTies(storm,next,hp)
+      cancelSteelTies(steel,next,hp)
       cancelLuciusBreakTies(luciusBreak,next,hp,luciusBreakCounts,t)
       // The next cast anywhere in the fight.
       let at = Infinity
@@ -636,6 +640,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
         }
       }
       settleStorm(storm,{aj,ak,as,at,dvaImpact,hits,next,hp,carried,grants:stormGrants,shortened:stormShortened})
+      settleSteel(steel,{aj,ak,as,at,hits,next,hp,carried,grants:steelGrants,shortened:steelShortened})
       settleLuciusBreak(luciusBreak,{aj,ak,as,at,hits,next,hp,carried,counts:luciusBreakCounts})
       if(murphyGrant){
         // Count once per actual parent grant dispatch (not per recipient).
@@ -712,6 +717,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   if(openingCasts)result.openingCasts=openingCasts
   if(dvaCounts.some(Boolean))result.engineRules={...result.engineRules,dvaOpeningCastsBySide:dvaCounts}
   if(stormGrants.some(Boolean))result.engineRules={...result.engineRules,dvaStormGrantsBySide:stormGrants,dvaStormShortenedBySide:stormShortened}
+  if(steelGrants.some(Boolean))result.engineRules={...result.engineRules,dvaSteelGrantsBySide:steelGrants,dvaSteelShortenedBySide:steelShortened}
   if(luciusBreakCounts.some(c=>c?.grants>0))result.engineRules={...result.engineRules,luciusBreakSpeedBySide:luciusBreakCounts.map(c=>c?.grants>0?c:null)}
   if (bucketMs) {
     const buckets = []

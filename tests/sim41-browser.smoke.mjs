@@ -2,6 +2,7 @@
 // Synthetic browser acceptance only. No inputs, reports, production endpoints,
 // installs, personal profile, or checkout build outputs.
 import assert from 'node:assert/strict'
+import { STEEL_SCOPE, STEEL_PROGRESS } from './wl517-r3-copy-control.mjs'
 import { runAudit as gold17RuntimeAudit } from '../scripts/gold17-runtime-audit.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -990,7 +991,12 @@ try {
     assert.ok(candidateNotes, 'All included release rows stay out of the development backlog: ' + lang)
     assert.match(candidateNotes.title, { zh: /本版改动/, en: /changes in this build/, de: /Änderungen in dieser Version/ }[lang])
     assert.doesNotMatch(row.copy,/尚未发布|not yet released|noch nicht veröffentlicht/)
-    assert.equal(candidateNotes.heroes.length, 7)
+    assert.equal(candidateNotes.heroes.length, 8)
+    assert.equal(candidateNotes.notes.length, 8)
+    assert.equal(candidateNotes.heroes[5],STEEL_PROGRESS[lang][0],lang+' DVA Steel Barrage II row')
+    const steelRow=candidateNotes.heroes[5]+' '+candidateNotes.notes[5]
+    for(const term of [...STEEL_SCOPE[lang],...STEEL_PROGRESS[lang]])assert.ok(steelRow.includes(term),lang+' DVA scope: '+term)
+    assert.doesNotMatch(steelRow,/钢铁弹幕Ⅱ型/)
     assert.match(candidateNotes.heroes[0], lang === 'zh' ? /麦格雷戈/ : /McGregor/)
     assert.match(candidateNotes.heroes[1], lang === 'zh' ? /卢修斯/ : /Lucius/)
     assert.match(candidateNotes.heroes[2], lang === 'zh' ? /卢修斯/ : /Lucius/)
@@ -999,8 +1005,8 @@ try {
     assert.match(candidateNotes.notes[3], {zh:/不代表.*减少 32%/, en:/not a flat 32% cut/, de:/nicht pauschal um 32 %/}[lang])
     assert.match(candidateNotes.heroes[4], /Scarlett/)
     assert.match(candidateNotes.notes[4], { zh: /27\.18 秒改为 9 秒/, en: /9 s per grant instead of 27\.18 s/, de: /9 s statt 27,18 s/ }[lang])
-    assert.match(candidateNotes.heroes[5], { zh: /不等于零伤害/, en: /not zero damage/, de: /nicht null Schaden/ }[lang])
-    assert.match(candidateNotes.notes[6], { zh: /原始战报和历史存档保留/, en: /Raw reports and previous saves are retained/, de: /Originalberichte und frühere Speicherstände bleiben erhalten/ }[lang])
+    assert.match(candidateNotes.heroes[6], { zh: /不等于零伤害/, en: /not zero damage/, de: /nicht null Schaden/ }[lang])
+    assert.match(candidateNotes.notes[7], { zh: /原始战报和历史存档保留/, en: /Raw reports and previous saves are retained/, de: /Originalberichte und frühere Speicherstände bleiben erhalten/ }[lang])
     await click('[data-progress-included] summary')
     const expectedSupport = supportCopy[lang]
     const notes = await evalJs('(() => { const header = [...document.querySelectorAll("main section.card > h2")]' +

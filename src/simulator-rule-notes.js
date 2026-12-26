@@ -2,6 +2,7 @@
 import { luciusAidParentNotes } from './sim41-lucius-aid-parent.js'
 import { luciusBreakSpeedNotes } from './sim41-lucius-break-speed.js'
 import { dvaStormNotes } from './sim41-dva-storm.js'
+import {dvaSteelNotes} from './sim41-dva-steel-barrage.js'
 import { murphyDeclarationNotes } from './sim41-murphy-tactic-declaration.js'
 import { carlieFollowupNotes } from './sim41-carlie-followup.js'
 import { marshallStageNotes } from './sim41-marshall-stage.js'
@@ -76,7 +77,7 @@ function describeRules(rows,language,c){
   return 'AB'[x.side]+' '+hero
  }).join(', ')+'.')
  lines.push(...marshallClockNotes(rows,language))
- lines.push(...luciusBreakSpeedNotes(rows,language),...luciusAidParentNotes(rows,language),...murphyDeclarationNotes(rows,language),...carlieFollowupNotes(rows,language),...swiftPursuitNotes(rows,language),...swiftStageVetoNotes(rows,language),...marshallStageNotes(rows,language),...dvaOpeningNotes(rows,language),...dvaStormNotes(rows,language))
+ lines.push(...luciusBreakSpeedNotes(rows,language),...luciusAidParentNotes(rows,language),...murphyDeclarationNotes(rows,language),...carlieFollowupNotes(rows,language),...swiftPursuitNotes(rows,language),...swiftStageVetoNotes(rows,language),...marshallStageNotes(rows,language),...dvaOpeningNotes(rows,language),...dvaStormNotes(rows,language),...dvaSteelNotes(rows,language))
  lines.push(...adamBaseNotes(rows,language))
  lines.push(...v41BasicStarNotes(rows,language,skillName))
  lines.push(...v41KimberlyTriggerNotes(rows,language))

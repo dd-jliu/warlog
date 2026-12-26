@@ -76,8 +76,11 @@ function checkedNativeCore(source) {
   // WL401 adds an owned no-EW Murphy barrier only; this fixture has no admitted
   // base marker. The seven exact new core hunks invert to published 7041ac7 core
   // 677e4a1fea5668e9ab0d535f5950e5caebeda097784cf85c4398f06f37beb6b0.
+  // WL411 adds an independent Steel Barrage II self timing estimate only
+  // for exact source-qualified DVA EW10–19; this fixture has no such scope.
+  // The six exact added core lines invert to the prior source SHA f5dd7e719c31e808a6fde64afa84628a36f4e4500cd77e79b9c024555a66de21.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'f5dd7e719c31e808a6fde64afa84628a36f4e4500cd77e79b9c024555a66de21','native core drift; review fixture transform before running')
+    'c9a43c5bdb1b76b896c59a6bb8b1ff22ab90a48bd9dacd8675a882b12be24546','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

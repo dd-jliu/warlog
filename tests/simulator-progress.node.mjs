@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { skillName } from '../src/dict/skillnames.js'
 import { runAudit } from '../scripts/gold17-runtime-audit.mjs'
 import { progressEngineHtml } from '../src/simulator-progress.js'
+import { STEEL_SCOPE, STEEL_CORE, STEEL_PROGRESS } from './wl517-r3-copy-control.mjs'
 import { esc } from '../src/format.js'
 import { MARSHALL_SCOPE,MARSHALL_RATE_PROGRESS,FIONA_SCOPE,PROGRESS_WINDOWS } from './wl519-r3-copy-control.mjs'
 
@@ -332,7 +333,7 @@ test('included estimates and scoped marker correction appear in this build, not 
     const group = included.match(/data-progress-included>([\s\S]*?)<\/details>/)?.[1] ?? ''
     assert.ok(group.includes(title) && group.includes(scope), locale)
     const rows = [...group.matchAll(/<li><strong>([^<]+)<\/strong><p>([^<]+)<\/p><\/li>/g)]
-    assert.equal(rows.length, 7, locale)
+    assert.equal(rows.length, 8, locale)
     const durationCard = html.match(/data-progress-murphy-barrier-window>([^<]*)<\/p>/)?.[1] ?? ''
     assert.ok(durationCard.includes(historical), locale + ': scope the earlier duration correction')
     for (const [index, terms] of [first, second, third, fourth].entries()) {
@@ -350,7 +351,7 @@ test('included notes separate the conditional Scarlett estimate from Simulator a
     const html = progressEngineHtml(locale)
     const group = html.match(/data-progress-included>([\s\S]*?)<\/details>/)?.[1] ?? ''
     const lists = [...group.matchAll(/<ul class="notes">([\s\S]*?)<\/ul>/g)].map(m => [...m[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(row => row[1]))
-    assert.deepEqual(lists.map(l => l.length), [5, 2], locale)
+    assert.deepEqual(lists.map(l => l.length), [6, 2], locale)
     for (const [row, terms] of [[lists[0][4], scar], [lists[1][0], drone], [lists[1][1], gorilla]]) {
       for (const term of terms) assert.ok(row.includes(term), locale + ': ' + term)
     }
@@ -515,5 +516,20 @@ test('Progress distinguishes Marshall explicit original EW0 from omitted weapon 
   assert.notEqual(rows.marshallBaseAttackWindow,rows.marshallFirstTeamAttackWindow)
   const fiona=html.match(/<p data-progress-fiona-tactic-cadence>([^<]+)<\/p>/);assert.ok(fiona&&fiona[1].includes(esc(FIONA_SCOPE[locale]))&&!/5014(?:00|40|70)/.test(fiona[1]))
   for(const key of Object.keys(markers))assert.ok(html.indexOf('data-progress-'+markers[key])<html.indexOf('data-progress-stage="plan"'))
+ }
+ })
+
+ test('DVA Steel Barrage II source estimate states the exact roster, strict common window, carry and stock withdrawal in every locale',()=>{
+ for(const locale of ['en','zh','de']){
+  const html=progressEngineHtml(locale),group=html.match(/data-progress-included>([\s\S]*?)<\/details>/)?.[1]??''
+  const rows=[...group.matchAll(/<li><strong>([^<]+)<\/strong><p>([^<]+)<\/p><\/li>/g)], steel=rows.filter(r=>r[1]===STEEL_PROGRESS[locale][0]);assert.equal(steel.length,1,locale)
+  assert.equal(steel[0][1],'DVA · '+skillName(501765,locale).replace(/<[^>]*>/g,'').trim()+({en:' (exclusive weapon Lv. 10–29)',zh:'（专武10–29级）',de:' (Spezialwaffe Stufe 10–29)'})[locale])
+  assert.equal(steel[0][0],rows[5][0],locale+' unchanged row position')
+  for(const term of [...STEEL_SCOPE[locale],...STEEL_PROGRESS[locale]])assert.ok(steel[0][0].includes(term),locale+': '+term)
+  for(const term of STEEL_CORE[locale]){
+   if(locale==='zh'&&term==='附加涡流飞弹Ⅱ型1–30级'){assert.ok(steel[0][0].includes('槽5为1–30级附加涡流飞弹Ⅱ型'));continue}
+   assert.ok(steel[0][0].includes(term),locale+': '+term)
+  }
+  assert.doesNotMatch(steel[0][0],/钢铁弹幕Ⅱ型|\b(?:500(?:17|18|19|20|21|27)|501(?:725|735|745|755|765|780|785)|75650)\b/)
  }
  })

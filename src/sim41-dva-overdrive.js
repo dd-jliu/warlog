@@ -133,6 +133,10 @@ function stormRoster({p,selected,r,view}){
  return true
 }
 
+// The independently captured all-ten byte/typed-roster check is source-only.
+// A different producer can reuse this comparison, never the Overdrive scope.
+export {stormRoster as agreesExactDvaTenSourceRoster}
+
 function stormScope(o,other,side,h,teams,opening){
  if(![o,other].every(x=>x.storm&&stormRoster(x)))return null
  const owner=teams[side]?.[h.slot-1],normal=owner?.skills.filter(s=>s.id===501755)
