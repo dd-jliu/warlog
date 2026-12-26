@@ -73,7 +73,11 @@ export function openingWireObserver(full = true) {
           actors.set(unit.index, null)
           continue
         }
-        if(!full && ![50009,50013,50017,50022,50021].includes(unit.heroId))continue
+        // The ordinary Marshall clock needs only the negative explicit EW0
+        // witness for its exact top carry. Do not retain other Marshall rows
+        // or expand a normal read into a full opening receipt.
+        const plainMarshallZero = !full && unit.heroId === 50008 && hasValue(unit, 18, 0)
+        if(!full && !plainMarshallZero && ![50009,50013,50017,50022,50021].includes(unit.heroId))continue
         const rows = unit.effects ?? []
         const unknownEffects = seen.get(unit)?.get(6) === 'invalid' ||
           rows.some(row => invalid(row) || field(row, 1).status !== 'present')
@@ -87,6 +91,7 @@ export function openingWireObserver(full = true) {
         const carry = unit.skillInfos ?? []
         const typedCarry = carryState === 'present' && carry.length && carry.every(row =>
           !invalid(row) && [1, 2, 3].every(n => field(row, n).status === 'present'))
+        if (plainMarshallZero && (!typedCarry || carry.filter(row => hasValue(row, 1, 500855)).length !== 1)) continue
         const skillCarry = Object.freeze(typedCarry ? { status: 'present', rows: Object.freeze(carry.map(row =>
           Object.freeze({ skillId: field(row, 1).value, skillLv: field(row, 2).value, slot: field(row, 3).value }))) } :
           { status: carryState === undefined ? 'unobserved' : 'indeterminate' })

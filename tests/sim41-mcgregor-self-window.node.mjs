@@ -10,7 +10,7 @@ const sk=(skillId,slot=1,skillLv=34)=>({skillId,slot,skillLv})
 const hero=(id,skills=[],fields={})=>({id,star:26,skills,hp:100000000,soldiers:600,gear:[],
   effects:[{effectId:50015,value:22000}],...fields})
 const mcg=(fields={})=>hero(50013,[sk(501362,3,1),sk(501361,4,1),sk(501375,2)],{weapon:30,...fields})
-const fiona=hero(50014,[sk(501415)],{weapon:0,effects:[{effectId:50015,value:22000},{effectId:75750,value:.10}]})
+const fiona=hero(50014,[sk(501415,1,30)],{weapon:0,effects:[{effectId:50015,value:22000},{effectId:75750,value:.10}]})
 const model={...builtinModel4,seed:1397,buffs:1,shields:0,cap:34,scale:0,counter:0,spread:0}
 const opts={trace:true,taken:true,support:true,troops:true,bucketMs:2000}
 

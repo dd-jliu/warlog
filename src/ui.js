@@ -1,16 +1,13 @@
+import { simulatorEngineCopy, renderSimulatorEngineResult } from './simulator-rule-notes.js'
 import {browserFixedEwAdmission} from './sim41-fixed-ew-admission.js'
-import {isLuciusAidParentCarry,luciusAidParentReport,luciusAidParentNotes} from './sim41-lucius-aid-parent.js'
-import {luciusBreakSpeedReport,luciusBreakSpeedNotes} from './sim41-lucius-break-speed.js'
-import {dvaStormNotes} from './sim41-dva-storm.js'
-import {isMurphyTacticCarry,murphyTacticReport,murphyDeclarationNotes} from './sim41-murphy-tactic-declaration.js'
-import {hasCarlieFollowup,carlieFollowupReport,carlieFollowupNotes} from './sim41-carlie-followup.js'
-import {isMarshallStageCarry,marshallStageReport,marshallStageNotes} from './sim41-marshall-stage.js'
-import {isSwiftStageVetoCarry,swiftVetoReport,isSwiftStageVetoReceipt,swiftStageVetoNotes,isSwiftPursuitCarry,swiftPursuitReport,isSwiftPursuitReceipt,swiftPursuitNotes} from './sim41-swift-pursuit.js'
+import { isLuciusAidParentCarry, luciusAidParentReport } from './sim41-lucius-aid-parent.js'
+import { luciusBreakSpeedReport } from './sim41-lucius-break-speed.js'
+import { isMurphyTacticCarry, murphyTacticReport } from './sim41-murphy-tactic-declaration.js'
+import { hasCarlieFollowup, carlieFollowupReport } from './sim41-carlie-followup.js'
+import { isMarshallStageCarry, marshallStageReport } from './sim41-marshall-stage.js'
+import { isSwiftStageVetoCarry, swiftVetoReport, isSwiftStageVetoReceipt, isSwiftPursuitCarry, swiftPursuitReport, isSwiftPursuitReceipt } from './sim41-swift-pursuit.js'
 import {isMarshallLowEstimate,isMarshallLowCarry} from './sim41-marshall-low-command.js'
-import {marshallLowNotes} from './sim41-marshall-low-output.js'
-import {murphyBaseNotes} from './sim41-murphy-base-barrier.js'
 import {v41BrowserMurphyBaseReport} from './sim41-browser-opening.js'
-import { williamsTopNotes } from './sim41-williams-top-window.js'
 import { esc, fmt } from './format.js'
 import { read } from './read.js'
 import { scan } from './ocr.js'
@@ -26,36 +23,16 @@ import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, sa
 import { lacksSquadData, fillFromReport } from './squad-backfill.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { builtinModel4, isV4 } from './sim4.js'
-import { v41BasicStarNotes, v41KimberlyTriggerNotes, v41KimberlyBarrageVolleyNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, v41LuciusLowStarNotes, v41MurphyLowStarNotes, simulationScheduleStatus } from './sim41-basic-star-output.js'
-import { mcgregorEw30FirstNormalNotes } from './sim41-mcgregor-ew30-first-normal.js'
-import { adamBaseNotes } from './sim41-adam-base-affinity.js'
+import { simulationScheduleStatus } from './sim41-basic-star-output.js'
 import { v41BrowserScarlettArmorReport, marshallLowSourceInput, v41BrowserWilliamsLowReport, v41BrowserAdamBaseReport, v41BrowserOpenedReport, v41BrowserMurphyAmountReport, v41BrowserMcgregorEw30Report, v41BrowserLuciusBasePrimaryReport, v41BrowserScarlettTopReport, v41BrowserMarshallBaseReport, v41BrowserWilliamsTopReport, v41BrowserSarahAmountReport } from './sim41-browser-opening.js'
 import { browserBasicStarOrigin } from './sim41-basic-star-origin.js'
-import { browserGorillaEntryReport, gorillaEntryNotes } from './sim41-gorilla-entry.js'
-import { marshallBaseNotes } from './sim41-marshall-base-window.js'
-import { scarlettArmorNotes } from './sim41-scarlett-armor-amount.js'
-import { scarlettTopNotes } from './sim41-scarlett-top-self.js'
-import { luciusBasePrimaryWindowNotes, luciusBaseRecipientNotes } from './sim41-lucius-base-primary-window.js'
-import { isV41LuciusTeamMarkerWindow } from './sim41-lucius-team-window.js'
-import { v41LuciusTeamShieldWindowNotes, v41LuciusAidShieldWindowNotes } from './sim41-lucius-team-shield-output.js'
-import { v41FionaTacticCadenceNotes } from './sim41-fiona-tactic-output.js'
-import { v41TeslaTacticCadenceNotes } from './sim41-tesla-tactic-output.js'
-import { v41SarahAllyWindowNotes } from './sim41-sarah-ally-output.js'
-import { v41ScarlettShieldWindowNotes, v41ScarlettSelfEstimateNotes, scarlettSelfShieldShareNotes } from './sim41-scarlett-shield-output.js'
-import { luciusAircraftExcludedNotes } from './sim41-lucius-aircraft-output.js'
-import { v41AdamTeamDefenseWindowNotes } from './sim41-adam-team-defense-output.js'
-import { isV41MarshallTacticClock } from './sim41-marshall-tactic-clock.js'
-import { v41McGregorSelfWindowNotes } from './sim41-mcgregor-self-window-output.js'
-import { marshallTeamAttackWindowNotes } from './sim41-marshall-team-attack-window-output.js'
-import { marshallAttackWindowNotes } from './sim41-marshall-attack-window-output.js'
-import { v41MurphyBarrierWindowNotes } from './sim41-murphy-barrier-window-output.js'
+import { browserGorillaEntryReport } from './sim41-gorilla-entry.js'
 import { simulate4AsyncWithEngine } from './sim41.js'
 import { progressEngineHtml } from './simulator-progress.js'
-import { skillName } from './dict/skillnames.js'
 import { simStats } from './stats.js'
 import { troopInputDifferences } from './simulator-troop-input.js'
-import {dvaOverdriveReport,isDvaOverdriveCarry,dvaOpeningNotes} from './sim41-dva-overdrive.js'
-import { isSimulatorOpeningClock, simulationRulesEmptyText, SIMULATOR_BATTLE_COUNT, simulationDockText, simulationScore, simulatorResultHtml } from './simulator-result.js'
+import { dvaOverdriveReport, isDvaOverdriveCarry } from './sim41-dva-overdrive.js'
+import { SIMULATOR_BATTLE_COUNT, simulationDockText, simulationScore, simulatorResultHtml } from './simulator-result.js'
 import { simulationSideSummary, simulationSideSummaryHtml } from './sim-side-summary.js'
 import { battleTimeMs, compareSquadPower, mergeSquadSnapshots, orderSquadTimeline, squadIdentity, squadTimeline } from './squad-history.js'
 import { battleDate, bindGrowthTips, growthMarkers, squadProgressHtml } from './squad-progress.js'
@@ -92,17 +69,7 @@ const canRun=()=>states.every(s=>s.player)&&!pendingPicks.some(Boolean)
 // Preserve the result card while editing the lineup. Only current results belong in the header.
 let last=null,resultStale=false
 let engineVersion=readSimulationEngine()
-const engineCopy={
- zh:{label:'模拟引擎',experimental:'实验版',hint:'V4.1 可跑任意阵容。只有符合条件的英雄才使用新规则。',unchanged:'本场未触发实验规则，保留原有技能规则。',applied:'本次试用首攻调整：',adam:'Adam 的专武减伤已排除不符合条件的目标。',sarah:'Sarah 的友方增益仅给空军。',scarlett:'Scarlett 的两项友方增益不再给自己。',williams:'Williams 的钢铁之心增益已跳过非前排英雄。',marshall:'Marshall 的快速启动增益改为给开场攻击最高且无并列的英雄。',assumption:'首攻调整假定已保存的开场效果没有遗漏攻速加成。'},
- en:{label:'Simulation engine',experimental:'Experimental',hint:'V4.1 runs any lineup. New rules apply only to eligible heroes.',unchanged:'No experimental rules applied in this run. Existing skill rules were kept.',applied:'Opening attack timing adjusted:',adam:'Adam’s exclusive-weapon protection skipped ineligible recipients.',sarah:'Sarah’s ally buff was restricted to aircraft.',scarlett:'Two Scarlett ally buffs can no longer target herself.',williams:'Williams’s Iron Will skipped recipients outside the front row.',marshall:'Marshall’s Rapid Start targeted the unique highest-attack hero at the opening.',assumption:'The opening timing adjustment assumes the saved effects did not omit an attack-speed bonus.'},
- de:{label:'Simulations-Engine',experimental:'Experimentell',hint:'V4.1 simuliert jede Aufstellung. Neue Regeln gelten nur für geeignete Helden.',unchanged:'In diesem Lauf griff keine experimentelle Regel. Die bisherigen Fähigkeitsregeln blieben unverändert.',applied:'Zeitpunkt des ersten Angriffs geändert:',adam:'Adams Spezialwaffenschutz wurde nicht auf unzulässige Ziele angewendet.',sarah:'Sarahs Verbündetenbonus wurde auf Lufteinheiten beschränkt.',scarlett:'Zwei Verbündetenboni von Scarlett können nicht mehr sie selbst treffen.',williams:'Williams’ Schutzbonus wurde nicht auf Helden außerhalb der vorderen Reihe angewendet.',marshall:'Marshalls Schnellstart ging an den Helden mit dem eindeutig höchsten Angriff zu Kampfbeginn.',assumption:'Die Anpassung setzt voraus, dass in den gespeicherten Anfangseffekten kein Angriffstempobonus fehlt.'},
-}
-const luciusWindowCopy={
- zh:{hero:'卢修斯',window:(level,before)=>`专武 ${level} 级，团队减伤持续时间 ${before} → 8 秒。`},
- en:{hero:'Lucius',window:(level,before)=>`Exclusive weapon Lv. ${level}: team damage-reduction duration ${before} → 8 seconds.`},
- de:{hero:'Lucius',window:(level,before)=>`Spezialwaffe Stufe ${level}: Dauer der Schadensreduktion fürs Team ${before} → 8 Sekunden.`},
-}
-const engineText=()=>engineCopy[language]??engineCopy.en
+const engineText=()=>simulatorEngineCopy(language)
 function drawEnginePicker(){
  const select=document.getElementById('simEngine')
  if(!select)return
@@ -123,88 +90,7 @@ function changeEngine(event){
  resultStale=!!last
  draw()
 }
-function drawEngineResult(){
- const status=main.querySelector('[data-sim-engine-result]')
- if(!status||!last)return
- const c=engineText()
- const label=last.engineEffective==='v4.1'?'V4.1 Alpha · '+c.experimental:'V4'
- status.querySelector('b').textContent=label
- const note=main.querySelector('[data-sim-experimental-notes]')
- note.hidden=last.engineEffective!=='v4.1'
- if(note.hidden)return
- const lines=[]
- const timings=last.engineApplied.filter(isSimulatorOpeningClock)
- if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
-  const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
-  return 'AB'[x.side]+' '+hero
- }).join(', ')+'.')
- const marshallCadence=last.engineApplied.filter(isV41MarshallTacticClock)
- for(const x of marshallCadence){
-  const sec=new Intl.NumberFormat(language,{maximumFractionDigits:3}).format(x.clockMs/1000)
-  lines.push(language==='zh'?`Marshall 的已核对战技从 ${sec} 秒开始，每 ${sec} 秒一次。`:language==='de'?`Marshalls geprüfte Taktik startet nach ${sec} s und wiederholt sich alle ${sec} s.`:`Marshall’s verified tactic begins at ${sec} s and repeats every ${sec} s.`)
- }
- lines.push(...luciusBreakSpeedNotes(last.engineApplied,language),...luciusAidParentNotes(last.engineApplied,language),...murphyDeclarationNotes(last.engineApplied,language),...carlieFollowupNotes(last.engineApplied,language),...swiftPursuitNotes(last.engineApplied,language),...swiftStageVetoNotes(last.engineApplied,language),...marshallStageNotes(last.engineApplied,language),...dvaOpeningNotes(last.engineApplied,language),...dvaStormNotes(last.engineApplied,language))
- lines.push(...adamBaseNotes(last.engineApplied,language))
- lines.push(...v41BasicStarNotes(last.engineApplied,language,skillName))
- lines.push(...v41KimberlyTriggerNotes(last.engineApplied,language))
- lines.push(...v41KimberlyBarrageVolleyNotes(last.engineApplied,language))
- lines.push(...marshallLowNotes(last.engineApplied,language,skillName),...murphyBaseNotes(last.engineApplied,language))
- lines.push(...v41WilliamsBaseIronWillNotes(last.engineApplied,language,skillName))
- lines.push(...v41WilliamsOverwhelmNotes(last.engineApplied,language))
- lines.push(...v41FionaTacticCadenceNotes(last.engineApplied,language))
- lines.push(...v41TeslaTacticCadenceNotes(last.engineApplied,language))
- lines.push(...v41SarahAllyWindowNotes(last.engineApplied,language))
- lines.push(...v41ScarlettShieldWindowNotes(last.engineApplied,language),...scarlettSelfShieldShareNotes(last.engineApplied,language))
- lines.push(...gorillaEntryNotes(last.engineApplied,language))
- lines.push(...marshallBaseNotes(last.engineApplied,language),...williamsTopNotes(last.engineApplied,language))
- lines.push(...scarlettArmorNotes(last.engineApplied,language))
- lines.push(...scarlettTopNotes(last.engineApplied,language))
- lines.push(...v41ScarlettSelfEstimateNotes(last.engineApplied,language))
- lines.push(...v41AdamTeamDefenseWindowNotes(last.engineApplied,language))
- lines.push(...v41McGregorSelfWindowNotes(last.engineApplied,language))
- lines.push(...mcgregorEw30FirstNormalNotes(last.engineApplied,language))
- lines.push(...v41LuciusTeamShieldWindowNotes(last.engineApplied,language))
- lines.push(...v41LuciusAidShieldWindowNotes(last.engineApplied,language))
- lines.push(...v41LuciusLowStarNotes(last.engineApplied,language))
- lines.push(...v41MurphyLowStarNotes(last.engineApplied,language))
- lines.push(...luciusBasePrimaryWindowNotes(last.engineApplied,language),...luciusBaseRecipientNotes(last.engineApplied,language),...luciusAircraftExcludedNotes(last.engineApplied,language))
- lines.push(...marshallTeamAttackWindowNotes(last.engineApplied,language),...marshallAttackWindowNotes(last.engineApplied,language))
- lines.push(...v41MurphyBarrierWindowNotes(last.engineApplied,language))
- const luciusWindows=last.engineApplied.filter(isV41LuciusTeamMarkerWindow)
- if(luciusWindows.length){
-  const locale=Object.hasOwn(luciusWindowCopy,language)?language:'en', copy=luciusWindowCopy[locale]
-  const number=new Intl.NumberFormat(locale,{maximumFractionDigits:3})
-  for(const row of luciusWindows){
-   const before=[...new Set(row.changes.map(x=>x.fromMs))].sort((a,b)=>a-b).map(ms=>number.format(ms/1000))
-   lines.push('AB'[row.side]+' '+copy.hero+' · '+skillName(row.skillId,locale)+(locale==='zh'?'：':': ')+copy.window(row.weapon,before.join('–')))
-  }
- }
- if(last.adamExcluded>0)lines.push(c.adam)
- if(last.sarahExcluded>0)lines.push(c.sarah)
- if(last.scarlettExcluded>0)lines.push(c.scarlett)
- if(last.williamsExcluded>0)lines.push(c.williams)
- if(last.marshallRedirects>0)lines.push(c.marshall)
- // Rows prefixed with a side letter go under that column, matching the omitted-skills list.
- const sides=[[],[]], rest=[]
- for(const line of lines){
-  const side=/^([AB]) /.exec(line)
-  if(side)sides[side[1]==='A'?0:1].push(line.slice(2))
-  else rest.push(line)
- }
- const groups=note.querySelector('[data-sim-rule-groups]')
- groups.querySelectorAll('ul').forEach((ul,i)=>{ul.innerHTML=sides[i].map(line=>'<li>'+esc(line)+'</li>').join('')})
- groups.hidden=!sides[0].length&&!sides[1].length
- const other=note.querySelector('[data-sim-rules-other]')
- other.innerHTML=rest.map(line=>'<li>'+esc(line)+'</li>').join('')
- other.hidden=!rest.length
- note.querySelector('[data-sim-rules-scope]').hidden=lines.length===0
- const empty=note.querySelector('[data-sim-rules-empty]')
- empty.hidden=lines.length>0
- empty.textContent=simulationRulesEmptyText(language,last.engineApplied.length!==0,c.unchanged)
- const assumption=note.querySelector('[data-sim-rule-assumption]')
- assumption.hidden=!timings.some(x=>x.basis==='assumed-no-opening-75650'||x.evidence==='saved-opening-assumption'||x.evidence==='opening-speed-assumption')
- assumption.textContent=c.assumption
-}
+function drawEngineResult(){renderSimulatorEngineResult(main,last,language)}
 function versusHtml(){
  const [a,b]=states
  const score=last?simulationScore(last.wins,language):null

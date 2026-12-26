@@ -58,3 +58,30 @@ test('incompatible Fiona carries retain full stock battle output in actual sync/
     assert.deepEqual(asyncRun,{...rest,engineExperiment},label)
   }
 })
+
+test('WL494 declines only known below-required rank and explicit native cap contradictions, not missing evidence',()=>{
+  const make=(weapon,skillLv,rank)=>{
+    const raw=h([tactic],weapon)
+    raw.skills[0].skillLv=skillLv
+    if(rank!==undefined)raw.star=rank
+    return raw
+  }
+  for(const [weapon,level,rank,reason] of [
+    ...Array.from({length:25},(_,i)=>[0,30,i+1,'contradictory-known-fiona-rank']),
+    [9,33,25,'contradictory-known-fiona-rank'],[0,31,26,'contradictory-native-fiona-skill-level'],
+    [0,31,undefined,'contradictory-native-fiona-skill-level'],[10,30,26,'unverified-base-fiona-tactic'],
+    [31,30,26,'unverified-base-fiona-tactic']
+  ]){
+    const raw=make(weapon,level,rank),unit=lineUp4(roster(raw))[0],before=structuredClone(unit),out=evaluate(raw,unit)
+    assert.equal(out.reason,reason,JSON.stringify([weapon,level,rank]));assert.equal(out.applied,null)
+    assert.equal(out.unit,unit);assert.deepEqual(unit,before)
+  }
+  for(const [weapon,level,rank] of [[0,30,26],[0,30,undefined],[0,30,'25'],[0,30,0],[0,30,25.5],
+    [0,30,-1],[undefined,31,26],[1,30,26],[3,31,26],[9,33,26]]){
+    const raw=make(weapon,level,rank),unit=lineUp4(roster(raw))[0],before=structuredClone(unit)
+    const out=evaluate(raw,unit)
+    assert.equal(out.applied?.repeatMs,9090,JSON.stringify([weapon,level,rank]))
+    assert.deepEqual(out.unit,{...unit,skills:unit.skills.map(s=>s.id===tactic?{...s,every:9090}:s)})
+    assert.deepEqual(unit,before)
+  }
+})

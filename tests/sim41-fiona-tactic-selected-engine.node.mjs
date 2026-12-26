@@ -132,3 +132,35 @@ for (const engineVersion of ['v4', 'v4.1']) {
     assert.deepEqual(result.damageSupport, [0, 0])
   })
 }
+
+test('WL494 selected engine exact negative-only scope preserves stock and existing Alpha controls on both sides',async()=>{
+ const m={...builtinModel4,seed:1397,cap:40},td={...options,engineVersion:'v4.1'}
+ const cases=[
+  ['rank25',25,0,30,false],['native Lv31',26,0,31,false],['known incompatible EW10',26,10,30,false],
+  ['known incompatible EW31',26,31,30,false],['legal native',26,0,30,true],['omitted rank',undefined,0,30,true],
+  ['unknown rank string','25',0,30,true],['omitted weapon',26,undefined,31,true],
+  ['equipped cap EW3',26,3,31,true],['equipped cap EW9',26,9,33,true]
+ ]
+ for(const [label,rank,weapon,skillLv,eligible] of cases)for(const side of [0,1]){
+  const actor=h(50014,501415,[note]);actor.skills[0].skillLv=skillLv
+  if(rank!==undefined)actor.star=rank
+  if(weapon===undefined)delete actor.weapon;else actor.weapon=weapon
+  const pair=side?[b,player(actor)]:[player(actor),b],before=structuredClone(pair)
+  const stock=simulate4(...pair,m,8,options)
+  assert.deepEqual(simulate4WithEngine(...pair,m,8,{...options,engineVersion:'v4'}),stock,label)
+  const full=simulate4WithEngine(...pair,m,8,td),{engineExperiment,...next}=full
+  const times=z=>z.trace.filter(e=>e.side===side&&e.skillId===501415).map(e=>e.t)
+  assert.deepEqual(times(stock),[9090,19090,29090,39090],label)
+  if(eligible){
+   assert.deepEqual(times(next),[9090,18180,27270,36360],label)
+   assert.deepEqual(next.trace.filter(e=>e.t<=9090),stock.trace.filter(e=>e.t<=9090),label)
+   assert.equal(engineExperiment.applied.length,1,label)
+   assert.deepEqual([engineExperiment.applied[0].kind,engineExperiment.applied[0].side],['fiona-tactic-recurrence',side],label)
+  }else{
+   assert.deepEqual(engineExperiment.applied,[],label)
+   assert.deepEqual(next,stock,label)
+  }
+  assert.deepEqual(await simulate4AsyncWithEngine(...pair,m,8,td,{pause:async()=>{}}),full,label)
+  assert.deepEqual(pair,before,label)
+ }
+})

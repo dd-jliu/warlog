@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {make,carry,scalar,identity,float,speed} from '../scripts/fixtures/gold17-support-opening.mjs'
 import {read} from '../src/read.js'
+import {originalOpeningWire} from '../src/opening-wire.js'
 import {toPlayer,restoreSimulationInputs} from '../src/players.js'
 import {lineUp4,builtinModel4,simulate4} from '../src/sim4.js'
 import {simulate4 as native} from '../src/sim41-core.js'
@@ -181,5 +182,21 @@ test('inspect actual booked sibling grants: same draw, amount, 16771 ms crit lif
    assert.equal(ms,marker===CAST?8000:16771)
    assert.deepEqual(stock[k],[at,side,slot,marker,marker===CAST?16971:16771,effects])
   }
+ }
+})
+
+// Unlike Williams top defense, Marshall base accepts genuinely absent
+// awakening metadata as zero, not ambiguous or nonzero. Real enhanced and
+// cached original routes, both sides, unchanged casts and receipt.
+test('Marshall base admits absent or explicit zero awakening, rejects ambiguous/nonzero',()=>{
+ for(const side of [0,1])for(const [opening,expected,status] of [
+  [[...scalar(18,0),...scalar(20,0)],true,'absent'],[identity(0,0,0),true,'present'],[identity(0,1,0),false,'present'],[[...identity(0,0,0),...scalar(25,0)],false,null]]){
+  const x=sample({j:side*5+2,opening}),p=x.pair[side]
+  const wire=originalOpeningWire(x.original,{reportId:x.original.id,side,slot:3,heroId:50008});assert.ok(wire)
+  if(status)assert.equal(wire.awakening.status,status);else assert.notEqual(wire.awakening.status,'present')
+  const opened=openedMarshallBase(p,x.original),cached=v41BrowserMarshallBaseReport(p,x.plain,x.bytes)
+  assert.equal(!!opened,expected);assert.equal(!!cached,expected)
+  const a=run(x.pair,model,opts(x.original,side)),b=run(x.pair,model,{})
+  assert.deepEqual(times(a),times(b));assert.equal(grants(a).length,Number(expected));if(expected){assert.equal(grants(a)[0].grants,4);assert.deepEqual(a,run(x.pair,model,opts(cached,side)))}else assert.deepEqual(a,b)
  }
 })

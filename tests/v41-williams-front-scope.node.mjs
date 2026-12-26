@@ -4,6 +4,7 @@ import {readFileSync as file} from 'node:fs'
 import {excludesWilliamsFrontWrite as excludes} from '../src/v41-williams-front-scope.js'
 import {builtinModel4,simulate4} from '../src/sim4.js'
 import {simulate4WithEngine} from '../src/sim41.js'
+import {simulationRulePresentation} from '../src/simulator-rule-notes.js'
 
 const origin=new URL('../src/sim41-core.js', import.meta.url)
 const core=file(origin,'utf8').replace(/from '(\.\/[^']+)'/g,(_,p)=>"from '"+new URL(p,origin).href+"'")
@@ -53,7 +54,11 @@ test('the 500775 allied team defense and 500780 Overwhelm paths keep full stock 
  }
 })
 test('localized explanatory copy exists and is displayed only when exclusion was applied',()=>{
- const body=file(new URL('../src/ui.js',import.meta.url),'utf8')
- for(const copy of ['Williams 的钢铁之心增益已跳过非前排英雄。','Williams’s Iron Will skipped recipients outside the front row.','Williams’ Schutzbonus wurde nicht auf Helden außerhalb der vorderen Reihe angewendet.'])assert(body.includes(copy))
+ const body=file(new URL('../src/simulator-rule-notes.js',import.meta.url),'utf8')
+ for(const [lang,copy] of [['zh','Williams 的钢铁之心增益已跳过非前排英雄。'],['en','Williams’s Iron Will skipped recipients outside the front row.'],['de','Williams’ Schutzbonus wurde nicht auf Helden außerhalb der vorderen Reihe angewendet.']]){
+  assert(body.includes(copy))
+  assert.deepEqual(simulationRulePresentation({engineApplied:[],williamsExcluded:1},lang).rest,[copy])
+  assert.deepEqual(simulationRulePresentation({engineApplied:[],williamsExcluded:0},lang).rest,[])
+ }
  assert(body.includes('if(last.williamsExcluded>0)lines.push(c.williams)'))
 })

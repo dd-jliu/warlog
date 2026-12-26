@@ -68,7 +68,8 @@ test('one finished result renders the same exact omission keys in each current l
     const html=simulatorResultHtml(snapshot,locale,{omissionsOpen:true})
     assert.ok(html.includes('<summary>'+heading+'</summary>'))
     assert.ok(html.includes('data-skill="501785">'+gameColorText(skillName(501785,locale))+'</span>'))
-    assert.ok(html.includes('data-skill="888888">888888</span>'))
+    const unresolved={zh:'技能名称待确认',en:'Unresolved skill name',de:'Fähigkeitsname ungeklärt'}[locale]
+    assert.ok(html.includes('data-skill="888888">'+unresolved+' <small class=sim-unresolved-skill-id>#888888</small></span>'))
     assert.ok(!html.includes('data-skill="501735"')&&!html.includes('data-skill="502135"'))
     assert.ok(html.includes('#50021'))
     assert.match(html,/data-sim-omissions translate=no open/)

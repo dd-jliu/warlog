@@ -58,11 +58,19 @@ export function applyV41FionaTacticCadence(rawHero,unit) {
     return skip(unit,'outside-observed-fiona-tactic-speed')
 
   const source=catalog.get(SKILL), interval=castIntervalOf(SKILL), learned=skillOf(SKILL)
-  if (source?.g!==501410||source.na||source.at!==1||source.tt||source.pv||source.tp||
+  if (source?.g!==501410||source.s!==5||source.nr!==26||source.ml!==30||
+      source.na||source.at!==1||source.tt||source.pv||source.tp||
       source.cd!==OLD_EVERY||source.iv!==OLD_EVERY||source.bf||source.pp||source.ob||
       interval?.ms!==OLD_EVERY||interval.from!=='table'||learned?.heroes?.length!==1||
       learned.heroes[0]!==HERO||learned.firstCastMs!==FIRST||learned.intervalMs!==EVERY)
     return skip(unit,'fiona-tactic-source-drift')
+  // Negative only: this already-scheduled five-star form contradicts a
+  // known below-required raw rank, or an explicit unequipped level above
+  // the native cap. Missing/malformed rank is not a new eligibility test;
+  // the equipped stages have a separate cap and keep their old behavior.
+  const rank=own(rawHero,'star')
+  if(pos(rank)&&rank<source.nr)return skip(unit,'contradictory-known-fiona-rank')
+  if(weapon===0&&own(s,'skillLv')>source.ml)return skip(unit,'contradictory-native-fiona-skill-level')
   const scheduled=Array.isArray(unit.skills)?unit.skills.filter(s=>isTactic(s?.id)):[]
   const x=scheduled[0]
   if (scheduled.length!==1||x.id!==SKILL||x.at!==FIRST||!Number.isFinite(x.ratio)||x.ratio<=0||

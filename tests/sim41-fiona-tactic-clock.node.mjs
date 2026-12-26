@@ -97,9 +97,9 @@ test('zh/en/de result labels describe recurrence only, never a first-attack or w
  const row={...fix(f()).applied,side:1,slot:2}
  assert.ok(isV41FionaTacticCadence(row))
  const expected={
-  zh:'B 菲欧娜 · 核爆轰炸：后续施放间隔从 10 秒缩短至 9.09 秒（开场冷却速度 +10%）。',
-  en:'B Fiona · Atomic Blast: Repeat interval: 10 → 9.09 seconds (+10% opening cooldown speed).',
-  de:'B Fiona · Liebe macht blind: Abstand zwischen weiteren Einsätzen: 10 → 9,09 Sekunden (+10 % Abklinggeschwindigkeit zu Beginn).'
+  zh:'B 菲欧娜 · 核爆轰炸：后续施放间隔从 10 秒缩短至 9.09 秒（开场冷却速度 +10%）。首次施放仍为 9.09 秒。适用条件：开场必须明确记录唯一一条 +10% 的战技冷却速度增益；仅限该原生战技，已知专武须为 0–9 级。若携带普通攻击系列，仅能有一个；已知无专武时须为原版，专武 1–9 级时须为专武替换版；专武 20 级的导弹专家不在此范围。已知阶位 1–25，或明确无专武但技能超过 30 级时保留原间隔。缺失或未知数据仍可沿用旧估算，不代表确认符合解锁条件。',
+  en:'B Fiona · Atomic Blast: Repeat interval: 10 → 9.09 seconds (+10% opening cooldown speed). First cast unchanged at 9.09 seconds. Scope: exactly one explicitly recorded +10% opening tactic-cooldown bonus; only this native tactic, known exclusive weapon Lv. 0–9. If a normal-attack family is carried, there may be only one: the base family for known EW 0, or its replacement for EW 1–9. The EW20 Missile Specialist carry is excluded. Known ranks 1–25 or explicit EW 0 with skill above Lv. 30 keep the stock interval. Missing or unknown metadata may retain the legacy estimate, not unlock verification.',
+  de:'B Fiona · Liebe macht blind: Abstand zwischen weiteren Einsätzen: 10 → 9,09 Sekunden (+10 % Abklinggeschwindigkeit zu Beginn). Erster Einsatz unverändert nach 9,09 Sekunden. Geltungsbereich: genau ein ausdrücklich erfasster Startbonus fürs Taktik-Abklingtempo von +10 %; nur diese Basistaktik, bekannte Spezialwaffe Stufe 0–9. Wird eine Standardangriffsfamilie mitgeführt, darf es nur eine sein: bei bekannter Waffenstufe 0 die Basisvariante, bei Stufe 1–9 ihre Exklusiv-Ersatzvariante. Der Raketen-Experten-Effekt von Waffenstufe 20 ist ausgeschlossen. Bekannte Ränge 1–25 oder explizit erfasste Spezialwaffe Stufe 0 mit Fertigkeit über Stufe 30 behalten den bisherigen Takt. Fehlende oder unbekannte Daten können die bisherige Schätzung beibehalten, sind aber kein Freischaltungsnachweis.'
  }
  for(const [language,label] of Object.entries(expected))assert.deepEqual(v41FionaTacticCadenceNotes([row],language),[label])
  assert.deepEqual(v41FionaTacticCadenceNotes([row],'constructor'),[expected.en])

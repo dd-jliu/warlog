@@ -28,7 +28,8 @@ const murphyTacticOnly=process.argv[2]==='--murphy-tactic-declaration'&&process.
 const luciusBreakOnly=process.argv[2]==='--lucius-break-speed'&&process.argv.length===3
 const dvaStormOnly=process.argv[2]==='--dva-storm-window'&&process.argv.length===3
 const dvaOverdriveOnly=dvaStormOnly||(process.argv[2]==='--dva-overdrive-opening'&&process.argv.length===3)
-const marshallStageOnly=process.argv[2]==='--marshall-stage-gate'&&process.argv.length===3
+const marshallTopClockOnly=process.argv[2]==='--marshall-top-clock'&&process.argv.length===3
+const marshallStageOnly=marshallTopClockOnly||(process.argv[2]==='--marshall-stage-gate'&&process.argv.length===3)
 const carlieOnly=process.argv[2]==='--carlie-followup'&&process.argv.length===3
 const swiftStageControls=process.argv[2]==='--swift-stage-controls'&&process.argv.length===3
 const swiftStageOnly=swiftStageControls||(process.argv[2]==='--swift-stage-gate'&&process.argv.length===3)
@@ -41,7 +42,7 @@ const scarlettTopOnly = process.argv[2] === '--scarlett-top' && process.argv.len
 const luciusOnly = process.argv[2] === '--lucius-base' && process.argv.length === 3
 const mcgregorEw30Only = process.argv[2] === '--mcgregor-ew30' && process.argv.length === 3
 assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly || adamBaseOnly || carlieOnly || murphyTacticOnly || luciusBreakOnly || dvaOverdriveOnly || swiftOnly || marshallStageOnly || sarahSubmaxOnly || williamsLowOnly || marshallLowOnly || scarlettArmorOnly || gorillaEntryOnly || basicStarOriginOnly || fixedEwOnly,
-  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --carlie-followup, --murphy-tactic-declaration, --lucius-break-speed, --dva-overdrive-opening, --dva-storm-window, --swift-pursuit, --swift-mitigation-controls, --swift-stage-gate, --swift-stage-controls, --marshall-stage-gate, --williams-low, --marshall-low, --marshall-mid, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin or --drone-input is accepted')
+  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --carlie-followup, --murphy-tactic-declaration, --lucius-break-speed, --dva-overdrive-opening, --dva-storm-window, --swift-pursuit, --swift-mitigation-controls, --swift-stage-gate, --swift-stage-controls, --marshall-stage-gate, --marshall-top-clock, --williams-low, --marshall-low, --marshall-mid, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin or --drone-input is accepted')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const chrome = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -149,7 +150,7 @@ const williamsCases = williamsLowOnly ? (await import('./simulator-williams-low.
 const murphyTacticCases=murphyTacticOnly?(await import('./simulator-murphy-tactic.browser-cases.mjs')).makeMurphyTacticCases({u,l,f,read,toPlayer,fixtures}):[]
 const luciusBreakCases=luciusBreakOnly?(await import('./simulator-lucius-break.browser-cases.mjs')).makeLuciusBreakBrowserCases({u,l,f,read,toPlayer,fixtures}):[]
 const dvaOverdriveCases=dvaStormOnly?(await import('./simulator-dva-storm.browser-cases.mjs')).makeStormBrowserCases({u,l,f,read,toPlayer,fixtures}):dvaOverdriveOnly?(await import('./simulator-dva-overdrive.browser-cases.mjs')).makeOverdriveBrowserCases({u,l,f,read,toPlayer,fixtures}):[]
-const marshallStageCases=marshallStageOnly?(await import('./simulator-marshall-stage.browser-cases.mjs')).makeMarshallStageCases({u,l,f,read,toPlayer,fixtures}):[]
+const marshallStageCases=marshallTopClockOnly?(await import('./simulator-marshall-top-clock.browser-cases.mjs')).makeMarshallTopClockCases({read,toPlayer,fixtures}):marshallStageOnly?(await import('./simulator-marshall-stage.browser-cases.mjs')).makeMarshallStageCases({u,l,f,read,toPlayer,fixtures}):[]
 const carlieCases=carlieOnly?(await import('./simulator-carlie-followup.browser-cases.mjs')).makeCarlieCases({u,l,f,read,toPlayer,fixtures}):[]
 const swiftCases=swiftStageOnly?(await import('./simulator-swift-stage.browser-cases.mjs')).makeSwiftStageCases({u,l,f,read,toPlayer,fixtures},swiftStageControls)
  :swiftOnly?(await import('./simulator-swift-pursuit.browser-cases.mjs')).makeSwiftCases({u,l,f,read,toPlayer,fixtures},swiftMitigationControls):[]
@@ -656,6 +657,8 @@ try {
       ? await (await import('./simulator-dva-storm.browser-cases.mjs')).checkStormInBrowser({...common,fixtures:dvaOverdriveCases})
       : dvaOverdriveOnly
       ? await (await import('./simulator-dva-overdrive.browser-cases.mjs')).checkOverdriveInBrowser({...common,fixtures:dvaOverdriveCases})
+      : marshallTopClockOnly
+      ? await (await import('./simulator-marshall-top-clock.browser-cases.mjs')).checkMarshallTopClock({...common,fixtures:marshallStageCases})
       : marshallStageOnly
       ? await (await import('./simulator-marshall-stage.browser-cases.mjs')).checkMarshallStage({...common,fixtures:marshallStageCases})
       : carlieOnly

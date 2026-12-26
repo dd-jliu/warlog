@@ -9,18 +9,18 @@ export const SIMULATOR_BATTLE_COUNT = 500
 const copy = {
  zh:{run:n=>`模拟 ${n} 场`,progress:'模拟进度',trial:n=>`实验试算 · ${n} 场`,average:'平均战斗时长',
   fit:'拟合模型',engine:'模拟引擎',seed:'随机种子',seconds:n=>`${n} 秒`,draws:'平局',
-  rules:'本场启用的实验规则',ruleScope:'仅列出这组阵容启用的规则，不代表每场都触发，也不是施放或叠层次数。',ruleUnlisted:'本次引擎记录了调整，但暂时没有对应的显示说明。',stats:'战斗统计',averageOf:n=>`${n} 场平均`,drone:'无人机',
-  noCasts:'本次模拟未安排以下单位施放技能。',omitted:'本次模拟未安排施放的技能',
+  rules:'本场启用的实验规则',ruleScope:'这里只列出这组阵容符合条件的实验规则，不代表每场都会触发。明确标出的次数是本批模拟汇总，不是单场的施放或叠层次数，也不是游戏实测数据。',ruleUnlisted:'本次引擎记录了调整，但暂时没有对应的显示说明。',stats:'战斗统计',averageOf:n=>`${n} 场平均`,drone:'无人机',
+  noCasts:'本次模拟未安排以下单位施放技能。',unresolvedSkill:'技能名称待确认',omitted:'本次模拟未安排施放的技能',
   caveat:'这些是简化模型的模拟胜场占比，不是游戏实际胜率。结果可能与实战相反。伤害按技能时间线计算，具体假设见下方。'},
  en:{run:n=>`Run ${n} battles`,progress:'Simulation progress',trial:n=>`Trial · ${n} battles`,average:'Average battle duration',
   fit:'Model fit',engine:'Simulation engine',seed:'Random seed',seconds:n=>`${n} s`,draws:'Draws',
-  rules:'Experimental rules enabled for these lineups',ruleScope:'Only rules enabled for these lineups are shown. They are not cast or stack counts and may not trigger in every battle.',ruleUnlisted:'The engine recorded an adjustment that this view cannot describe yet.',stats:'Battle statistics',averageOf:n=>`Average of ${n} battles`,drone:'Drone',
-  noCasts:'No skill casts are scheduled for these units in this simulation.',omitted:'Skills without scheduled casts in this simulation',
+  rules:'Experimental rules enabled for these lineups',ruleScope:'These lineups are eligible for the listed rules, which may not trigger in every battle. Explicitly reported counts are totals across this simulation trial, not per-battle casts or stacks or measurements from the game.',ruleUnlisted:'The engine recorded an adjustment that this view cannot describe yet.',stats:'Battle statistics',averageOf:n=>`Average of ${n} battles`,drone:'Drone',
+  noCasts:'No skill casts are scheduled for these units in this simulation.',unresolvedSkill:'Unresolved skill name',omitted:'Skills without scheduled casts in this simulation',
   caveat:'These win shares are estimates from the simplified model, not actual in-game win rates. Real outcomes may be reversed. Damage comes from the skill timeline; see the assumptions below.'},
  de:{run:n=>`${n} Kämpfe starten`,progress:'Simulationsfortschritt',trial:n=>`Test · ${n} Kämpfe`,average:'Mittlere Kampfdauer',
   fit:'Modellanpassung',engine:'Simulations-Engine',seed:'Zufallsstartwert',seconds:n=>`${n} s`,draws:'Unentschieden',
-  rules:'Für diese Aufstellungen aktive experimentelle Regeln',ruleScope:'Hier stehen nur die für diese Aufstellungen aktiven Regeln. Sie greifen nicht in jedem Kampf und geben keine Zahl an Einsätzen oder Stapeln an.',ruleUnlisted:'Die Engine hat eine Anpassung erfasst, für die hier noch keine Beschreibung vorliegt.',stats:'Kampfstatistik',averageOf:n=>`Mittel aus ${n} Kämpfen`,drone:'Drohne',
-  noCasts:'Für diese Einheiten sind in dieser Simulation keine Fähigkeitseinsätze vorgesehen.',omitted:'Fähigkeiten ohne geplanten Einsatz in dieser Simulation',
+  rules:'Für diese Aufstellungen aktive experimentelle Regeln',ruleScope:'Die aufgeführten Regeln gelten nur für geeignete Aufstellungen und greifen möglicherweise nicht in jedem Kampf. Ausdrücklich angegebene Anzahlen sind Summen dieses Simulationslaufs, keine Einsatz- oder Stapelzahlen pro Kampf und keine Messwerte aus dem Spiel.',ruleUnlisted:'Die Engine hat eine Anpassung erfasst, für die hier noch keine Beschreibung vorliegt.',stats:'Kampfstatistik',averageOf:n=>`Mittel aus ${n} Kämpfen`,drone:'Drohne',
+  noCasts:'Für diese Einheiten sind in dieser Simulation keine Fähigkeitseinsätze vorgesehen.',unresolvedSkill:'Fähigkeitsname ungeklärt',omitted:'Fähigkeiten ohne geplanten Einsatz in dieser Simulation',
   caveat:'Diese Sieganteile sind Schätzungen des vereinfachten Modells, keine tatsächlichen Siegquoten im Spiel. Reale Kämpfe können umgekehrt ausgehen. Der Schaden folgt der Fähigkeits-Zeitleiste; die Annahmen stehen unten.'}
 }
 const localeOf = language => Object.hasOwn(copy,language) ? language : 'en'
@@ -60,10 +60,18 @@ export function simulationScore(wins, language) {
 const sidesHtml = (items, render) => items.map((side,i)=>side.length
   ? '<div><b>'+('AB'[i])+'</b>'+render(side)+'</div>' : '').join('')
 const unitName = (u,c) => esc(u.name||(u.id===1000?c.drone:'#'+u.id))
+// Source-localized bracket labels are unchanged; add the missing presentation
+// gap only in EN/DE, with or without the game's optional color wrapper.
+export function normalizeSimulatorBracketSpacing(value,language){
+  if(language!=='en'&&language!=='de')return value
+  return value.replace(/(\[(?:Tactics Boost|Troop Type Boost|Tactics Enhancement|Kampffähigkeitsverstärkung|Truppentyp-Boost|Kampffähigkeits-Verstärkung)\](?:<\/color>)?)(?=[^\s<,.;:!?])/gi,'$1 ')
+}
 const skillLabel = (id, locale) => {
-  const canonical=skillName(id,locale)
-  const name=id===500780 && canonical==='#500780' ? williamsOverwhelmLabel(locale) : canonical
-  return '<span data-skill="'+esc(id)+'">'+gameColorText(name.startsWith('#')?String(id):name)+'</span>'
+  const canonical=skillName(id,locale), knownFallback=String(id)==='500780' && canonical==='#500780'
+  const inner=knownFallback ? gameColorText(williamsOverwhelmLabel(locale)) :
+    canonical==='#'+id ? esc(copy[locale].unresolvedSkill)+' <small class=sim-unresolved-skill-id>#'+esc(id)+'</small>' :
+    gameColorText(normalizeSimulatorBracketSpacing(canonical,locale))
+  return '<span data-skill="'+esc(id)+'">'+inner+'</span>'
 }
 
 export function simulatorResultHtml(result, language, {omissionsOpen=false}={}) {

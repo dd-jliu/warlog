@@ -7,6 +7,7 @@ import {simulate4WithEngine,simulate4AsyncWithEngine} from '../src/sim41.js'
 import {builtinModel4,simulate4,lineUp4} from '../src/sim4.js'
 import {simulationScheduleStatus} from '../src/sim41-basic-star-output.js'
 import {armMurphyDeclaration,isMurphyDeclaration,murphyDeclarationLink,murphyDeclarationNotes,murphyTacticReport} from '../src/sim41-murphy-tactic-declaration.js'
+import {MURPHY_DECLARATION} from './wl519-r3-copy-control.mjs'
 const H=50006,P=500655,C=500663,OTHER=500662,ids=[50009,50022,50021,50014,50012,50010,50016,50017,50014,50012]
 const model={...builtinModel4,buffs:1,shields:0,counter:0,defScale:0,scale:0,spread:0,cap:25}
 const defaults={engineVersion:'v4.1',taken:true,support:true,trace:true,bucketMs:3000}
@@ -126,7 +127,11 @@ test('no state-reader invention, no grant if lineup ceases to be the exact origi
   }
   assert.ok(get());target.skills=target.skills.filter(s=>s.id!==P);assert.equal(murphyDeclarationLink(target),null);assert.equal(get(),null)
   assert.deepEqual(murphyDeclarationNotes([], 'en'),[]);assert.deepEqual(murphyDeclarationNotes([{kind:'murphy-tactic-declaration'}],'en'),[])
-  const row=notes(run(f))[0];for(const [l,rx] of [['en',/confirms the cast; charge application and consumption are not simulated/],['zh',/来确认这次施法，不模拟减伤层的施加或消耗/],['de',/bestätigt den Einsatz; Vergabe und Verbrauch von Ladungen werden nicht simuliert/]]){const line=murphyDeclarationNotes([row],l)[0];assert.match(line,rx);assert.doesNotMatch(line,/<\/?color\b/i)}
+  const row=notes(run(f))[0],absent=notes(run(opening(0,'absent')))[0];assert.ok(row.parentScheduled&&!absent.parentScheduled)
+  for(const l of ['en','zh','de'])for(const x of [row,absent]){
+   const line=murphyDeclarationNotes([x],l)[0];assert.ok(line.endsWith(MURPHY_DECLARATION[l][x.parentScheduled?0:1]));assert.doesNotMatch(line,/<\/?color\b|\b5006(?:41|63|55)\b/i)
+   for(const bad of [{evidence:'report-verified'},{reportVerified:true},{sourceVersion:'unknown'},{parentScheduled:'true'},{parentScheduled:undefined}])assert.deepEqual(murphyDeclarationNotes([{...x,...bad}],l),[])
+  }
 })
 test('batch declaration count is per real parent, independent of trace retention; async and sync exactly agree',async()=>{
   for(const side of [0,1]){

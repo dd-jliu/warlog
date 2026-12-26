@@ -165,7 +165,7 @@ test('ships no new opening assumption and composes with Fiona source guard and p
  const literal=luc(30,502165)
  const a={heroes:[literal,hero(50026,[sk(502615)]),hero(50022,[sk(502255,2,37)],{weapon:29}),
   hero(50027,[sk(502715)]),hero(50013,[sk(501362,3,1)],{weapon:30})]}
- const fiona=hero(50014,[sk(501415)],{weapon:0,effects:[{effectId:50015,value:7000},{effectId:75750,value:.1}]})
+ const fiona=hero(50014,[sk(501415,1,30)],{weapon:0,effects:[{effectId:50015,value:7000},{effectId:75750,value:.1}]})
  const b={heroes:[fiona]}
  const out=simulate4WithEngine(a,b,model,1,options), r=out.engineExperiment.applied
  for(const kind of ['lucius-team-shield-window','scarlett-shield-window','adam-team-defense-window',

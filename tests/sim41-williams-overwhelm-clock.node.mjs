@@ -7,6 +7,7 @@ import { makeV41DemoPair, simulate4WithEngine, simulate4AsyncWithEngine } from '
 import { applyV41WilliamsOverwhelmSuppression, isV41WilliamsOverwhelmSuppression } from '../src/sim41-williams-overwhelm-clock.js'
 import { simulationScheduleStatus, v41WilliamsOverwhelmNotes } from '../src/sim41-basic-star-output.js'
 import { isSimulatorOpeningClock, simulatorResultHtml, SIMULATOR_BATTLE_COUNT } from '../src/simulator-result.js'
+import { simulationRulePresentation } from '../src/simulator-rule-notes.js'
 import { attributeRules, classify } from '../scripts/attribute-v41-rules.mjs'
 import { read } from '../src/read.js'
 import { parsePlayers, restoreSimulationInputs, toPlayer } from '../src/players.js'
@@ -259,6 +260,16 @@ test('only the matching Alpha slot gains a localized explanatory note and an hon
   assert.equal(w.length,1,'real Williams fixture must exercise the suppression receipt')
   assert.equal(isSimulatorOpeningClock(w[0]),false,'an actual suppressed weapon effect is not an opening attack')
   assert.deepEqual(e.applied.filter(isSimulatorOpeningClock),[],'this fixture must not render an opening timing change')
-  assert.match(ui,/const timings=last\.engineApplied\.filter\(isSimulatorOpeningClock\)/)
-  assert.match(ui,/lines\.push\(\.\.\.v41WilliamsOverwhelmNotes\(last\.engineApplied,language\)\)/)
+  const presentation=readFileSync(new URL('../src/simulator-rule-notes.js',import.meta.url),'utf8')
+  assert.match(ui,/function drawEngineResult\(\)\{renderSimulatorEngineResult\(main,last,language\)\}/)
+  assert.match(presentation,/const timings=rows\.filter\(isSimulatorOpeningClock\)/)
+  assert.match(presentation,/lines\.push\(\.\.\.v41WilliamsOverwhelmNotes\(rows,language\)\)/)
+  for(const lang of ['zh','en','de']){
+    const result=simulationRulePresentation({engineApplied:e.applied},lang)
+    assert.deepEqual(result.sides[0],v41WilliamsOverwhelmNotes(e.applied,lang).map(line=>line.slice(2)))
+    assert.deepEqual(result.sides[1],[])
+    assert.deepEqual(result.rest,[])
+    assert.equal(result.showAssumption,false)
+    assert.equal(result.hasUnlisted,false)
+  }
 })

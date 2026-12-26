@@ -2,7 +2,8 @@
 // Ordinary old replay evidence: four first casts, six adjacent exact gaps,
 // only at explicit +41.2% or +42% 75750, with no dynamic 75750 observed.
 import { heroSkills } from './dict/heroskills.js'
-import { originalOpeningWire } from './opening-wire.js'
+import { originalOpeningWire, originalEwAdmissionActor } from './opening-wire.js'
+import { isOriginalPlayerBattle } from './read.js'
 const HERO = 50008, SKILL = 500855, BUFF = 75750, CD = 12000, INCUMBENT = 8474
 const def = heroSkills[HERO]?.skills?.find(s => s.id === SKILL)
 const tacticIds = new Set((heroSkills[HERO]?.skills ?? []).filter(s => [500810,500850].includes(s.g)).map(s => s.id))
@@ -10,6 +11,33 @@ const kind = 'marshall-observed-tactic-clock'
 
 export function isV41MarshallTacticClock(value) {
   return value?.kind === kind && value.heroId === HERO && value.skillId === SKILL
+}
+
+// Normal cached reports do not attest a full opening wire. Only a genuine
+// standalone actor-local, explicitly encoded zero with the unchanged exact
+// own carry may veto this top tactic. Missing/edited evidence does not make
+// a new positive admission and does not change the legacy fallback.
+function plainExplicitZero(raw, unit, carry, report, side, sideHero, originalUnit) {
+  const identity = { reportId: report.id, side, slot: unit.slot, heroId: HERO }
+  const wire = originalEwAdmissionActor(report, identity)
+  if (wire?.weapon.status !== 'present' || wire.weapon.value !== 0 ||
+      wire.skillCarry.status !== 'present' || !isOriginalPlayerBattle(report) ||
+      raw.weapon !== 0 || sideHero?.weapon !== 0 || originalUnit?.weapon !== 0 ||
+      sideHero.id !== HERO || sideHero.unitIndex !== side * 5 + unit.slot ||
+      originalUnit.heroId !== HERO || originalUnit.unitType !== 1 || originalUnit.summonId !== 0 ||
+      !(wire.summon.status === 'absent' || (wire.summon.status === 'present' && wire.summon.value === 0)) ||
+      report.units.filter(u => u.index === side * 5 + unit.slot).length !== 1) return false
+  const rows = wire.skillCarry.rows
+  const keys = ['skillId', 'skillLv', 'slot']
+  const matches = list => Array.isArray(list) && list.length === rows.length &&
+    rows.every((r, i) => list[i] && keys.every(k => Object.is(r[k], list[i][k])))
+  if (rows.some(r => !Number.isSafeInteger(r.skillId) || r.skillId <= 0 ||
+      !Number.isSafeInteger(r.skillLv) || r.skillLv <= 0 || !Number.isSafeInteger(r.slot) || r.slot < 0) ||
+      new Set(rows.map(r => r.skillId)).size !== rows.length || new Set(rows.map(r => r.slot)).size !== rows.length ||
+      ![raw.skills, sideHero.skills, originalUnit.skills].every(matches)) return false
+  const top = rows.filter(r => tacticIds.has(r.skillId))
+  return top.length === 1 && top[0].skillId === SKILL &&
+    top[0].skillLv === carry.skillLv && top[0].slot === carry.slot
 }
 
 // This is a negative-only scope check. Ordinary matched legacy reports were
@@ -24,6 +52,7 @@ function contradictsTopTactic(raw, unit, carry, originalReport, originalSide) {
   const wire = ordinarySide && originalReport ? originalOpeningWire(originalReport, {
     reportId: originalReport.id, side: originalSide, slot: unit.slot, heroId: HERO
   }) : null
+  if (!wire && ordinarySide && originalReport && plainExplicitZero(raw, unit, carry, originalReport, originalSide, sideHero, originalUnit)) return true
   const ranks = [raw.star, sideHero?.star, originalUnit?.rankLv,
     wire?.rank.status === 'present' ? wire.rank.value : undefined].filter(Number.isSafeInteger)
   if (ranks.some(rank => rank !== 26)) return true

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { skillName } from '../src/dict/skillnames.js'
 import { runAudit } from '../scripts/gold17-runtime-audit.mjs'
 import { progressEngineHtml } from '../src/simulator-progress.js'
+import { esc } from '../src/format.js'
+import { MARSHALL_SCOPE,MARSHALL_RATE_PROGRESS,FIONA_SCOPE,PROGRESS_WINDOWS } from './wl519-r3-copy-control.mjs'
 
 const expected = {
   zh: {
@@ -123,9 +125,9 @@ test('Progress lists the Adam team-defense lifetime separately from Spike Armor 
 
 test('Progress lists Marshall’s scoped 500855 first and recurring clocks apart from 500815 and Rapid Start', () => {
   for (const [locale, terms] of [
-    ['zh',['普通 PvP','原战报明确','动态冷却','+41.2%','+42%','首次释放','之后的间隔','8.498 秒','8.450 秒','「战术指挥」不变']],
-    ['en',['matching original ordinary PvP','explicit opening cooldown speed','no modeled cooldown-speed changes','+41.2%','+42%','First use and subsequent intervals','8.498 s','8.450 s','“Command Strategy” is unchanged']],
-    ['de',['passender Originalaufstellung eines normalen PvP-Kampfs','ausdrücklich erfasstem Start-Abklingtempo','ohne simulierte Änderungen','+41,2 %','+42 %','Erster Einsatz und Folgeintervalle','8,498 s','8,450 s','„Befehlsstrategie“ bleibt unverändert']]
+    ['zh',[esc(MARSHALL_SCOPE.zh),MARSHALL_RATE_PROGRESS.zh,'此时序规则不改变「战术指挥」的施放时机']],
+    ['en',[esc(MARSHALL_SCOPE.en),MARSHALL_RATE_PROGRESS.en,'The cast timing of “Command Strategy” is unchanged by this clock rule']],
+    ['de',[esc(MARSHALL_SCOPE.de),MARSHALL_RATE_PROGRESS.de,'Der Einsatzzeitpunkt von „Befehlsstrategie“ bleibt durch diese Taktik-Zeitregel unverändert']]
   ]) {
     const html = progressEngineHtml(locale)
     const row = html.match(/<p data-progress-marshall-500855-cadence>([^<]+)<\/p>/)
@@ -278,7 +280,7 @@ test('All existing hero notes appear once in three named native disclosure group
   const markerGroups = {
     timing: ['marshall-500855-cadence', 'fiona-tactic-cadence', 'tesla-tactic-repeat-estimate', 'kimberly-periodic'],
     protection: ['murphy-barrier-window', 'lucius-window', 'lucius-team-shield-window', 'lucius-aid-shield-window', 'mcgregor-self-window', 'scarlett-shield-window'],
-    recipients: ['lucius-aircraft', 'williams-front', 'marshall-rapid-start', 'adam-team-defense-window', 'sarah-aircraft-window']
+    recipients: ['lucius-aircraft', 'williams-front', 'marshall-rapid-start', 'adam-team-defense-window', 'sarah-aircraft-window', 'williams-top-defense-window', 'marshall-base-attack-window', 'marshall-first-team-attack-window']
   }
   for (const [locale, summary, ...labels] of [
     ['zh', '查看英雄技能改动明细', '施放时机与触发', '减伤与护盾', '增益目标与持续时间'],
@@ -453,9 +455,9 @@ test('this build explains three distinct trigger corrections without claiming ne
 
 test('compatibility and declaration changes remain separate from skill-coverage totals', () => {
   const terms = {
-    zh: ['默认 V4','21.2 秒','18.715 秒','3 秒估算','本项时长兼容修复本身','护盾量','实际施放','次数与顺序','未模拟该充能','不改变伤害'],
-    en: ['Default V4','21.2 s','18.715 s','3-second estimate','lifetime-only compatibility fix','amount are unchanged','actual tactic cast','counts and ordering','not granted or consumed','damage is unchanged'],
-    de: ['V4 stellt','21,2 s','18,715 s','3 Sekunden','reinen Dauer-Korrektur','Schildmenge bleiben unverändert','tatsächlich eingesetzten Taktik','Anzahl und Reihenfolge','keine Ladung','ändert keinen Schaden']
+    zh: ['默认 V4','21.2 秒','18.715 秒','3 秒估算','本项时长兼容修复本身','护盾量','本人在模拟中施放战技且为本方存活常规英雄施加防护','次数与顺序','未经实战战报验证','未模拟该充能','不改变伤害'],
+    en: ['Default V4','21.2 s','18.715 s','3-second estimate','lifetime-only compatibility fix','amount are unchanged','own simulated tactic cast grants protection','counts and ordering','not verified in battle reports','Charge application and consumption are not simulated','damage is unchanged'],
+    de: ['V4 stellt','21,2 s','18,715 s','3 Sekunden','reinen Dauer-Korrektur','Schildmenge bleiben unverändert','eigener simulierter Taktikeinsatz','Anzahl und Reihenfolge','nicht durch Kampfberichte bestätigt','Vergabe und Verbrauch von Ladungen werden nicht simuliert','Schaden bleibt unverändert']
   }
   for (const [locale, expected] of Object.entries(terms)) {
     const html = progressEngineHtml(locale)
@@ -495,3 +497,23 @@ test('fixed EW correction eligibility is explicit without counting new skill eff
   assert.ok(html.includes(issue),lang+' known issue');assert.equal(html.split(issue).length,2,lang)
  }
 })
+
+test('Progress distinguishes Marshall explicit original EW0 from omitted weapon in all languages',()=>{
+ for(const [locale,terms] of [['zh',['可核实的原始零值','缺失或歧义的零值本身不证明无专武','未改动的唯一战技携带']],['en',['verified original zero','Missing or ambiguous zero does not establish EW 0','unchanged matching sole tactic']],['de',['belegten ursprünglichen Nullwert','Fehlende oder mehrdeutige Nullwerte belegen Waffenstufe 0 nicht','unverändert passender einziger Taktik']]]){
+  const html=progressEngineHtml(locale),row=html.match(/<p data-progress-marshall-500855-cadence>([^<]+)<\/p>/)
+  assert.ok(row,locale);for(const term of terms)assert.ok(row[1].includes(term),locale+': '+term)
+ }
+})
+
+ test('Progress adds exactly three independently localized marker lifetimes and complete Fiona compatibility without extra coverage',()=>{
+ const markers={williamsTopDefenseWindow:'williams-top-defense-window',marshallBaseAttackWindow:'marshall-base-attack-window',marshallFirstTeamAttackWindow:'marshall-first-team-attack-window'}
+ for(const locale of ['zh','en','de']){
+  const html=progressEngineHtml(locale),rows={}
+  for(const [key,marker] of Object.entries(markers)){
+   const found=[...html.matchAll(new RegExp('<p data-progress-'+marker+'>([^<]+)</p>','g'))];assert.equal(found.length,1,locale+' '+key);assert.equal(found[0][1],esc(PROGRESS_WINDOWS[key][locale]),locale+' '+marker);assert.doesNotMatch(found[0][1],/\b\d{6,7}\b/);rows[key]=found[0][1]
+  }
+  assert.notEqual(rows.marshallBaseAttackWindow,rows.marshallFirstTeamAttackWindow)
+  const fiona=html.match(/<p data-progress-fiona-tactic-cadence>([^<]+)<\/p>/);assert.ok(fiona&&fiona[1].includes(esc(FIONA_SCOPE[locale]))&&!/5014(?:00|40|70)/.test(fiona[1]))
+  for(const key of Object.keys(markers))assert.ok(html.indexOf('data-progress-'+markers[key])<html.indexOf('data-progress-stage="plan"'))
+ }
+ })

@@ -464,3 +464,22 @@ test('WL493 typed ordinary Full Assault rank, stage and source slot controls', (
     assert.equal(JSON.stringify(players), before, label)
   }
 })
+
+test('the existing first team-window grant includes the selected caster himself, with the same own-side regular recipients',()=>{
+ const report=typedReport({roster:ROSTER_B,carries:{2:{weapon:20,level:36},7:{weapon:30,level:40}},others:{}}),players=playersOf(report),compiled=players.map(lineUp4)
+ const scopes=scopesOf(players,[report,report],compiled);assert.ok(scopes.every(Boolean))
+ const observeAt=[16473,16474];const probe=at=>({id:900000+at,at,every:Infinity,ratio:1,enemyCount:1,slots:{1:1},gorilla:0,rule:null,state:{dealt:1,taken:1,staticDealt:1,countered:0},buffs:[],shield:null})
+ for(const side of [0,1]){
+  const caster=compiled[side][2],marker=buffOf(compiled,side,3,500815)
+  assert.equal(marker.selfWeight,130);assert.equal(marker.count,5)
+  caster.attack=1000;caster.critRate=0;caster.skills.push(...observeAt.map(probe))
+ }
+ const trial=scope=>nativeAlpha(...players,{...model,cap:16.5,seed:1397},1,{...alpha,demoLineups:compiled,marshallTeamAttackScopes:scope})
+ const active=trial(scopes),stock=trial([null,null]);assert.deepEqual(active.engineRules.marshallTeamGrantsBySide,[5,5])
+ const attack=(out,side,at)=>out.trace.find(e=>e.side===side&&e.slot===3&&e.skillId===900000+at).hits[0].damage
+ for(const side of [0,1]){assert.equal(attack(active,side,16473),attack(stock,side,16473));assert.ok(attack(active,side,16474)<attack(stock,side,16474))}
+ const notes=simulate4WithEngine(...players,{...model,cap:10},1,{...alpha,marshallOpenedReports:[report,report]}).engineExperiment.applied
+ for(const [lang,clause] of [['zh','包括被选中的马歇尔自己'],['en','including Marshall himself if selected'],['de','einschließlich Marshall selbst, falls ausgewählt']]){
+  const rendered=marshallTeamAttackWindowNotes(notes,lang);assert.equal(rendered.length,2);assert.ok(rendered.every(note=>note.includes(clause)))
+ }
+})

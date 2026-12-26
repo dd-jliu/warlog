@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {MURPHY_DECLARATION} from './wl519-r3-copy-control.mjs'
 import {checkMarkerInBrowser} from './simulator-scarlett-top.browser-cases.mjs'
 export function makeMurphyTacticCases({u,l,f,read,toPlayer,fixtures}){
   return ['eligible','no-parent','ew29','wrong-child-level','duel'].map((key,i)=>{
@@ -21,7 +22,10 @@ export const checkMurphyTactic=opts=>checkMarkerInBrowser(opts,{
 },(lines,lang,version,key)=>{
   const absent={en:/No independent follow-up is counted/,zh:/不单独记后续触发/,de:/kein eigenständiger Folgeeffekt/}[lang]
   assert.ok(!lines.filter(x=>/Murphy|墨菲/.test(x)).some(x=>/<\/?color\b/i.test(x)))
-  const confirms={en:/protection grant confirms the cast; charge application and consumption are not simulated/,zh:/友方获得防护来确认这次施法，不模拟减伤层的施加或消耗/,de:/Schutz eines Verbündeten bestätigt den Einsatz; Vergabe und Verbrauch von Ladungen werden nicht simuliert/}[lang]
-  assert.equal(lines.some(x=>confirms.test(x)),key==='eligible'&&version==='v4.1')
+  const effect=MURPHY_DECLARATION[lang]
+  const active=key==='eligible'&&version==='v4.1',noParent=key==='no-parent'&&version==='v4.1'
+  assert.equal(lines.filter(x=>x.endsWith(effect[0])).length,active?1:0)
+  assert.equal(lines.filter(x=>x.endsWith(effect[1])).length,noParent?1:0)
+  assert.ok(!lines.filter(x=>/Murphy|墨菲/.test(x)).some(x=>/\b5006(?:41|63|55)\b/.test(x)))
   assert.equal(lines.some(x=>absent.test(x)),key==='no-parent'&&version==='v4.1')
 })

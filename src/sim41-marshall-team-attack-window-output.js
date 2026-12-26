@@ -3,9 +3,9 @@ import { skillName } from './dict/skillnames.js'
 
 export const isMarshallTeamAttackWindow = row => row?.kind === 'marshall-first-team-attack-window'
 const text = {
-  en: 'For allies who received the first cast’s attack buff, the simulation used 8 seconds from each grant. Later casts are unchanged.',
-  zh: '首次施放时，获得攻击加成的队友各自从生效起计 8 秒。后续施放不变。',
-  de: 'Beim ersten Einsatz galt der Angriffsbonus für jeden betroffenen Verbündeten ab Erhalt 8 Sekunden. Spätere Einsätze bleiben unverändert.'
+  en: 'For living regular heroes on Marshall’s side who received the first cast’s attack buff (including Marshall himself if selected), the simulation used 8 seconds from each grant. Later casts are unchanged.',
+  zh: '首次施放时，获得攻击加成的本方存活常规英雄（包括被选中的马歇尔自己）各自从生效起计 8 秒。后续施放不变。',
+  de: 'Beim ersten Einsatz galt der Angriffsbonus für jeden lebenden regulären Helden auf Marshalls Seite, der ihn erhielt (einschließlich Marshall selbst, falls ausgewählt), ab Erhalt 8 Sekunden. Spätere Einsätze bleiben unverändert.'
 }
 export function marshallTeamAttackWindowNotes(applied, language) {
   const lang = Object.hasOwn(text, language) ? language : 'en'

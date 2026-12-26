@@ -86,9 +86,9 @@ export const isMurphyDeclaration=x=>x&&typeof x==='object'&&receiptKeys.every(k=
 export function murphyDeclarationNotes(xs,lang) {
   const l=['en','de','zh'].includes(lang)?lang:'en'
   const text={
-    zh:['模拟中，墨菲每次成功施放战技记一次后续触发。用友方获得防护来确认这次施法，不模拟减伤层的施加或消耗。','没有携带对应战技，不单独记后续触发。'],
-    en:['One follow-up is counted when Murphy casts his tactic in the simulation. An allied protection grant confirms the cast; charge application and consumption are not simulated.','No independent follow-up is counted: Murphy did not carry its parent tactic.'],
-    de:['Im Modell zählt ein Folgeeffekt pro Einsatz von Murphys Taktik. Der Schutz eines Verbündeten bestätigt den Einsatz; Vergabe und Verbrauch von Ladungen werden nicht simuliert.','Ohne die zugehörige Taktik von Murphy wird kein eigenständiger Folgeeffekt gezählt.']
+    zh:["模拟中，墨菲每次亲自施放战技且确实为本方存活常规英雄施加防护时，计一次后续触发（不是每名受益者各计一次）。这只是模拟中的判定；不模拟减伤层的施加或消耗。依据技能表估算（1.0.328），未经实战战报验证。","没有携带对应战技，不单独记后续触发。依据技能表估算（1.0.328），未经实战战报验证；不模拟减伤层的施加或消耗。"],
+    en:["One follow-up is counted when Murphy's own simulated tactic cast grants protection to a living regular hero on his side (not once per recipient). This is a simulation-only condition; charge application and consumption are not simulated. Skill-table estimate (1.0.328), not verified in battle reports.","No independent follow-up is counted: Murphy did not carry its parent tactic. Skill-table estimate (1.0.328), not verified in battle reports; charge application and consumption are not simulated."],
+    de:["Im Modell zählt ein Folgeeffekt pro eigenem Taktikeinsatz, der einem lebenden regulären Helden auf Murphys Seite Schutz gewährt (nicht je Empfänger). Das ist nur eine Modellbedingung; Vergabe und Verbrauch von Ladungen werden nicht simuliert. Fertigkeitstabellen-Schätzung (1.0.328), nicht durch Kampfberichte bestätigt.","Ohne die zugehörige Taktik von Murphy wird kein eigenständiger Folgeeffekt gezählt. Fertigkeitstabellen-Schätzung (1.0.328), nicht durch Kampfberichte bestätigt; Vergabe und Verbrauch von Ladungen werden nicht simuliert."]
   }
   const label=skillName(CHILD,l).replace(/<[^>]*>/g,'').trim()
   return (xs??[]).filter(isMurphyDeclaration).map(x=>'AB'[x.side]+' '+(heroes[HERO]?.[l]??heroes[HERO]?.name)+' · '+label+': '+text[l][x.parentScheduled?0:1])
