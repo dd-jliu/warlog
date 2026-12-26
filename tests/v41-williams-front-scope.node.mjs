@@ -29,6 +29,14 @@ test('the exact branch excludes rear and support, retains both front slots inclu
  for(const y of [{skillId:500775},{skillId:500780},{onEnemy:true},{markerId:500715},{markerId:500781},{heroId:50008}])
   assert(!excludes({...x,...y,recipientSlot:4}))
 })
+test('all EW10 star ranks 500750-500754 share the same front-row filter as 500755',()=>{
+ for(const skillId of [500750,500751,500752,500753,500754]){
+  const x={heroId:50007,skillId,markerId:500710,onEnemy:false,recipientRegular:true}
+  for(const slot of [1,2])assert(!excludes({...x,recipientSlot:slot}),`skillId ${skillId} slot ${slot}`)
+  for(const slot of [3,4,5,6])assert(excludes({...x,recipientSlot:slot}),`skillId ${skillId} slot ${slot}`)
+  assert(excludes({...x,recipientRegular:false,recipientSlot:1}))
+ }
+})
 test('real Alpha scheduler drops only an ineligible draw, without refill or changing duration, amount or RNG',()=>{
  let rejected=0,accepted=0,frontSelf=0
  const mk=(casterFront)=>team(casterFront?[50007,50015,50022,50017,50006]:[50022,50015,50007,50017,50006],500755)
