@@ -12,7 +12,15 @@ import { read } from './read.js'
 import { configured as poolConfigured, saveReport, activeModel } from './pool.js'
 
 const bin = (bytes, source) => new Response(bytes, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'private, max-age=3600', 'x-warlog-source': source } })
-const pausedByHost = env => env.WARLOG_FETCH === 'off'
+// ── Report auto-fetch switch ────────────────────────────────────────────────
+// The public /data/<id> route is switched OFF. While off, every /data/<id> request returns
+// the paused 503 contract and no upstream request leaves the host, and /data/status reports
+// paused. This module-level switch is deliberate: wrangler.toml keeps dashboard variables
+// (keep_vars), so no host variable can be trusted to turn the route off or on. To re-enable
+// the route, change the single constant below to true and deploy. Tests that exercise the
+// upstream path pass createWorker({ fetch: true }) in their own harness.
+export const REPORT_FETCH_ENABLED = false
+const pausedByHost = (env, enabled) => !enabled || env.WARLOG_FETCH === 'off'
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } })
 // The /data/<id> route is public: an upstream failure reports one of six fixed public
 // reasons and never echoes a code, message, host, path, URL or token from the error.
@@ -156,7 +164,10 @@ function ocr(path){
 
 // One factory instance owns one isolate's cache, budget and pause. Tests can create
 // another isolate without parsing a second copy of the bundled application and OCR assets.
-export function createWorker() {
+export function createWorker(options = {}) {
+  // The production default export calls createWorker() and follows REPORT_FETCH_ENABLED;
+  // only a test harness passes { fetch: true } to exercise the upstream path.
+  const fetchEnabled = options.fetch ?? REPORT_FETCH_ENABLED
   // Report downloads. Both builds serve /data: the page asks the host to fetch a .bin, and the
   // pause in fetchguard.js is what keeps the host address inside the CDN's limits. A report the
   // host already fetched is answered from memory, so the same ID never reaches the CDN twice.
@@ -210,14 +221,14 @@ export function createWorker() {
  if(path==='/app.js'||path==='/'||path==='/report'||path==='/analysis'||path==='/squad'||path==='/progress')return new Response(path==='/app.js'?js:html,{headers:{'content-type':path==='/app.js'?'application/javascript; charset=utf-8':'text/html; charset=utf-8','cache-control':'private,no-store'}})
  // The pause, so a browser can offer the manual download instead of asking for a fetch.
  if(path==='/data/status'){
-  if(pausedByHost(env))return json({v:1,paused:true,blockedUntil:0,retryIn:0,trips:0,reason:'switched off by the host'})
+  if(pausedByHost(env,fetchEnabled))return json({v:1,paused:true,blockedUntil:0,retryIn:0,trips:0,reason:'switched off by the host'})
   return json({v:1,...(await guard.sync(env))})
  }
  const id=path.match(/^\/data\/(\d{19})$/)?.[1]
  if(!id)return new Response(null,{status:404})
  const cached=fetched.get(id)
  if(cached)return bin(cached,'cache')
- if(pausedByHost(env))return json({source:'paused',paused:true,retryIn:0,reason:'switched off by the host'},503)
+ if(pausedByHost(env,fetchEnabled))return json({source:'paused',paused:true,retryIn:0,reason:'switched off by the host'},503)
  // A pause set by any browser stops this one before a request leaves the host.
  const state=await guard.sync(env)
  if(state.paused)return json({source:'paused',...state},503)

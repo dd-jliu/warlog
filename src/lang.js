@@ -210,20 +210,21 @@ phrases.push(...`战报分析|Battle analysis|Kampf-Analyse
 phrases.push(...`战报上传|Upload report|Bericht hochladen
 上传战报|Upload report|Bericht hochladen
 上传|Upload|Hochladen
-输入战报 ID 或识别截图，点上传：服务器会自动获取并解析战报；自动获取不可用时，再手动下载文件上传。|Enter a report ID or scan a screenshot, then press Upload: the server fetches the report and reads it. When that is unavailable, download the file and upload it.|Berichts-ID eingeben oder Screenshot scannen und Hochladen drücken: Der Server lädt den Bericht und liest ihn. Ist das nicht verfügbar, die Datei herunterladen und hochladen.
+输入战报 ID 或识别截图，再点上传：ID 完整后会生成下载链接，点击或复制链接下载战报 .bin 文件，再上传该文件。|Enter a report ID or scan a screenshot, then press Upload: once the ID is complete a download link is generated; download the .bin file from the link and upload it.|Berichts-ID eingeben oder Screenshot scannen und Hochladen drücken: Sobald die ID vollständig ist, wird ein Download-Link erzeugt; die .bin-Datei über den Link herunterladen und hochladen.
 下载战报文件|Download the report file|Berichtsdatei herunterladen
 已点击下载|Download clicked|Download angeklickt
 先填完整的 19 位战报 ID。|Enter the full 19-digit report ID first.|Zuerst die vollständige 19-stellige Berichts-ID eingeben.
+复制下面的下载链接，在浏览器打开即可下载战报：|Copy the download link below and open it in a browser to download the report:|Download-Link unten kopieren und im Browser öffnen, um den Bericht herunterzuladen:
 上传 .bin 文件|Upload the .bin file|.bin-Datei hochladen
 选择文件|Choose file|Datei wählen
 把第 1 步下载的文件选进来。|Pick the file downloaded in step 1.|Die in Schritt 1 geladene Datei wählen.
 正在自动获取战报…|Fetching the report…|Bericht wird geladen…
 ID 完整后会自动获取；也可以手动下载。|The report is fetched once the ID is complete; download it by hand if that fails.|Sobald die ID vollständig ist, wird der Bericht geladen; sonst manuell herunterladen.
 重新获取|Fetch again|Erneut laden
-自动获取已暂停，请手动下载战报后上传。|Auto-fetch is paused. Download the report and upload it.|Automatisches Laden ist pausiert. Bericht bitte manuell herunterladen und hochladen.
-游戏 CDN 限流，自动获取已暂停，请手动下载战报后上传。|The game CDN throttled us. Auto-fetch is paused; download the report and upload it.|Das Spiel-CDN hat gedrosselt. Automatisches Laden ist pausiert; Bericht bitte manuell herunterladen und hochladen.
-自动获取太频繁，请手动下载战报后上传。|Too many auto-fetches. Download the report and upload it.|Zu viele automatische Abrufe. Bericht bitte manuell herunterladen und hochladen.
-自动获取失败，请手动下载战报后上传。|Auto-fetch failed. Download the report and upload it.|Automatisches Laden fehlgeschlagen. Bericht bitte manuell herunterladen und hochladen.
+自动获取已暂停，请点击或复制下面的下载链接下载战报后上传。|Auto-fetch is paused. Click or copy the download link below to download the report and upload it.|Automatisches Laden ist pausiert. Bericht über den Download-Link unten anklicken oder kopieren, herunterladen und hochladen.
+游戏 CDN 限流，自动获取已暂停，请点击或复制下面的下载链接下载战报后上传。|The game CDN throttled us. Auto-fetch is paused; click or copy the download link below to download the report and upload it.|Das Spiel-CDN hat gedrosselt. Automatisches Laden ist pausiert; Bericht über den Download-Link unten anklicken oder kopieren, herunterladen und hochladen.
+自动获取太频繁，请点击或复制下面的下载链接下载战报后上传。|Too many auto-fetches. Click or copy the download link below to download the report and upload it.|Zu viele automatische Abrufe. Bericht über den Download-Link unten anklicken oder kopieren, herunterladen und hochladen.
+自动获取失败，请点击或复制下面的下载链接下载战报后上传。|Auto-fetch failed. Click or copy the download link below to download the report and upload it.|Automatisches Laden fehlgeschlagen. Bericht über den Download-Link unten anklicken oder kopieren, herunterladen und hochladen.
 已读取|Read|Gelesen
 选择导入哪一方|Choose which side to import|Zu importierende Seite wählen
 读完文件后可选。|Available once the file is read.|Verfügbar, sobald die Datei gelesen ist.

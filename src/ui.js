@@ -15,13 +15,14 @@ import { esc, fmt } from './format.js'
 import { read } from './read.js'
 import { scan } from './ocr.js'
 import { pipStyle } from './art.js'
-import { init, playerCard, playerOptions, simPlayerPicker, buffBlock, cdnUrl } from './player-card.js'
+import { init, playerCard, playerOptions, simPlayerPicker, buffBlock } from './player-card.js'
+import { uploadDialogHtml, importable } from './upload-panel.js'
 import { analysisCopy, analysisPage, comparePanel, detailCompare } from './analysis.js'
 import { language } from './lang.js'
 import { readSimulationSelections, writeSimulationSelection, resolveSimulationSelection, simulatorSnapshotIdentity, simulatorManualPickKey, isSimulatorEngine, readSimulationEngine, writeSimulationEngine } from './sim-selection-memory.js'
 import { backup } from './backup.js'
 import { swapGear } from './gear.js'
-import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isFullSquad, isSeeded, markSeeded, sliceLuciusAidLineup, prepareLuciusAidPlayer, captureLuciusAidHpSelection, withLuciusAidImportedAt, mergeLuciusAidFilledPlayer } from './players.js'
+import { toPlayer, fillSquadFromReport, restoreSimulationInputs, loadPlayers, savePlayers, mergePlayers, withPlayerKey, parsePlayers, isPlayer, isSeeded, markSeeded, sliceLuciusAidLineup, prepareLuciusAidPlayer, captureLuciusAidHpSelection, withLuciusAidImportedAt, mergeLuciusAidFilledPlayer } from './players.js'
 import { lacksSquadData, fillFromReport } from './squad-backfill.js'
 import { loadReports, loadReportBin, saveReport, dropReport, fromBase64, toBase64, isReportId } from './reports.js'
 import { builtinModel4, isV4 } from './sim4.js'
@@ -302,7 +303,6 @@ function show(i,p){
 }
 // A report holds two players; a side that is a monster has no player to import, and a side that
 // entered the fight below its full squad is not a line-up worth importing.
-const importable=(r,k)=>!r.sides[k].monster&&!r.sides[k].npc&&isFullSquad(r.sides[k])
 const pickerOptions=new WeakMap()
 function drawPlayerOptions(i){
  const sel=document.getElementById('playerSelect'+i)
@@ -448,9 +448,9 @@ async function ensureReport(id){
  if(backup[id]){await getBin(id);return cache.get(id)}
  throw Error('这份战报不在本机，请先上传 .bin 文件')
 }
-// One dialog for every upload. As soon as the ID is complete the host fetches the .bin, unless
-// fetching is paused for everyone; then the player downloads it and the file is read here. The
-// confirm step saves the report and the chosen side in this browser.
+// One dialog for every upload. As soon as the ID is complete the dialog offers the generated
+// CDN download link (auto-fetch is off by default); the player downloads the file and reads it
+// here. The confirm step saves the report and the chosen side in this browser.
 let up=null
 // The host answers whether it may fetch a report. A pause is global: once the game CDN has
 // throttled the host, every browser falls back to the manual download instead of asking again.
@@ -471,28 +471,7 @@ export function openUpload(target){
  maybeFetch()
 }
 function renderUpload(){
- const u=up,ok=isReportId(u.id)
- // The host fetches the report itself while it is allowed to; the manual link stays either way.
- const auto=u.report?'':(u.fetching?'<small>正在自动获取战报…</small>'
-  :fetchState.paused?'<small>自动获取已暂停，请手动下载战报后上传。</small>'
-  :fetchState.known&&ok?'<small>ID 完整后会自动获取；也可以手动下载。</small>'+(u.tried===u.id?'<button type=button onclick="uploadFetch()">重新获取</button>':'')
-  :'')
- const step1='<div class=step><b>1</b><div><h4>下载战报文件</h4>'
-  +'<input aria-label="战报 ID" placeholder="输入 19 位战报 ID" inputmode=numeric value="'+esc(u.id)+'" onchange="uploadId(this.value)">'
-  +'<label class=btn>截图识别<input type=file class=file accept="image/*" onchange="uploadScan(this)"></label>'
-  +(ok?'<a class=dl href="'+cdnUrl(u.id)+'" target="_blank" rel="noreferrer" onclick="uploadClicked()">↗ 下载 '+u.id+'.bin</a>'+(u.clicked?'<span class=ok>✅ 已点击下载</span>':''):'<small>先填完整的 19 位战报 ID。</small>')
-  +auto
-  +'</div></div>'
- const step2='<div class=step><b>2</b><div><h4>上传 .bin 文件</h4><label class=btn>选择文件<input type=file class=file accept=".bin" onchange="uploadBin(this)"></label>'
-  +(u.report?'<small>已读取 '+esc(u.file)+' · 战报 ID '+u.report.id+' · '+u.report.duration.toFixed(1)+' 秒</small>':'<small>把第 1 步下载的文件选进来。</small>')
-  +'</div></div>'
- const arg=k=>typeof k==='number'?String(k):"'"+k+"'"
- const row=(k,label,name,power)=>'<button type=button class="pickrow'+(u.side===k?' chosen':'')+'" onclick="uploadPick('+arg(k)+')"><b>'+label+'</b>'+(name?'<span translate=no>'+esc(name)+'</span><small>'+fmt(power)+'</small>':'')+'</button>'
- const sides=u.report?[0,1].filter(k=>importable(u.report,k)):[]
- const step3=u.report
-  ?'<div class=step><b>3</b><div><h4>选择导入哪一方</h4>'+sides.map(k=>row(k,['进攻方','防守方'][k],u.report.sides[k].name,u.report.sides[k].power)).join('')+(sides.length>1?row('both','双方都导入'):'')+'<button type=button class=go onclick="uploadConfirm()">'+(u.side==null?'只上传战报':'确认导入')+'</button></div></div>'
-  :'<div class="step off"><b>3</b><div><h4>选择导入哪一方</h4><small>读完文件后可选。</small></div></div>'
- pickBox.innerHTML='<div class="pickcard wide" role=dialog aria-modal=true aria-label="上传战报"><h3>上传战报</h3>'+step1+step2+step3+'<button type=button class=pickcancel onclick="closeDialog()">取消</button></div>'
+ pickBox.innerHTML=uploadDialogHtml(up,fetchState)
  pickBox.hidden=false
 }
 export function uploadId(v){
@@ -520,8 +499,9 @@ export async function uploadBin(el){
  el.value=''
  renderUpload()
 }
-// A report the browser already has costs no request; otherwise the host fetches it. A paused
-// host, a throttled answer and a plain failure all end in the manual download.
+// A report the browser already has costs no request; otherwise the host fetches it only while
+// the route is switched on. A paused host, a throttled answer and a plain failure all end in
+// the generated download link.
 async function maybeFetch(force){
  const u=up
  if(!u||!isReportId(u.id)||u.report||u.fetching)return
@@ -556,10 +536,10 @@ async function maybeFetch(force){
   const info=await res.json().catch(()=>({}))
   if((info.source==='cdn'&&(res.status===429||res.status===503))||info.source==='paused'){
    fetchState={known:true,paused:true,blockedUntil:info.blockedUntil||0,retryIn:info.retryIn||0,reason:info.reason||''}
-   notice(info.source==='cdn'?'游戏 CDN 限流，自动获取已暂停，请手动下载战报后上传。':'自动获取已暂停，请手动下载战报后上传。')
-  }else if(info.source==='limit')notice('自动获取太频繁，请手动下载战报后上传。')
+   notice(info.source==='cdn'?'游戏 CDN 限流，自动获取已暂停，请点击或复制下面的下载链接下载战报后上传。':'自动获取已暂停，请点击或复制下面的下载链接下载战报后上传。')
+  }else if(info.source==='limit')notice('自动获取太频繁，请点击或复制下面的下载链接下载战报后上传。')
   else if(info.source==='cdn')notice('战报 CDN 返回 '+res.status+'。请核对完整编号，文件也可能已失效或受限。')
-  else notice('自动获取失败，请手动下载战报后上传。')
+  else notice('自动获取失败，请点击或复制下面的下载链接下载战报后上传。')
  }catch(e){notice(e.message)}
  finally{if(up===u){u.fetching=false;renderUpload()}}
 }
@@ -750,7 +730,7 @@ function progressHtml(){
   +'</div>'
 }
 function uploadHtml(){
- return '<div class="pair title"><div><h1>战报上传</h1><p>输入战报 ID 或识别截图，点上传：服务器会自动获取并解析战报；自动获取不可用时，再手动下载文件上传。</p></div></div>'
+ return '<div class="pair title"><div><h1>战报上传</h1><p>输入战报 ID 或识别截图，再点上传：ID 完整后会生成下载链接，点击或复制链接下载战报 .bin 文件，再上传该文件。</p></div></div>'
   +'<section class="card"><form class=tools onsubmit="event.preventDefault();openUpload(-1)"><input aria-label="战报 ID" placeholder="输入 19 位战报 ID" inputmode=numeric id=uploadId onfocus="this.select()"><button class=go>上传</button></form>'
   +'<div class=tools><button type=button onclick="reloadHeroes()">重新载入已保存的英雄</button><small>重新读取玩家库，每小时也会自动刷新一次。</small></div></section>'
 }

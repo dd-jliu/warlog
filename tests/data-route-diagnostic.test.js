@@ -26,7 +26,9 @@ const FIXED_ERRORS = Object.values(CODES)
 let fresh
 beforeAll(async () => {
   const { createWorker } = await loadBuiltWorker()
-  fresh = createWorker
+  // The public route is switched off by default; these diagnostic tests enable the
+  // switch explicitly so the upstream-failure contract is exercised unchanged.
+  fresh = () => createWorker({ fetch: true })
 })
 
 const failing = error => { vi.stubGlobal('fetch', async () => { throw error }) }

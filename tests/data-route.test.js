@@ -15,7 +15,9 @@ const get = path => new Request('https://warlog.test' + path)
 let fresh
 beforeAll(async () => {
   const { createWorker } = await loadBuiltWorker()
-  fresh = createWorker
+  // The public route is switched off by default; these route tests enable the switch
+  // explicitly so every existing fetch, pause, limit and CDN assertion stays intact.
+  fresh = () => createWorker({ fetch: true })
 })
 
 // Stands in for the game CDN and for Postgres, and records every URL that was asked for.
