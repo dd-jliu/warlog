@@ -43,8 +43,12 @@ const marshallBaseOnly = process.argv[2] === '--marshall-base' && process.argv.l
 const scarlettTopOnly = process.argv[2] === '--scarlett-top' && process.argv.length === 3
 const luciusOnly = process.argv[2] === '--lucius-base' && process.argv.length === 3
 const mcgregorEw30Only = process.argv[2] === '--mcgregor-ew30' && process.argv.length === 3
-assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly || adamBaseOnly || carlieOnly || murphyTacticOnly || luciusBreakOnly || dvaOverdriveOnly || swiftOnly || marshallStageOnly || sarahSubmaxOnly || williamsLowOnly || marshallLowOnly || scarlettArmorOnly || gorillaEntryOnly || basicStarOriginOnly || fixedEwOnly || adamEwMitigationOnly,
-  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --carlie-followup, --murphy-tactic-declaration, --lucius-break-speed, --dva-overdrive-opening, --dva-storm-window, --swift-pursuit, --swift-mitigation-controls, --swift-stage-gate, --swift-stage-controls, --marshall-stage-gate, --marshall-top-clock, --williams-low, --marshall-low, --marshall-mid, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin or --drone-input or --adam-ew-mitigation is accepted')
+const luciusEnergyTypedGroup=/^--lucius-energy-typed-([01])$/.exec(process.argv[2]??"")
+const luciusEnergyTypedOnly=!!luciusEnergyTypedGroup&&process.argv.length===3
+const murphyPhysicalTypedGroup=/^--murphy-physical-typed-([01])$/.exec(process.argv[2]??"")
+const murphyPhysicalTypedOnly=!!murphyPhysicalTypedGroup&&process.argv.length===3
+assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly || adamBaseOnly || carlieOnly || murphyTacticOnly || luciusBreakOnly || dvaOverdriveOnly || swiftOnly || marshallStageOnly || sarahSubmaxOnly || williamsLowOnly || marshallLowOnly || scarlettArmorOnly || gorillaEntryOnly || basicStarOriginOnly || fixedEwOnly || adamEwMitigationOnly || luciusEnergyTypedOnly || murphyPhysicalTypedOnly,
+  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --carlie-followup, --murphy-tactic-declaration, --lucius-break-speed, --dva-overdrive-opening, --dva-storm-window, --swift-pursuit, --swift-mitigation-controls, --swift-stage-gate, --swift-stage-controls, --marshall-stage-gate, --marshall-top-clock, --williams-low, --marshall-low, --marshall-mid, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin, --drone-input, --adam-ew-mitigation, --lucius-energy-typed-0, --lucius-energy-typed-1, --murphy-physical-typed-0 or --murphy-physical-typed-1 is accepted')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const chrome = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -152,6 +156,8 @@ const marshallLowCases = marshallLowOnly ? (await import('./simulator-marshall-l
 const williamsCases = williamsLowOnly ? (await import('./simulator-williams-low.browser-cases.mjs')).makeWilliamsLowBrowserCases({u,l,f,read,toPlayer,fixtures}) : []
 const murphyTacticCases=murphyTacticOnly?(await import('./simulator-murphy-tactic.browser-cases.mjs')).makeMurphyTacticCases({u,l,f,read,toPlayer,fixtures}):[]
 const luciusBreakCases=luciusBreakOnly?(await import('./simulator-lucius-break.browser-cases.mjs')).makeLuciusBreakBrowserCases({u,l,f,read,toPlayer,fixtures}):[]
+const luciusEnergyTypedCases=luciusEnergyTypedOnly?(await import('./simulator-lucius-energy-typed.browser-cases.mjs')).makeLuciusEnergyTypedCases({u,l,f,read,toPlayer,fixtures},Number(luciusEnergyTypedGroup[1])):[]
+const murphyPhysicalTypedCases=murphyPhysicalTypedOnly?(await import('./simulator-murphy-physical-typed.browser-cases.mjs')).makeMurphyPhysicalTypedCases({u,l,f,read,toPlayer,fixtures},Number(murphyPhysicalTypedGroup[1])):[]
 const dvaOverdriveCases=dvaStormOnly?(await import('./simulator-dva-storm.browser-cases.mjs')).makeStormBrowserCases({u,l,f,read,toPlayer,fixtures}):dvaOverdriveOnly?(await import('./simulator-dva-overdrive.browser-cases.mjs')).makeOverdriveBrowserCases({u,l,f,read,toPlayer,fixtures}):[]
 const marshallStageCases=marshallTopClockOnly?(await import('./simulator-marshall-top-clock.browser-cases.mjs')).makeMarshallTopClockCases({read,toPlayer,fixtures}):marshallStageOnly?(await import('./simulator-marshall-stage.browser-cases.mjs')).makeMarshallStageCases({u,l,f,read,toPlayer,fixtures}):[]
 const carlieCases=carlieOnly?(await import('./simulator-carlie-followup.browser-cases.mjs')).makeCarlieCases({u,l,f,read,toPlayer,fixtures}):[]
@@ -295,7 +301,7 @@ try {
   const worker = (await import(pathToFileURL(workerPath).href)).default
   const get = path => worker.fetch(new Request('https://warlog.invalid' + path))
   let artifact
-  if(luciusOnly||mcgregorEw30Only||droneInputOnly||scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly||adamEwMitigationOnly){
+  if(luciusOnly||mcgregorEw30Only||droneInputOnly||scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly||adamEwMitigationOnly||luciusEnergyTypedOnly||murphyPhysicalTypedOnly){
     const sha256=bytes=>createHash('sha256').update(bytes).digest('hex')
     const home=await get('/'), app=await get('/app.js'), invented=await get('/simulator')
     assert.equal(home.status,200);assert.equal(app.status,200);assert.equal(invented.status,404)
@@ -637,7 +643,7 @@ try {
     assert.ok(stats.stats.some(([_, bar]) => Number.parseFloat(bar) > 0), 'Synthetic fixture did not exercise nonzero damage')
     ordinary.push({ version, completed: row.progress, effectiveVersion: row.label.split(' · ')[0], model: row.model, stats })
   }
-  if(scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly||adamEwMitigationOnly){
+  if(scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly||adamEwMitigationOnly||luciusEnergyTypedOnly||murphyPhysicalTypedOnly){
     const {checkScarlettInBrowser}=await import('./simulator-scarlett-top.browser-cases.mjs')
     const common={selectValue,click,evalJs,result,waitUntil}
     const cases=adamEwMitigationOnly
@@ -674,6 +680,10 @@ try {
       ? await (await import('./simulator-swift-pursuit.browser-cases.mjs')).checkSwift({...common,fixtures:swiftCases})
       : sarahSubmaxOnly
       ? await (await import('./simulator-sarah-submax.browser-cases.mjs')).checkSarahInBrowser({...common,fixtures:sarahCases})
+      : luciusEnergyTypedOnly
+      ? await (await import('./simulator-lucius-energy-typed.browser-cases.mjs')).checkLuciusEnergyTypedInBrowser({...common,fixtures:luciusEnergyTypedCases})
+      : murphyPhysicalTypedOnly
+      ? await (await import('./simulator-murphy-physical-typed.browser-cases.mjs')).checkMurphyPhysicalTypedInBrowser({...common,fixtures:murphyPhysicalTypedCases})
       : await checkScarlettInBrowser({...common,fixtures:scarlettCases},marshallBaseOnly,adamBaseOnly)
     assert.deepEqual([...forbiddenLocal],[]);assert.deepEqual([...appOutside],[])
     const freshBinRequests=[...requestedLocal].filter(path=>/^\/(?:data|reports?)(?:\/|$)/.test(path))
