@@ -48,6 +48,7 @@ import { applyV41KimberlyBarrageVolley } from './sim41-kimberly-barrage-volley.j
 import { mcgregorEw30FirstNormalChanges } from './sim41-mcgregor-ew30-first-normal.js'
 import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
 import { applyV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
+import {adamEwMitigationScopes,adamEwMitigationReceipt,rememberAdamEwExperimentResult} from './sim41-adam-ew-mitigation.js'
 import { applyV41ScarlettSelfEstimate } from './sim41-scarlett-self-estimate.js'
 import { prepareV41ScarlettSelectedShield, scarlettSelfShieldShareReceipt } from './sim41-scarlett-shield-window.js'
 import { applyV41AdamTeamDefenseWindow } from './sim41-adam-team-defense-window.js'
@@ -464,19 +465,20 @@ function experimentFor(a, b, opts, model = builtinModel4) {
 }
 
 function trialOptions(opts, lineups, sides, applied) {
-  const { dvaSteelReports, fixedEwAdmissionReports, gorillaEntryReports, openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, murphyTacticReports, murphyBaseReports, luciusAidParentReports, luciusBreakSpeedReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
+  const { adamEwMitigationReports, dvaSteelReports, fixedEwAdmissionReports, gorillaEntryReports, openedReports, marshallLowReports, williamsLowReports, sarahAmountReports, adamBaseReports, marshallOpenedReports, murphyAmountReports, murphyTacticReports, murphyBaseReports, luciusAidParentReports, luciusBreakSpeedReports, mcgregorEw30OpenedReports, luciusBasePrimaryReports, scarlettArmorReports, scarlettTopReports, marshallBaseReports, williamsTopReports,
     allowOpeningSpeedAssumption, allowSavedOpeningAssumption, ...usable } = opts
   const compiled = lineups ?? sides.map(lineUp41)
   const marshallSides = marshallRapidStartSides(sides, marshallOpenedReports, compiled)
   const teamAttackScopes = openedMarshallTeamAttackWindows(sides, marshallOpenedReports, compiled, marshallSides)
   const adamBase=adamBaseScopes(sides,adamBaseReports??openedReports,compiled)
+  const adamEw=adamEwMitigationScopes(sides,Object.hasOwn(opts,'adamEwMitigationReports')?adamEwMitigationReports:openedReports,compiled)
   const baseScopes=luciusBasePrimaryScopes(sides,luciusBasePrimaryReports??openedReports,compiled)
   const armor=scarlettArmorScopes(sides,scarlettArmorReports??openedReports,compiled)
   const topScopes=scarlettTopScopes(sides,scarlettTopReports??openedReports,compiled)
   const topWilliams=williamsTopScopes(sides,williamsTopReports??openedReports,compiled)
   const baseMarshall=marshallBaseScopes(sides,marshallBaseReports??openedReports,compiled)
   const steelScopes=sides.some(p=>demoMembers.has(p))?[null,null]:dvaSteelScopes(sides,Object.hasOwn(opts,'dvaSteelReports')?dvaSteelReports:openedReports,compiled)
-  return { ...usable, dvaSteelScopes:steelScopes, dvaOpeningScopes:dvaOpeningScopes(sides,Object.hasOwn(opts,'dvaOverdriveReports')?opts.dvaOverdriveReports:openedReports,compiled),scarlettArmorScopes:armor, adamBaseScopes:adamBase, demoLineups: lineups??(armor.some(Boolean)||adamBase.some(Boolean)||topScopes.some(Boolean)||baseMarshall.some(Boolean)||topWilliams.some(Boolean)||steelScopes.some(Boolean)?compiled:lineups), scarlettTopScopes:topScopes,
+  return { ...usable, dvaSteelScopes:steelScopes, dvaOpeningScopes:dvaOpeningScopes(sides,Object.hasOwn(opts,'dvaOverdriveReports')?opts.dvaOverdriveReports:openedReports,compiled),scarlettArmorScopes:armor, adamBaseScopes:adamBase, adamEwScopes:adamEw, demoLineups: lineups??(armor.some(Boolean)||adamBase.some(Boolean)||adamEw.some(Boolean)||topScopes.some(Boolean)||baseMarshall.some(Boolean)||topWilliams.some(Boolean)||steelScopes.some(Boolean)?compiled:lineups), scarlettTopScopes:topScopes,
     marshallBaseScopes:baseMarshall, williamsTopScopes:topWilliams,
     // Override caller-supplied internals. No observer unless a verified exact
     // grant is possible and the caller explicitly requests offline trace data.
@@ -500,6 +502,8 @@ function withMeasuredGrants(result, meta, trial) {
   const baseMarshall=result.engineRules?.marshallBaseGrantsBySide
   const adamBase=result.engineRules?.adamBaseExclusionsBySide
   const adamAmounts=result.engineRules?.adamBaseAmountGrantsBySide
+  const adamEwAmounts=result.engineRules?.adamEwAmountGrantsBySide
+  const adamEwWindows=result.engineRules?.adamEwWindowGrantsBySide
   const dva=result.engineRules?.dvaOpeningCastsBySide
   const storm=result.engineRules?.dvaStormGrantsBySide
   const steel=result.engineRules?.dvaSteelGrantsBySide
@@ -507,7 +511,7 @@ function withMeasuredGrants(result, meta, trial) {
   const scarlettSelfShield=result.engineRules?.scarlettExcludedSelfShieldShares
   const luciusAircraft=result.engineRules?.luciusAircraftExcludedRecipients
   const marshallAttack=result.engineRules?.marshallAttackWindowsShortened
-  if (!dva && !storm && !steel && !luciusBreak && !armor && !adamAmounts && !adamBase && !counts && !primary && !secondary && !top && !baseMarshall && !topWilliams &&
+  if (!dva && !storm && !steel && !luciusBreak && !armor && !adamAmounts && !adamEwAmounts && !adamEwWindows && !adamBase && !counts && !primary && !secondary && !top && !baseMarshall && !topWilliams &&
       !scarlettSelfShield && !luciusAircraft && !marshallAttack) return { ...result, engineExperiment: meta }
   const applied = [...meta.applied]
   for(const [side,n] of (dva??[]).entries()){const receipt=dvaOpeningReceipt(trial.dvaOpeningScopes[side],n);if(receipt)applied.push(receipt)}
@@ -522,6 +526,8 @@ function withMeasuredGrants(result, meta, trial) {
     const receipt=adamBaseReceipt(trial.adamBaseScopes[side],n)
     if(receipt)applied.push(receipt)
   }
+  for(const [counts,kind] of [[adamEwAmounts,'adam-ew-mitigation-amount'],[adamEwWindows,'adam-ew-mitigation-window']])
+    for(const [side,n] of (counts??[]).entries()){const receipt=adamEwMitigationReceipt(trial.adamEwScopes[side],n,kind,result);if(receipt)applied.push(receipt)}
   for(const [side,n] of (adamAmounts??[]).entries()){
     const scope=trial.adamBaseScopes[side]
     // Both rules apply to the very same counted, retained numerical grants.
@@ -562,7 +568,7 @@ function withMeasuredGrants(result, meta, trial) {
     luciusAircraftExcludedReceipt(luciusAircraft),
     marshallAttackWindowReceipt(marshallAttack),
   ]) if (receipt) applied.push(receipt)
-  return { ...result, engineExperiment: { ...meta, reason: null, applied } }
+  return rememberAdamEwExperimentResult({ ...result, engineExperiment: { ...meta, reason: null, applied } },result)
 }
 
 export function simulate4WithEngine(a, b, model, runs, opts) {

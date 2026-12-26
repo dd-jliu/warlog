@@ -32,6 +32,7 @@ import { progressEngineHtml } from './simulator-progress.js'
 import { simStats } from './stats.js'
 import { troopInputDifferences } from './simulator-troop-input.js'
 import { dvaOverdriveReport, isDvaOverdriveCarry } from './sim41-dva-overdrive.js'
+import {adamEwMitigationReport,isAdamEwMitigationCarry,bindAdamEwPresentation} from './sim41-adam-ew-mitigation.js'
 import {browserDvaSteelSource,isDvaSteelCarry} from './sim41-dva-steel-barrage.js'
 import { SIMULATOR_BATTLE_COUNT, simulationDockText, simulationScore, simulatorResultHtml } from './simulator-result.js'
 import { simulationSideSummary, simulationSideSummaryHtml } from './sim-side-summary.js'
@@ -837,6 +838,7 @@ export async function run(){
     marshallLowSourceInput(sides[i],report,binaries.get(sides[i].reportId),selected[i].player)):undefined
   const williamsLowReports=openedReports?.map((report,i)=>
     v41BrowserWilliamsLowReport(sides[i],report,binaries.get(sides[i].reportId)))
+  const adamEwMitigationReports=requestedEngine==='v4.1'&&sides.some(p=>p?.heroes?.some(isAdamEwMitigationCarry))?selectedOriginals?.map((view,i)=>adamEwMitigationReport(sides[i],view,binaries.get(sides[i].reportId),selected[i].player)):undefined
   const adamBaseReports=openedReports?.map((report,i)=>
     v41BrowserAdamBaseReport(sides[i],report,binaries.get(sides[i].reportId)))
   const murphyAmountReports=openedReports?.map((report,i)=>
@@ -855,7 +857,7 @@ export async function run(){
     v41BrowserScarlettTopReport(sides[i],report,binaries.get(sides[i].reportId)))
   const luciusBasePrimaryReports=openedReports?.map((report,i)=>
     v41BrowserLuciusBasePrimaryReport(sides[i],report,binaries.get(sides[i].reportId)))
-  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,fixedEwAdmissionReports,basicStarOriginReports,basicStarOriginViews:selectedOriginals,luciusAidParentReports,luciusBreakSpeedReports,murphyTacticReports,murphyBaseReports,carlieFollowupReports,swiftPursuitReports,swiftVetoReports,marshallStageReports,dvaOverdriveReports,dvaSteelReports,gorillaEntryReports,marshallLowReports,williamsLowReports,adamBaseReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettArmorReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
+  sim=await simulate4AsyncWithEngine(sides[0],sides[1],runModel,SIMULATOR_BATTLE_COUNT,{taken:true,support:true,droneInputNote:true,...(requestedEngine==='v4.1'?{engineVersion:requestedEngine,allowSavedOpeningAssumption:true,openedReports,fixedEwAdmissionReports,basicStarOriginReports,basicStarOriginViews:selectedOriginals,luciusAidParentReports,luciusBreakSpeedReports,murphyTacticReports,murphyBaseReports,carlieFollowupReports,swiftPursuitReports,swiftVetoReports,marshallStageReports,dvaOverdriveReports,dvaSteelReports,gorillaEntryReports,marshallLowReports,williamsLowReports,adamBaseReports,adamEwMitigationReports,marshallOpenedReports:openedReports,murphyAmountReports,mcgregorEw30OpenedReports,luciusBasePrimaryReports,scarlettArmorReports,scarlettTopReports,marshallBaseReports,williamsTopReports,sarahAmountReports}:{})},{
    isCurrent:job.isCurrent,onProgress:count=>{job.count=count;paintSimulationProgress()}
   })
   if(!sim||!job.isCurrent())return
@@ -873,6 +875,7 @@ export async function run(){
   adamExcluded:sim.engineRules?.adamExcludedRecipients??0,sarahExcluded:sim.engineRules?.sarahExcludedRecipients??0,
   scarlettExcluded:sim.engineRules?.scarlettExcludedRecipients??0,williamsExcluded:sim.engineRules?.williamsExcludedRecipients??0,
   marshallRedirects:sim.engineRules?.marshallRapidStartRedirects??0}
+ bindAdamEwPresentation(last,sim)
  resultStale=false
  draw();window.scrollTo(0,0)
 }

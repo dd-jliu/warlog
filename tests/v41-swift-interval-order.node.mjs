@@ -79,8 +79,11 @@ function checkedNativeCore(source) {
   // WL411 adds an independent Steel Barrage II self timing estimate only
   // for exact source-qualified DVA EW10–19; this fixture has no such scope.
   // The six exact added core lines invert to the prior source SHA f5dd7e719c31e808a6fde64afa84628a36f4e4500cd77e79b9c024555a66de21.
+  // WL511 adds only owned retained 502225 numerical writes and counted receipt
+  // metadata. Exact reverse of those five edits restores the DVA core SHA
+  // c9a43c5bdb1b76b896c59a6bb8b1ff22ab90a48bd9dacd8675a882b12be24546. This targeted Swift fixture has no Adam EW mitigation scope.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'c9a43c5bdb1b76b896c59a6bb8b1ff22ab90a48bd9dacd8675a882b12be24546','native core drift; review fixture transform before running')
+    'ec0daa9db36090a4e777459f9cfe5d1c7419b2e06f376d684bd108b280304e68','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

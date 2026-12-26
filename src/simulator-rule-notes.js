@@ -1,4 +1,5 @@
 // Result presentation only. The note builders and rule predicates are unchanged.
+import {adamEwMitigationNotes,adamEwDisplayRows,adamEwPresentationBatch,isAdamEwMitigationKind} from './sim41-adam-ew-mitigation.js'
 import { luciusAidParentNotes } from './sim41-lucius-aid-parent.js'
 import { luciusBreakSpeedNotes } from './sim41-lucius-break-speed.js'
 import { dvaStormNotes } from './sim41-dva-storm.js'
@@ -69,7 +70,7 @@ function marshallClockNotes(rows,language){
  })
 }
 
-function describeRules(rows,language,c){
+function describeRules(rows,language,c,adamBatch){
  const lines=[]
  const timings=rows.filter(isSimulatorOpeningClock)
  if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
@@ -78,7 +79,7 @@ function describeRules(rows,language,c){
  }).join(', ')+'.')
  lines.push(...marshallClockNotes(rows,language))
  lines.push(...luciusBreakSpeedNotes(rows,language),...luciusAidParentNotes(rows,language),...murphyDeclarationNotes(rows,language),...carlieFollowupNotes(rows,language),...swiftPursuitNotes(rows,language),...swiftStageVetoNotes(rows,language),...marshallStageNotes(rows,language),...dvaOpeningNotes(rows,language),...dvaStormNotes(rows,language),...dvaSteelNotes(rows,language))
- lines.push(...adamBaseNotes(rows,language))
+ lines.push(...adamBaseNotes(rows,language),...adamEwMitigationNotes(rows,language,adamBatch))
  lines.push(...v41BasicStarNotes(rows,language,skillName))
  lines.push(...v41KimberlyTriggerNotes(rows,language))
  lines.push(...v41KimberlyBarrageVolleyNotes(rows,language))
@@ -126,13 +127,15 @@ export function simulationRulePresentation(last,language){
  const rows=Array.isArray(recorded)?recorded:[]
  const known=[]
  let hasUnlisted=recorded!=null&&!Array.isArray(recorded)
+ const adamBatch=adamEwPresentationBatch(last),adamRows=new Set(adamEwDisplayRows(rows,adamBatch))
  for(const row of rows){
   try{
-   if(row!=null&&typeof row==='object'&&describeRules([row],locale,c).lines.length)known.push(row)
+   if(isAdamEwMitigationKind(row)&&!adamRows.has(row)){hasUnlisted=true;continue}
+   if(row!=null&&typeof row==='object'&&describeRules([row],locale,c,adamBatch).lines.length)known.push(row)
    else hasUnlisted=true
   }catch{hasUnlisted=true}
  }
- const {lines,timings}=describeRules(known,locale,c)
+ const {lines,timings}=describeRules(known,locale,c,adamBatch)
  if(last.adamExcluded>0)lines.push(c.adam)
  if(last.sarahExcluded>0)lines.push(c.sarah)
  if(last.scarlettExcluded>0)lines.push(c.scarlett)

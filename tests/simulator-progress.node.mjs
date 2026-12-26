@@ -280,7 +280,7 @@ test('The 33 basic-attack variants have a visible bold heading and a distinct ev
 test('All existing hero notes appear once in three named native disclosure groups, with the plan outside', () => {
   const markerGroups = {
     timing: ['marshall-500855-cadence', 'fiona-tactic-cadence', 'tesla-tactic-repeat-estimate', 'kimberly-periodic'],
-    protection: ['murphy-barrier-window', 'lucius-window', 'lucius-team-shield-window', 'lucius-aid-shield-window', 'mcgregor-self-window', 'scarlett-shield-window'],
+    protection: ['murphy-barrier-window', 'lucius-window', 'lucius-team-shield-window', 'lucius-aid-shield-window', 'mcgregor-self-window', 'scarlett-shield-window', 'adam-ew-mitigation'],
     recipients: ['lucius-aircraft', 'williams-front', 'marshall-rapid-start', 'adam-team-defense-window', 'sarah-aircraft-window', 'williams-top-defense-window', 'marshall-base-attack-window', 'marshall-first-team-attack-window']
   }
   for (const [locale, summary, ...labels] of [
@@ -533,3 +533,14 @@ test('Progress distinguishes Marshall explicit original EW0 from omitted weapon 
   assert.doesNotMatch(steel[0][0],/钢铁弹幕Ⅱ型|\b(?:500(?:17|18|19|20|21|27)|501(?:725|735|745|755|765|780|785)|75650)\b/)
  }
  })
+
+test('Adam exclusive mitigation Progress explicitly matches the narrow numerical grant scope in all locales',()=>{
+ for(const [lang,terms] of [
+  ['zh',['未觉醒','等级至少31','专武10–30级','本方5名常规英雄开场存活','对方阵容可不同','防守反击Ⅱ型','尖刺装甲Ⅱ型','26、33、36、37、40','37级仅持续时间','前排常规导弹友军','无竞争减伤来源','非实战战报验证','不新增技能施放']],
+  ['en',['unawakened five-star Adam Lv. 31+','EW Lv. 10–30','five original allied regular slots living','enemy lineup may differ','Counter Defense II','Spike Armor II','26, 33, 36, 37 or 40','Lv. 37 window only','front-row regular Missile ally','no competing mitigation writer','not battle-report-verified','No new scheduled cast']],
+  ['de',['Nicht erweckter Fünf-Sterne-Adam ab Stufe 31','Spezialwaffe Stufe 10–30','fünf lebenden und übereinstimmenden eigenen regulären Plätzen','gegnerische Aufstellung darf abweichen','Defensiver Konter II','Stachelpanzer II','26, 33, 36, 37 oder 40','Stufe 37 nur Dauer','Raketenverbündete in der ersten Reihe','keine konkurrierende Minderungsquelle','nicht durch Kampfberichte bestätigt','Kein zusätzlicher Einsatz']]
+ ]){
+  const h=progressEngineHtml(lang),start=h.indexOf('data-progress-adam-ew-mitigation');assert.ok(start>=0,lang);assert.equal(h.indexOf('data-progress-adam-ew-mitigation',start+1),-1)
+  const row=h.slice(start,h.indexOf('</li>',start));for(const term of terms)assert.ok(row.includes(term),lang+' '+term)
+ }
+})

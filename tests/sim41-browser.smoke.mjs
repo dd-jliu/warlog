@@ -38,12 +38,13 @@ const swiftMitigationControls=process.argv[2]==='--swift-mitigation-controls'&&p
 const swiftOnly=swiftStageOnly||swiftMitigationControls||(process.argv[2]==='--swift-pursuit'&&process.argv.length===3)
 const sarahSubmaxOnly = process.argv[2] === '--sarah-submax' && process.argv.length === 3
 const adamBaseOnly = process.argv[2] === '--adam-base' && process.argv.length === 3
+const adamEwMitigationOnly=process.argv[2]==='--adam-ew-mitigation'&&process.argv.length===3
 const marshallBaseOnly = process.argv[2] === '--marshall-base' && process.argv.length === 3
 const scarlettTopOnly = process.argv[2] === '--scarlett-top' && process.argv.length === 3
 const luciusOnly = process.argv[2] === '--lucius-base' && process.argv.length === 3
 const mcgregorEw30Only = process.argv[2] === '--mcgregor-ew30' && process.argv.length === 3
-assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly || adamBaseOnly || carlieOnly || murphyTacticOnly || luciusBreakOnly || dvaOverdriveOnly || swiftOnly || marshallStageOnly || sarahSubmaxOnly || williamsLowOnly || marshallLowOnly || scarlettArmorOnly || gorillaEntryOnly || basicStarOriginOnly || fixedEwOnly,
-  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --carlie-followup, --murphy-tactic-declaration, --lucius-break-speed, --dva-overdrive-opening, --dva-storm-window, --swift-pursuit, --swift-mitigation-controls, --swift-stage-gate, --swift-stage-controls, --marshall-stage-gate, --marshall-top-clock, --williams-low, --marshall-low, --marshall-mid, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin or --drone-input is accepted')
+assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly || adamBaseOnly || carlieOnly || murphyTacticOnly || luciusBreakOnly || dvaOverdriveOnly || swiftOnly || marshallStageOnly || sarahSubmaxOnly || williamsLowOnly || marshallLowOnly || scarlettArmorOnly || gorillaEntryOnly || basicStarOriginOnly || fixedEwOnly || adamEwMitigationOnly,
+  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --carlie-followup, --murphy-tactic-declaration, --lucius-break-speed, --dva-overdrive-opening, --dva-storm-window, --swift-pursuit, --swift-mitigation-controls, --swift-stage-gate, --swift-stage-controls, --marshall-stage-gate, --marshall-top-clock, --williams-low, --marshall-low, --marshall-mid, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin or --drone-input or --adam-ew-mitigation is accepted')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const chrome = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -142,6 +143,7 @@ if (droneInputOnly) {
     droneUnit:{id:1000,level:1,...drone}})
 }
 const scarlettCases = scarlettTopOnly || marshallBaseOnly || adamBaseOnly ? (await import('./simulator-scarlett-top.browser-cases.mjs')).makeScarlettBrowserCases({u,l,f,read,toPlayer,fixtures},marshallBaseOnly,adamBaseOnly) : []
+const adamEwMitigationCases=adamEwMitigationOnly?(await import('./simulator-adam-ew-mitigation.browser-cases.mjs')).makeAdamEwMitigationCases({u,l,f,read,toPlayer,fixtures}):[]
 const fixedEwCases=fixedEwOnly?(await import("./simulator-fixed-ew-admission.browser-cases.mjs")).makeFixedEwCases({u,l,f,read,toPlayer,fixtures},Number(fixedEwGroup[1])):[]
 const basicOriginCases=basicStarOriginOnly?(await import('./simulator-basic-star-origin.browser-cases.mjs')).makeBasicOriginCases({u,l,f,read,toPlayer,fixtures,lockedOnly:lockedEwStarsOnly}):[]
 const armorCases=scarlettArmorOnly?(await import('./simulator-scarlett-armor.browser-cases.mjs')).makeScarlettArmorCases({u,l,f,read,toPlayer,fixtures}):[]
@@ -293,7 +295,7 @@ try {
   const worker = (await import(pathToFileURL(workerPath).href)).default
   const get = path => worker.fetch(new Request('https://warlog.invalid' + path))
   let artifact
-  if(luciusOnly||mcgregorEw30Only||droneInputOnly||scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly){
+  if(luciusOnly||mcgregorEw30Only||droneInputOnly||scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly||adamEwMitigationOnly){
     const sha256=bytes=>createHash('sha256').update(bytes).digest('hex')
     const home=await get('/'), app=await get('/app.js'), invented=await get('/simulator')
     assert.equal(home.status,200);assert.equal(app.status,200);assert.equal(invented.status,404)
@@ -326,7 +328,7 @@ try {
   const seededCache = JSON.stringify(JSON.stringify({ v: 1, players: fixtures }))
   const seededReports = JSON.stringify(JSON.stringify({reports:[
     ...(mcgregorEw30Only?[]:[{ id:marshalId,side:0,at:1,bin:marshalBin.toString('base64') }]),
-    ...[...luciusCases,...mcgregorCases,...scarlettCases,...marshallStageCases,...carlieCases,...murphyTacticCases,...luciusBreakCases.filter(c=>c.bin),...dvaOverdriveCases.filter(c=>c.bin),...swiftCases,...sarahCases,...williamsCases,...marshallLowCases,...armorCases,...basicOriginCases.filter(c=>c.bin),...fixedEwCases.filter(c=>c.bin),...gorillaEntryCases.filter(c=>c.bin)].map(({id,bin},i)=>({id,bin,side:0,at:i+2}))]}))
+    ...[...luciusCases,...mcgregorCases,...scarlettCases,...marshallStageCases,...carlieCases,...murphyTacticCases,...luciusBreakCases.filter(c=>c.bin),...dvaOverdriveCases.filter(c=>c.bin),...swiftCases,...sarahCases,...williamsCases,...marshallLowCases,...armorCases,...basicOriginCases.filter(c=>c.bin),...fixedEwCases.filter(c=>c.bin),...adamEwMitigationCases.filter(c=>c.bin),...gorillaEntryCases.filter(c=>c.bin)].map(({id,bin},i)=>({id,bin,side:0,at:i+2}))]}))
   const html = template.replace(appTag, match =>
     '<script>localStorage.setItem("warlog.players.seeded","1");' +
     'if(!localStorage.getItem("warLang"))localStorage.setItem("warLang","en");' +
@@ -635,10 +637,12 @@ try {
     assert.ok(stats.stats.some(([_, bar]) => Number.parseFloat(bar) > 0), 'Synthetic fixture did not exercise nonzero damage')
     ordinary.push({ version, completed: row.progress, effectiveVersion: row.label.split(' · ')[0], model: row.model, stats })
   }
-  if(scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly){
+  if(scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly||adamEwMitigationOnly){
     const {checkScarlettInBrowser}=await import('./simulator-scarlett-top.browser-cases.mjs')
     const common={selectValue,click,evalJs,result,waitUntil}
-    const cases=fixedEwOnly
+    const cases=adamEwMitigationOnly
+      ? await (await import("./simulator-adam-ew-mitigation.browser-cases.mjs")).checkAdamEwMitigationCases({...common,fixtures:adamEwMitigationCases})
+      : fixedEwOnly
       ? await (await import("./simulator-fixed-ew-admission.browser-cases.mjs")).checkFixedEwCases({...common,fixtures:fixedEwCases})
       : basicStarOriginOnly
       ? await (await import('./simulator-basic-star-origin.browser-cases.mjs')).checkBasicOrigin({...common,fixtures:basicOriginCases})

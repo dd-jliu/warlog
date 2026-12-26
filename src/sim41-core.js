@@ -24,6 +24,7 @@ import { MARSHALL_ATTACK_WINDOW_MS, usesMarshallAttackWindow } from './sim41-mar
 import { MARSHALL_TEAM_ATTACK_WINDOW_MS, usesMarshallTeamAttackWindow } from './sim41-marshall-team-attack-window.js'
 import { excludesAdamBaseAlly, usesAdamBaseAmount, ADAM_BASE_NOMINAL, ADAM_BASE_WINDOW_MS } from './sim41-adam-base-affinity.js'
 import { allowsAdamEwRecipient, isAdamEwSpikeWrite } from './sim41-adam-scope.js'
+import {adamEwMitigationGrant,recordAdamEwCompletedBatch} from './sim41-adam-ew-mitigation.js'
 import { excludesScarlettAllyWrite } from './v41-scarlett-ally-scope.js'
 import { SCARLETT_NO_SELF_SHIELD } from './sim41-scarlett-shield-window.js'
 import { excludesLuciusAircraftMarker } from './sim41-lucius-aircraft-scope.js'
@@ -118,6 +119,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   let seed = (m.seed || 1) >>> 0
   const rand = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
   const adamBaseExclusionsBySide=[0,0], adamBaseAmountGrantsBySide=[0,0]
+  const adamEwAmountGrantsBySide=[0,0], adamEwWindowGrantsBySide=[0,0]
   let adamExcludedRecipients = 0
   let sarahExcludedRecipients = 0
   let scarlettExcludedRecipients = 0
@@ -490,6 +492,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 }, true) : k
               if (selected !== k) marshallRapidStartRedirects++
               const recipient = units[side][selected]
+              const ewAdamGrant=adamEwSpike && side===aj && ak<heroes[aj] && me.slot===ak+1 &&
+                heroes[side]===5 && selected<heroes[side] ? adamEwMitigationGrant(opts.adamEwScopes?.[side],side,me,sk,buff,recipient,selected,carried[side][selected],at) : null
               if (buff.id === 502119 && opts.luciusAirOnlyScopes?.length && excludesLuciusAircraftMarker(opts.luciusAirOnlyScopes, {
                 hero: me.id, ownerSide: aj, ownerSlot: me.slot, ownerRegular: ak < heroes[aj],
                 side, skillId: sk.id, marker: buff.id, onEnemy: buff.onEnemy, effects: buff.effects,
@@ -518,6 +522,10 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
                 marshallBaseGrantsBySide[side]++
                 carried[side][selected].set(buff.id, { until:at+MARSHALL_BASE_WINDOW,
                   primaryStockOrderUntil:at+buff.every, effects:buff.effects })
+              } else if (ewAdamGrant) {
+                carried[side][selected].set(buff.id,ewAdamGrant.entry)
+                if(ewAdamGrant.amount)adamEwAmountGrantsBySide[side]++
+                if(ewAdamGrant.window)adamEwWindowGrantsBySide[side]++
               } else if (buff.id===502225 && sk.id===502215 && side===aj && ak<heroes[aj] && me.slot===ak+1 &&
                 heroes[side]===5 && selected<heroes[side] && opts.adamBaseScopes?.[side] &&
                 usesAdamBaseAmount(opts.adamBaseScopes[side],side,me,sk,buff,recipient,selected)) {
@@ -712,6 +720,9 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     result.troopsStart = units.map(s => s.reduce((n, u) => n + num(u.soldiers), 0))
   }
   if (trace) result.trace = trace
+  if(adamEwAmountGrantsBySide.some(Boolean))result.engineRules={...result.engineRules,adamEwAmountGrantsBySide}
+  if(adamEwWindowGrantsBySide.some(Boolean))result.engineRules={...result.engineRules,adamEwWindowGrantsBySide}
+  if(adamEwAmountGrantsBySide.some(Boolean)||adamEwWindowGrantsBySide.some(Boolean))recordAdamEwCompletedBatch(result,cap)
   if(murphyDeclarations.some(Boolean))result.engineRules={...result.engineRules,murphyTacticDeclarationsBySide:murphyDeclarations}
   if(luciusAidGrants.some(Boolean)||luciusAidSilenced.some(Boolean))result.engineRules={...result.engineRules,luciusAidGrantsBySide:luciusAidGrants,luciusAidSilencedBySide:luciusAidSilenced}
   if(openingCasts)result.openingCasts=openingCasts
