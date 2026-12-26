@@ -60,6 +60,7 @@ import { applyV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm
 import { projectV41WilliamsLowStar } from './sim41-williams-low-star.js'
 import { projectV41LuciusLowStar } from './sim41-lucius-low-star.js'
 import { projectV41MurphyLowStar } from './sim41-murphy-low-star.js'
+import { projectV41KimberlyLowStar } from './sim41-kimberly-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -382,6 +383,18 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41MurphyLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Kimberly base Energy Assault (500900-500905): the carried base normal has
+  // no measured skill-model row, so it is compiled from its declared star tier
+  // using the fitted EW five-star 500945 as donor. EW 500940 family is
+  // untouched. No buff, marker or child is projected.
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41KimberlyLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })
