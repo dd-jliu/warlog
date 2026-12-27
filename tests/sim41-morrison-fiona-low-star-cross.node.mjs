@@ -100,8 +100,21 @@ const MODULES=[
  ['src/sim41-lucius-knights-spirit-ii.js','projectV41LuciusKnightsSpirit'],
  ['src/sim41-fiona-low-star.js','projectV41FionaLowStar'],
  ['src/sim41-morrison-low-star.js','projectV41MorrisonLowStar'],
+ ['src/sim41-schuyler-low-star.js','projectV41SchuylerLowStar'],
  ['src/sim41-swift-pursuit.js','projectV41SwiftLowStar']
 ]
+// A tier row can never produce a receipt when it is the module's own donor:
+// every module passes that id to lowStarParentRow as `five`, which rejects it.
+// This is derived from the module source, never from the row's star index: the
+// Schuyler family projects 501804/501805 above its three-star 501803 donor, so
+// a five-star row is not automatically unprojectable.
+function donorId(src){
+ const used=/five:([A-Za-z_]\w*)/.exec(src)
+ assert.ok(used,'module passes a donor id to lowStarParentRow')
+ const declared=new RegExp('(?:const|,|;)\\s*'+used[1]+'\\s*=\\s*(\\d+)').exec(src)
+ assert.ok(declared,'module declares its donor constant '+used[1])
+ return Number(declared[1])
+}
 function tierIds(src){
  const start=src.indexOf('const LOW_STARS={')
  assert.ok(start>=0,'LOW_STARS table')
@@ -112,45 +125,50 @@ function tierIds(src){
  }
  return [...src.slice(start,i).matchAll(/(\d{6})\s*:\s*\{/g)].map(m=>Number(m[1]))
 }
-test('the progress copy counts the effective guarded low-star rows: 59 (34 normals, 25 tactics) across ten heroes',()=>{
+test('the progress copy counts the effective guarded low-star rows: 64 (39 normals, 25 tactics) across eleven heroes',()=>{
  const sim41=read('src/sim41.js'),output=read('src/sim41-basic-star-output.js')
  const normals=[],tactics=[],heroes=new Set(),excluded=[]
  for(const [file,project] of MODULES){
   const src=read(file)
   assert.ok(sim41.includes(project),file+' is wired into the V4.1 schedule')
   const heroId=Number(/const HERO\s*=\s*(\d+)/.exec(src)[1])
+  const donor=donorId(src)
   for(const id of tierIds(src)){
    const row=rowOf(heroId,id)
    assert.ok(row,String(id)+' is a source row')
-   // A five-star row is in a tier table but can never produce a receipt.
-   if((row.s??0)===5){excluded.push(id);continue}
+   // The module's own donor is in a tier table but can never produce a receipt.
+   if(id===donor){excluded.push(id);continue}
    // Classified by the source row, not by a module label: only a row that
    // declares na (a basic attack) is a normal; everything else is a tactic.
    ;(row.na===1?normals:tactics).push(id)
    heroes.add(heroId)
   }
  }
- assert.deepEqual(excluded,[500905],'only the Kimberly five-star row is listed but never projected')
+ assert.deepEqual(excluded,[500905],'only the Kimberly donor row is listed but never projected')
  // The Tesla rows are tactics in the source: no na, pr 2, a 10000 ms clock.
  for(const id of [501610,501611,501612,501613,501614]){
   const row=rowOf(50016,id)
   assert.equal(row.na,undefined,String(id));assert.equal(row.pr,2,String(id));assert.equal(row.iv,10000,String(id))
   assert.ok(tactics.includes(id),String(id)+' counts as a tactic')
  }
- assert.equal(normals.length,34,'normals')
+ assert.equal(normals.length,39,'normals')
  assert.equal(tactics.length,25,'tactics')
- assert.equal(normals.length+tactics.length,59,'total')
- assert.equal(heroes.size,10,'heroes')
- for(const id of [502010,502011,502012,502013,502014,501410,501411,501412,501413,501414])
+ assert.equal(normals.length+tactics.length,64,'total')
+ assert.equal(heroes.size,11,'heroes')
+ for(const id of [502010,502011,502012,502013,502014,501410,501411,501412,501413,501414,
+  501800,501801,501802,501804,501805])
   assert.ok([...normals,...tactics].includes(id),String(id)+' is counted')
+ // The fitted 501803 donor is not a projected tier and must not be counted.
+ assert.equal([...normals,...tactics].includes(501803),false)
+ for(const id of [501800,501801,501802,501804,501805])assert.ok(normals.includes(id),String(id)+' counts as a normal')
  for(const [lang,copy] of [
-  ['zh',['合计 59 个变体（34 个普攻、25 个战技）','莫里森 5 个基础战技（穿甲射击 502010–502014）','此通用审计不包含上述十个英雄的独立低星估算系列。']],
-  ['en',['These 59 variants (34 normals, 25 tactics)','five Morrison base Armor-Piercing Shot tactics (502010–502014)','the ten heroes with separately guarded low-star families above']],
-  ['de',['Diese 59 Varianten (34 Standardangriffe, 25 Taktiken)','fünf Morrison-Basistaktiken „Panzerbrechender Schuss“ (502010–502014)','die zehn oben genannten Helden mit separat abgesicherten Niedrigstern-Familien']]
+  ['zh',['合计 64 个变体（39 个普攻、25 个战技）','莫里森 5 个基础战技（穿甲射击 502010–502014）','斯凯勒 5 个基础普攻（能量炮轰 501800–501802、501804–501805）','此通用审计不包含上述十一位英雄的独立低星估算系列。']],
+  ['en',['These 64 variants (39 normals, 25 tactics)','five Morrison base Armor-Piercing Shot tactics (502010–502014)','five Schuyler base Power Barrage attacks (501800–501802, 501804–501805)','the eleven heroes with separately guarded low-star families above']],
+  ['de',['Diese 64 Varianten (39 Standardangriffe, 25 Taktiken)','fünf Morrison-Basistaktiken „Panzerbrechender Schuss“ (502010–502014)','fünf Schuyler-Basisangriffe „Energiebeschuss“ (501800–501802, 501804–501805)','die elf oben genannten Helden mit separat abgesicherten Niedrigstern-Familien']]
  ]){
   const html=progressEngineHtml(lang)
   for(const needle of copy)assert.ok(html.includes(needle),lang+': '+needle)
   // The copy never claims a count the census does not support.
-  assert.doesNotMatch(html,/合计 (?:44|54|55|60) 个变体|These (?:44|54|55|60) variants|Diese (?:44|54|55|60) Varianten/,lang)
+  assert.doesNotMatch(html,/合计 (?:44|54|55|59|60) 个变体|These (?:44|54|55|59|60) variants|Diese (?:44|54|55|59|60) Varianten/,lang)
  }
 })
