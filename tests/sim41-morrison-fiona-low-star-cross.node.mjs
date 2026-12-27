@@ -96,6 +96,7 @@ const MODULES=[
  ['src/sim41-mcgregor-low-star.js','projectV41McGregorLowStar'],
  ['src/sim41-murphy-low-star.js','projectV41MurphyLowStar'],
  ['src/sim41-swift-base-low-star.js','projectV41SwiftBaseLowStar'],
+ ['src/sim41-swift-base-weakness-low-star.js','projectV41SwiftBaseWeaknessLowStar'],
  ['src/sim41-tesla-low-star.js','projectV41TeslaLowStar'],
  ['src/sim41-tesla-chain-low-star.js','projectV41TeslaChainLowStar'],
  ['src/sim41-kimberly-low-star.js','projectV41KimberlyLowStar'],
@@ -129,7 +130,7 @@ function tierIds(src){
  }
  return [...src.slice(start,i).matchAll(/(\d{6})\s*:\s*\{/g)].map(m=>Number(m[1]))
 }
-test('the progress copy counts the effective guarded low-star rows: 79 (44 normals, 35 tactics) across twelve heroes',()=>{
+test('the progress copy counts the effective guarded low-star rows: 84 (44 normals, 40 tactics) across twelve heroes',()=>{
  const sim41=read('src/sim41.js'),output=read('src/sim41-basic-star-output.js')
  const normals=[],tactics=[],heroes=new Set(),excluded=[]
  for(const [file,project] of MODULES){
@@ -162,9 +163,16 @@ test('the progress copy counts the effective guarded low-star rows: 79 (44 norma
   assert.equal(row.na,1,String(id));assert.equal(row.pr,1,String(id));assert.equal(row.iv,1350,String(id))
   assert.ok(normals.includes(id),String(id)+' counts as a normal')
  }
+ // The Swift base Weakness Targeting rows are tactics in the source: no na,
+ // pr 2, a 10000 ms clock.
+ for(const id of [501510,501511,501512,501513,501514]){
+  const row=rowOf(50015,id)
+  assert.equal(row.na,undefined,String(id));assert.equal(row.pr,2,String(id));assert.equal(row.iv,10000,String(id))
+  assert.ok(tactics.includes(id),String(id)+' counts as a tactic')
+ }
  assert.equal(normals.length,44,'normals')
- assert.equal(tactics.length,35,'tactics')
- assert.equal(normals.length+tactics.length,79,'total')
+ assert.equal(tactics.length,40,'tactics')
+ assert.equal(normals.length+tactics.length,84,'total')
  assert.equal(heroes.size,12,'heroes')
  for(const id of [502010,502011,502012,502013,502014,501410,501411,501412,501413,501414,
   501800,501801,501802,501804,501805,501810,501811,501812,501813,501814])
@@ -191,13 +199,13 @@ test('the progress copy counts the effective guarded low-star rows: 79 (44 norma
  // The fitted five-star 501815 is the donor of that family, not a projected tier.
  assert.equal([...normals,...tactics].includes(501815),false)
  for(const [lang,copy] of [
-  ['zh',['合计 79 个变体（44 个普攻、35 个战技）','特斯拉 5 个基础普攻（闪电链接 501600–501604）','莫里森 5 个基础战技（穿甲射击 502010–502014）','斯凯勒 5 个基础普攻（能量炮轰 501800–501802、501804–501805）','斯台特曼 5 个基础战技（闪电奔涌 501010–501014）','斯凯勒 5 个基础战技（轰炸天际 501810–501814）','此通用审计不包含上述十二位英雄的独立低星估算系列。']],
-  ['en',['These 79 variants (44 normals, 35 tactics)','five Tesla base Lightning Chain attacks (501600–501604)','five Morrison base Armor-Piercing Shot tactics (502010–502014)','five Schuyler base Power Barrage attacks (501800–501802, 501804–501805)','five Stetmann base Lightning Rush tactics (501010–501014)','five Schuyler base Blast Frenzy tactics (501810–501814)','the twelve heroes with separately guarded low-star families above']],
-  ['de',['Diese 79 Varianten (44 Standardangriffe, 35 Taktiken)','fünf Tesla-Basisangriffe „Kettenblitz“ (501600–501604)','fünf Morrison-Basistaktiken „Panzerbrechender Schuss“ (502010–502014)','fünf Schuyler-Basisangriffe „Energiebeschuss“ (501800–501802, 501804–501805)','fünf Stetmann-Basistaktiken „Kugelblitzsturm“ (501010–501014)','fünf Schuyler-Basistaktiken „Ultra Bombardierung“ (501810–501814)','die zwölf oben genannten Helden mit separat abgesicherten Niedrigstern-Familien']]
+  ['zh',['合计 84 个变体（44 个普攻、40 个战技）','特斯拉 5 个基础普攻（闪电链接 501600–501604）','莫里森 5 个基础战技（穿甲射击 502010–502014）','斯凯勒 5 个基础普攻（能量炮轰 501800–501802、501804–501805）','斯台特曼 5 个基础战技（闪电奔涌 501010–501014）','斯凯勒 5 个基础战技（轰炸天际 501810–501814）','此通用审计不包含上述十二位英雄的独立低星估算系列。']],
+  ['en',['These 84 variants (44 normals, 40 tactics)','five Tesla base Lightning Chain attacks (501600–501604)','five Morrison base Armor-Piercing Shot tactics (502010–502014)','five Schuyler base Power Barrage attacks (501800–501802, 501804–501805)','five Stetmann base Lightning Rush tactics (501010–501014)','five Schuyler base Blast Frenzy tactics (501810–501814)','the twelve heroes with separately guarded low-star families above']],
+  ['de',['Diese 84 Varianten (44 Standardangriffe, 40 Taktiken)','fünf Tesla-Basisangriffe „Kettenblitz“ (501600–501604)','fünf Morrison-Basistaktiken „Panzerbrechender Schuss“ (502010–502014)','fünf Schuyler-Basisangriffe „Energiebeschuss“ (501800–501802, 501804–501805)','fünf Stetmann-Basistaktiken „Kugelblitzsturm“ (501010–501014)','fünf Schuyler-Basistaktiken „Ultra Bombardierung“ (501810–501814)','die zwölf oben genannten Helden mit separat abgesicherten Niedrigstern-Familien']]
  ]){
   const html=progressEngineHtml(lang)
   for(const needle of copy)assert.ok(html.includes(needle),lang+': '+needle)
   // The copy never claims a count the census does not support.
-  assert.doesNotMatch(html,/合计 (?:44|54|55|59|60|64|69|74) 个变体|These (?:44|54|55|59|60|64|69|74) variants|Diese (?:44|54|55|59|60|64|69|74) Varianten/,lang)
+  assert.doesNotMatch(html,/合计 (?:44|54|55|59|60|64|69|74|79) 个变体|These (?:44|54|55|59|60|64|69|74|79) variants|Diese (?:44|54|55|59|60|64|69|74|79) Varianten/,lang)
  }
 })

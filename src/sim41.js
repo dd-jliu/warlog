@@ -64,6 +64,7 @@ import { projectV41MurphyLowStar } from './sim41-murphy-low-star.js'
 import { projectV41KimberlyLowStar } from './sim41-kimberly-low-star.js'
 import { projectV41McGregorLowStar } from './sim41-mcgregor-low-star.js'
 import { projectV41SwiftBaseLowStar } from './sim41-swift-base-low-star.js'
+import { projectV41SwiftBaseWeaknessLowStar } from './sim41-swift-base-weakness-low-star.js'
 import { projectV41TeslaLowStar } from './sim41-tesla-low-star.js'
 import { projectV41TeslaChainLowStar } from './sim41-tesla-chain-low-star.js'
 import { projectV41FionaLowStar } from './sim41-fiona-low-star.js'
@@ -448,6 +449,21 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41SwiftBaseLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Low-star Weakness Targeting (501510-501514): a V4.1-only table projection.
+  // The carried lower-star tactic has no measured skill-model row, so it is
+  // compiled here from its declared star tier and source clock. The five-star
+  // 501515 donor is unchanged. No buff is projected, so this is not gated on
+  // useBuffs. The base family is replaced from EW10, so this requires weapon
+  // 0-9. Stars 2-5 declare an ATK buff (bf/bc) that is disclosed but not
+  // simulated; WL-384 (501555+501562 post-cast ATK stack) is unchanged.
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41SwiftBaseWeaknessLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })
