@@ -66,6 +66,7 @@ import { projectV41McGregorLowStar } from './sim41-mcgregor-low-star.js'
 import { projectV41SwiftBaseLowStar } from './sim41-swift-base-low-star.js'
 import { projectV41TeslaLowStar } from './sim41-tesla-low-star.js'
 import { projectV41FionaLowStar } from './sim41-fiona-low-star.js'
+import { projectV41MorrisonLowStar } from './sim41-morrison-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -470,6 +471,20 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41FionaLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Morrison base Armor-Piercing Shot (502010-502014): a V4.1-only table
+  // projection. The carried base tactic has no measured skill-model row, so it
+  // is compiled here from its declared star tier and the fitted five-star
+  // 502015 donor. Five-star 502015 is unchanged. The source-declared
+  // defense-down marker (bf/bc), the 502099 child and the 502050 weapon
+  // replacement are not projected, so this is not gated on useBuffs.
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41MorrisonLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })
