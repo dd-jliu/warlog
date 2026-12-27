@@ -12,7 +12,7 @@ import { marshallLowNotes } from './sim41-marshall-low-output.js'
 import { murphyBaseNotes } from './sim41-murphy-base-barrier.js'
 import { williamsTopNotes } from './sim41-williams-top-window.js'
 import { esc } from './format.js'
-import { v41BasicStarNotes, v41KimberlyTriggerNotes, v41KimberlyBarrageVolleyNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, v41LuciusLowStarNotes, v41LuciusKnightsSpiritNotes, v41MurphyLowStarNotes, v41KimberlyLowStarNotes, v41McGregorLowStarNotes, v41SwiftBaseLowStarNotes, v41TeslaLowStarNotes, v41TeslaChainLowStarNotes, v41FionaLowStarNotes, v41MorrisonLowStarNotes, v41SchuylerLowStarNotes, v41StetmannLowStarNotes } from './sim41-basic-star-output.js'
+import { v41BasicStarNotes, v41KimberlyTriggerNotes, v41KimberlyBarrageVolleyNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, v41LuciusLowStarNotes, v41LuciusKnightsSpiritNotes, v41MurphyLowStarNotes, v41KimberlyLowStarNotes, v41McGregorLowStarNotes, v41SwiftBaseLowStarNotes, v41TeslaLowStarNotes, v41TeslaChainLowStarNotes, v41FionaLowStarNotes, v41MorrisonLowStarNotes, v41SchuylerLowStarNotes, v41StetmannLowStarNotes, v41SchuylerBlastFrenzyLowStarNotes } from './sim41-basic-star-output.js'
 import { mcgregorEw30FirstNormalNotes } from './sim41-mcgregor-ew30-first-normal.js'
 import { adamBaseNotes } from './sim41-adam-base-affinity.js'
 import { gorillaEntryNotes } from './sim41-gorilla-entry.js'
@@ -112,6 +112,7 @@ function describeRules(rows,language,c,adamBatch){
  lines.push(...v41MorrisonLowStarNotes(rows,language))
  lines.push(...v41SchuylerLowStarNotes(rows,language))
  lines.push(...v41StetmannLowStarNotes(rows,language))
+ lines.push(...v41SchuylerBlastFrenzyLowStarNotes(rows,language))
  lines.push(...luciusBasePrimaryWindowNotes(rows,language),...luciusBaseRecipientNotes(rows,language),...luciusAircraftExcludedNotes(rows,language))
  lines.push(...marshallTeamAttackWindowNotes(rows,language),...marshallAttackWindowNotes(rows,language))
  lines.push(...v41MurphyBarrierWindowNotes(rows,language))
