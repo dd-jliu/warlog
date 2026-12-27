@@ -59,6 +59,7 @@ import { applyV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js
 import { applyV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
 import { projectV41WilliamsLowStar } from './sim41-williams-low-star.js'
 import { projectV41LuciusLowStar } from './sim41-lucius-low-star.js'
+import { projectV41LuciusKnightsSpirit } from './sim41-lucius-knights-spirit-ii.js'
 import { projectV41MurphyLowStar } from './sim41-murphy-low-star.js'
 import { projectV41KimberlyLowStar } from './sim41-kimberly-low-star.js'
 import { projectV41McGregorLowStar } from './sim41-mcgregor-low-star.js'
@@ -366,6 +367,19 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41LuciusLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Low-star base Knight's Spirit II (502110-502114): a V4.1-only table
+  // projection. The carried lower-star tactic has no measured skill-model row,
+  // so it is compiled here from its declared star tier and the fitted five-star
+  // 502115 donor. Five-star 502115 and the EW families 502150/502160 are
+  // untouched. It writes team markers, so it is gated on useBuffs.
+  if (!isDemo && useBuffs) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41LuciusKnightsSpirit(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })

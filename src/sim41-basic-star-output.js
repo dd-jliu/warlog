@@ -7,6 +7,7 @@ import {isSwiftPursuitReceipt,isSwiftStageVetoReceipt,isSwiftLowStarReceipt} fro
 import {isCarlieLowStarReceipt} from './sim41-carlie-low-star.js'
 import {isWilliamsLowStarReceipt,williamsLowStarNotes} from './sim41-williams-low-star.js'
 import {isLuciusLowStarReceipt,luciusLowStarNotes} from './sim41-lucius-low-star.js'
+import {isLuciusKnightsSpiritReceipt,luciusKnightsSpiritNotes} from './sim41-lucius-knights-spirit-ii.js'
 import {isMurphyLowStarReceipt,murphyLowStarNotes} from './sim41-murphy-low-star.js'
 import {isKimberlyLowStarReceipt,kimberlyLowStarNotes} from './sim41-kimberly-low-star.js'
 import {isMcGregorLowStarReceipt,mcgregorLowStarNotes} from './sim41-mcgregor-low-star.js'
@@ -102,6 +103,10 @@ export function v41LuciusLowStarNotes(applied, lang = 'en') {
   return luciusLowStarNotes(applied, lang)
 }
 
+export function v41LuciusKnightsSpiritNotes(applied, lang = 'en') {
+  return luciusKnightsSpiritNotes(applied, lang)
+}
+
 export function v41MurphyLowStarNotes(applied, lang = 'en') {
   return murphyLowStarNotes(applied, lang)
 }
@@ -124,7 +129,7 @@ export function v41TeslaLowStarNotes(applied, lang = 'en') {
 
 export function simulationScheduleStatus(sides, experiment) {
   const active = experiment?.effective === 'v4.1' ? experiment.applied ?? [] : []
-  const additions = active.filter(row => isMarshallLowEstimate(row)||isMurphyBaseEstimate(row) || isV41BasicStarAddition(row) || isV41WilliamsBaseIronWill(row) || isV41ScarlettSelfEstimate(row) || isSwiftLowStarReceipt(row) || isCarlieLowStarReceipt(row) || isWilliamsLowStarReceipt(row) || isLuciusLowStarReceipt(row) || isMurphyLowStarReceipt(row) || isKimberlyLowStarReceipt(row) || isMcGregorLowStarReceipt(row) || isSwiftBaseLowStarReceipt(row) || isTeslaLowStarReceipt(row))
+  const additions = active.filter(row => isMarshallLowEstimate(row)||isMurphyBaseEstimate(row) || isV41BasicStarAddition(row) || isV41WilliamsBaseIronWill(row) || isV41ScarlettSelfEstimate(row) || isSwiftLowStarReceipt(row) || isCarlieLowStarReceipt(row) || isWilliamsLowStarReceipt(row) || isLuciusLowStarReceipt(row) || isLuciusKnightsSpiritReceipt(row) || isMurphyLowStarReceipt(row) || isKimberlyLowStarReceipt(row) || isMcGregorLowStarReceipt(row) || isSwiftBaseLowStarReceipt(row) || isTeslaLowStarReceipt(row))
   const suppressions = active.filter(row => isV41KimberlyTriggerSuppression(row) || isV41WilliamsOverwhelmSuppression(row))
   return sides.map((roster, side) => {
     const regular = Array.isArray(roster) ? roster : roster?.heroes ?? []
