@@ -7,6 +7,7 @@ import {applyMurphyBase,isMurphyBaseCarry} from './sim41-murphy-base-barrier.js'
 import {armLuciusAidParent} from './sim41-lucius-aid-parent.js'
 import {linkCarlieFollowup} from './sim41-carlie-followup.js'
 import {projectV41CarlieLowStar} from './sim41-carlie-low-star.js'
+import {projectV41CarlieInfernoBlazeLowStar} from './sim41-carlie-inferno-blaze-low-star.js'
 import {applyMarshallStageVeto} from './sim41-marshall-stage.js'
 import {linkSwiftPursuit,applySwiftStageVeto,projectV41SwiftLowStar,finalizeV41SwiftLowStar} from './sim41-swift-pursuit.js'
 import {applyMarshallLow,marshallCommandSide,safeMarshallLowBattle,marshallPeerFromSources} from './sim41-marshall-low-command.js'
@@ -348,6 +349,22 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41CarlieLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Low-star Inferno Blaze (501910-501914): a V4.1-only table projection.
+  // The carried lower-star tactic has no measured skill-model row, so it is
+  // compiled here from its declared star tier and source clock. The five-star
+  // 501915 donor and the 501900-501905 normal family are unchanged. No buff or
+  // marker is projected, so this is not gated on useBuffs. The base family is
+  // replaced from EW10, so this requires weapon 0-9. Every tier declares a
+  // same-rank enemy marker (bf/bc) that is disclosed but not simulated; the
+  // 501961 follow-up belongs to the EW family only.
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41CarlieInfernoBlazeLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })

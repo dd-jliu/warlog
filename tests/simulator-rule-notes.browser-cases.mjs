@@ -8,6 +8,7 @@ import { renderSimulatorEngineResult, renderSimulatorRuleLists, simulatorEngineC
 import { williamsOverwhelmLabel, simulationScheduleStatus } from '../src/sim41-basic-star-output.js'
 import { projectV41LuciusKnightsSpirit, isLuciusKnightsSpiritReceipt, luciusKnightsSpiritNotes } from '../src/sim41-lucius-knights-spirit-ii.js'
 import { projectV41TeslaChainLowStar, isTeslaChainLowStarReceipt, teslaChainLowStarNotes } from '../src/sim41-tesla-chain-low-star.js'
+import { projectV41CarlieInfernoBlazeLowStar, isCarlieInfernoBlazeLowStarReceipt, carlieInfernoBlazeLowStarNotes } from '../src/sim41-carlie-inferno-blaze-low-star.js'
 import { marshallNoteCase, fionaNoteCase } from './simulator-clock-notes.fixture.mjs'
 import { progressEngineHtml } from '../src/simulator-progress.js'
 import { MARSHALL_SCOPE,MARSHALL_RATE_PROGRESS,FIONA_SCOPE,MURPHY_DECLARATION,PROGRESS_WINDOWS } from './wl519-r3-copy-control.mjs'
@@ -193,6 +194,27 @@ export function runSimulatorRuleRenderCases(root){
   }
   render([chain],{engineEffective:'v4'})
   check(q('[data-sim-experimental-notes]').hidden===true,locale+' low-star Lightning Chain note hidden in V4')
+  // WL-414: an actual lower-star base Inferno Blaze receipt, projected here
+  // and rendered through the same note path as a completed simulation.
+  const blazeUnit={id:50019,hp:1000,attack:100,slot:1,army:'air',gorilla:false,target:true,skills:[]}
+  const blazeRaw={id:50019,hp:1000,level:150,star:11,weapon:0,skills:[{skillId:501912,skillLv:5,slot:2}]}
+  const blazeProjected=projectV41CarlieInfernoBlazeLowStar(blazeRaw,blazeUnit,0)
+  const blaze={...blazeProjected.receipt,side:0}
+  check(blazeProjected.reason===null&&isCarlieInfernoBlazeLowStarReceipt(blaze)&&blazeProjected.unit.skills.length===1,locale+' actual low-star Inferno Blaze projection')
+  const blazeExpected=carlieInfernoBlazeLowStarNotes([blaze],locale).map(line=>normalizeSimulatorBracketSpacing(line,locale).slice(2))
+  check(blazeExpected.length===1,locale+' one low-star Inferno Blaze note')
+  render([blaze])
+  const blazeList=q('[data-sim-rule-groups]')
+  check(!blazeList.hidden&&JSON.stringify([...blazeList.querySelectorAll('li')].map(li=>li.textContent))===JSON.stringify(blazeExpected),locale+' actual low-star Inferno Blaze note text')
+  check(q('[data-sim-rules-empty]').hidden===true,locale+' low-star Inferno Blaze receipt is recognized')
+  const blazeStatus=simulationScheduleStatus([[{id:50019,skills:blazeRaw.skills}],[]],{effective:'v4.1',applied:[blaze]})
+  check(blazeStatus[0][0].omitted.includes(501912)===false,locale+' projected low-star tactic is not listed as omitted')
+  for(const bad of [{damageRatioFactor:0.99},{weapon:10},{clockMs:9090},{sourceNote:'forged'}]){
+   render([{...blaze,...bad}])
+   check(q('[data-sim-rule-groups]').hidden&&q('[data-sim-rules-empty]').textContent.includes(c.unknown),locale+' tampered low-star Inferno Blaze receipt stays unlisted')
+  }
+  render([blaze],{engineEffective:'v4'})
+  check(q('[data-sim-experimental-notes]').hidden===true,locale+' low-star Inferno Blaze note hidden in V4')
   root.innerHTML=progressEngineHtml(locale)
   for(const [key,marker] of Object.entries(progressMarkers)){
    const xs=all('[data-progress-'+marker+']');check(xs.length===1&&xs[0].textContent===PROGRESS_WINDOWS[key][locale]&&!/\b\d{6,7}\b/.test(xs[0].textContent),locale+' actual Progress row '+marker)
