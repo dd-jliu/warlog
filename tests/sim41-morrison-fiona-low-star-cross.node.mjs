@@ -210,13 +210,37 @@ test('the progress copy counts the effective guarded low-star rows: 89 (44 norma
  // The fitted five-star 501815 is the donor of that family, not a projected tier.
  assert.equal([...normals,...tactics].includes(501815),false)
  for(const [lang,copy] of [
-  ['zh',['合计 89 个变体（44 个普攻、45 个战技）','特斯拉 5 个基础普攻（闪电链接 501600–501604）','莫里森 5 个基础战技（穿甲射击 502010–502014）','斯凯勒 5 个基础普攻（能量炮轰 501800–501802、501804–501805）','斯台特曼 5 个基础战技（闪电奔涌 501010–501014）','斯凯勒 5 个基础战技（轰炸天际 501810–501814）','卡莉 5 个基础战技（炽焰弥漫 501910–501514）','此通用审计不包含上述十二位英雄的独立低星估算系列。']],
-  ['en',['These 89 variants (44 normals, 45 tactics)','five Tesla base Lightning Chain attacks (501600–501604)','five Morrison base Armor-Piercing Shot tactics (502010–502014)','five Schuyler base Power Barrage attacks (501800–501802, 501804–501805)','five Stetmann base Lightning Rush tactics (501010–501014)','five Schuyler base Blast Frenzy tactics (501810–501814)','five Carlie base Inferno Blaze tactics (501910–501514)','the twelve heroes with separately guarded low-star families above']],
-  ['de',['Diese 89 Varianten (44 Standardangriffe, 45 Taktiken)','fünf Tesla-Basisangriffe „Kettenblitz“ (501600–501604)','fünf Morrison-Basistaktiken „Panzerbrechender Schuss“ (502010–502014)','fünf Schuyler-Basisangriffe „Energiebeschuss“ (501800–501802, 501804–501805)','fünf Stetmann-Basistaktiken „Kugelblitzsturm“ (501010–501014)','fünf Schuyler-Basistaktiken „Ultra Bombardierung“ (501810–501814)','fünf Carlie-Basistaktiken „Pyro-Chaos“ (501910–501514)','die zwölf oben genannten Helden mit separat abgesicherten Niedrigstern-Familien']]
+  ['zh',['合计 89 个变体（44 个普攻、45 个战技）','特斯拉 5 个基础普攻（闪电链接 501600–501604）','莫里森 5 个基础战技（穿甲射击 502010–502014）','斯凯勒 5 个基础普攻（能量炮轰 501800–501802、501804–501805）','斯台特曼 5 个基础战技（闪电奔涌 501010–501014）','斯凯勒 5 个基础战技（轰炸天际 501810–501814）','卡莉 5 个基础战技（炽焰弥漫 501910–501914）','此通用审计不包含上述十二位英雄的独立低星估算系列。']],
+  ['en',['These 89 variants (44 normals, 45 tactics)','five Tesla base Lightning Chain attacks (501600–501604)','five Morrison base Armor-Piercing Shot tactics (502010–502014)','five Schuyler base Power Barrage attacks (501800–501802, 501804–501805)','five Stetmann base Lightning Rush tactics (501010–501014)','five Schuyler base Blast Frenzy tactics (501810–501814)','five Carlie base Inferno Blaze tactics (501910–501914)','the twelve heroes with separately guarded low-star families above']],
+  ['de',['Diese 89 Varianten (44 Standardangriffe, 45 Taktiken)','fünf Tesla-Basisangriffe „Kettenblitz“ (501600–501604)','fünf Morrison-Basistaktiken „Panzerbrechender Schuss“ (502010–502014)','fünf Schuyler-Basisangriffe „Energiebeschuss“ (501800–501802, 501804–501805)','fünf Stetmann-Basistaktiken „Kugelblitzsturm“ (501010–501014)','fünf Schuyler-Basistaktiken „Ultra Bombardierung“ (501810–501814)','fünf Carlie-Basistaktiken „Pyro-Chaos“ (501910–501914)','die zwölf oben genannten Helden mit separat abgesicherten Niedrigstern-Familien']]
  ]){
   const html=progressEngineHtml(lang)
   for(const needle of copy)assert.ok(html.includes(needle),lang+': '+needle)
   // The copy never claims a count the census does not support.
   assert.doesNotMatch(html,/合计 (?:44|54|55|59|60|64|69|74|79|84) 个变体|These (?:44|54|55|59|60|64|69|74|79|84) variants|Diese (?:44|54|55|59|60|64|69|74|79|84) Varianten/,lang)
+ }
+ // Anti-regression (WL-414): every ID range the guarded row prints must be
+ // ordered and name projected tiers of the hero that owns them. A typo such as
+ // 501910-501514 (501514 is Swift's four-star row, not Carlie's, and the range
+ // is reversed) or a range that leaks a five-star donor row fails here in
+ // every language.
+ const projected=new Set([...normals,...tactics])
+ for(const lang of ['zh','en','de']){
+  const html=progressEngineHtml(lang)
+  const title={zh:'低星技能表估算（条件规则）',en:'Guarded low-star table estimates',de:'Bedingte Schätzungen niedriger Sternstufen'}[lang]
+  const start=html.indexOf(title);assert.ok(start>=0,lang+' guarded row title')
+  const end=html.indexOf('</p>',start);assert.ok(end>start,lang+' guarded row body')
+  const ranges=[...html.slice(start,end).matchAll(/(\d{6})[–-](\d{6})/g)].map(m=>[Number(m[1]),Number(m[2])])
+  assert.ok(ranges.length>0,lang+' guarded row prints ID ranges')
+  for(const [from,to] of ranges){
+   assert.ok(from<=to,lang+': range order '+from+'-'+to)
+   for(let id=from;id<=to;id++){
+    assert.ok(rowOf(Math.floor(id/100)+45000,id),lang+': '+id+' is a source row')
+    assert.ok(projected.has(id),lang+': '+id+' in printed range '+from+'-'+to+' is a projected tier')
+   }
+  }
+  for(const wrong of ['501910–501514','501910-501514','501910–501915','501910-501915'])
+   assert.equal(html.includes(wrong),false,lang+': wrong Carlie Inferno Blaze range '+wrong)
+  assert.equal(html.includes('501910–501914'),true,lang+': Carlie Inferno Blaze range 501910–501914')
  }
 })
