@@ -105,25 +105,97 @@ test('teslaLowStarFactor returns correct ratios', () => {
   assert.equal(teslaLowStarFactor(999), null)
 })
 
+const teslaHero = (over = {}) => ({ ...hero(50016), star: 16, skills: [{ skillId: 501613, slot: 2, skillLv: 10 }], ...over })
+const project = (over = {}) => {
+  const raw = teslaHero(over)
+  return projectV41TeslaLowStar(raw, lineUp4({ heroes: [hero(50021), hero(50022), hero(50023), raw, hero(50025)] })[3], 3)
+}
+const validReceipt = () => {
+  const out = project()
+  assert.equal(out.reason, null)
+  return { side: 0, ...out.receipt }
+}
+
 test('isTeslaLowStarReceipt validates receipt shape', () => {
-  const valid = {kind:'tesla-low-star-normal',heroId:50016,side:0,slot:4,skillId:501612,star:2,skillLv:5,
-    damageRatioFactor:1.7/3.7,damageRatio:3.2134*(1.7/3.7),donorRatio:3.2134,clockMs:10000,
-    evidence:'skill-table-estimate',reportVerified:false,sourceVersion:'1.0.328',
-    sourceNote:'V4.1 table projection: lower-star ratio = fitted 5-star 501615 ratio 3.2134 × (declared dr / 5-star dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 501610-501614, 10000 ms source clock. Star tiers replace, never add. Target selection inherits the fitted five-star 501615 slot/Gorilla weights and buff state (rule null) and was not separately validated for lower stars. No child skill, buff or marker is projected. Skill-table estimate, not report-confirmed.'}
+  const valid = validReceipt()
+  assert.equal(valid.kind, 'tesla-low-star-tactic')
+  assert.equal(valid.weapon, 0)
+  assert.equal(valid.parentScheduled, true)
   assert.equal(isTeslaLowStarReceipt(valid), true)
-  assert.equal(isTeslaLowStarReceipt({...valid, skillId: 501615}), false)
-  assert.equal(isTeslaLowStarReceipt({...valid, side: 2}), false)
+  assert.equal(isTeslaLowStarReceipt({ ...valid, skillId: 501615 }), false)
+  assert.equal(isTeslaLowStarReceipt({ ...valid, side: 2 }), false)
   assert.equal(isTeslaLowStarReceipt(null), false)
 })
 
-test('teslaLowStarNotes produces trilingual output', () => {
-  const receipt = {kind:'tesla-low-star-normal',heroId:50016,side:0,slot:4,skillId:501612,star:2,skillLv:5,
-    damageRatioFactor:1.7/3.7,damageRatio:3.2134*(1.7/3.7),donorRatio:3.2134,clockMs:10000,
-    evidence:'skill-table-estimate',reportVerified:false,sourceVersion:'1.0.328',
-    sourceNote:'V4.1 table projection: lower-star ratio = fitted 5-star 501615 ratio 3.2134 × (declared dr / 5-star dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 501610-501614, 10000 ms source clock. Star tiers replace, never add. Target selection inherits the fitted five-star 501615 slot/Gorilla weights and buff state (rule null) and was not separately validated for lower stars. No child skill, buff or marker is projected. Skill-table estimate, not report-confirmed.'}
+test('the receipt only validates for a weapon 0-9 carry, a scheduled parent and the tactic kind', () => {
+  const valid = validReceipt()
+  for (const patch of [
+    { weapon: 10 }, { weapon: 30 }, { weapon: -1 }, { weapon: 1.5 }, { weapon: '0' }, { weapon: undefined },
+    { parentScheduled: false }, { parentScheduled: undefined },
+    { kind: 'tesla-low-star-normal' }, { clockMs: 9090 }, { donorRatio: 3.2135 },
+    { damageRatioFactor: 99 }, { damageRatio: 3.2134 * 99 }, { reportVerified: true }
+  ]) assert.equal(isTeslaLowStarReceipt({ ...valid, ...patch }), false, JSON.stringify(patch))
+  assert.equal(isTeslaLowStarReceipt({ ...valid, weapon: 9 }), true)
+})
+
+test('the 501610-501615 source rows are the base tactic, not the normal attack', () => {
+  const source = heroSkills[50016].skills
+  for (const id of ids) {
+    const row = source.find(s => s.id === id)
+    assert.equal(row.na, undefined, `${id} declares no normal-attack flag`)
+    assert.equal(row.pr, 2, `${id} tactic priority`)
+  }
+  for (const id of [501600, 501605]) assert.equal(source.find(s => s.id === id).na, 1, `${id} is the normal attack`)
+})
+
+test('the EW10 replacement gate projects only for weapon 0-9 and fails closed otherwise', () => {
+  for (const weapon of [0, 1, 5, 9]) {
+    const out = project({ weapon })
+    assert.equal(out.reason, null, `weapon ${weapon}`)
+    assert.equal(out.receipt.weapon, weapon)
+    assert.equal(isTeslaLowStarReceipt({ side: 0, ...out.receipt }), true)
+  }
+  for (const weapon of [10, 20, 30, 31, -1, 1.5, '0', null, undefined, NaN]) {
+    const out = project({ weapon })
+    assert.equal(out.reason, 'unverified-tesla-low-star-weapon', `weapon ${String(weapon)}`)
+    assert.equal(out.receipt, null)
+    assert.deepEqual(out.unit, lineUp4({ heroes: [hero(50021), hero(50022), hero(50023), teslaHero({ weapon }), hero(50025)] })[3])
+  }
+})
+
+test('a carried exclusive-weapon family contradicts the base tactic and abstains', () => {
+  for (const [skillId, weapon] of [[501653, 9], [501680, 9], [501660, 9], [501670, 9], [501653, 0], [501655, 5]]) {
+    const out = project({ weapon, skills: [{ skillId: 501613, slot: 2, skillLv: 10 }, { skillId, slot: 5, skillLv: 30 }] })
+    assert.equal(out.reason, 'missing-or-competing-tesla-low-star-parent', `${skillId} weapon ${weapon}`)
+    assert.equal(out.receipt, null)
+  }
+})
+
+test('a contradictory weapon 10 carry never casts the base tactic in v4.1', () => {
+  for (const weapon of [10, 20, 30]) {
+    const raw = teslaHero({ weapon })
+    const result = engine('v4.1', { heroes: [hero(50021), hero(50022), hero(50023), raw, hero(50025)] }, defend([]))
+    assert.deepEqual(ownGrid(result, 501613).map(row => row.t), [], `weapon ${weapon}`)
+  }
+  const ok = teslaHero({ weapon: 9 })
+  const result = engine('v4.1', { heroes: [hero(50021), hero(50022), hero(50023), ok, hero(50025)] }, defend([]))
+  assert.deepEqual(ownGrid(result, 501613).map(row => row.t), [10000, 20000])
+})
+
+test('teslaLowStarNotes produces trilingual output that names the base tactic', () => {
+  const receipt = validReceipt()
+  const expected = {
+    en: ['Tesla', 'Electric Grid Lockdown', 'Star 3 base tactic (skill Lv.10): 59.46%', 'normal'],
+    de: ['Tesla', 'Blitzimpuls', 'Basistaktik mit 3 Sternen (Skill-Stufe 10): 59.46 %', 'Standardangriff'],
+    zh: ['特斯拉', '电网压制', '3星基础战技（技能等级10）：五星伤害系数的59.46%', '普攻']
+  }
   for (const lang of ['en', 'zh', 'de']) {
     const notes = teslaLowStarNotes([receipt], lang)
     assert.equal(notes.length, 1)
-    assert.ok(notes[0].includes('A'))
+    assert.ok(notes[0].startsWith('A Tesla') || notes[0].startsWith('A 特斯拉'), notes[0])
+    for (const part of expected[lang].slice(0, 3)) assert.ok(notes[0].includes(part), `${lang}: ${part} in ${notes[0]}`)
+    assert.ok(!notes[0].includes(expected[lang][3]), `${lang} must not call it ${expected[lang][3]}: ${notes[0]}`)
+    assert.equal(teslaLowStarNotes([{ ...receipt, weapon: 10 }], lang).length, 0)
   }
+  assert.equal(teslaLowStarNotes([receipt], 'fr').length, 1)
 })
