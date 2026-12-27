@@ -61,6 +61,7 @@ import { projectV41WilliamsLowStar } from './sim41-williams-low-star.js'
 import { projectV41LuciusLowStar } from './sim41-lucius-low-star.js'
 import { projectV41MurphyLowStar } from './sim41-murphy-low-star.js'
 import { projectV41KimberlyLowStar } from './sim41-kimberly-low-star.js'
+import { projectV41McGregorLowStar } from './sim41-mcgregor-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -395,6 +396,21 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41KimberlyLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Low-star Relentless Assault EW1-29 (501340-501344): a V4.1-only table
+  // projection. The carried lower-star normal has no measured skill-model row,
+  // so it is compiled here from its declared star tier and the fitted five-star
+  // 501345 donor. Five-star 501345, base 501300-501305 and the EW30 501370-501375
+  // family are untouched, and the exact-501345 opening-clock correction never
+  // reaches these rows. No buff or marker is projected, so this is not gated on
+  // useBuffs.
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41McGregorLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })
