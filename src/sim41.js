@@ -62,6 +62,7 @@ import { projectV41LuciusLowStar } from './sim41-lucius-low-star.js'
 import { projectV41MurphyLowStar } from './sim41-murphy-low-star.js'
 import { projectV41KimberlyLowStar } from './sim41-kimberly-low-star.js'
 import { projectV41McGregorLowStar } from './sim41-mcgregor-low-star.js'
+import { projectV41SwiftBaseLowStar } from './sim41-swift-base-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -411,6 +412,21 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41McGregorLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Low-star base Targeted Strike (501500-501504): a V4.1-only table projection.
+  // The carried lower-star normal has no measured skill-model row, so it is
+  // compiled here from its declared star tier and the fitted five-star 501505
+  // donor. Five-star 501505, the 501540 exclusive-weapon family and every other
+  // Swift family are untouched. The base family is replaced from EW1, so this
+  // requires weapon 0. No buff, marker or child is projected, so this is not
+  // gated on useBuffs.
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41SwiftBaseLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })

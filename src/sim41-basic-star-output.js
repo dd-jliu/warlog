@@ -10,6 +10,7 @@ import {isLuciusLowStarReceipt,luciusLowStarNotes} from './sim41-lucius-low-star
 import {isMurphyLowStarReceipt,murphyLowStarNotes} from './sim41-murphy-low-star.js'
 import {isKimberlyLowStarReceipt,kimberlyLowStarNotes} from './sim41-kimberly-low-star.js'
 import {isMcGregorLowStarReceipt,mcgregorLowStarNotes} from './sim41-mcgregor-low-star.js'
+import {isSwiftBaseLowStarReceipt,swiftBaseLowStarNotes} from './sim41-swift-base-low-star.js'
 import {isMarshallLowEstimate} from './sim41-marshall-low-command.js'
 // Presentation for newly scheduled V4.1 table projections. Keep evidence
 // explicit and join omitted skills by side + slot + hero, never by ID alone.
@@ -112,9 +113,13 @@ export function v41McGregorLowStarNotes(applied, lang = 'en') {
   return mcgregorLowStarNotes(applied, lang)
 }
 
+export function v41SwiftBaseLowStarNotes(applied, lang = 'en') {
+  return swiftBaseLowStarNotes(applied, lang)
+}
+
 export function simulationScheduleStatus(sides, experiment) {
   const active = experiment?.effective === 'v4.1' ? experiment.applied ?? [] : []
-  const additions = active.filter(row => isMarshallLowEstimate(row)||isMurphyBaseEstimate(row) || isV41BasicStarAddition(row) || isV41WilliamsBaseIronWill(row) || isV41ScarlettSelfEstimate(row) || isSwiftLowStarReceipt(row) || isCarlieLowStarReceipt(row) || isWilliamsLowStarReceipt(row) || isLuciusLowStarReceipt(row) || isMurphyLowStarReceipt(row) || isKimberlyLowStarReceipt(row) || isMcGregorLowStarReceipt(row))
+  const additions = active.filter(row => isMarshallLowEstimate(row)||isMurphyBaseEstimate(row) || isV41BasicStarAddition(row) || isV41WilliamsBaseIronWill(row) || isV41ScarlettSelfEstimate(row) || isSwiftLowStarReceipt(row) || isCarlieLowStarReceipt(row) || isWilliamsLowStarReceipt(row) || isLuciusLowStarReceipt(row) || isMurphyLowStarReceipt(row) || isKimberlyLowStarReceipt(row) || isMcGregorLowStarReceipt(row) || isSwiftBaseLowStarReceipt(row))
   const suppressions = active.filter(row => isV41KimberlyTriggerSuppression(row) || isV41WilliamsOverwhelmSuppression(row))
   return sides.map((roster, side) => {
     const regular = Array.isArray(roster) ? roster : roster?.heroes ?? []
