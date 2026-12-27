@@ -13,6 +13,7 @@ import {isKimberlyLowStarReceipt,kimberlyLowStarNotes} from './sim41-kimberly-lo
 import {isMcGregorLowStarReceipt,mcgregorLowStarNotes} from './sim41-mcgregor-low-star.js'
 import {isSwiftBaseLowStarReceipt,swiftBaseLowStarNotes} from './sim41-swift-base-low-star.js'
 import {isTeslaLowStarReceipt,teslaLowStarNotes} from './sim41-tesla-low-star.js'
+import {isTeslaChainLowStarReceipt,teslaChainLowStarNotes} from './sim41-tesla-chain-low-star.js'
 import {isFionaLowStarReceipt,fionaLowStarNotes} from './sim41-fiona-low-star.js'
 import {isMorrisonLowStarReceipt,morrisonLowStarNotes} from './sim41-morrison-low-star.js'
 import {isSchuylerLowStarReceipt,schuylerLowStarNotes} from './sim41-schuyler-low-star.js'
@@ -130,6 +131,10 @@ export function v41TeslaLowStarNotes(applied, lang = 'en') {
   return teslaLowStarNotes(applied, lang)
 }
 
+export function v41TeslaChainLowStarNotes(applied, lang = 'en') {
+  return teslaChainLowStarNotes(applied, lang)
+}
+
 export function v41FionaLowStarNotes(applied, lang = 'en') {
   return fionaLowStarNotes(applied, lang)
 }
@@ -144,7 +149,7 @@ export function v41SchuylerLowStarNotes(applied, lang = 'en') {
 
 export function simulationScheduleStatus(sides, experiment) {
   const active = experiment?.effective === 'v4.1' ? experiment.applied ?? [] : []
-  const additions = active.filter(row => isMarshallLowEstimate(row)||isMurphyBaseEstimate(row) || isV41BasicStarAddition(row) || isV41WilliamsBaseIronWill(row) || isV41ScarlettSelfEstimate(row) || isSwiftLowStarReceipt(row) || isCarlieLowStarReceipt(row) || isWilliamsLowStarReceipt(row) || isLuciusLowStarReceipt(row) || isLuciusKnightsSpiritReceipt(row) || isMurphyLowStarReceipt(row) || isKimberlyLowStarReceipt(row) || isMcGregorLowStarReceipt(row) || isSwiftBaseLowStarReceipt(row) || isTeslaLowStarReceipt(row) || isFionaLowStarReceipt(row) || isMorrisonLowStarReceipt(row) || isSchuylerLowStarReceipt(row))
+  const additions = active.filter(row => isMarshallLowEstimate(row)||isMurphyBaseEstimate(row) || isV41BasicStarAddition(row) || isV41WilliamsBaseIronWill(row) || isV41ScarlettSelfEstimate(row) || isSwiftLowStarReceipt(row) || isCarlieLowStarReceipt(row) || isWilliamsLowStarReceipt(row) || isLuciusLowStarReceipt(row) || isLuciusKnightsSpiritReceipt(row) || isMurphyLowStarReceipt(row) || isKimberlyLowStarReceipt(row) || isMcGregorLowStarReceipt(row) || isSwiftBaseLowStarReceipt(row) || isTeslaLowStarReceipt(row) || isTeslaChainLowStarReceipt(row) || isFionaLowStarReceipt(row) || isMorrisonLowStarReceipt(row) || isSchuylerLowStarReceipt(row))
   const suppressions = active.filter(row => isV41KimberlyTriggerSuppression(row) || isV41WilliamsOverwhelmSuppression(row))
   return sides.map((roster, side) => {
     const regular = Array.isArray(roster) ? roster : roster?.heroes ?? []

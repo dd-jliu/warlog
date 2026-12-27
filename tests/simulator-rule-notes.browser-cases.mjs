@@ -7,6 +7,7 @@ import { marshallLowNotes } from '../src/sim41-marshall-low-output.js'
 import { renderSimulatorEngineResult, renderSimulatorRuleLists, simulatorEngineCopy } from '../src/simulator-rule-notes.js'
 import { williamsOverwhelmLabel, simulationScheduleStatus } from '../src/sim41-basic-star-output.js'
 import { projectV41LuciusKnightsSpirit, isLuciusKnightsSpiritReceipt, luciusKnightsSpiritNotes } from '../src/sim41-lucius-knights-spirit-ii.js'
+import { projectV41TeslaChainLowStar, isTeslaChainLowStarReceipt, teslaChainLowStarNotes } from '../src/sim41-tesla-chain-low-star.js'
 import { marshallNoteCase, fionaNoteCase } from './simulator-clock-notes.fixture.mjs'
 import { progressEngineHtml } from '../src/simulator-progress.js'
 import { MARSHALL_SCOPE,MARSHALL_RATE_PROGRESS,FIONA_SCOPE,MURPHY_DECLARATION,PROGRESS_WINDOWS } from './wl519-r3-copy-control.mjs'
@@ -171,6 +172,27 @@ export function runSimulatorRuleRenderCases(root){
   }
   render([spirit],{engineEffective:'v4'})
   check(q('[data-sim-experimental-notes]').hidden===true,locale+' low-star Knight\'s Spirit note hidden in V4')
+  // WL-404: an actual lower-star base Lightning Chain receipt, projected here
+  // and rendered through the same note path as a completed simulation.
+  const chainUnit={id:50016,hp:1000,attack:100,slot:1,army:'missile',gorilla:false,target:true,skills:[]}
+  const chainRaw={id:50016,hp:1000,level:150,star:16,weapon:0,skills:[{skillId:501603,skillLv:10,slot:1}]}
+  const chainProjected=projectV41TeslaChainLowStar(chainRaw,chainUnit,0)
+  const chain={...chainProjected.receipt,side:0}
+  check(chainProjected.reason===null&&isTeslaChainLowStarReceipt(chain)&&chainProjected.unit.skills.length===1,locale+' actual low-star Lightning Chain projection')
+  const chainExpected=teslaChainLowStarNotes([chain],locale).map(line=>normalizeSimulatorBracketSpacing(line,locale).slice(2))
+  check(chainExpected.length===1,locale+' one low-star Lightning Chain note')
+  render([chain])
+  const chainList=q('[data-sim-rule-groups]')
+  check(!chainList.hidden&&JSON.stringify([...chainList.querySelectorAll('li')].map(li=>li.textContent))===JSON.stringify(chainExpected),locale+' actual low-star Lightning Chain note text')
+  check(q('[data-sim-rules-empty]').hidden===true,locale+' low-star Lightning Chain receipt is recognized')
+  const chainStatus=simulationScheduleStatus([[{id:50016,skills:chainRaw.skills}],[]],{effective:'v4.1',applied:[chain]})
+  check(chainStatus[0][0].omitted.includes(501603)===false,locale+' projected low-star normal is not listed as omitted')
+  for(const bad of [{damageRatioFactor:0.99},{weapon:1},{clockMs:9090},{sourceNote:'forged'}]){
+   render([{...chain,...bad}])
+   check(q('[data-sim-rule-groups]').hidden&&q('[data-sim-rules-empty]').textContent.includes(c.unknown),locale+' tampered low-star Lightning Chain receipt stays unlisted')
+  }
+  render([chain],{engineEffective:'v4'})
+  check(q('[data-sim-experimental-notes]').hidden===true,locale+' low-star Lightning Chain note hidden in V4')
   root.innerHTML=progressEngineHtml(locale)
   for(const [key,marker] of Object.entries(progressMarkers)){
    const xs=all('[data-progress-'+marker+']');check(xs.length===1&&xs[0].textContent===PROGRESS_WINDOWS[key][locale]&&!/\b\d{6,7}\b/.test(xs[0].textContent),locale+' actual Progress row '+marker)

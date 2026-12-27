@@ -96,6 +96,7 @@ const MODULES=[
  ['src/sim41-murphy-low-star.js','projectV41MurphyLowStar'],
  ['src/sim41-swift-base-low-star.js','projectV41SwiftBaseLowStar'],
  ['src/sim41-tesla-low-star.js','projectV41TeslaLowStar'],
+ ['src/sim41-tesla-chain-low-star.js','projectV41TeslaChainLowStar'],
  ['src/sim41-kimberly-low-star.js','projectV41KimberlyLowStar'],
  ['src/sim41-lucius-knights-spirit-ii.js','projectV41LuciusKnightsSpirit'],
  ['src/sim41-fiona-low-star.js','projectV41FionaLowStar'],
@@ -125,7 +126,7 @@ function tierIds(src){
  }
  return [...src.slice(start,i).matchAll(/(\d{6})\s*:\s*\{/g)].map(m=>Number(m[1]))
 }
-test('the progress copy counts the effective guarded low-star rows: 64 (39 normals, 25 tactics) across eleven heroes',()=>{
+test('the progress copy counts the effective guarded low-star rows: 69 (44 normals, 25 tactics) across eleven heroes',()=>{
  const sim41=read('src/sim41.js'),output=read('src/sim41-basic-star-output.js')
  const normals=[],tactics=[],heroes=new Set(),excluded=[]
  for(const [file,project] of MODULES){
@@ -151,9 +152,16 @@ test('the progress copy counts the effective guarded low-star rows: 64 (39 norma
   assert.equal(row.na,undefined,String(id));assert.equal(row.pr,2,String(id));assert.equal(row.iv,10000,String(id))
   assert.ok(tactics.includes(id),String(id)+' counts as a tactic')
  }
- assert.equal(normals.length,39,'normals')
+ // The Tesla Lightning Chain rows are normals in the source: na 1, pr 1, a
+ // 1350 ms clock.
+ for(const id of [501600,501601,501602,501603,501604]){
+  const row=rowOf(50016,id)
+  assert.equal(row.na,1,String(id));assert.equal(row.pr,1,String(id));assert.equal(row.iv,1350,String(id))
+  assert.ok(normals.includes(id),String(id)+' counts as a normal')
+ }
+ assert.equal(normals.length,44,'normals')
  assert.equal(tactics.length,25,'tactics')
- assert.equal(normals.length+tactics.length,64,'total')
+ assert.equal(normals.length+tactics.length,69,'total')
  assert.equal(heroes.size,11,'heroes')
  for(const id of [502010,502011,502012,502013,502014,501410,501411,501412,501413,501414,
   501800,501801,501802,501804,501805])
@@ -162,13 +170,13 @@ test('the progress copy counts the effective guarded low-star rows: 64 (39 norma
  assert.equal([...normals,...tactics].includes(501803),false)
  for(const id of [501800,501801,501802,501804,501805])assert.ok(normals.includes(id),String(id)+' counts as a normal')
  for(const [lang,copy] of [
-  ['zh',['合计 64 个变体（39 个普攻、25 个战技）','莫里森 5 个基础战技（穿甲射击 502010–502014）','斯凯勒 5 个基础普攻（能量炮轰 501800–501802、501804–501805）','此通用审计不包含上述十一位英雄的独立低星估算系列。']],
-  ['en',['These 64 variants (39 normals, 25 tactics)','five Morrison base Armor-Piercing Shot tactics (502010–502014)','five Schuyler base Power Barrage attacks (501800–501802, 501804–501805)','the eleven heroes with separately guarded low-star families above']],
-  ['de',['Diese 64 Varianten (39 Standardangriffe, 25 Taktiken)','fünf Morrison-Basistaktiken „Panzerbrechender Schuss“ (502010–502014)','fünf Schuyler-Basisangriffe „Energiebeschuss“ (501800–501802, 501804–501805)','die elf oben genannten Helden mit separat abgesicherten Niedrigstern-Familien']]
+  ['zh',['合计 69 个变体（44 个普攻、25 个战技）','特斯拉 5 个基础普攻（闪电链接 501600–501604）','莫里森 5 个基础战技（穿甲射击 502010–502014）','斯凯勒 5 个基础普攻（能量炮轰 501800–501802、501804–501805）','此通用审计不包含上述十一位英雄的独立低星估算系列。']],
+  ['en',['These 69 variants (44 normals, 25 tactics)','five Tesla base Lightning Chain attacks (501600–501604)','five Morrison base Armor-Piercing Shot tactics (502010–502014)','five Schuyler base Power Barrage attacks (501800–501802, 501804–501805)','the eleven heroes with separately guarded low-star families above']],
+  ['de',['Diese 69 Varianten (44 Standardangriffe, 25 Taktiken)','fünf Tesla-Basisangriffe „Kettenblitz“ (501600–501604)','fünf Morrison-Basistaktiken „Panzerbrechender Schuss“ (502010–502014)','fünf Schuyler-Basisangriffe „Energiebeschuss“ (501800–501802, 501804–501805)','die elf oben genannten Helden mit separat abgesicherten Niedrigstern-Familien']]
  ]){
   const html=progressEngineHtml(lang)
   for(const needle of copy)assert.ok(html.includes(needle),lang+': '+needle)
   // The copy never claims a count the census does not support.
-  assert.doesNotMatch(html,/合计 (?:44|54|55|59|60) 个变体|These (?:44|54|55|59|60) variants|Diese (?:44|54|55|59|60) Varianten/,lang)
+  assert.doesNotMatch(html,/合计 (?:44|54|55|59|60|64) 个变体|These (?:44|54|55|59|60|64) variants|Diese (?:44|54|55|59|60|64) Varianten/,lang)
  }
 })

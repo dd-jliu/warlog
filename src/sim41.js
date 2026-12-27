@@ -65,6 +65,7 @@ import { projectV41KimberlyLowStar } from './sim41-kimberly-low-star.js'
 import { projectV41McGregorLowStar } from './sim41-mcgregor-low-star.js'
 import { projectV41SwiftBaseLowStar } from './sim41-swift-base-low-star.js'
 import { projectV41TeslaLowStar } from './sim41-tesla-low-star.js'
+import { projectV41TeslaChainLowStar } from './sim41-tesla-chain-low-star.js'
 import { projectV41FionaLowStar } from './sim41-fiona-low-star.js'
 import { projectV41MorrisonLowStar } from './sim41-morrison-low-star.js'
 import { projectV41SchuylerLowStar } from './sim41-schuyler-low-star.js'
@@ -458,6 +459,21 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41TeslaLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Low-star base Lightning Chain (501600-501604): a V4.1-only table projection.
+  // The carried lower-star normal has no measured skill-model row, so it is
+  // compiled here from its declared star tier and the fitted five-star 501605
+  // donor. Five-star 501605, the 501610 base tactic projection above and the
+  // 501640 exclusive-weapon family are untouched. The base normal is replaced
+  // from EW1, so this requires weapon 0. No chain, buff, marker or child is
+  // projected, so this is not gated on useBuffs.
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41TeslaChainLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })
