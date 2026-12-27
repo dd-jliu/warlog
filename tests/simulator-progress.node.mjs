@@ -262,11 +262,11 @@ test('An unsupported language keeps the English limit labels and never renders s
 })
 
 
-test('The 33 basic-attack variants have a visible bold heading and a distinct evidence caveat', () => {
+test('The 38 basic-attack variants have a visible bold heading and a distinct evidence caveat', () => {
   for (const [locale, title, evidence] of [
-    ['zh', '新增 33 个星级普攻变体', '依据技能表估算；此前的 67 份战报未验证这 33 项。'],
-    ['en', '33 more basic-attack star variants', 'Estimates from skill tables; not covered by the earlier 67-report check.'],
-    ['de', '33 weitere Sternvarianten für Standardangriffe', 'Aus Fertigkeitstabellen geschätzt; die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.']
+    ['zh', '新增 38 个星级普攻变体', '依据技能表估算；此前的 67 份战报未验证这 38 项。'],
+    ['en', '38 more basic-attack star variants', 'Estimates from skill tables; not covered by the earlier 67-report check.'],
+    ['de', '38 weitere Sternvarianten für Standardangriffe', 'Aus Fertigkeitstabellen geschätzt; die frühere Prüfung mit 67 Kampfberichten deckte sie nicht ab.']
   ]) {
     const html = progressEngineHtml(locale)
     const row = html.match(/<div class="progress-estimate" data-progress-basic-star>\s*<h4><strong>([^<]+)<\/strong><\/h4>\s*<p>([^<]+)<\/p>\s*<\/div>/)
@@ -473,12 +473,12 @@ test('compatibility and declaration changes remain separate from skill-coverage 
 })
 
 test('the public progress page distinguishes canonical guarded table estimates from the Adam-only generic exclusion',()=>{
- const rows=[["zh", "低星技能表估算（条件规则）", "保留主分支已有的条件估算：卡莉 4 个基础普攻、斯威夫特 5 个基础普攻（定点打击 501500–501504），以及威廉姆斯、卢修斯、斯威夫特、墨菲和麦格雷戈的 25 个专武变体。合计 34 个变体（29 个普攻、5 个战技），不是实战验证或专武解锁证明。"], ["zh", "亚当 · 五星前专武", "5 个未解锁专武变体不再由通用估算安排施放；保存的装备、现有常规施放和五星技能保留。"], ["en", "Guarded low-star table estimates", "The existing guarded estimates are retained: four Carlie base attacks, five Swift base Targeted Strike attacks (501500–501504) plus 25 exclusive-weapon variants for Williams, Lucius, Swift, Murphy and McGregor. These 34 variants (29 normals, five tactics) are not game-confirmed effects or proof of an exclusive-weapon unlock."], ["en", "Adam · exclusive weapon before five stars", "Five locked exclusive-weapon variants are excluded from generic scheduling. Saved equipment, existing stock casts and five-star skills are retained."], ["de", "Bedingte Schätzungen niedriger Sternstufen", "Die bestehenden abgesicherten Schätzungen bleiben erhalten: vier Carlie-Basisangriffe, fünf Swift-Basisangriffe „Präzisionsschlag“ (501500–501504) und 25 Exklusivvarianten von Williams, Lucius, Swift, Murphy und McGregor. Diese 34 Varianten (29 Standardangriffe, fünf Taktiken) sind weder im Spiel bestätigte Wirkungen noch ein Nachweis einer Waffenfreischaltung."], ["de", "Adam · Exklusivwaffe vor fünf Sternen", "Fünf gesperrte Exklusivvarianten werden nicht mehr generisch eingeplant. Gespeicherte Ausrüstung, reguläre Auslösungen und Fünf-Sterne-Fähigkeiten bleiben erhalten."]]
+ const rows=[["zh", "低星技能表估算（条件规则）", "保留主分支已有的条件估算：卡莉 4 个基础普攻、斯威夫特 5 个基础普攻（定点打击 501500–501504），以及威廉姆斯、卢修斯、斯威夫特、墨菲、麦格雷戈和特斯拉的 30 个变体。合计 39 个变体（34 个普攻、5 个战技），不是实战验证或专武解锁证明。"], ["zh", "亚当 · 五星前专武", "5 个未解锁专武变体不再由通用估算安排施放；保存的装备、现有常规施放和五星技能保留。"], ["en", "Guarded low-star table estimates", "The existing guarded estimates are retained: four Carlie base attacks, five Swift base Targeted Strike attacks (501500–501504) plus 30 variants for Williams, Lucius, Swift, Murphy, McGregor and Tesla. These 39 variants (34 normals, five tactics) are not game-confirmed effects or proof of an exclusive-weapon unlock."], ["en", "Adam · exclusive weapon before five stars", "Five locked exclusive-weapon variants are excluded from generic scheduling. Saved equipment, existing stock casts and five-star skills are retained."], ["de", "Bedingte Schätzungen niedriger Sternstufen", "Die bestehenden abgesicherten Schätzungen bleiben erhalten: vier Carlie-Basisangriffe, fünf Swift-Basisangriffe „Präzisionsschlag“ (501500–501504) und 30 Varianten von Williams, Lucius, Swift, Murphy, McGregor und Tesla. Diese 39 Varianten (34 Standardangriffe, fünf Taktiken) sind weder im Spiel bestätigte Wirkungen noch ein Nachweis einer Waffenfreischaltung."], ["de", "Adam · Exklusivwaffe vor fünf Sternen", "Fünf gesperrte Exklusivvarianten werden nicht mehr generisch eingeplant. Gespeicherte Ausrüstung, reguläre Auslösungen und Fünf-Sterne-Fähigkeiten bleiben erhalten."]]
  for(const [lang,title,body] of rows){
   const html=progressEngineHtml(lang),start=html.indexOf(title);assert.ok(start>=0,lang);assert.equal(html.split(title).length,2,lang)
   assert.ok(html.slice(start,start+body.length+100).includes(body),lang+' exact current wording')
  }
- for(const [lang,scope] of [['zh','此通用审计不包含上述六个独立低星估算系列。'],['en','This generic audit does not enumerate the six separately guarded low-star families above.'],['de','Diese generische Prüfung umfasst die sechs oben genannten separat abgesicherten Niedrigstern-Familien nicht.']]){
+ for(const [lang,scope] of [['zh','此通用审计不包含上述七个独立低星估算系列。'],['en','This generic audit does not enumerate the seven separately guarded low-star families above.'],['de','Diese generische Prüfung umfasst die sieben oben genannten separat abgesicherten Niedrigstern-Familien nicht.']]){
   assert.ok(progressEngineHtml(lang).includes(scope),lang+' measured generic cohort only')
  }
 })

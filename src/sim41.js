@@ -63,6 +63,7 @@ import { projectV41MurphyLowStar } from './sim41-murphy-low-star.js'
 import { projectV41KimberlyLowStar } from './sim41-kimberly-low-star.js'
 import { projectV41McGregorLowStar } from './sim41-mcgregor-low-star.js'
 import { projectV41SwiftBaseLowStar } from './sim41-swift-base-low-star.js'
+import { projectV41TeslaLowStar } from './sim41-tesla-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -427,6 +428,19 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41SwiftBaseLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Low-star Electric Grid Lockdown (501610-501614): a V4.1-only table
+  // projection. The carried lower-star normal has no measured skill-model row,
+  // so it is compiled here from its declared star tier and the fitted five-star
+  // 501615 donor. Five-star 501615 and the existing tactic cadence estimate are
+  // untouched. No buff is projected, so this is not gated on useBuffs.
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41TeslaLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })
