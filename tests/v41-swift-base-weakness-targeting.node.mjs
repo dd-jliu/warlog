@@ -4,6 +4,7 @@ import { builtinModel4, lineUp4 } from '../src/sim4.js'
 import { simulate4WithEngine } from '../src/sim41.js'
 import { isSwiftBaseWeaknessLowStarReceipt, projectV41SwiftBaseWeaknessLowStar, swiftBaseWeaknessLowStarFactor } from '../src/sim41-swift-base-weakness-low-star.js'
 import { v41SwiftBaseWeaknessLowStarNotes } from '../src/sim41-basic-star-output.js'
+import { simulationRulePresentation } from '../src/simulator-rule-notes.js'
 
 const ids = [501510, 501511, 501512, 501513, 501514, 501515]
 const caps = [1, 1, 5, 10, 20, 30]
@@ -151,4 +152,94 @@ test('receipt validates correctly with isSwiftBaseWeaknessLowStarReceipt', () =>
   const projected = projectV41SwiftBaseWeaknessLowStar(raw, unit, 0)
   const receipt = { side: 0, slot: 1, ...projected.receipt }
   assert.equal(isSwiftBaseWeaknessLowStarReceipt(receipt), true)
+})
+
+// WL-402 review follow-up: the trilingual disclosure must reach the rendered
+// simulator rule lists, not only the standalone notes builder.
+import { normalizeSimulatorBracketSpacing } from '../src/simulator-result.js'
+
+const renderedLines = (rows, lang) => {
+  const view = simulationRulePresentation({ engineApplied: rows, engineEffective: 'v4.1' }, lang)
+  return { view, lines: [...view.sides[0], ...view.sides[1], ...view.rest] }
+}
+const expectedLine = (receipt, lang) =>
+  normalizeSimulatorBracketSpacing(v41SwiftBaseWeaknessLowStarNotes([receipt], lang)[0], lang).slice(2)
+
+test('the disclosure reaches the rendered simulator rule lists in en/zh/de', () => {
+  for (const [i, id] of ids.entries()) {
+    if (i === 5) continue
+    const receipt = receiptOf(run('v4.1', i), i)
+    assert.ok(receipt, String(id))
+    for (const lang of ['en', 'zh', 'de']) {
+      const { view, lines } = renderedLines([receipt], lang)
+      assert.equal(lines.length, 1, lang + ' ' + id)
+      assert.deepEqual(view.sides[0], [expectedLine(receipt, lang)], lang + ' ' + id)
+      assert.deepEqual(view.sides[1], [], lang + ' ' + id)
+      assert.deepEqual(view.rest, [], lang + ' ' + id)
+      assert.equal(view.hasUnlisted, false, lang + ' ' + id)
+      assert.equal(view.showMessage, false, lang + ' ' + id)
+      assert.equal(view.showScope, true, lang + ' ' + id)
+    }
+    // Unknown locales fall back to the English disclosure.
+    assert.deepEqual(renderedLines([receipt], 'fr').lines, [expectedLine(receipt, 'en')], String(id))
+  }
+})
+
+test('each disclosure term is visible in the rendered list, not just in the builder', () => {
+  const receipt = receiptOf(run('v4.1', 2), 2)
+  const terms = {
+    en: ['Weakness Targeting', 'Star 2 tactic', '59.09%', 'skill-table estimate', 'ATK buff'],
+    zh: ['弱点追踪', '2星战术', '59.09%', '技能表估算', '未模拟'],
+    de: ['Schwachpunkt-Angriffe', 'Taktik mit 2 Sternen', '59.09 %', 'Schätzung aus der Skilltabelle', 'nicht simuliert']
+  }
+  for (const lang of ['en', 'zh', 'de']) {
+    const { lines } = renderedLines([receipt], lang)
+    for (const term of terms[lang]) assert.ok(lines[0].includes(term), lang + ' missing ' + term)
+  }
+})
+
+test('a tampered or invalid receipt renders no line and stays unlisted', () => {
+  const receipt = receiptOf(run('v4.1', 2), 2)
+  const tampered = [
+    { damageRatioFactor: 0.99 }, { damageRatio: receipt.damageRatio * 2 }, { donorRatio: 1 },
+    { weapon: 10 }, { weapon: 1.5 }, { clockMs: 9090 }, { skillLv: 6 }, { star: 3 },
+    { skillId: 501515 }, { side: 2 }, { slot: 0 }, { evidence: 'report-verified' },
+    { reportVerified: true }, { sourceVersion: 'wrong' }, { sourceNote: 'forged' },
+    { parentScheduled: false }, { kind: 'swift-base-low-star-tactic' }
+  ]
+  for (const bad of tampered) {
+    for (const lang of ['en', 'zh', 'de']) {
+      const { view, lines } = renderedLines([{ ...receipt, ...bad }], lang)
+      assert.equal(lines.length, 0, lang + ' ' + JSON.stringify(bad))
+      assert.equal(view.hasUnlisted, true, lang + ' ' + JSON.stringify(bad))
+    }
+  }
+  for (const value of [false, 'swift-base-weakness-low-star-tactic', 501512]) {
+    const { view, lines } = renderedLines(value, 'en')
+    assert.equal(lines.length, 0, String(value))
+    assert.equal(view.hasUnlisted, true, String(value))
+  }
+  // No recorded receipts at all is "no adjustment", not an unlisted receipt.
+  const none = renderedLines(null, 'en')
+  assert.equal(none.lines.length, 0, 'null')
+  assert.equal(none.view.hasUnlisted, false, 'null')
+  assert.equal(none.view.showMessage, true, 'null')
+})
+
+test('a valid receipt is shown exactly once and other heroes keep their own notes', () => {
+  const a = receiptOf(run('v4.1', 1), 1), b = receiptOf(run('v4.1', 3), 3)
+  const storm = { kind: 'dva-storm-common-window', heroId: 50017, skillId: 501775, side: 1, shortened: 17, grants: 4 }
+  const unknown = { kind: 'future-stack', side: 0, payload: '<img id="unlisted-injection">' }
+  for (const lang of ['en', 'zh', 'de']) {
+    const one = renderedLines([a], lang)
+    assert.equal(one.lines.length, 1, lang)
+    const two = renderedLines([a, b], lang)
+    assert.equal(two.lines.length, 2, lang)
+    assert.deepEqual(two.view.sides[0], [expectedLine(a, lang), expectedLine(b, lang)], lang)
+    const mixed = renderedLines([a, storm, unknown], lang)
+    assert.deepEqual(mixed.view.sides[0], [expectedLine(a, lang)], lang)
+    assert.equal(mixed.view.sides[1].length, 1, lang + ' other hero note kept')
+    assert.equal(mixed.view.hasUnlisted, true, lang)
+    assert.ok(!JSON.stringify(mixed.view).includes('unlisted-injection'), lang)
+  }
 })

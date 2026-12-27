@@ -9,6 +9,7 @@ import { williamsOverwhelmLabel, simulationScheduleStatus } from '../src/sim41-b
 import { projectV41LuciusKnightsSpirit, isLuciusKnightsSpiritReceipt, luciusKnightsSpiritNotes } from '../src/sim41-lucius-knights-spirit-ii.js'
 import { projectV41TeslaChainLowStar, isTeslaChainLowStarReceipt, teslaChainLowStarNotes } from '../src/sim41-tesla-chain-low-star.js'
 import { projectV41CarlieInfernoBlazeLowStar, isCarlieInfernoBlazeLowStarReceipt, carlieInfernoBlazeLowStarNotes } from '../src/sim41-carlie-inferno-blaze-low-star.js'
+import { projectV41SwiftBaseWeaknessLowStar, isSwiftBaseWeaknessLowStarReceipt, swiftBaseWeaknessLowStarNotes } from '../src/sim41-swift-base-weakness-low-star.js'
 import { marshallNoteCase, fionaNoteCase } from './simulator-clock-notes.fixture.mjs'
 import { progressEngineHtml } from '../src/simulator-progress.js'
 import { MARSHALL_SCOPE,MARSHALL_RATE_PROGRESS,FIONA_SCOPE,MURPHY_DECLARATION,PROGRESS_WINDOWS } from './wl519-r3-copy-control.mjs'
@@ -215,6 +216,27 @@ export function runSimulatorRuleRenderCases(root){
   }
   render([blaze],{engineEffective:'v4'})
   check(q('[data-sim-experimental-notes]').hidden===true,locale+' low-star Inferno Blaze note hidden in V4')
+  // WL-402: an actual lower-star base Weakness Targeting receipt, projected
+  // here and rendered through the same note path as a completed simulation.
+  const weakUnit={id:50015,hp:1000,attack:100,slot:1,army:'missile',gorilla:false,target:true,skills:[]}
+  const weakRaw={id:50015,hp:1000,level:150,star:11,weapon:0,skills:[{skillId:501512,skillLv:5,slot:2}]}
+  const weakProjected=projectV41SwiftBaseWeaknessLowStar(weakRaw,weakUnit,0)
+  const weak={...weakProjected.receipt,side:0}
+  check(weakProjected.reason===null&&isSwiftBaseWeaknessLowStarReceipt(weak)&&weakProjected.unit.skills.length===1,locale+' actual low-star Weakness Targeting projection')
+  const weakExpected=swiftBaseWeaknessLowStarNotes([weak],locale).map(line=>normalizeSimulatorBracketSpacing(line,locale).slice(2))
+  check(weakExpected.length===1,locale+' one low-star Weakness Targeting note')
+  render([weak])
+  const weakList=q('[data-sim-rule-groups]')
+  check(!weakList.hidden&&JSON.stringify([...weakList.querySelectorAll('li')].map(li=>li.textContent))===JSON.stringify(weakExpected),locale+' actual low-star Weakness Targeting note text')
+  check(q('[data-sim-rules-empty]').hidden===true,locale+' low-star Weakness Targeting receipt is recognized')
+  const weakStatus=simulationScheduleStatus([[{id:50015,skills:weakRaw.skills}],[]],{effective:'v4.1',applied:[weak]})
+  check(weakStatus[0][0].omitted.includes(501512)===false,locale+' projected low-star tactic is not listed as omitted')
+  for(const bad of [{damageRatioFactor:0.99},{weapon:10},{clockMs:9090},{sourceNote:'forged'}]){
+   render([{...weak,...bad}])
+   check(q('[data-sim-rule-groups]').hidden&&q('[data-sim-rules-empty]').textContent.includes(c.unknown),locale+' tampered low-star Weakness Targeting receipt stays unlisted')
+  }
+  render([weak],{engineEffective:'v4'})
+  check(q('[data-sim-experimental-notes]').hidden===true,locale+' low-star Weakness Targeting note hidden in V4')
   root.innerHTML=progressEngineHtml(locale)
   for(const [key,marker] of Object.entries(progressMarkers)){
    const xs=all('[data-progress-'+marker+']');check(xs.length===1&&xs[0].textContent===PROGRESS_WINDOWS[key][locale]&&!/\b\d{6,7}\b/.test(xs[0].textContent),locale+' actual Progress row '+marker)
