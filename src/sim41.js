@@ -69,6 +69,7 @@ import { projectV41TeslaChainLowStar } from './sim41-tesla-chain-low-star.js'
 import { projectV41FionaLowStar } from './sim41-fiona-low-star.js'
 import { projectV41MorrisonLowStar } from './sim41-morrison-low-star.js'
 import { projectV41SchuylerLowStar } from './sim41-schuyler-low-star.js'
+import { projectV41StetmannLowStar } from './sim41-stetmann-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -517,6 +518,20 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41SchuylerLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Low-star base Lightning Rush (501010-501014): a V4.1-only table projection.
+  // The carried lower-star base tactic has no measured skill-model row, so it
+  // is compiled here from its declared star tier and the fitted five-star
+  // 501015 donor. Five-star 501015, the 501090 exclusive-weapon replacement and
+  // the 501099 triggered attack are untouched. No buff, marker or child is
+  // projected, so this is not gated on useBuffs.
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41StetmannLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })
