@@ -10,6 +10,7 @@ import { projectV41LuciusKnightsSpirit, isLuciusKnightsSpiritReceipt, luciusKnig
 import { projectV41TeslaChainLowStar, isTeslaChainLowStarReceipt, teslaChainLowStarNotes } from '../src/sim41-tesla-chain-low-star.js'
 import { projectV41CarlieInfernoBlazeLowStar, isCarlieInfernoBlazeLowStarReceipt, carlieInfernoBlazeLowStarNotes } from '../src/sim41-carlie-inferno-blaze-low-star.js'
 import { projectV41SwiftBaseWeaknessLowStar, isSwiftBaseWeaknessLowStarReceipt, swiftBaseWeaknessLowStarNotes } from '../src/sim41-swift-base-weakness-low-star.js'
+import { projectV41DvaSteelBarrageLowStar, isDvaSteelBarrageLowStarReceipt, dvaSteelBarrageLowStarNotes } from '../src/sim41-dva-steel-barrage-low-star.js'
 import { marshallNoteCase, fionaNoteCase } from './simulator-clock-notes.fixture.mjs'
 import { progressEngineHtml } from '../src/simulator-progress.js'
 import { MARSHALL_SCOPE,MARSHALL_RATE_PROGRESS,FIONA_SCOPE,MURPHY_DECLARATION,PROGRESS_WINDOWS } from './wl519-r3-copy-control.mjs'
@@ -237,6 +238,27 @@ export function runSimulatorRuleRenderCases(root){
   }
   render([weak],{engineEffective:'v4'})
   check(q('[data-sim-experimental-notes]').hidden===true,locale+' low-star Weakness Targeting note hidden in V4')
+  // WL-409: an actual lower-star base Steel Barrage receipt, projected here
+  // and rendered through the same note path as a completed simulation.
+  const steelUnit={id:50017,hp:1000,attack:100,slot:1,army:'air',gorilla:false,target:true,skills:[]}
+  const steelRaw={id:50017,hp:1000,level:150,star:11,weapon:0,skills:[{skillId:501712,skillLv:5,slot:2}]}
+  const steelProjected=projectV41DvaSteelBarrageLowStar(steelRaw,steelUnit,0)
+  const steel={...steelProjected.receipt,side:0}
+  check(steelProjected.reason===null&&isDvaSteelBarrageLowStarReceipt(steel)&&steelProjected.unit.skills.length===1,locale+' actual low-star Steel Barrage projection')
+  const steelExpected=dvaSteelBarrageLowStarNotes([steel],locale).map(line=>normalizeSimulatorBracketSpacing(line,locale).slice(2))
+  check(steelExpected.length===1,locale+' one low-star Steel Barrage note')
+  render([steel])
+  const steelList=q('[data-sim-rule-groups]')
+  check(!steelList.hidden&&JSON.stringify([...steelList.querySelectorAll('li')].map(li=>li.textContent))===JSON.stringify(steelExpected),locale+' actual low-star Steel Barrage note text')
+  check(q('[data-sim-rules-empty]').hidden===true,locale+' low-star Steel Barrage receipt is recognized')
+  const steelStatus=simulationScheduleStatus([[{id:50017,skills:steelRaw.skills}],[]],{effective:'v4.1',applied:[steel]})
+  check(steelStatus[0][0].omitted.includes(501712)===false,locale+' projected low-star tactic is not listed as omitted')
+  for(const bad of [{damageRatioFactor:0.99},{weapon:10},{clockMs:9090},{sourceNote:'forged'},{donorFitCasts:4},{targetCount:5}]){
+   render([{...steel,...bad}])
+   check(q('[data-sim-rule-groups]').hidden&&q('[data-sim-rules-empty]').textContent.includes(c.unknown),locale+' tampered low-star Steel Barrage receipt stays unlisted')
+  }
+  render([steel],{engineEffective:'v4'})
+  check(q('[data-sim-experimental-notes]').hidden===true,locale+' low-star Steel Barrage note hidden in V4')
   root.innerHTML=progressEngineHtml(locale)
   for(const [key,marker] of Object.entries(progressMarkers)){
    const xs=all('[data-progress-'+marker+']');check(xs.length===1&&xs[0].textContent===PROGRESS_WINDOWS[key][locale]&&!/\b\d{6,7}\b/.test(xs[0].textContent),locale+' actual Progress row '+marker)

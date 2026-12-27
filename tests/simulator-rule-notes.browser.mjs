@@ -163,7 +163,7 @@ catch(e){fixture.replaceChildren();out.textContent=JSON.stringify({status:'FAIL'
  const evalJs=async expression=>{const out=await rpc('Runtime.evaluate',{expression,returnByValue:true},session);assert.ok(!out.exceptionDetails,'Actual renderer evaluation failed');return out.result?.value}
  const text=await waitUntil(async()=>{const v=await evalJs('document.getElementById("receipt")?.textContent');return v&&v!=='PENDING'?v:null},'actual renderer receipt',15000)
  const result=JSON.parse(text);assert.equal(result.status,'PASS',result.message);assert.deepEqual(result.results.map(r=>r.locale),['zh','en','de'])
- assert.equal(result.checks,167+1+3*(18*2+1+2+4+1+3+2)+3*10+3*10+3*10+3*10,'all incumbent 167 plus 148 new locale/source/Murphy/Progress DOM assertions plus 30 WL-449 low-star Knight\'s Spirit assertions plus 30 WL-404 low-star Lightning Chain assertions plus 30 WL-414 low-star Inferno Blaze assertions plus 30 WL-402 low-star Weakness Targeting assertions must execute')
+ assert.equal(result.checks,167+1+3*(18*2+1+2+4+1+3+2)+3*10+3*10+3*10+3*10+3*12,'all incumbent 167 plus 148 new locale/source/Murphy/Progress DOM assertions plus 30 WL-449 low-star Knight\'s Spirit assertions plus 30 WL-404 low-star Lightning Chain assertions plus 30 WL-414 low-star Inferno Blaze assertions plus 30 WL-402 low-star Weakness Targeting assertions plus 36 WL-409 low-star Steel Barrage assertions must execute')
  assert.deepEqual(await evalJs('Array.from(document.scripts,s=>s.src)'),[origin+'/fixture.js'])
  assert.equal(fixtureCsp,csp,'actual document must use script-only local CSP')
  for(const path of ['/fixture.html','/fixture.js'])assert.ok(served.has(path)&&requests.has(path),'Missing ordinary fixture request '+path)

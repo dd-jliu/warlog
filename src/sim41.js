@@ -73,6 +73,7 @@ import { projectV41MorrisonLowStar } from './sim41-morrison-low-star.js'
 import { projectV41SchuylerLowStar } from './sim41-schuyler-low-star.js'
 import { projectV41StetmannLowStar } from './sim41-stetmann-low-star.js'
 import { projectV41SchuylerBlastFrenzyLowStar } from './sim41-schuyler-blast-frenzy-low-star.js'
+import { projectV41DvaSteelBarrageLowStar } from './sim41-dva-steel-barrage-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -580,6 +581,22 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41SchuylerBlastFrenzyLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Low-star base Steel Barrage (501710-501714): a V4.1-only table projection.
+  // The carried lower-star base tactic has no measured skill-model row, so it
+  // is compiled here from its declared star tier and the fitted five-star
+  // 501715 donor, which rests on a single cast. Five-star 501715, the
+  // 501760-501765 exclusive-weapon replacement and the catalog-only 501799
+  // trigger are untouched. The base family is replaced from EW10, so this
+  // requires weapon 0-9. No buff, marker or child is projected, so this is not
+  // gated on useBuffs.
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41DvaSteelBarrageLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })
