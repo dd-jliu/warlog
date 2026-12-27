@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+import {checkMarkerInBrowser} from './simulator-scarlett-top.browser-cases.mjs'
+// Synthetic browser cases for Carlie Inferno Blaze (501910-501914) low-star
+// table projection. Each case carries hero 50019 (Carlie, air army) with the
+// Inferno Blaze skill in slot 2; the five-star donor FIVE_RATIO=0.746 and
+// source clock 10000 ms are inherited. EW10+ replaces the base family with
+// 501950, so weapon must stay 0-9 for the projection to fire.
+//
+// Expected disclosure (trilingual):
+//   en: "A Carlie · Inferno Blaze: Star X tactic (skill Lv.Y): pct% of the
+//        five-star damage ratio; star tiers replace, never add (skill-table
+//        estimate). Source-table enemy marker ..."
+//   zh: "A 卡莉 · 炽焰弥漫: X星战术（技能等级Y）：五星伤害系数的pct%..."
+//   de: "A Carlie · Pyro-Chaos: Taktik mit X Sternen (Skill-Stufe Y): pct %
+//        des 5-Sterne-Schadensverhältnisses..."
+export function makeCarlieInfernoBlazeCases({u,l,f,read,toPlayer,fixtures}){
+ return ['star0','star1','star2','star3','star4','ew10','five-star'].map((key,i)=>{
+  const tiers={star0:501910,star1:501911,star2:501912,star3:501913,star4:501914}
+  const lvCaps={star0:1,star1:1,star2:5,star3:10,star4:20}
+  const fiveStar=501915
+  const skillId=tiers[key]??fiveStar,skillLv=key==='five-star'?30:lvCaps[key]
+  const ew=key==='ew10'?10:0
+  const name='Synthetic Carlie Inferno Blaze low-star '+key
+  const id=String(1000000000000000970n+BigInt(i))
+  const rows=[[skillId,skillLv,2]]
+  const pack=Buffer.concat([u(1,id),u(2,8),u(20,8),u(23,0),
+   ...[name,'Synthetic Carlie IB opponent'].map(n=>l(6,l(1,l(2,Buffer.from(n)),u(4,98765)),u(6,8100000),u(14,2500))),
+   ...[50019,50009,50022,50021,50014,50010,50016,50017,50014,50012].map((h,k)=>
+    l(8,u(1,h),u(2,150),u(3,k+1),u(7,30000000),u(9,30000000),u(10,26),u(13,500),u(16,1),
+     ...(k===0?[u(18,ew),u(20,0),u(25,0),...rows.map(([sk,lv,sl])=>l(5,u(1,sk),u(2,lv),u(3,sl)))]:[]),
+     l(24,u(1,7),l(2,u(6,500))),l(6,u(1,50015),f(2,10000))))])
+  const p=toPlayer(read(pack),0); for(const h of p.heroes)delete h.soldiers
+  fixtures.push(p)
+  return {id,name,key,eligible:i<5,bin:pack.toString('base64')}
+ })
+}
+export const checkCarlieInfernoBlaze=opts=>checkMarkerInBrowser(opts,{
+ en:/^A Carlie · Inferno Blaze: Star \d+ tactic/,
+ zh:/^A 卡莉 · 炽焰弥漫: \d+星战术/,
+ de:/^A Carlie · Pyro-Chaos: Taktik mit \d+ Sternen/
+},(lines,lang,version,key)=>{
+ if(version!=='v4.1'||!['star0','star1','star2','star3','star4'].includes(key))return
+ const pct={star0:'45.45%',star1:'59.09%',star2:'59.09%',star3:'77.27%',star4:'77.27%'}[key]
+ const star={star0:'0',star1:'1',star2:'2',star3:'3',star4:'4'}[key]
+ const terms={
+  en:{head:'Star '+star+' tactic',pct,note:'skill-table estimate',marker:'enemy marker'},
+  zh:{head:star+'星战术',pct,note:'技能表估算',marker:'敌方标记'},
+  de:{head:'Taktik mit '+star+' Sternen',pct:pct.replace('%',' %'),note:'Schätzung aus der Skilltabelle',marker:'Gegnermarkierung'}
+ }[lang]
+ const hit=lines.find(l=>new RegExp('^A (?:Carlie|卡莉) · (?:Inferno Blaze|炽焰弥漫|Pyro-Chaos):').test(l))
+ assert.ok(hit,key+' '+lang+' rendered line missing')
+ assert.ok(hit.includes(terms.head),key+' '+lang+' missing head: '+terms.head)
+ assert.ok(hit.includes(terms.pct),key+' '+lang+' missing pct: '+terms.pct)
+ assert.ok(hit.includes(terms.note),key+' '+lang+' missing note: '+terms.note)
+ assert.ok(hit.includes(terms.marker),key+' '+lang+' missing marker: '+terms.marker)
+ // Negative control: a wrong text must NOT match.
+ const wrongText={en:'bonus shot',zh:'追加攻击',de:'Zusatzschuss'}[lang]
+ assert.ok(!hit.includes(wrongText),key+' '+lang+' must not contain wrong text: '+wrongText)
+})
