@@ -6,6 +6,7 @@ import { murphyBaseNotes } from '../src/sim41-murphy-base-barrier.js'
 import { marshallLowNotes } from '../src/sim41-marshall-low-output.js'
 import { renderSimulatorEngineResult, renderSimulatorRuleLists, simulatorEngineCopy } from '../src/simulator-rule-notes.js'
 import { williamsOverwhelmLabel, simulationScheduleStatus } from '../src/sim41-basic-star-output.js'
+import { projectV41LuciusKnightsSpirit, isLuciusKnightsSpiritReceipt, luciusKnightsSpiritNotes } from '../src/sim41-lucius-knights-spirit-ii.js'
 import { marshallNoteCase, fionaNoteCase } from './simulator-clock-notes.fixture.mjs'
 import { progressEngineHtml } from '../src/simulator-progress.js'
 import { MARSHALL_SCOPE,MARSHALL_RATE_PROGRESS,FIONA_SCOPE,MURPHY_DECLARATION,PROGRESS_WINDOWS } from './wl519-r3-copy-control.mjs'
@@ -149,6 +150,27 @@ export function runSimulatorRuleRenderCases(root){
    render([{...declaration,...bad}]);check(q('[data-sim-rule-groups]').hidden&&q('[data-sim-rules-empty]').textContent.includes(c.unknown),locale+' Murphy malformed receipt remains unlisted')
   }
   render([declaration],{engineEffective:'v4'});check(q('[data-sim-experimental-notes]').hidden,locale+' Murphy V4 note hidden')
+  // WL-449: an actual lower-star base Knight's Spirit receipt, projected here
+  // and rendered through the same note path as a completed simulation.
+  const spiritUnit={id:50021,hp:1000,attack:100,slot:1,army:'air',gorilla:false,target:true,skills:[]}
+  const spiritRaw={id:50021,hp:1000,level:150,star:11,weapon:0,skills:[{skillId:502112,skillLv:5,slot:2}]}
+  const projected=projectV41LuciusKnightsSpirit(spiritRaw,spiritUnit,0)
+  const spirit={...projected.receipt,side:0}
+  check(projected.reason===null&&isLuciusKnightsSpiritReceipt(spirit)&&projected.unit.skills.length===1,locale+' actual low-star Knight\'s Spirit projection')
+  const spiritExpected=luciusKnightsSpiritNotes([spirit],locale).map(line=>normalizeSimulatorBracketSpacing(line,locale).slice(2))
+  check(spiritExpected.length===1,locale+' one low-star Knight\'s Spirit note')
+  render([spirit])
+  const spiritList=q('[data-sim-rule-groups]')
+  check(!spiritList.hidden&&JSON.stringify([...spiritList.querySelectorAll('li')].map(li=>li.textContent))===JSON.stringify(spiritExpected),locale+' actual low-star Knight\'s Spirit note text')
+  check(q('[data-sim-rules-empty]').hidden===true,locale+' low-star Knight\'s Spirit receipt is recognized')
+  const spiritStatus=simulationScheduleStatus([[{id:50021,skills:spiritRaw.skills}],[]],{effective:'v4.1',applied:[spirit]})
+  check(spiritStatus[0][0].omitted.includes(502112)===false,locale+' projected low-star tactic is not listed as omitted')
+  for(const bad of [{extraValue:0.2},{markers:[502112]},{clockMs:9090},{sourceNote:'forged'}]){
+   render([{...spirit,...bad}])
+   check(q('[data-sim-rule-groups]').hidden&&q('[data-sim-rules-empty]').textContent.includes(c.unknown),locale+' tampered low-star Knight\'s Spirit receipt stays unlisted')
+  }
+  render([spirit],{engineEffective:'v4'})
+  check(q('[data-sim-experimental-notes]').hidden===true,locale+' low-star Knight\'s Spirit note hidden in V4')
   root.innerHTML=progressEngineHtml(locale)
   for(const [key,marker] of Object.entries(progressMarkers)){
    const xs=all('[data-progress-'+marker+']');check(xs.length===1&&xs[0].textContent===PROGRESS_WINDOWS[key][locale]&&!/\b\d{6,7}\b/.test(xs[0].textContent),locale+' actual Progress row '+marker)
