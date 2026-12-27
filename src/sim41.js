@@ -65,6 +65,7 @@ import { projectV41KimberlyLowStar } from './sim41-kimberly-low-star.js'
 import { projectV41McGregorLowStar } from './sim41-mcgregor-low-star.js'
 import { projectV41SwiftBaseLowStar } from './sim41-swift-base-low-star.js'
 import { projectV41TeslaLowStar } from './sim41-tesla-low-star.js'
+import { projectV41FionaLowStar } from './sim41-fiona-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -455,6 +456,20 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41TeslaLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Low-star base Atomic Blast (501410-501414): a V4.1-only table projection.
+  // The carried lower-star base tactic has no measured damage model, so it is
+  // compiled here from its declared star tier and the fitted five-star 501415
+  // donor. Five-star 501415, the 501450/501460 weapon tactics and the exact
+  // +10% opening-speed recurrence rule are untouched. No buff, marker or child
+  // is projected, so this is not gated on useBuffs.
+  if (!isDemo) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41FionaLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })
