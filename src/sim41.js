@@ -76,6 +76,8 @@ import { projectV41SchuylerBlastFrenzyLowStar } from './sim41-schuyler-blast-fre
 import { projectV41DvaSteelBarrageLowStar } from './sim41-dva-steel-barrage-low-star.js'
 import { projectV41SarahAirspaceLowStar } from './sim41-sarah-airspace-low-star.js'
 import { projectV41WilliamsBaseIronWillLowStar } from './sim41-williams-base-iron-will-low-star.js'
+import { projectV41FionaDoubleTrajectoryLowStar } from './sim41-fiona-base-double-trajectory-low-star.js'
+import { projectV41WilliamsStunBombLowStar } from './sim41-williams-stun-bomb-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -383,6 +385,24 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       const trial = projectV41WilliamsLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
+    })
+  }
+  // Low-star base Double Trajectory (501400-501403) and base Stun Bomb
+  // (500700-500704): V4.1-only table projections from the 2026-12-29 fixed
+  // description/formula policy. The carried lower-star normal has no measured
+  // skill-model row, so it is compiled here from its declared fixed source
+  // values using the fitted five-star 501405 / 500705 as donor. The fitted
+  // four- and five-star Fiona rows, the fitted 500705, the 501440 and 500740
+  // exclusive-weapon families and every other module are untouched. Gated on
+  // useBuffs, so buffs-off keeps the stock forecast.
+  if (!isDemo && useBuffs) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const fiona = projectV41FionaDoubleTrajectoryLowStar(raw[i], unit, i)
+      if (fiona.receipt) applied.push({ side, slot: unit.slot, ...fiona.receipt })
+      const williams = projectV41WilliamsStunBombLowStar(raw[i], fiona.unit, i)
+      if (williams.receipt) applied.push({ side, slot: unit.slot, ...williams.receipt })
+      return williams.unit
     })
   }
   // Low-star Lightning Triple Strike II (502140-502144): a V4.1-only table
