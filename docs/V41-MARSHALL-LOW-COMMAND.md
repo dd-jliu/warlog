@@ -23,3 +23,19 @@ The additional Alpha variants 500812–500814 have a separate +10% crit-rate sib
 
 Both sides use the same ordinary-mode source check as the zero- and one-star cases. A selected Duel player, mismatching cached bytes, or explicitly invalid peer evidence cannot borrow an ordinary opening. A genuinely absent view may reuse the other side of the same authenticated ordinary report; it does not override an incompatible private selection.
 A cached decode must also agree with the displayed opening and the actual selection on the new actor’s identity, stage, level, carry and speed. A source may still be a valid regular opponent for an existing zero-/one-star cast without licensing its own partial effect.
+
+## 2026-12-30 update (WL-LOWSTAR-BATCH-A-20261230)
+
+The report / peer / safe-report admission described above is no longer wired
+into the V4.1 schedule. Under the 2026-12-29 fixed-formula ruling all five rows
+`500810`–`500814` are projected table-only by
+`src/sim41-marshall-base-command-low-star.js` (weapon 0–9, parent slot 2,
+`attackBps = base + 15·L`, windows 6000/7000/7000/7000/8000 ms, all five allied
+slots, clock 12000 / 12000 ms). The +10% crit-rate sibling of stars 2–4 is
+still not simulated (`critRateNotSimulated`). The code-state safety rule is
+kept: the projection abstains when any already compiled skill on either side
+writes the live `75151` attack marker or the `75750` tactic-speed stat, or when
+a `500810` / `500850` group row is already compiled. Each side now projects its
+own Marshall independently; opposing proposals no longer suppress each other.
+`src/sim41-marshall-low-command.js` stays exported and unit-tested but no
+longer schedules. Skill-table estimate, not report-confirmed.

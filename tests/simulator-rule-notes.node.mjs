@@ -166,11 +166,13 @@ test('canonical Lucius and Murphy low-star receipts keep prior localized renderi
  }
 })
 
-// WL508 — preserve the exact WL401 no-EW Murphy source-estimated note and
-// its neighboring Marshall low note, using actual invented selected results.
-import {murphyBaseNotes,isMurphyBaseEstimate} from '../src/sim41-murphy-base-barrier.js'
-import {marshallLowNotes} from '../src/sim41-marshall-low-output.js'
-import {isMarshallLowEstimate} from '../src/sim41-marshall-low-command.js'
+// WL508 — the de-gated table-only Murphy base Barrier note and its
+// neighboring table-only Marshall base Command Strategy note, using actual
+// invented selected results. No opened report is supplied: the 2026-12-29
+// fixed-formula ruling removed the report gates of both families.
+import {murphyBaseBarrierLowStarNotes as murphyBaseNotes,isMurphyBaseBarrierLowStarReceipt as isMurphyBaseEstimate} from '../src/sim41-murphy-base-barrier-low-star.js'
+import {marshallBaseCommandLowStarNotes as marshallLowNotes} from '../src/sim41-marshall-base-command-low-star.js'
+import {isMarshallBaseCommandLowStarReceipt as isMarshallLowEstimate} from '../src/sim41-marshall-base-command-low-star.js'
 import {renderSimulatorRuleLists} from '../src/simulator-rule-notes.js'
 import {esc} from '../src/format.js'
 import {restoreSimulationInputs} from '../src/players.js'
@@ -179,17 +181,16 @@ const baseReceipt=(heroId,side)=>{
  const unitIds=murphy?[50009,50022,50021,50008,50013,50015,50016,50007,50019,50020]:[50006,50009,50022,50021,50014,50010,50016,50017,50014,50012]
  const bytes=make({heroId,j,unitIds,rank:1,carries:carry(skillId,1,2),effect:speed(float(2,0),75750),fields:scalar(2,5)})
  const normal=read(bytes),enhanced=read(bytes,{openingWire:true}),pair=[0,1].map(s=>restoreSimulationInputs(toPlayer(normal,s),normal))
- const reports=side?[null,enhanced]:[enhanced,null],model={...builtinModel4,buffs:1,shields:0,counter:0,defScale:0,scale:0,spread:0,cap:25,seed:19}
- const result=simulate4WithEngine(...pair,model,1,{engineVersion:'v4.1',trace:true,support:true,
-   ...(murphy?{murphyBaseReports:reports}:{marshallLowReports:[enhanced,enhanced]})})
+ const model={...builtinModel4,buffs:1,shields:0,counter:0,defScale:0,scale:0,spread:0,cap:25,seed:19}
+ const result=simulate4WithEngine(...pair,model,1,{engineVersion:'v4.1',trace:true,support:true})
  const actual=result.engineExperiment.applied.filter(murphy?isMurphyBaseEstimate:isMarshallLowEstimate)
  assert.equal(actual.length,1);assert.equal(actual[0].side,side);assert.equal(actual[0].reportVerified,false);return actual[0]
 }
-test('current Murphy base estimate is recognized alone and follows Marshall in aggregate in all languages',()=>{
+test('table-only Murphy base Barrier estimate is recognized alone and follows Marshall in aggregate in all languages',()=>{
  for(const side of [0,1]){
   const murphy=baseReceipt(50006,side),marshall=baseReceipt(50008,side),snapshot=freeze({engineApplied:[murphy,marshall]})
   for(const locale of locales){
-   const want=[...marshallLowNotes([marshall],locale,skillName),...murphyBaseNotes([murphy],locale)]
+   const want=[...marshallLowNotes([marshall],locale),...murphyBaseNotes([murphy],locale)]
    assert.equal(want.length,2)
    const expected=want.map(line=>normalizeSimulatorBracketSpacing(line,locale).slice(2))
    const single=simulationRulePresentation({engineApplied:[murphy]},locale),both=simulationRulePresentation(snapshot,locale)
@@ -200,7 +201,7 @@ test('current Murphy base estimate is recognized alone and follows Marshall in a
    assert.deepEqual(mixed.sides,both.sides);assert.equal(mixed.hasUnlisted,true);assert.ok(mixed.message.includes(copy[locale].unknown))
    const invalid=simulationRulePresentation({engineApplied:[{...murphy,reportVerified:true},marshall]},locale)
    assert.equal(invalid.hasUnlisted,true);assert.deepEqual(invalid.sides[side],[expected[0]])
-   assert.match(expected[1],{en:/Not report-verified\./,zh:/未经战报确认/,de:/Nicht durch Kampfberichte bestätigt/}[locale])
+   assert.match(expected[1],{en:/Not report-confirmed\./,zh:/未经战报确认/,de:/Nicht durch Kampfberichte bestätigt/}[locale])
   }
  }
 })

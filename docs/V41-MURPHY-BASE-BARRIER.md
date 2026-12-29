@@ -82,3 +82,19 @@ both sides and all six ranks, exact fields and slot unlock checks;
 fixed direct hits compare physical, energy, unknown, overlap, timing
 and target bounds with no report input. The scheduling receipt is not
 a real battle observation or proof that a caster survived to cast.
+
+## 2026-12-30 update (WL-LOWSTAR-BATCH-A-20261230)
+
+The report / opening-proof / tactic-speed admission described above now
+applies only to the five-star row `500615` (`applyMurphyBaseTop`). Under the
+2026-12-29 fixed-formula ruling the zero- to four-star rows `500610`–`500614`
+are projected table-only by
+`src/sim41-murphy-base-barrier-low-star.js` (weapon 0–9, parent slot 2,
+`valueBps = (star < 2 ? 1500 : 2000) + 30·L`, windows 5000/6000/6000/7000/7000
+ms, two front recipients for stars 0–3 and all five for star 4, declared
+10000 / 10000 ms clock). The compiled cast is registered in the existing
+cast-ownership map, so the exact physical-skill whitelist and the shared
+`(1 − value)^0.098` transform are unchanged. An explicit opening `76051` on any
+hero of the side still vetoes the projection, as does an already compiled
+`500610` / `500650` group row. Consumer branches outside the whitelist remain
+uncovered and are disclosed. Skill-table estimate, not report-confirmed.

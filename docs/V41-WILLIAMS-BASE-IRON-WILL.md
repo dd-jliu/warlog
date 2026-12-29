@@ -12,3 +12,15 @@ Sources (pinned 1.0.328): lw_hero_skill SHA-256 8dfe281cbd63960bd9635f9d1ffa7671
 Run: node --test tests/sim41-williams-base-iron-will.node.mjs.
 
 The browser and engine share the same integer rank predicate (raw ranks 11–15); the browser only re-decodes bytes already in memory for the selected original report. Invalid bytes and report-ID mismatches keep the existing opened report without upgrading its evidence. The reconstructed report-linked rule is intentionally limited to original ordinary PvP mode-8 packets. Champions Duel is PvP but remains outside this specific provenance receipt; its normalized zero is not substituted. The candidate uses the existing opt-in opening wire observer and does not change the report parser.
+
+## 2026-12-30 update (WL-LOWSTAR-BATCH-A-20261230)
+
+The two-star row `500712` no longer requires an opened original, an awakening
+proof or a tactic-speed proof. Under the 2026-12-29 fixed-formula ruling it is
+projected table-only by
+`src/sim41-williams-base-iron-will-front-low-star.js` (weapon 0–9, parent slot
+2, rank 11–15, Lv. 1–5, 2500 + 50·L bps, 8000 ms window, front slots 1 and 2,
+declared 10000 ms clock or the deterministic 9090 ms clock for an explicit
++10% `75750` writer on the actor). `src/sim41-williams-base-iron-will.js`
+stays exported and keeps its own unit-level contract, but it is no longer wired
+into V4.1. Skill-table estimate, not report-confirmed.

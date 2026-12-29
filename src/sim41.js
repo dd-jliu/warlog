@@ -3,14 +3,13 @@ import {dvaStormReceipt} from './sim41-dva-storm.js'
 import {dvaSteelScopes,dvaSteelReceipt} from './sim41-dva-steel-barrage.js'
 import {armLuciusBreakSpeed,luciusBreakSpeedReceipt} from './sim41-lucius-break-speed.js'
 import {armMurphyDeclaration} from './sim41-murphy-tactic-declaration.js'
-import {applyMurphyBase,isMurphyBaseCarry} from './sim41-murphy-base-barrier.js'
+import {applyMurphyBaseTop,isMurphyBaseTopCarry} from './sim41-murphy-base-barrier.js'
 import {armLuciusAidParent} from './sim41-lucius-aid-parent.js'
 import {linkCarlieFollowup} from './sim41-carlie-followup.js'
 import {projectV41CarlieLowStar} from './sim41-carlie-low-star.js'
 import {projectV41CarlieInfernoBlazeLowStar} from './sim41-carlie-inferno-blaze-low-star.js'
 import {applyMarshallStageVeto} from './sim41-marshall-stage.js'
 import {linkSwiftPursuit,applySwiftStageVeto,projectV41SwiftLowStar,finalizeV41SwiftLowStar} from './sim41-swift-pursuit.js'
-import {applyMarshallLow,marshallCommandSide,safeMarshallLowBattle,marshallPeerFromSources} from './sim41-marshall-low-command.js'
 import { applySarahSubmax } from './sim41-sarah-ally-amount.js'
 import { williamsTopScopes, williamsTopReceipt } from './sim41-williams-top-window.js'
 import { scarlettArmorScopes, scarlettArmorReceipt } from './sim41-scarlett-armor-amount.js'
@@ -50,13 +49,10 @@ import { mcgregorEw30FirstNormalChanges } from './sim41-mcgregor-ew30-first-norm
 import { mcgregorV41ClockChanges } from './sim41-mcgregor-clock.js'
 import { applyV41McGregorSelfWindow } from './sim41-mcgregor-self-window.js'
 import {adamEwMitigationScopes,adamEwMitigationReceipt,rememberAdamEwExperimentResult} from './sim41-adam-ew-mitigation.js'
-import { applyV41ScarlettSelfEstimate } from './sim41-scarlett-self-estimate.js'
 import { prepareV41ScarlettSelectedShield, scarlettSelfShieldShareReceipt } from './sim41-scarlett-shield-window.js'
 import { applyV41AdamTeamDefenseWindow } from './sim41-adam-team-defense-window.js'
 import { openedMarshallAttackWindows, marshallAttackWindowReceipt } from './sim41-marshall-attack-window.js'
 import { openedMarshallTeamAttackWindows } from './sim41-marshall-team-attack-window.js'
-import { applyWilliamsLow } from './sim41-williams-low-iron-will.js'
-import { applyV41WilliamsBaseIronWill } from './sim41-williams-base-iron-will.js'
 import { applyV41WilliamsOverwhelmSuppression } from './sim41-williams-overwhelm-clock.js'
 import { projectV41WilliamsLowStar } from './sim41-williams-low-star.js'
 import { projectV41LuciusLowStar } from './sim41-lucius-low-star.js'
@@ -78,6 +74,11 @@ import { projectV41SarahAirspaceLowStar } from './sim41-sarah-airspace-low-star.
 import { projectV41WilliamsBaseIronWillLowStar } from './sim41-williams-base-iron-will-low-star.js'
 import { projectV41FionaDoubleTrajectoryLowStar } from './sim41-fiona-base-double-trajectory-low-star.js'
 import { projectV41WilliamsStunBombLowStar } from './sim41-williams-stun-bomb-low-star.js'
+import { projectV41MurphyBaseNormalLowStar } from './sim41-murphy-base-normal-low-star.js'
+import { projectV41WilliamsBaseIronWillFrontLowStar } from './sim41-williams-base-iron-will-front-low-star.js'
+import { projectV41MarshallBaseCommandLowStar, marshallBaseCommandLowStarSafe } from './sim41-marshall-base-command-low-star.js'
+import { projectV41MurphyBaseBarrierLowStar } from './sim41-murphy-base-barrier-low-star.js'
+import { projectV41ScarlettSelfTable } from './sim41-scarlett-self-table.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -299,51 +300,6 @@ function experimentFor(a, b, opts, model = builtinModel4) {
         })
       }
     }
-  }
-  // This tactic is the exact source marker rather than an observed replay.
-  // The buff pool indexes original slots; do not apply on a short roster,
-  // where that indexing could address a support unit instead.
-  if (!isDemo && useBuffs && pair.some(roster=>heroesOf(roster).some(hero=>hero?.id===50007)) &&
-      noModeledTacticSpeedChanges([...lineups,...pair.map(supportOf)])) {
-    for (const [side,roster] of pair.entries()) {
-      const raw=heroesOf(roster)
-      if (lineups[side].length!==5||new Set(raw.map(hero=>hero?.id)).size!==5||
-          !lineups[side].every((u,k)=>u?.army&&u.slot===k+1&&u.id===raw[k]?.id&&
-            (raw[k].unitType==null||raw[k].unitType===1))||
-          raw.filter(hero=>hero?.id===50007).length!==1) continue
-      const openedReport=Array.isArray(opts.openedReports)&&opts.openedReports.length===2?opts.openedReports[side]:undefined
-      lineups[side]=lineups[side].map((unit,i)=>{
-        const lowReports=opts.williamsLowReports??opts.openedReports
-        const low=Array.isArray(lowReports)&&lowReports.length===2&&applyWilliamsLow(roster,lowReports[side],unit,true)
-        if(low){applied.push({side,slot:unit.slot,...low.applied});return low.unit}
-        const next=applyV41WilliamsBaseIronWill(raw[i],unit,{fiveRegularSlots:true,stableTacticSpeed:true,roster,openedReport})
-        if(next.applied)applied.push({side,slot:unit.slot,...next.applied})
-        return next.unit
-      })
-    }
-  }
-  if (!isDemo && useBuffs && Array.isArray(opts.openedReports) &&
-      opts.openedReports.length === 2 && opts.openedReports.some(Boolean) &&
-      pair.some(roster => heroesOf(roster).some(hero => hero?.id === 50026)) &&
-      noModeledTacticSpeedChanges([...lineups, ...pair.map(supportOf)])) {
-    for (const [side, roster] of pair.entries()) {
-      if (!opts.openedReports[side] || lineups[side].length !== 5) continue
-      lineups[side] = lineups[side].map((unit, i) => {
-        const estimate = applyV41ScarlettSelfEstimate(heroesOf(roster)[i], unit,
-          { roster, openedReport: opts.openedReports[side] })
-        if (estimate.applied) applied.push({ side, slot: unit.slot, ...estimate.applied })
-        return estimate.unit
-      })
-    }
-  }
-  const lowCommandReports=opts.marshallLowReports??opts.openedReports, commandSide=marshallCommandSide(pair)
-  if (!isDemo&&useBuffs&&Array.isArray(lowCommandReports)&&lowCommandReports.length===2&&
-      commandSide>=0&&pair.every((p,i)=>marshallPeerFromSources(p,i,lowCommandReports))&&safeMarshallLowBattle(pair,lineups,pair.map(supportOf))) {
-    for (const [j,p] of pair.entries()) lineups[j]=lineups[j].map(u=>{
-      const next=applyMarshallLow(p,lowCommandReports[j],u,j===commandSide)
-      if(!next)return u
-      applied.push({side:j,slot:u.slot,...next.applied});return next.unit
-    })
   }
   // Low-star Dual-string Rocket (501900-501903): a V4.1-only table
   // projection. The lower-star normal has no measured skill-model row, so it
@@ -714,18 +670,78 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   const breakProof=Object.hasOwn(opts,'luciusBreakSpeedReports')?opts.luciusBreakSpeedReports:opts.openedReports
   if(!isDemo&&model?.shields!==0&&useBuffs&&pair.some(p=>p?.heroes?.some(h=>h?.id===50021&&h.weapon===30)))
     armLuciusBreakSpeed(pair,breakProof,lineups)
+  // The five-star base Barrier row 500615 keeps its existing report-gated path;
+  // the zero- to four-star rows are projected table-only below.
   const murphyBaseReports=Object.hasOwn(opts,'murphyBaseReports')?opts.murphyBaseReports:opts.openedReports
   if(!isDemo&&useBuffs&&Array.isArray(murphyBaseReports)&&murphyBaseReports.length===2&&
-     pair.some(p=>p?.heroes?.some(isMurphyBaseCarry))&&noModeledTacticSpeedChanges([...lineups,...pair.map(supportOf)])){
+     pair.some(p=>p?.heroes?.some(isMurphyBaseTopCarry))&&noModeledTacticSpeedChanges([...lineups,...pair.map(supportOf)])){
     for(const [side,p] of pair.entries()){
       if(!murphyBaseReports[side]||lineups[side].length!==5||
          !lineups[side].every((u,k)=>u?.army&&u.slot===k+1&&u.id===p.heroes[k]?.id))continue
       lineups[side]=lineups[side].map(u=>{
-        const next=applyMurphyBase(p,murphyBaseReports[side],u,true)
+        const next=applyMurphyBaseTop(p,murphyBaseReports[side],u,true)
         if(!next)return u
         applied.push({side,...next.applied})
         return next.unit
       })
+    }
+  }
+  // 2026-12-29 fixed-formula ruling: table-only V4.1 projections of the
+  // de-gated base low-star support families and of Murphy base Cannon Fire.
+  // No opened report, peer, opening proof or tactic-speed proof is read. Each
+  // projection abstains when its own family row is already compiled, so the
+  // legacy report-gated paths above and the fitted rows are never doubled.
+  if (!isDemo && useBuffs) {
+    // Murphy base Cannon Fire (500600-500604): weapon 0 only, since EW1
+    // replaces the base family with 500640.
+    for (const [side, roster] of pair.entries()) {
+      const raw = heroesOf(roster)
+      lineups[side] = lineups[side].map((unit, i) => {
+        const trial = projectV41MurphyBaseNormalLowStar(raw[i], unit, i)
+        if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+        return trial.unit
+      })
+    }
+    // Williams base Iron Will zero-, one- and two-star (500710-500712).
+    for (const [side, roster] of pair.entries()) {
+      const raw = heroesOf(roster)
+      lineups[side] = lineups[side].map((unit, i) => {
+        const trial = projectV41WilliamsBaseIronWillFrontLowStar(raw[i], unit, i)
+        if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+        return trial.unit
+      })
+    }
+    // Murphy base Barrier zero- to four-star (500610-500614). An explicit
+    // opening 76051 anywhere on the side vetoes the projection.
+    for (const [side, roster] of pair.entries()) {
+      const raw = heroesOf(roster)
+      lineups[side] = lineups[side].map((unit, i) => {
+        const trial = projectV41MurphyBaseBarrierLowStar(raw[i], unit, i, { sideHeroes: raw })
+        if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+        return trial.unit
+      })
+    }
+    // Scarlett Flame Barrier zero- to four-star self branch (502610-502614).
+    for (const [side, roster] of pair.entries()) {
+      const raw = heroesOf(roster)
+      lineups[side] = lineups[side].map((unit, i) => {
+        const trial = projectV41ScarlettSelfTable(raw[i], unit, i)
+        if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+        return trial.unit
+      })
+    }
+    // Marshall base Command Strategy zero- to four-star (500810-500814).
+    // Code-state safety: abstain when any already compiled skill on either
+    // side writes the live 75151 attack marker or the 75750 tactic-speed stat.
+    if (marshallBaseCommandLowStarSafe([...lineups, ...pair.map(supportOf)])) {
+      for (const [side, roster] of pair.entries()) {
+        const raw = heroesOf(roster)
+        lineups[side] = lineups[side].map((unit, i) => {
+          const trial = projectV41MarshallBaseCommandLowStar(raw[i], unit, i)
+          if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+          return trial.unit
+        })
+      }
     }
   }
   if (!applied.length) return unchangedClocks(candidates.length ? 'stock-clock-drift' : 'unverified-opening-provenance')

@@ -31,3 +31,15 @@ Run under Node 24.24.0:
 - `node tests/sim41-browser.smoke.mjs --locked-ew-stars`: cached synthetic Adam negative and guarded W/L/Swift positive controls with V4 negatives, no live player report or network source.
 
 No new battle-report outcome or model fitting was used. Exact reconciliation and release review remain independent from the prior named standalone review.
+
+## 2026-12-30 update (WL-LOWSTAR-BATCH-A-20261230)
+
+The 2026-12-29 fixed-formula ruling added a table-only projection for Murphy
+base Cannon Fire `500600`–`500604` (a base family, weapon 0 only) and de-gated
+the base support families Williams `500710`–`500712`, Marshall
+`500810`–`500814`, Murphy base Barrier `500610`–`500614` and the Scarlett
+Flame Barrier self branch `502610`–`502614`. Those are base low-star families,
+not EW families: no EW low-star projection is expanded. The guarded census in
+the progress copy is now 115 variants (58 normals, 57 tactics) across fourteen
+heroes. See
+[FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-A.md](FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-A.md).

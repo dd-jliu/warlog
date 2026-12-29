@@ -18,13 +18,16 @@ export const LOW_STAR_MAX_CARRY_SLOT = 8
 
 const positiveInt = n => Number.isSafeInteger(n) && n > 0
 
-export function lowStarActorOK(rawHero, unit, index, { heroId, army } = {}) {
+// requireAttack defaults to true and is only relaxed by buff-only projections
+// whose compiled row never reads attack (ratio 0, enemyCount 0); every other
+// admission condition stays identical.
+export function lowStarActorOK(rawHero, unit, index, { heroId, army, requireAttack = true } = {}) {
   const rawId = own(rawHero, 'id'), hp = own(rawHero, 'hp'), unitType = own(rawHero, 'unitType')
   const level = own(rawHero, 'level')
   return rawId === heroId && unit?.id === heroId &&
     (unitType === undefined || unitType === 1) && unit.target !== false &&
     Number.isFinite(hp) && hp > 0 && hp === unit.hp &&
-    Number.isFinite(unit.attack) && unit.attack > 0 &&
+    (!requireAttack || (Number.isFinite(unit.attack) && unit.attack > 0)) &&
     Number.isSafeInteger(unit.slot) && unit.slot >= 1 && unit.slot <= 5 && unit.slot === index + 1 &&
     unit.army === army && unit.gorilla === false &&
     // Guard 2: the original actor's typed hero level has to be a real positive

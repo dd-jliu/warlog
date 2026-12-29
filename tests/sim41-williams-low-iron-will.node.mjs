@@ -8,7 +8,8 @@ import {simulate4WithEngine,simulate4AsyncWithEngine} from '../src/sim41.js'
 import {simulate4 as native} from '../src/sim41-core.js'
 import {applyWilliamsLow,openedWilliamsLow,isWilliamsLowEstimate} from '../src/sim41-williams-low-iron-will.js'
 import {v41BrowserWilliamsLowReport} from '../src/sim41-browser-opening.js'
-import {simulationScheduleStatus,v41WilliamsBaseIronWillNotes} from '../src/sim41-basic-star-output.js'
+import {simulationScheduleStatus,v41WilliamsBaseIronWillNotes,v41WilliamsBaseIronWillFrontLowStarNotes} from '../src/sim41-basic-star-output.js'
+import {isWilliamsBaseIronWillFrontLowStarReceipt} from '../src/sim41-williams-base-iron-will-front-low-star.js'
 import {skillName} from '../src/dict/skillnames.js'
 import {skillModel} from '../src/dict/skillmodel.js'
 import {noModeledTacticSpeedChanges} from '../src/sim41-marshall-tactic-clock.js'
@@ -17,6 +18,9 @@ import {TAKEN_STATE_EXPONENT} from '../src/buffmodel.js'
 const ids=[500710,500711], opt={engineVersion:'v4.1',trace:true,support:true}
 const m={...builtinModel4,buffs:1,shields:0,counter:0,defScale:0,scale:0,spread:0,cap:25,seed:19}
 const visible=r=>r.engineExperiment.applied.filter(isWilliamsLowEstimate)
+// The engine now uses the table-only projection; the report-gated estimate is
+// still exported and unit-tested, but no longer wired into V4.1.
+const table=r=>r.engineExperiment.applied.filter(isWilliamsBaseIronWillFrontLowStarReceipt)
 const casts=(r,id,side)=>r.trace.filter(e=>e.side===side&&e.skillId===id).map(e=>[e.t,e.hits])
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b)
 function fixture(star=0,side=0,cfg={}){
@@ -36,15 +40,17 @@ test('both exact low ranks actually cast in public Alpha only; accurate localize
   assert.equal(v41BrowserWilliamsLowReport(x.target,x.report),x.report)
   assert.ok(v41BrowserWilliamsLowReport(x.target,x.normal,x.b));assert.equal(v41BrowserWilliamsLowReport(x.target,x.normal),null)
   const out=simulate4WithEngine(...x.pair,m,2,x.opts),stock=simulate4(...x.pair,m,2,opt)
-  const rs=visible(out);assert.equal(rs.length,1);const row=rs[0]
-  assert.deepEqual([row.side,row.slot,row.skillId,row.markerId,row.defenseBps,row.windowMs,row.reportVerified],[side,x.slot,x.id,x.id,star?2550:1550,6000,false])
+  assert.equal(visible(out).length,0)
+  const rs=table(out);assert.equal(rs.length,1);const row=rs[0]
+  assert.deepEqual([row.side,row.slot,row.skillId,row.buffId,row.defenseBps,row.buffDurationMs,row.clockMs,row.reportVerified],[side,x.slot,x.id,x.id,star?2550:1550,6000,clock,false])
   assert.deepEqual(casts(out,x.id,side),[[clock,[]],[clock*2,[]]]);assert.deepEqual(casts(stock,x.id,side),[])
   const entry=simulationScheduleStatus(x.pair,out.engineExperiment)[side][x.slot-1]
   assert.ok(entry.scheduled&&!entry.omitted.includes(x.id))
-  for(const [lang,re]of [['en',/6 seconds/],['zh',/6 秒/],['de',/6 Sekunden/]])assert.match(v41WilliamsBaseIronWillNotes(rs,lang,skillName)[0],re)
+  for(const [lang,re]of [['en',/6 seconds/],['zh',/6 秒/],['de',/6 Sekunden/]])assert.match(v41WilliamsBaseIronWillFrontLowStarNotes(rs,lang)[0],re)
   assert.deepEqual(await simulate4AsyncWithEngine(...x.pair,m,2,x.opts),out)
   for(const v of ['v4',undefined])assert.deepEqual(simulate4WithEngine(...x.pair,m,2,{...x.opts,engineVersion:v}),stock)
-  assert.deepEqual(casts(simulate4WithEngine(...x.pair,m,1,opt),x.id,side),[])
+  // No opened report is needed: the table-only run casts on the same clock.
+  assert.deepEqual(casts(simulate4WithEngine(...x.pair,m,1,opt),x.id,side),[[clock,[]],[clock*2,[]]])
  }
 })
 test('paired synthetic hits bracket two grants, exact expiry, live recipients, and front survival on both sides',()=>{
@@ -103,11 +109,12 @@ test('dynamic tactic-speed writers on enemy originals or their drone prevent the
   if(id===700105)x.pair[1].droneUnit={id:1000,attack:10000,skills:[entry]}
   else x.pair[1].heroes[0].skills=[entry]
   const model=skillModel[id],saved=model.buffs
-  assert.equal(visible(simulate4WithEngine(...x.pair,m,1,x.opts)).length,1)
+  assert.equal(table(simulate4WithEngine(...x.pair,m,1,x.opts)).length,1)
   try {
    model.buffs={...saved,900001:{effects:{75750:{value:.1}},on:id===700105?{ally:1}:{self:1},durationMs:5000,perCast:1,n:1,allySlots:{1:1},enemySlots:{}}}
    assert.equal(noModeledTacticSpeedChanges([...x.pair.map(lineUp4),...x.pair.map(supportOf)]),false,String(id))
-   assert.equal(visible(simulate4WithEngine(...x.pair,m,1,x.opts)).length,0,String(id))
+   // The table-only projection reads no modeled tactic-speed writer.
+   assert.equal(table(simulate4WithEngine(...x.pair,m,1,x.opts)).length,1,String(id))
   } finally {model.buffs=saved}
  }
 })

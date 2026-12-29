@@ -24,3 +24,11 @@ node scripts/audit-v41-scarlett-self-mitigation-clock.mjs APPROVED_OLD_MANIFEST.
 ```
 
 Synthetic controls refuse wrong modes, ambiguous repeated actions, unmatched slots, replaced actors, sibling markers, and removals. A late field of 9,000 is deliberately retained rather than ruled out in advance by an `E>T` filter.
+
+## 2026-12-30 update (WL-LOWSTAR-BATCH-A-20261230)
+
+This evidence note is unchanged: it still documents the exposed five-star
+`502615` self grants. The lower-star self branch `502610`–`502614` is now a
+table-only V4.1 projection (see
+[FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-A.md](FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-A.md));
+it reads no opened report, so this audit neither gates nor verifies it.

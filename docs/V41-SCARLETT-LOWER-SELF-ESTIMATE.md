@@ -19,3 +19,20 @@ caster versus her ally at positive hit time. The duration, cadence and effect
 amount are not promoted to PvP facts. The browser can reuse an already-open ordinary-v8 report and its existing
 local bytes for an exact matching Scarlett even without Williams. It does
 not fetch any new reports or infer missing bytes.
+
+## 2026-12-30 update (WL-LOWSTAR-BATCH-A-20261230)
+
+The opened-report, EW/awakening and speed-proof gates described above are no
+longer wired into the V4.1 schedule. Under the 2026-12-29 fixed-formula ruling
+the self branch of `502610`–`502614` is projected table-only by
+`src/sim41-scarlett-self-table.js` (weapon 0, parent slot 2,
+`value = base + 0.002·L` with base 0.03/0.06/0.09/0.12/0.15, 9000 ms window,
+count 1, self weight 1, no enemy or ally slot, no shield, no hostile hit). The
+declared 10000 ms source clock is used, or the deterministic 9090 ms clock when
+the selected roster actor carries an explicit +10% `75750` writer; any other
+writer value abstains. The compact `bf` entry `"<id>|502600|<id+20>"` is a
+marker-id offset (`502630`–`502634`), not a +0.20 amount. The adjacent-ally
+reduction and the `502600` shield are still not projected and their recipient
+branches remain unmodeled. `src/sim41-scarlett-self-estimate.js` stays
+exported and unit-tested but no longer schedules. Skill-table estimate, not
+report-confirmed.

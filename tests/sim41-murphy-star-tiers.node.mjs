@@ -12,6 +12,7 @@ import {skillOf} from '../src/skillmodel.js'
 import {skillName} from '../src/dict/skillnames.js'
 import {hasMurphyFittedDamageModel,isMurphyLowStarReceipt,murphyLowStarNotes,murphyLowStarFactor,projectV41MurphyLowStar} from '../src/sim41-murphy-low-star.js'
 import {simulationScheduleStatus,v41MurphyLowStarNotes} from '../src/sim41-basic-star-output.js'
+import {isMurphyBaseNormalLowStarReceipt} from '../src/sim41-murphy-base-normal-low-star.js'
 
 const HERO=50006,FIVE=500645
 const ids=[50009,50022,50021,50014,50010,50016,50017,50014,50012,50008]
@@ -494,7 +495,17 @@ test('charge children 500660-500663 keep their existing inert timers and 500641 
  assert.equal(res.trace.filter(e=>e.heroId===HERO&&e.skillId===500663).every(e=>e.hits.length===0),true)
 })
 
-test('base 500600-500605 (WL-425 scope) and other Murphy families are untouched',()=>{
+test('base 500600-500605 at EW1 and other Murphy families are untouched by the EW low-star module',()=>{
+ // The base rows are projected by the separate base-normal table module
+ // (sim41-murphy-base-normal-low-star.js) at weapon 0 only; at EW1 the base
+ // family is replaced by 500640 and nothing is projected here.
+ for(let star=0;star<=4;star++){
+  const id=500600+star,r=rowOf(id)
+  const res=run(fixture({star,rank:r.nr,rows:[[id,r.ml,1]],ew:0}))
+  assert.equal(receipt(res,0),undefined,'base '+id)
+  assert.equal(res.engineExperiment.applied.some(isMurphyLowStarReceipt),false,'base '+id)
+  assert.ok(res.engineExperiment.applied.some(isMurphyBaseNormalLowStarReceipt),'base '+id)
+ }
  for(let star=0;star<=5;star++){
   const id=500600+star,r=rowOf(id)
   const f=fixture({star,rank:r.nr,rows:[[id,r.ml,1]]})

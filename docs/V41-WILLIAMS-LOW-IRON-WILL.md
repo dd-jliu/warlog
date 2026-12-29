@@ -36,3 +36,19 @@ node tests/sim41-browser.smoke.mjs --williams-low
 ```
 
 All inputs to those checks are generated locally. The browser check exercises cached originals, both selectors, three languages and five 500-battle runs. It verifies there are no fresh report requests.
+
+## 2026-12-30 update (WL-LOWSTAR-BATCH-A-20261230)
+
+The report / peer / opening-speed gates described above are no longer wired
+into the V4.1 schedule. Under the 2026-12-29 fixed-formula ruling the zero- and
+one-star rows `500710` / `500711` are projected table-only by
+`src/sim41-williams-base-iron-will-front-low-star.js` together with the
+two-star row `500712` (weapon 0–9, parent slot 2, stat 75251, front slots 1
+and 2, count 2, self weight 0). The amounts (1500 + 50·L and 2500 + 50·L bps)
+and windows (6000 ms) are unchanged; the declared 10000 ms source clock is
+used, or the deterministic 9090 ms clock when the selected roster actor
+carries an explicit +10% `75750` writer. No opened report, awakening field,
+modeled tactic-speed writer or regular-slot proof is read.
+`src/sim41-williams-low-iron-will.js` stays exported and unit-tested but no
+longer schedules. The projection abstains when a `500710` / `500750` / `500770`
+group row is already compiled. Skill-table estimate, not report-confirmed.

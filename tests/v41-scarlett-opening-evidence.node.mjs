@@ -5,6 +5,11 @@ import { toPlayer } from '../src/players.js'
 import { openedScarlettFlameBarrierEvidence as proof } from '../src/sim41-scarlett-opening-evidence.js'
 
 import { make, carry, speed, float, identity, scalar, cd } from '../scripts/fixtures/gold17-support-opening.mjs'
+// The 2026-12-29 fixed-formula ruling de-gated the Scarlett self branch: the
+// engine now uses the table-only projection (no opened report, no speed proof).
+const { projectV41ScarlettSelfTable, isV41ScarlettSelfTableReceipt } = await import('../src/sim41-scarlett-self-table.js')
+const { isWilliamsBaseIronWillFrontLowStarReceipt } = await import('../src/sim41-williams-base-iron-will-front-low-star.js')
+const { v41ScarlettSelfTableNotes } = await import('../src/sim41-basic-star-output.js')
 const decode = b => read(b, { openingWire: true })
 test('binds original base Flame Barrier ranks and legal skill levels on both sides', () => {
   for (const [star, level] of [1, 1, 5, 10, 20].entries()) {
@@ -56,35 +61,57 @@ test('does not trust coherent edits to the decoded actor and its derived lineup'
   }
 })
 
-test('Alpha schedules only self-reduction with immutable original bytes', async () => {
+test('Alpha schedules the table-only self reduction without any opened report', async () => {
   const { builtinModel4, lineUp4 } = await import('../src/sim4.js')
   const { simulate4WithEngine, simulate4AsyncWithEngine } = await import('../src/sim41.js')
-  const { applyV41ScarlettSelfEstimate, isV41ScarlettSelfEstimate } = await import('../src/sim41-scarlett-self-estimate.js')
-  const { v41ScarlettSelfEstimateNotes } = await import('../src/sim41-scarlett-shield-output.js')
   const model = { ...builtinModel4, buffs: 1, spread: 0, cap: 19, seed: 777 }
   for (const j of [0, 9]) {
     const r = decode(make({ j })), pair = r.sides.map((_, side) => toPlayer(r, side))
     const side = Math.floor(j/5), slot = j%5+1, roster = pair[side], raw = roster.heroes[slot-1]
     const stock = lineUp4(roster)[slot-1]
-    const direct = applyV41ScarlettSelfEstimate(raw, stock, { roster, openedReport: r })
+    const direct = projectV41ScarlettSelfTable(raw, stock, slot-1)
+    assert.equal(direct.reason, null)
     assert.deepEqual(direct.unit.res, stock.res)
     const skill = direct.unit.skills.at(-1), [buff] = skill.buffs
     assert.deepEqual([skill.id, skill.at, skill.every, skill.shield, skill.enemyCount], [502614, 9090, 9090, null, 0])
     assert.deepEqual([...buff.effects], [[76050, .19]])
     assert.deepEqual([buff.selfWeight, buff.every, buff.slots.size, buff.onEnemy], [1, 9000, 0, false])
+    // A second call on the same unit abstains (idempotency).
+    assert.equal(projectV41ScarlettSelfTable(raw, direct.unit, slot-1).receipt, null)
     const opts = { trace: true, engineVersion: 'v4.1', openedReports: [r, r] }
     const alpha = simulate4WithEngine(...pair, model, 2, opts)
-    assert.equal(alpha.engineExperiment.applied.filter(isV41ScarlettSelfEstimate).length, 1)
+    const rows = alpha.engineExperiment.applied.filter(isV41ScarlettSelfTableReceipt)
+    assert.equal(rows.length, 1)
+    assert.deepEqual([rows[0].side, rows[0].slot, rows[0].skillId, rows[0].skillLv, rows[0].buffAmount,
+      rows[0].durationMs, rows[0].firstMs, rows[0].repeatMs, rows[0].openingCooldownBps,
+      rows[0].evidence, rows[0].reportVerified, rows[0].sourceVersion],
+      [side, slot, 502614, 20, .19, 9000, 9090, 9090, 1000, 'skill-table-estimate', false, '1.0.328'])
     assert.deepEqual(await simulate4AsyncWithEngine(...pair, model, 2, opts, {pause:async()=>{}}), alpha)
-    for (const locale of ['zh','en','de']) assert.equal(v41ScarlettSelfEstimateNotes(alpha.engineExperiment.applied,locale).length, 1)
+    for (const locale of ['zh','en','de']) assert.equal(v41ScarlettSelfTableNotes(alpha.engineExperiment.applied,locale).length, 1)
     assert.deepEqual(simulate4WithEngine(...pair, model, 2, {...opts, engineVersion:'v4'}),
       simulate4WithEngine(...pair, model, 2, {...opts, engineVersion:'v4', openedReports:undefined}))
-    for (const noProof of [undefined, [structuredClone(r), structuredClone(r)]]) {
+    // No opened report is read: every report variant gives the identical result.
+    for (const noProof of [undefined, [], [null, null], [structuredClone(r), structuredClone(r)]]) {
       const result = simulate4WithEngine(...pair, model, 2, {...opts, openedReports:noProof})
-      assert.equal(result.engineExperiment.applied.some(isV41ScarlettSelfEstimate), false)
+      assert.deepEqual(result, alpha)
     }
     const noBuff = simulate4WithEngine(...pair, {...model,buffs:0}, 2, opts)
-    assert.equal(noBuff.engineExperiment.applied.some(isV41ScarlettSelfEstimate), false)
+    assert.equal(noBuff.engineExperiment.applied.some(isV41ScarlettSelfTableReceipt), false)
+  }
+  // The declared 10000 ms clock is used when the actor carries no explicit
+  // +10% tactic-speed writer; a zero writer keeps 10000 ms as well.
+  for (const [effect, clock] of [[speed(float(2, 0), 75750), 10000], [[], 10000]]) {
+    const r = decode(make({ j: 0, effect })), pair = r.sides.map((_, side) => toPlayer(r, side))
+    const result = simulate4WithEngine(...pair, model, 2, { trace: true, engineVersion: 'v4.1' })
+    const [row] = result.engineExperiment.applied.filter(isV41ScarlettSelfTableReceipt)
+    assert.ok(row); assert.deepEqual([row.firstMs, row.repeatMs, row.openingCooldownBps], [clock, clock, 0])
+  }
+  // An explicit writer that is not exactly +10% abstains.
+  for (const effect of [speed(float(2, .10002), 75750), speed(float(2, .2), 75750),
+    [...speed(float(2, .1), 75750), ...speed(float(2, 0), 75750)]]) {
+    const r = decode(make({ j: 0, effect })), pair = r.sides.map((_, side) => toPlayer(r, side))
+    const result = simulate4WithEngine(...pair, model, 2, { trace: true, engineVersion: 'v4.1' })
+    assert.equal(result.engineExperiment.applied.some(isV41ScarlettSelfTableReceipt), false)
   }
 })
 
@@ -97,7 +124,6 @@ test('only the living caster takes less physical and energy damage, with exact e
   const { builtinModel4, lineUp4 } = await import('../src/sim4.js')
   const { simulate4: nativeAlpha } = await import('../src/sim41-core.js')
   const { TAKEN_STATE_EXPONENT } = await import('../src/buffmodel.js')
-  const { applyV41ScarlettSelfEstimate } = await import('../src/sim41-scarlett-self-estimate.js')
   const flags={...builtinModel4,buffs:1,shields:1,cap:19,spread:0,scale:0,counter:0,defScale:0,seed:1397}
   const opts={trace:true}
 
@@ -110,7 +136,7 @@ test('only the living caster takes less physical and energy damage, with exact e
       const hitter=stock[1-side][0], basic=hitter.skills[0]
       hitter.skills=packets.map(([at,gross])=>({...basic,at,every:Infinity,ratio:gross/hitter.attack,
         enemyCount:2,slots:{1:1,2:1},gorilla:0,rule:null,state:{dealt:1,taken:1,staticDealt:1,countered:0}}))
-      const newSkill=applyV41ScarlettSelfEstimate(raw,focus,{roster:home,openedReport:r}).unit
+      const newSkill=projectV41ScarlettSelfTable(raw,focus,1).unit
       const next=stock.map((units,j)=>j===side?units.map((u,i)=>i===1?newSkill:u):units)
       const run=lineups=>nativeAlpha(...pair,flags,1,{...opts,demoLineups:lineups})
       const old=run(stock), changed=run(next), factor=Math.pow(1-.19,TAKEN_STATE_EXPONENT)
@@ -134,33 +160,30 @@ test('only the living caster takes less physical and energy damage, with exact e
 })
 
 
-test('modeled opposing cooldown speed refuses the Scarlett estimate', async () => {
+test('modeled opposing cooldown speed no longer refuses the table-only Scarlett projection', async () => {
   const { builtinModel4, lineUp4 } = await import('../src/sim4.js')
   const { simulate4WithEngine } = await import('../src/sim41.js')
   const { skillOf } = await import('../src/skillmodel.js')
-  const { isV41ScarlettSelfEstimate } = await import('../src/sim41-scarlett-self-estimate.js')
   const r = decode(make()), roster = toPlayer(r, 0)
   const foil = { heroes: [hero(50016, [strikeCarry(501645,30)])] }
   const opts = { engineVersion:'v4.1', openedReports:[r,null] }
   const model = {...builtinModel4,buffs:1,cap:19,seed:777}
-  const run = () => simulate4WithEngine(roster,foil,model,1,opts).engineExperiment.applied.some(isV41ScarlettSelfEstimate)
+  const run = () => simulate4WithEngine(roster,foil,model,1,opts).engineExperiment.applied.some(isV41ScarlettSelfTableReceipt)
   assert.equal(run(),true)
   const live = skillOf(501645), saved = live.buffs
   live.buffs = {...saved,999001:{durationMs:1000,n:1,on:{self:1},perCast:1,allySlots:{},effects:{75750:{value:.2}}}}
   try {
     assert.ok(lineUp4(foil)[0].skills[0].buffs.some(buff=>buff.effects.has(75750)))
-    assert.equal(run(),false)
+    // The table-only projection reads no modeled cooldown-speed writer.
+    assert.equal(run(),true)
   } finally { live.buffs=saved }
   assert.equal(run(),true)
 })
-
 test('the browser can reuse already-open original bytes for Scarlett without Williams',async()=>{
   const { v41BrowserOpenedReport } = await import('../src/sim41-browser-opening.js')
   const { restoreSimulationInputs } = await import('../src/players.js')
   const { builtinModel4 } = await import('../src/sim4.js')
   const { simulate4WithEngine } = await import('../src/sim41.js')
-  const { isV41ScarlettSelfEstimate } = await import('../src/sim41-scarlett-self-estimate.js')
-  const { isV41WilliamsBaseIronWill } = await import('../src/sim41-williams-base-iron-will.js')
   const model = {...builtinModel4,buffs:1,cap:19,seed:777}
   for(const side of [0,1]) {
     const j=side*5
@@ -172,26 +195,33 @@ test('the browser can reuse already-open original bytes for Scarlett without Wil
       const typed=v41BrowserOpenedReport(sides[side],r,supplied)
       const openedReports=side===0?[typed,null]:[null,typed]
       const estimates=simulate4WithEngine(...sides,model,1,{engineVersion:'v4.1',openedReports}).engineExperiment.applied
-      return {estimated:estimates.some(isV41ScarlettSelfEstimate),
-        williams:estimates.some(isV41WilliamsBaseIronWill),reparsed:typed!==r}
+      return {estimated:estimates.some(isV41ScarlettSelfTableReceipt),
+        williams:estimates.some(isWilliamsBaseIronWillFrontLowStarReceipt),reparsed:typed!==r}
     }
+    // The table-only projections read no opened report and no browser bytes:
+    // the selected roster alone decides. Only the Williams two-star carry
+    // (rank 12) adds a second projection.
     assert.deepEqual(probe({williamsRank:12}),{estimated:true,williams:true,reparsed:true})
-    for(const option of ['missing','invalid'])
-      assert.deepEqual(probe({williamsRank:12},option),{estimated:false,williams:false,reparsed:false})
+    for(const option of ['original','missing','invalid'])
+      assert.deepEqual(probe({williamsRank:12},option),{estimated:true,williams:true,reparsed:option==='original'})
     for(const rank of [null,10,16])
       assert.deepEqual(probe({williamsRank:rank}),{estimated:true,williams:false,reparsed:true})
     for(const mode of [8,24]) for(const option of ['missing','invalid'])
-      assert.deepEqual(probe({mode},option),{estimated:false,williams:false,reparsed:false})
-    assert.deepEqual(probe({mode:24}),{estimated:false,williams:false,reparsed:false})
+      assert.deepEqual(probe({mode},option),{estimated:true,williams:false,reparsed:false})
+    assert.deepEqual(probe({mode:24}),{estimated:true,williams:false,reparsed:false})
+    // Scarlett has no exclusive-weapon override for this family: weapon 0 only.
     assert.deepEqual(probe({opening:identity(1,0,0)}),{estimated:false,williams:false,reparsed:false})
-    assert.deepEqual(probe({effect:[]}),{estimated:false,williams:false,reparsed:false})
-    assert.deepEqual(probe({fields:[...scalar(2,150),...scalar(10,21)]}),{estimated:false,williams:false,reparsed:false})
-    assert.deepEqual(probe({},'original',p=>{p.heroes[0].hp++}),{estimated:false,williams:false,reparsed:false})
+    assert.deepEqual(probe({effect:[]}),{estimated:true,williams:false,reparsed:false})
+    assert.deepEqual(probe({fields:[...scalar(2,150),...scalar(10,21)]}),{estimated:true,williams:false,reparsed:false})
+    // An edited selected roster is no longer the report's own projection, so the
+    // browser helper does not reparse it; the table-only projection still reads
+    // only the selected roster.
+    assert.deepEqual(probe({},'original',p=>{p.heroes[0].hp++}),{estimated:true,williams:false,reparsed:false})
     assert.deepEqual(probe({},'original',p=>{[p.heroes[0],p.heroes[2]]=[p.heroes[2],p.heroes[0]]}),
-      {estimated:false,williams:false,reparsed:false})
-    assert.equal(probe({williamsRank:12,mode:24}).estimated,false)
-    assert.equal(probe({williamsRank:12},'original',p=>{p.heroes[0].hp++}).estimated,false)
-    assert.equal(probe({williamsRank:12},'original',p=>{[p.heroes[0],p.heroes[2]]=[p.heroes[2],p.heroes[0]]}).estimated,false)
+      {estimated:true,williams:false,reparsed:false})
+    assert.equal(probe({williamsRank:12,mode:24}).estimated,true)
+    assert.equal(probe({williamsRank:12},'original',p=>{p.heroes[0].hp++}).estimated,true)
+    assert.equal(probe({williamsRank:12},'original',p=>{[p.heroes[0],p.heroes[2]]=[p.heroes[2],p.heroes[0]]}).estimated,true)
   }
 })
 

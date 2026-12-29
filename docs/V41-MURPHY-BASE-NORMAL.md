@@ -41,3 +41,23 @@ base Ironclad Barrier family `500610–500615`. The exact EW normal had
 94 phase-1 and 88 phase-2 owner/action rows. These are row counts, not
 matched cast/impact pairs or inferred misses; no winners were inspected.
 Use an exact non-EW carry, not those EW rows, for the release check above.
+
+## 2026-12-30 update (WL-LOWSTAR-BATCH-A-20261230)
+
+The text above describes the state before the 2026-12-29 fixed-formula ruling.
+Base Cannon Fire `500600`–`500604` is now a V4.1-only table projection
+(`src/sim41-murphy-base-normal-low-star.js`, weapon 0 only, since EW1 replaces
+`500600` with `500640`). It is compiled from its declared star tier on the
+declared 1600 / 1600 ms source clock, with ratio
+`1.2207 × (declared dr / 3.7)` taken from the fitted EW donor `500645`, whose
+slot / Gorilla weights and buff state are inherited (`rule: null`). No buff,
+shield, child or marker is projected. The donor `500645` and the EW rows
+`500640`–`500645` are unchanged, and the projection abstains when any of them
+or a base row is already compiled, on donor-fit or dictionary drift, and on a
+positive or unknown weapon.
+
+Disclosures: the recipient distribution is inherited from the EW donor and was
+not validated for the base rows, and there is no base native positive cohort.
+This is a skill-table estimate, not report-confirmed. See
+[FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-A.md](FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-A.md)
+and `tests/v41-murphy-base-normal-low-star.node.mjs`.

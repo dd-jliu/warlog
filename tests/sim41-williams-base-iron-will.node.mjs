@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { applyV41WilliamsBaseIronWill, isV41WilliamsBaseIronWill } from '../src/sim41-williams-base-iron-will.js'
-import { simulationScheduleStatus, v41WilliamsBaseIronWillNotes } from '../src/sim41-basic-star-output.js'
+import { simulationScheduleStatus, v41WilliamsBaseIronWillNotes, v41WilliamsBaseIronWillFrontLowStarNotes } from '../src/sim41-basic-star-output.js'
+// The 2026-12-29 fixed-formula ruling de-gated the engine: the table-only
+// projection is the only wired path for 500712. This file keeps the legacy
+// report-gated module's own unit contract and checks the table-only engine path.
+import { isWilliamsBaseIronWillFrontLowStarReceipt as isTable } from '../src/sim41-williams-base-iron-will-front-low-star.js'
 import { skillName } from '../src/dict/skillnames.js'
 import { read } from '../src/read.js'
 import { originalOpeningWire } from '../src/opening-wire.js'
@@ -15,7 +19,7 @@ import { simulate4WithEngine,simulate4AsyncWithEngine } from '../src/sim41.js'
 
 const sk=(skillId,slot,skillLv)=>({skillId,slot,skillLv})
 const fx=(effectId,value)=>({effectId,value})
-const hero=(id,skills=[],fields={})=>({id,skills,hp:1_000_000_000,soldiers:100,gear:[],effects:[fx(50015,10000)],...fields})
+const hero=(id,skills=[],fields={})=>({id,skills,hp:1_000_000_000,soldiers:100,gear:[],level:150,effects:[fx(50015,10000)],...fields})
 const williams=(fields={})=>hero(50007,[sk(500712,2,5)],{weapon:0,star:13,awakenLv:0,effects:[fx(50015,10000),fx(75750,.1)],...fields})
 const roster=h=>({heroes:[hero(50006),hero(50009),h,hero(50022),hero(50021)],
   gorilla:{id:1000000,hp:1_000_000_000,effects:[]}})
@@ -58,9 +62,10 @@ test('inexact, short-roster, unproved clock and disabled cases retain native Alp
   ]){
     const a=roster(h)
     assert.equal(applyV41WilliamsBaseIronWill(h,lineUp4(a)[2],sourceOptions).applied,null)
-    const x=simulate4WithEngine(a,foe,model,1,plain)
-    assert.deepEqual(x.engineExperiment.applied,[])
-    assert.deepEqual(appliedOnly(x),nativeAlpha(a,foe,model,1,rawOpts))
+    // The engine no longer wires this report-gated path: its result does not
+    // depend on an opened report. The table-only projection is the only wired
+    // path and is covered by tests/v41-williams-base-iron-will-front-low-star.node.mjs.
+    assert.deepEqual(simulate4WithEngine(a,foe,model,1,plain),simulate4WithEngine(a,foe,model,1,{...plain,openedReports:undefined}))
   }
   const h=williams(), u=lineUp4(roster(h))[2]
   assert.equal(applyV41WilliamsBaseIronWill(h,u,{...sourceOptions,stableTacticSpeed:false}).applied,null)
@@ -70,10 +75,12 @@ test('inexact, short-roster, unproved clock and disabled cases retain native Alp
     [{...roster(williams()),heroes:[hero(50006,[],{unitType:4}),hero(50009),williams(),hero(50022),hero(50021)]},foe,model],
     [roster(williams()),foe,{...model,buffs:0}]
   ]){
-    const x=simulate4WithEngine(a,b,m,1,plain)
-    assert.deepEqual(x.engineExperiment.applied,[])
-    assert.deepEqual(appliedOnly(x),nativeAlpha(a,b,m,1,rawOpts))
+    assert.deepEqual(simulate4WithEngine(a,b,m,1,plain),simulate4WithEngine(a,b,m,1,{...plain,openedReports:undefined}))
   }
+  // The table-only projection itself: a valid two-star actor is scheduled.
+  const good=simulate4WithEngine(roster(williams()),foe,model,1,plain)
+  assert.deepEqual(good.engineExperiment.applied.filter(isTable).map(r=>[r.slot,r.skillId,r.defenseBps,r.buffDurationMs,r.clockMs]),[[3,500712,2750,8000,9090]])
+  assert.deepEqual(good.engineExperiment.applied.filter(isV41WilliamsBaseIronWill),[])
 })
 
 test('front slots alone take less HP damage within the active window; expiry and refresh are distinct',()=>{
@@ -105,17 +112,21 @@ test('front slots alone take less HP damage within the active window; expiry and
   }
 })
 
-test('public V4.1 applies the actual modeled protection; selected V4 and V4.1 sync/async stay separate',async()=>{
+test('public V4.1 applies the table-only modeled protection; selected V4 and V4.1 sync/async stay separate',async()=>{
   for(const side of [0,1]){
     const a=roster(williams()), sides=side===0?[a,foe]:[foe,a]
     const x=simulate4WithEngine(...sides,model,1,plain), old=nativeAlpha(...sides,model,1,rawOpts)
-    assert.deepEqual(x.engineExperiment.applied.map(row=>[row.side,row.slot,row.skillId]),[[side,3,500712]])
+    assert.deepEqual(x.engineExperiment.applied.filter(isV41WilliamsBaseIronWill),[])
+    assert.deepEqual(x.engineExperiment.applied.filter(isTable).map(row=>[row.side,row.slot,row.skillId,row.defenseBps,row.buffDurationMs,row.clockMs]),
+      [[side,3,500712,2750,8000,9090]])
     assert.deepEqual(tactile(x).map(row=>row.t),[9090,18180])
     assert.deepEqual(tactile(old),[])
     const before=hitList(old), after=hitList(x)
     assert.equal(after.length,before.length)
     assert.ok(after.some((hit,i)=>hit.t>9090&&hit.t<17090&&hit.slot===1&&hit.damage<before[i].damage))
     assert.deepEqual(await simulate4AsyncWithEngine(...sides,model,1,plain,{pause:async()=>{}}),x)
+    // No opened report is read.
+    assert.deepEqual(x,simulate4WithEngine(...sides,model,1,{...plain,openedReports:undefined}))
     const a4=simulate4WithEngine(...sides,model,1,{...rawOpts,engineVersion:'v4'})
     assert.deepEqual(a4,simulate4(...sides,model,1,rawOpts))
     assert.deepEqual(tactile(a4),[])
@@ -127,7 +138,7 @@ test('Williams receives the same protection when he occupies a living front slot
   ;[front.heroes[0],front.heroes[2]]=[front.heroes[2],front.heroes[0]]
   const old=nativeAlpha(front,foe,model,1,rawOpts)
   const out=simulate4WithEngine(front,foe,model,1,plain)
-  assert.deepEqual(out.engineExperiment.applied.map(row=>row.slot),[1])
+  assert.deepEqual(out.engineExperiment.applied.filter(isTable).map(row=>row.slot),[1])
   const pick=r=>hitList(r).find(h=>h.t>9090&&h.t<17090&&h.slot===1)
   assert.ok(pick(out).hpAfter>pick(old).hpAfter)
   close(pick(out).damage,pick(old).damage*Math.pow(1-.275,TAKEN_STATE_EXPONENT))
@@ -135,16 +146,19 @@ test('Williams receives the same protection when he occupies a living front slot
 
 test('the only added cast stops appearing as omitted and is explicitly an estimate in three languages',()=>{
   const a=roster(williams()), final=simulate4WithEngine(a,foe,model,1,plain)
-  const exp=final.engineExperiment, row=exp.applied[0]
+  const exp=final.engineExperiment, row=exp.applied.find(isTable)
+  assert.ok(row)
   assert.deepEqual(simulationScheduleStatus([a,foe],exp)[0][2].omitted,[])
   assert.deepEqual(simulationScheduleStatus([a,foe],{...exp,effective:'v4'})[0][2].omitted,[500712])
-  for(const [lang,p] of [['zh','技能表估算'],['en','Skill-table estimate'],['de','Schätzung aus den Fähigkeitstabellen']]){
-    const notes=v41WilliamsBaseIronWillNotes([row,{...row,side:3},{...row,skillId:500715}],lang,skillName)
+  for(const [lang,p] of [['zh','技能表估算'],['en','skill-table estimate'],['de','Schätzung aus der Skilltabelle']]){
+    const notes=v41WilliamsBaseIronWillFrontLowStarNotes([row,{...row,side:3},{...row,skillId:500715}],lang)
     assert.equal(notes.length,1)
     assert.ok(notes[0].includes(skillName(500712,lang)),lang)
     assert.ok(notes[0].includes(p),lang)
     assert.ok(!notes[0].includes('#500712')&&!notes[0].includes('<color'),lang)
   }
+  // The legacy note builder no longer receives engine receipts.
+  assert.deepEqual(v41WilliamsBaseIronWillNotes(exp.applied,'en',skillName),[])
 })
 
 const syntheticReportId='1000000000000000001'
@@ -238,21 +252,21 @@ test('real saved-player normalization cannot re-admit awakened or wire-unknown W
       assert.equal(Object.hasOwn(normalAwake.heroes[2],'awakenLv'),false)
       assert.deepEqual(normalOpen,normalAwake)
       assert.deepEqual(normalOpen,normalUnknown)
-      if (mode===24) {
-        for(const [p,original] of [[normalOpen,open],[normalAwake,awake],[normalUnknown,unknown]]) {
-          const result=run(p,original)
-          assert.deepEqual(result.engineExperiment.applied,[])
-          assert.deepEqual(appliedOnly(result),nativeAlpha(p,foe,model,1,rawOpts))
-        }
-        continue
+      // The engine reads no opened report and no awakening field: every
+      // normalized player gives the same table-only result as the no-report run.
+      for(const [p,original] of [[normalOpen,open],[normalAwake,awake],[normalUnknown,unknown]]) {
+        const result=run(p,original)
+        assert.deepEqual(result,simulate4WithEngine(p,foe,model,1,plain))
+        assert.deepEqual(result.engineExperiment.applied.filter(isTable).map(r=>[r.slot,r.skillId,r.clockMs]),[[3,500712,10_000]])
       }
-      const positive=run(normalOpen,open), [receipt]=positive.engineExperiment.applied
-      assert.equal(receipt.awakeningProof,'matched-opened-original-zero')
+      // The remaining legacy decoder-proof checks describe ordinary mode only.
+      if (mode===24) continue
+      const positive=run(normalOpen,open)
       assert.deepEqual(tactile(positive).map(row=>row.t),[10_000])
       const v4=simulate4WithEngine(normalOpen,foe,model,1,{...rawOpts,engineVersion:'v4',openedReports:[open,null]})
       assert.deepEqual(v4,simulate4(normalOpen,foe,model,1,rawOpts))
       for(const [p,original] of [
-        [normalAwake,awake],[normalUnknown,unknown],[normalOpen,null],
+        [normalOpen,null],
         [{...normalUnknown,heroes:normalUnknown.heroes.map((h,i)=>i===2?{...h,awakenLv:0}:h)},unknown],
         [normalOpen,pickOpened(open)], // same parsed rows in a copied report are not the original
         [{...normalAwake,heroes:normalAwake.heroes.map((h,i)=>i===2?{...h,awakenLv:0}:h)},awake],
@@ -262,8 +276,8 @@ test('real saved-player normalization cannot re-admit awakened or wire-unknown W
         [normalOpen,{...pickOpened(open),units:open.units.map(u=>u.index===sourceIndex?{...u,rankLv:14}:u)}]
       ]){
         const result=run(p,original)
-        assert.deepEqual(result.engineExperiment.applied,[])
-        assert.deepEqual(appliedOnly(result),nativeAlpha(p,foe,model,1,rawOpts))
+        assert.deepEqual(result,simulate4WithEngine(p,foe,model,1,plain))
+        assert.deepEqual(result.engineExperiment.applied.filter(isTable).map(r=>[r.slot,r.skillId,r.clockMs]),[[3,500712,10_000]])
       }
       // A genuine decoder report must also be exactly the selected roster's source.
       const owner=normalOpen.heroes[2]
@@ -280,8 +294,8 @@ test('real saved-player normalization cannot re-admit awakened or wire-unknown W
       assert.equal(proveV41OpeningNonAwakening(wrongCarry.heroes[2],wrongCarry,open),null)
       const swapped={...normalOpen,heroes:normalOpen.heroes.slice()}
       ;[swapped.heroes[0],swapped.heroes[2]]=[{...swapped.heroes[2],gear:[{equipId:1,equipLv:1,promote:0}]},swapped.heroes[0]]
-      assert.deepEqual(run(swapped,open).engineExperiment.applied.map(row=>[row.slot,row.awakeningProof]),
-        [[1,'matched-opened-original-zero']])
+      assert.deepEqual(run(swapped,open).engineExperiment.applied.filter(isTable).map(row=>[row.slot,row.skillId]),
+        [[1,500712]])
     }
   }
 })
@@ -304,16 +318,19 @@ test('browser reparse and engine agree on exact raw ranks 11 through 15',()=>{
     const {open,dated,joined,sim}=tryCase(rank)
     assert.notEqual(open,joined)
     assert.equal(dated.heroes[focalIndex-1].star,rank)
-    assert.deepEqual(sim.engineExperiment.applied.map(x=>x.awakeningProof),['matched-opened-original-zero'])
+    assert.deepEqual(sim.engineExperiment.applied.filter(isTable).map(x=>[x.slot,x.skillId,x.clockMs]),[[3,500712,10_000]])
+    // The engine result does not depend on the browser-reparsed report.
+    assert.deepEqual(sim,simulate4WithEngine(dated,other,model,1,{...rawOpts,engineVersion:'v4.1'}))
   }
   for(const rank of [10,16]){
     const {open,joined,sim}=tryCase(rank)
     assert.equal(open,joined)
     assert.deepEqual(sim.engineExperiment.applied,[])
   }
+  // Report mode and awakening are not read by the table-only projection.
   for(const options of [{mode:24},{awakening:null},{awakening:1}]){
     const {sim}=tryCase(12,options)
-    assert.deepEqual(sim.engineExperiment.applied,[])
+    assert.deepEqual(sim.engineExperiment.applied.filter(isTable).map(x=>[x.slot,x.skillId,x.clockMs]),[[3,500712,10_000]])
   }
   const {open,dated,bytes}=tryCase(12)
   const otherBytes=syntheticOpenedReport({rank:12,rawBytes:true,fixtureReportId:BigInt(syntheticReportId)+1n})

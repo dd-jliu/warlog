@@ -10,12 +10,14 @@ import {applyMurphyBase,openedMurphyBase,isMurphyBaseEstimate,murphyBaseNotes,mu
 import {v41BrowserMurphyBaseReport} from '../src/sim41-browser-opening.js'
 import {simulationScheduleStatus} from '../src/sim41-basic-star-output.js'
 import {TAKEN_STATE_EXPONENT} from '../src/buffmodel.js'
+import {isMurphyBaseBarrierLowStarReceipt,murphyBaseBarrierLowStarNotes} from '../src/sim41-murphy-base-barrier-low-star.js'
 
 const effects=speed(float(2,0),75750)
 const windows=[5000,6000,6000,7000,7000,8000],caps=[1,1,5,10,20,30]
 const opt={engineVersion:'v4.1',trace:true,support:true}
 const m={...builtinModel4,buffs:1,shields:0,counter:0,defScale:0,scale:0,spread:0,cap:25,seed:19}
 const visible=r=>r.engineExperiment.applied.filter(isMurphyBaseEstimate)
+const table=r=>r.engineExperiment.applied.filter(isMurphyBaseBarrierLowStarReceipt)
 const casts=(r,id,side)=>r.trace.filter(e=>e.side===side&&e.skillId===id)
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-8,x+' != '+y)
 const unitIds=[50009,50022,50021,50008,50013,50015,50016,50007,50019,50020]
@@ -28,62 +30,86 @@ function fixture(star=0,side=0,cfg={}){
  const reports=side?[null,report]:[report,null]
  return {id,b,report,normal,pair,side,target,slot,reports,opts:{...opt,murphyBaseReports:reports}}
 }
-test('all six legal base variants schedule the exact source marker in selected Alpha, both sides',async()=>{
+test('zero- to four-star base variants are table-only projections; the five-star row keeps its report-gated path',async()=>{
  for(let star=0;star<6;star++)for(const side of [0,1]){
   const x=fixture(star,side,{rank:star===5?26:star*5+5,fields:scalar(2,5)})
-  const p=openedMurphyBase(x.target,x.report)
-  assert.ok(p,'expected eligible '+star+' '+side)
-  assert.equal(v41BrowserMurphyBaseReport(x.target,x.report),x.report)
-  assert.ok(v41BrowserMurphyBaseReport(x.target,x.normal,x.b))
-  assert.equal(v41BrowserMurphyBaseReport(x.target,x.normal),null)
   const out=simulate4WithEngine(...x.pair,m,2,x.opts),v4=simulate4(...x.pair,m,2,opt)
-  const row=visible(out)[0],value=(star<2?1500:2000)+30*caps[star],recipients=star<4?[1,2]:[1,2,3,4,5]
-  assert.equal(visible(out).length,1)
-  assert.deepEqual([row.side,row.slot,row.skillId,row.valueBps,row.windowMs,row.reportVerified],
-    [side,x.slot,x.id,value,windows[star],false])
+  const value=(star<2?1500:2000)+30*caps[star],recipients=star<4?[1,2]:[1,2,3,4,5]
   assert.deepEqual(casts(out,x.id,side).map(e=>[e.t,e.hits,e.murphyBaseGrant]),
    [10000,20000].map(t=>[t,[],{markerId:x.id,statId:76051,grantedAt:t,expiresAt:t+windows[star],valueBps:value,recipients}]))
   assert.deepEqual(casts(v4,x.id,side),[])
   const status=simulationScheduleStatus(x.pair,out.engineExperiment)[side][x.slot-1]
   assert.ok(status.scheduled&&!status.omitted.includes(x.id))
-  for(const [lang,re]of [['en',/seconds/],['zh',/秒/],['de',/Sekunden/]])assert.match(murphyBaseNotes([row],lang)[0],re)
   assert.deepEqual(await simulate4AsyncWithEngine(...x.pair,m,2,x.opts),out)
   for(const engineVersion of ['v4',undefined])assert.deepEqual(simulate4WithEngine(...x.pair,m,2,{...x.opts,engineVersion}),v4)
-  assert.deepEqual(casts(simulate4WithEngine(...x.pair,m,1,opt),x.id,side),[])
   assert.deepEqual(casts(simulate4WithEngine(...x.pair,{...m,buffs:0},1,x.opts),x.id,side),[])
+  if(star<5){
+   // Table-only: no opened report is read, so the run without reports is identical.
+   assert.equal(visible(out).length,0,star+' '+side)
+   const row=table(out)[0]
+   assert.equal(table(out).length,1,star+' '+side)
+   assert.deepEqual([row.side,row.slot,row.skillId,row.star,row.skillLv,row.weapon,row.valueBps,row.windowMs,row.clockMs,
+    row.targetCount,row.evidence,row.reportVerified,row.sourceVersion],
+    [side,x.slot,x.id,star,caps[star],0,value,windows[star],10000,star<4?2:5,'skill-table-estimate',false,'1.0.328'])
+   assert.deepEqual(simulate4WithEngine(...x.pair,m,1,opt),simulate4WithEngine(...x.pair,m,1,x.opts))
+   for(const [lang,re] of [['en',/seconds/],['zh',/秒/],['de',/Sekunden/]])assert.match(murphyBaseBarrierLowStarNotes([row],lang)[0],re)
+  }else{
+   const p=openedMurphyBase(x.target,x.report)
+   assert.ok(p,'expected eligible five-star '+side)
+   assert.equal(v41BrowserMurphyBaseReport(x.target,x.report),x.report)
+   assert.ok(v41BrowserMurphyBaseReport(x.target,x.normal,x.b))
+   assert.equal(v41BrowserMurphyBaseReport(x.target,x.normal),null)
+   const row=visible(out)[0]
+   assert.equal(visible(out).length,1)
+   assert.deepEqual([row.side,row.slot,row.skillId,row.valueBps,row.windowMs,row.reportVerified],
+    [side,x.slot,x.id,value,windows[star],false])
+   assert.equal(table(out).length,0)
+   for(const [lang,re] of [['en',/seconds/],['zh',/秒/],['de',/Sekunden/]])assert.match(murphyBaseNotes([row],lang)[0],re)
+   // The five-star row still requires its opened report.
+   assert.deepEqual(casts(simulate4WithEngine(...x.pair,m,1,opt),x.id,side),[])
+  }
  }
 })
-test('source rank, carry, slot unlock, stage, clock and opening proof fail closed',()=>{
- const bad=[
+test('source rank, carry and replacement fail closed; report-only evidence no longer gates the table projection',()=>{
+ const guards=[
   [0,{rank:0}],[0,{rank:6}],[5,{rank:27}],
   [1,{carries:carry(500611,2)}],[2,{carries:carry(500612,0)}],
   [5,{carries:carry(500615,31)}],[0,{carries:carry(500610,1,1)}],
   [0,{carries:[...carry(500610,1),...carry(500610,1)]}],
-  [0,{carries:[...carry(500610,1),...carry(500630,1,4)]}],
-  [4,{carries:[...carry(500614,20),...carry(500634,1,4)],fields:scalar(2,30)}],
-  [0,{fields:scalar(2,4)}],[0,{opening:identity(1,0,0)}],
-  [5,{opening:identity(10,0,0)}],[0,{opening:identity(0,1,0)}],
-  [0,{opening:identity(0,0,1)}],[0,{effect:[]}],
-  [0,{effect:speed(float(2,.1),75750)}],[0,{effect:[...effects,...effects]}],
-  [0,{effect:[...effects,...speed(float(2,.15),76051)]}],
-  [0,{mode:12}],[0,{version:7}],
-  [0,{carries:carry(500650,1)}]
+  [0,{carries:carry(500650,1)}],
+  // An explicit opening 76051 on the side vetoes the projection (no double count).
+  [0,{effect:[...effects,...speed(float(2,.15),76051)]}]
  ]
- for(const [star,cfg] of bad){
+ for(const [star,cfg] of guards){
   const x=fixture(star,0,cfg)
-  assert.equal(openedMurphyBase(x.target,x.report),null,JSON.stringify(cfg))
-  assert.equal(visible(simulate4WithEngine(...x.pair,m,1,x.opts)).length,0)
+  assert.equal(table(simulate4WithEngine(...x.pair,m,1,x.opts)).length,0,JSON.stringify(cfg))
+  assert.equal(visible(simulate4WithEngine(...x.pair,m,1,x.opts)).length,0,JSON.stringify(cfg))
+ }
+ // A companion carry of the same star in another slot is a known source row with
+ // a distinct slot, so the shared carry guard admits it.
+ for(const [star,cfg] of [[0,{carries:[...carry(500610,1),...carry(500630,1,4)]}],
+  [4,{carries:[...carry(500614,20),...carry(500634,1,4)],fields:scalar(2,30)}]]){
+  const x=fixture(star,0,cfg)
+  assert.equal(table(simulate4WithEngine(...x.pair,m,1,x.opts)).length,1,JSON.stringify(cfg))
+ }
+ // Report-only evidence (mode, version, opening wire, opening speed) is not read:
+ // the table-only run is identical with and without the opened report.
+ for(const cfg of [{effect:[]},{effect:speed(float(2,.1),75750)},{effect:[...effects,...effects]},
+   {mode:12},{version:7},{opening:identity(1,0,0)},{opening:identity(9,0,0)},{opening:identity(0,1,0)},{opening:identity(0,0,1)}]){
+  const x=fixture(0,0,cfg)
+  assert.equal(table(simulate4WithEngine(...x.pair,m,1,x.opts)).length,1,JSON.stringify(cfg))
+  assert.deepEqual(simulate4WithEngine(...x.pair,m,1,x.opts),simulate4WithEngine(...x.pair,m,1,opt),JSON.stringify(cfg))
  }
  const x=fixture(3)
- for(const patch of [{weapon:1},{level:4},{awakenLv:1},{hp:1},{star:11}]){
-   const edited={...x.target,heroes:x.target.heroes.map((h,k)=>k===x.slot-1?{...h,...patch}:h)}
-   assert.equal(openedMurphyBase(edited,x.report),null)
+ // The base family is replaced from EW10, so weapon 1..9 still projects.
+ for(const weapon of [1,9]){
+  const edited={...x.target,heroes:x.target.heroes.map((h,k)=>k===x.slot-1?{...h,weapon}:h)}
+  assert.equal(table(simulate4WithEngine(edited,x.pair[1],m,1,opt)).length,1,'weapon '+weapon)
  }
- const y=fixture(3,0,{hpOffset:2})
- assert.equal(v41BrowserMurphyBaseReport(x.target,x.normal,y.b),null)
- assert.equal(openedMurphyBase(x.target,structuredClone(x.report)),null)
- const reordered={...x.target,heroes:[...x.target.heroes].reverse()}
- assert.equal(openedMurphyBase(reordered,x.report),null)
+ for(const patch of [{weapon:10},{weapon:30},{weapon:1.5},{weapon:'0'},{star:11}]){
+   const edited={...x.target,heroes:x.target.heroes.map((h,k)=>k===x.slot-1?{...h,...patch}:h)}
+   assert.equal(table(simulate4WithEngine(edited,x.pair[1],m,1,{...opt,murphyBaseReports:[x.report,null]})).length,0,JSON.stringify(patch))
+ }
 })
 const neutral={dealt:1,taken:1,staticDealt:1,countered:0}
 const shot=(id,at,slot)=>({id,at,every:Infinity,ratio:1,enemyCount:1,slots:{[slot]:1},gorilla:0,

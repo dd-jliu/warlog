@@ -45,6 +45,10 @@ function specFor(h){
    targetCount:star<4?2:5}
 }
 export const isMurphyBaseCarry=h=>!!specFor(h)
+// The five-star top row keeps its existing report-gated path (applyMurphyBase);
+// the zero- to four-star rows are projected table-only by
+// sim41-murphy-base-barrier-low-star.js.
+export const isMurphyBaseTopCarry=h=>specFor(h)?.star===5
 export function openedMurphyBase(roster,report){
  const h=roster?.heroes?.find(isMurphyBaseCarry)
  if(!h)return null
@@ -61,9 +65,22 @@ export function openedMurphyBase(roster,report){
 
 // Internal compiled cast ownership: no saved object can provide this grant.
 const compiled=new WeakMap()
+// The table-only projection registers its compiled cast through the same
+// ownership map, so the engine applies the identical physical-skill whitelist
+// and (1-value)^0.098 transform to both paths.
+export function ownMurphyBaseCast(skill,spec){
+ if(!skill||typeof skill!=='object'||!spec||typeof spec!=='object')return false
+ compiled.set(skill,Object.freeze({...spec}))
+ return true
+}
 export function murphyBaseCastSpec(unit,skill){
  const s=compiled.get(skill)
  return s&&unit?.id===HERO&&unit.slot===s.slot&&unit.gorilla===false?s:null
+}
+// Only the five-star top row still goes through the report-gated path.
+export function applyMurphyBaseTop(roster,report,unit,stableTacticSpeed){
+ if(specFor(roster?.heroes?.[unit?.slot-1])?.star!==5)return null
+ return applyMurphyBase(roster,report,unit,stableTacticSpeed)
 }
 export function applyMurphyBase(roster,report,unit,stableTacticSpeed){
  if(!stableTacticSpeed||unit?.id!==HERO||unit.target===false||unit.gorilla!==false)return null
