@@ -32,6 +32,8 @@ const dvaOverdriveOnly=dvaStormOnly||(process.argv[2]==='--dva-overdrive-opening
 const marshallTopClockOnly=process.argv[2]==='--marshall-top-clock'&&process.argv.length===3
 const marshallStageOnly=marshallTopClockOnly||(process.argv[2]==='--marshall-stage-gate'&&process.argv.length===3)
 const carlieOnly=process.argv[2]==='--carlie-followup'&&process.argv.length===3
+const carlieInfernoBlazeLowStarOnly=process.argv[2]==='--carlie-inferno-blaze-low-star'&&process.argv.length===3
+const swiftBaseWeaknessLowStarOnly=process.argv[2]==='--swift-base-weakness-low-star'&&process.argv.length===3
 const swiftStageControls=process.argv[2]==='--swift-stage-controls'&&process.argv.length===3
 const swiftStageOnly=swiftStageControls||(process.argv[2]==='--swift-stage-gate'&&process.argv.length===3)
 const swiftMitigationControls=process.argv[2]==='--swift-mitigation-controls'&&process.argv.length===3
@@ -47,8 +49,21 @@ const luciusEnergyTypedGroup=/^--lucius-energy-typed-([01])$/.exec(process.argv[
 const luciusEnergyTypedOnly=!!luciusEnergyTypedGroup&&process.argv.length===3
 const murphyPhysicalTypedGroup=/^--murphy-physical-typed-([01])$/.exec(process.argv[2]??"")
 const murphyPhysicalTypedOnly=!!murphyPhysicalTypedGroup&&process.argv.length===3
-assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly || adamBaseOnly || carlieOnly || murphyTacticOnly || luciusBreakOnly || dvaOverdriveOnly || swiftOnly || marshallStageOnly || sarahSubmaxOnly || williamsLowOnly || marshallLowOnly || scarlettArmorOnly || gorillaEntryOnly || basicStarOriginOnly || fixedEwOnly || adamEwMitigationOnly || luciusEnergyTypedOnly || murphyPhysicalTypedOnly,
-  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --carlie-followup, --murphy-tactic-declaration, --lucius-break-speed, --dva-overdrive-opening, --dva-storm-window, --swift-pursuit, --swift-mitigation-controls, --swift-stage-gate, --swift-stage-controls, --marshall-stage-gate, --marshall-top-clock, --williams-low, --marshall-low, --marshall-mid, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin, --drone-input, --adam-ew-mitigation, --lucius-energy-typed-0, --lucius-energy-typed-1, --murphy-physical-typed-0 or --murphy-physical-typed-1 is accepted')
+const regularRun=process.argv.length===2
+const countAssertions=async run=>{
+  const names=['ok','equal','notEqual','deepEqual','notDeepEqual','strictEqual','notStrictEqual','partialDeepStrictEqual','match','doesNotMatch','throws','doesNotThrow','rejects','doesNotReject','fail','ifError']
+  const originals={}
+  let count=0
+  for(const name of names){
+    const original=assert[name]
+    if(typeof original!=='function')continue
+    originals[name]=original
+    assert[name]=(...args)=>{count++;return original(...args)}
+  }
+  try{const cases=await run();return {assertions:count,cases}}finally{for(const [name,original] of Object.entries(originals))assert[name]=original}
+}
+assert.ok(process.argv.length === 2 || wantsScreenshot || luciusOnly || mcgregorEw30Only || droneInputOnly || scarlettTopOnly || marshallBaseOnly || adamBaseOnly || carlieOnly || carlieInfernoBlazeLowStarOnly || swiftBaseWeaknessLowStarOnly || murphyTacticOnly || luciusBreakOnly || dvaOverdriveOnly || swiftOnly || marshallStageOnly || sarahSubmaxOnly || williamsLowOnly || marshallLowOnly || scarlettArmorOnly || gorillaEntryOnly || basicStarOriginOnly || fixedEwOnly || adamEwMitigationOnly || luciusEnergyTypedOnly || murphyPhysicalTypedOnly,
+  'Only --screenshot, --lucius-base, --mcgregor-ew30, --scarlett-top, --marshall-base, --adam-base, --sarah-submax, --carlie-followup, --carlie-inferno-blaze-low-star, --swift-base-weakness-low-star, --murphy-tactic-declaration, --lucius-break-speed, --dva-overdrive-opening, --dva-storm-window, --swift-pursuit, --swift-mitigation-controls, --swift-stage-gate, --swift-stage-controls, --marshall-stage-gate, --marshall-top-clock, --williams-low, --marshall-low, --marshall-mid, --scarlett-armor, --gorilla-entry, --gorilla-duel-entry, --basic-star-origin, --drone-input, --adam-ew-mitigation, --lucius-energy-typed-0, --lucius-energy-typed-1, --murphy-physical-typed-0 or --murphy-physical-typed-1 is accepted')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const chrome = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -161,6 +176,8 @@ const murphyPhysicalTypedCases=murphyPhysicalTypedOnly?(await import('./simulato
 const dvaOverdriveCases=dvaStormOnly?(await import('./simulator-dva-storm.browser-cases.mjs')).makeStormBrowserCases({u,l,f,read,toPlayer,fixtures}):dvaOverdriveOnly?(await import('./simulator-dva-overdrive.browser-cases.mjs')).makeOverdriveBrowserCases({u,l,f,read,toPlayer,fixtures}):[]
 const marshallStageCases=marshallTopClockOnly?(await import('./simulator-marshall-top-clock.browser-cases.mjs')).makeMarshallTopClockCases({read,toPlayer,fixtures}):marshallStageOnly?(await import('./simulator-marshall-stage.browser-cases.mjs')).makeMarshallStageCases({u,l,f,read,toPlayer,fixtures}):[]
 const carlieCases=carlieOnly?(await import('./simulator-carlie-followup.browser-cases.mjs')).makeCarlieCases({u,l,f,read,toPlayer,fixtures}):[]
+const carlieInfernoBlazeCases=carlieInfernoBlazeLowStarOnly||regularRun?(await import('./simulator-carlie-inferno-blaze-low-star.browser-cases.mjs')).makeCarlieInfernoBlazeCases({u,l,f,read,toPlayer,fixtures}):[]
+const swiftBaseWeaknessCases=swiftBaseWeaknessLowStarOnly||regularRun?(await import('./simulator-swift-base-weakness-low-star.browser-cases.mjs')).makeSwiftBaseWeaknessCases({u,l,f,read,toPlayer,fixtures}):[]
 const swiftCases=swiftStageOnly?(await import('./simulator-swift-stage.browser-cases.mjs')).makeSwiftStageCases({u,l,f,read,toPlayer,fixtures},swiftStageControls)
  :swiftOnly?(await import('./simulator-swift-pursuit.browser-cases.mjs')).makeSwiftCases({u,l,f,read,toPlayer,fixtures},swiftMitigationControls):[]
 const sarahCases = sarahSubmaxOnly ? (await import('./simulator-sarah-submax.browser-cases.mjs')).makeSarahBrowserCases({u,l,f,read,toPlayer,fixtures}) : []
@@ -301,7 +318,7 @@ try {
   const worker = (await import(pathToFileURL(workerPath).href)).default
   const get = path => worker.fetch(new Request('https://warlog.invalid' + path))
   let artifact
-  if(luciusOnly||mcgregorEw30Only||droneInputOnly||scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly||adamEwMitigationOnly||luciusEnergyTypedOnly||murphyPhysicalTypedOnly){
+  if(luciusOnly||mcgregorEw30Only||droneInputOnly||scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||carlieInfernoBlazeLowStarOnly||swiftBaseWeaknessLowStarOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly||adamEwMitigationOnly||luciusEnergyTypedOnly||murphyPhysicalTypedOnly){
     const sha256=bytes=>createHash('sha256').update(bytes).digest('hex')
     const home=await get('/'), app=await get('/app.js'), invented=await get('/simulator')
     assert.equal(home.status,200);assert.equal(app.status,200);assert.equal(invented.status,404)
@@ -334,7 +351,7 @@ try {
   const seededCache = JSON.stringify(JSON.stringify({ v: 1, players: fixtures }))
   const seededReports = JSON.stringify(JSON.stringify({reports:[
     ...(mcgregorEw30Only?[]:[{ id:marshalId,side:0,at:1,bin:marshalBin.toString('base64') }]),
-    ...[...luciusCases,...mcgregorCases,...scarlettCases,...marshallStageCases,...carlieCases,...murphyTacticCases,...luciusBreakCases.filter(c=>c.bin),...dvaOverdriveCases.filter(c=>c.bin),...swiftCases,...sarahCases,...williamsCases,...marshallLowCases,...armorCases,...basicOriginCases.filter(c=>c.bin),...fixedEwCases.filter(c=>c.bin),...adamEwMitigationCases.filter(c=>c.bin),...gorillaEntryCases.filter(c=>c.bin)].map(({id,bin},i)=>({id,bin,side:0,at:i+2}))]}))
+    ...[...luciusCases,...mcgregorCases,...scarlettCases,...marshallStageCases,...carlieCases,...(carlieInfernoBlazeLowStarOnly?carlieInfernoBlazeCases.filter(c=>c.bin):[]),...(swiftBaseWeaknessLowStarOnly?swiftBaseWeaknessCases.filter(c=>c.bin):[]),...murphyTacticCases,...luciusBreakCases.filter(c=>c.bin),...dvaOverdriveCases.filter(c=>c.bin),...swiftCases,...sarahCases,...williamsCases,...marshallLowCases,...armorCases,...basicOriginCases.filter(c=>c.bin),...fixedEwCases.filter(c=>c.bin),...adamEwMitigationCases.filter(c=>c.bin),...gorillaEntryCases.filter(c=>c.bin)].map(({id,bin},i)=>({id,bin,side:0,at:i+2}))]}))
   const html = template.replace(appTag, match =>
     '<script>localStorage.setItem("warlog.players.seeded","1");' +
     'if(!localStorage.getItem("warLang"))localStorage.setItem("warLang","en");' +
@@ -643,7 +660,7 @@ try {
     assert.ok(stats.stats.some(([_, bar]) => Number.parseFloat(bar) > 0), 'Synthetic fixture did not exercise nonzero damage')
     ordinary.push({ version, completed: row.progress, effectiveVersion: row.label.split(' · ')[0], model: row.model, stats })
   }
-  if(scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly||adamEwMitigationOnly||luciusEnergyTypedOnly||murphyPhysicalTypedOnly){
+  if(scarlettTopOnly||marshallBaseOnly||adamBaseOnly||carlieOnly||carlieInfernoBlazeLowStarOnly||swiftBaseWeaknessLowStarOnly||murphyTacticOnly||luciusBreakOnly||dvaOverdriveOnly||swiftOnly||marshallStageOnly||sarahSubmaxOnly||williamsLowOnly||marshallLowOnly||scarlettArmorOnly||gorillaEntryOnly||basicStarOriginOnly||fixedEwOnly||adamEwMitigationOnly||luciusEnergyTypedOnly||murphyPhysicalTypedOnly){
     const {checkScarlettInBrowser}=await import('./simulator-scarlett-top.browser-cases.mjs')
     const common={selectValue,click,evalJs,result,waitUntil}
     const cases=adamEwMitigationOnly
@@ -674,6 +691,10 @@ try {
       ? await (await import('./simulator-marshall-stage.browser-cases.mjs')).checkMarshallStage({...common,fixtures:marshallStageCases})
       : carlieOnly
       ? await (await import('./simulator-carlie-followup.browser-cases.mjs')).checkCarlie({...common,fixtures:carlieCases})
+      : carlieInfernoBlazeLowStarOnly
+      ? await (await import('./simulator-carlie-inferno-blaze-low-star.browser-cases.mjs')).checkCarlieInfernoBlaze({...common,fixtures:carlieInfernoBlazeCases})
+      : swiftBaseWeaknessLowStarOnly
+      ? await (await import('./simulator-swift-base-weakness-low-star.browser-cases.mjs')).checkSwiftBaseWeakness({...common,fixtures:swiftBaseWeaknessCases})
       : swiftStageOnly
       ? await (await import('./simulator-swift-stage.browser-cases.mjs')).checkSwiftStage({...common,fixtures:swiftCases})
       : swiftOnly
@@ -1137,13 +1158,30 @@ try {
   assert.equal(await waitUntil(engine, 'ordinary page after leaving the lab'), 'v4')
   assert.equal(await evalJs(noDemo), true)
 
+  stage = 'regular Carlie Inferno Blaze low-star browser cases'
+  await viewport(1280, 900)
+  const carlieInfernoBlazeBrowser = await countAssertions(() =>
+    import('./simulator-carlie-inferno-blaze-low-star.browser-cases.mjs')
+      .then(m => m.checkCarlieInfernoBlaze({ selectValue, click, evalJs, result, waitUntil, fixtures: carlieInfernoBlazeCases })))
+  stage = 'regular Swift Weakness Targeting low-star browser cases'
+  const swiftBaseWeaknessBrowser = await countAssertions(() =>
+    import('./simulator-swift-base-weakness-low-star.browser-cases.mjs')
+      .then(m => m.checkSwiftBaseWeakness({ selectValue, click, evalJs, result, waitUntil, fixtures: swiftBaseWeaknessCases })))
+
   stage = 'synthetic-only request receipts'
   assert.equal(forbiddenLocal.size, 0, 'The fixture unexpectedly tried a non-allowlisted local route')
   assert.equal(appOutside.size, 0, 'The app unexpectedly tried to request a nonlocal URL')
   assert.ok(localPaths.has('/progress'), 'Direct /progress did not load from the loopback fixture')
   console.log(JSON.stringify({ ok: true, browser: product, fixture: 'synthetic demos and migrated cached players; backup excluded; no real reports',
     network: { browserDenyProxyProven: proxyProof, appExternalRequests: appOutside.size, forbiddenLocalRoutes: forbiddenLocal.size },
-    trials, lab:{ deterministicRepeat:true, requests:[...labRequests], locales:labLocales, screenshots }, ordinary: acceptedOrdinary, resultScreenshots, ordinaryAlphaUnknown: { version: unknownAlpha.effectiveVersion, completed: unknownAlpha.completed, ...unknownEligibility, sameSeedDisplayedStockStats:true }, ordinaryAlpha: { version: ordinaryAlpha.effectiveVersion, completed: ordinaryAlpha.completed }, sameSeedDisplayedStats: true, staleChecks: 3, narrowSimulator, locales }))
+    trials, lab:{ deterministicRepeat:true, requests:[...labRequests], locales:labLocales, screenshots }, ordinary: acceptedOrdinary, resultScreenshots, ordinaryAlphaUnknown: { version: unknownAlpha.effectiveVersion, completed: unknownAlpha.completed, ...unknownEligibility, sameSeedDisplayedStockStats:true }, ordinaryAlpha: { version: ordinaryAlpha.effectiveVersion, completed: ordinaryAlpha.completed }, sameSeedDisplayedStats: true, staleChecks: 3, narrowSimulator, locales,
+    browserCases: {
+      carlieInfernoBlazeLowStar: { assertions: carlieInfernoBlazeBrowser.assertions, runs: carlieInfernoBlazeBrowser.cases.length,
+        cases: carlieInfernoBlazeBrowser.cases.map(({ key, version, completed }) => ({ key, version, completed })) },
+      swiftBaseWeaknessLowStar: { assertions: swiftBaseWeaknessBrowser.assertions, runs: swiftBaseWeaknessBrowser.cases.length,
+        cases: swiftBaseWeaknessBrowser.cases.map(({ key, version, completed }) => ({ key, version, completed })) },
+      totalAssertions: carlieInfernoBlazeBrowser.assertions + swiftBaseWeaknessBrowser.assertions
+    } }))
   }
   await rpc('Browser.close').catch(() => {})
 } catch (error) {

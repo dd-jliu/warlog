@@ -17,16 +17,19 @@ export function makeCarlieInfernoBlazeCases({u,l,f,read,toPlayer,fixtures}){
  return ['star0','star1','star2','star3','star4','ew10','five-star'].map((key,i)=>{
   const tiers={star0:501910,star1:501911,star2:501912,star3:501913,star4:501914}
   const lvCaps={star0:1,star1:1,star2:5,star3:10,star4:20}
+  const ranks={star0:1,star1:6,star2:11,star3:16,star4:21,ew10:11,'five-star':26}
   const fiveStar=501915
-  const skillId=tiers[key]??fiveStar,skillLv=key==='five-star'?30:lvCaps[key]
+  const tierKey=key==='ew10'?'star2':key
+  const skillId=key==='five-star'?fiveStar:tiers[tierKey],skillLv=key==='five-star'?30:lvCaps[tierKey]
   const ew=key==='ew10'?10:0
+  const rank=ranks[key]
   const name='Synthetic Carlie Inferno Blaze low-star '+key
   const id=String(1000000000000000970n+BigInt(i))
   const rows=[[skillId,skillLv,2]]
   const pack=Buffer.concat([u(1,id),u(2,8),u(20,8),u(23,0),
    ...[name,'Synthetic Carlie IB opponent'].map(n=>l(6,l(1,l(2,Buffer.from(n)),u(4,98765)),u(6,8100000),u(14,2500))),
    ...[50019,50009,50022,50021,50014,50010,50016,50017,50014,50012].map((h,k)=>
-    l(8,u(1,h),u(2,150),u(3,k+1),u(7,30000000),u(9,30000000),u(10,26),u(13,500),u(16,1),
+    l(8,u(1,h),u(2,150),u(3,k+1),u(7,30000000),u(9,30000000),u(10,k===0?rank:26),u(13,500),u(16,1),
      ...(k===0?[u(18,ew),u(20,0),u(25,0),...rows.map(([sk,lv,sl])=>l(5,u(1,sk),u(2,lv),u(3,sl)))]:[]),
      l(24,u(1,7),l(2,u(6,500))),l(6,u(1,50015),f(2,10000))))])
   const p=toPlayer(read(pack),0); for(const h of p.heroes)delete h.soldiers
