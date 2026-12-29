@@ -75,6 +75,7 @@ import { projectV41StetmannLowStar } from './sim41-stetmann-low-star.js'
 import { projectV41SchuylerBlastFrenzyLowStar } from './sim41-schuyler-blast-frenzy-low-star.js'
 import { projectV41DvaSteelBarrageLowStar } from './sim41-dva-steel-barrage-low-star.js'
 import { projectV41SarahAirspaceLowStar } from './sim41-sarah-airspace-low-star.js'
+import { projectV41WilliamsBaseIronWillLowStar } from './sim41-williams-base-iron-will-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -614,6 +615,21 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41SarahAirspaceLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Three- and four-star base Iron Will (500713, 500714): a V4.1-only table
+  // projection of a buff-only family. The carried tier has no measured
+  // skill-model row, so it is compiled here from its own lw_buff.para row and
+  // the fitted five-star 500715 marker template. The zero-, one- and two-star
+  // estimates, the fitted 500715 and the exclusive-weapon families are
+  // untouched, and an already compiled 500710/500750/500770-group row abstains.
+  // A buff is projected, so buffs-off keeps the stock forecast.
+  if (!isDemo && useBuffs) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41WilliamsBaseIronWillLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })
