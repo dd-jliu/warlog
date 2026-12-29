@@ -74,6 +74,7 @@ import { projectV41SchuylerLowStar } from './sim41-schuyler-low-star.js'
 import { projectV41StetmannLowStar } from './sim41-stetmann-low-star.js'
 import { projectV41SchuylerBlastFrenzyLowStar } from './sim41-schuyler-blast-frenzy-low-star.js'
 import { projectV41DvaSteelBarrageLowStar } from './sim41-dva-steel-barrage-low-star.js'
+import { projectV41SarahAirspaceLowStar } from './sim41-sarah-airspace-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -597,6 +598,22 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     const raw = heroesOf(roster)
     lineups[side] = lineups[side].map((unit, i) => {
       const trial = projectV41DvaSteelBarrageLowStar(raw[i], unit, i)
+      if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+      return trial.unit
+    })
+  }
+  // Low-star base Airspace Supremacy (502710-502714): a V4.1-only table
+  // projection of both source branches. The carried lower-star tactic has no
+  // measured skill-model row, so it is compiled here from its declared dp0
+  // tier and the star's own lw_buff.para row, using the fitted five-star
+  // 502715 as donor. Five-star 502715, its 10-second ally window and the
+  // submax amount estimate are untouched. An ally buff is projected, so
+  // buffs-off keeps the stock forecast. This is the enemy-branch damage and
+  // the ally buff only, not the skill's total damage.
+  if (!isDemo && useBuffs) for (const [side, roster] of pair.entries()) {
+    const raw = heroesOf(roster)
+    lineups[side] = lineups[side].map((unit, i) => {
+      const trial = projectV41SarahAirspaceLowStar(raw[i], unit, i)
       if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
       return trial.unit
     })
