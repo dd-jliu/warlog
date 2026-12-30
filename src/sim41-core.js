@@ -395,7 +395,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           // bit-identical. With useBuffs false the reader is bypassed.
           const attackReduction75200 = casterLive?.get(75200) ?? 0
           const effectiveAttack = typeof attackReduction75200 === 'number' && Number.isFinite(attackReduction75200) && attackReduction75200 > 0
-            ? me.attack * (1 - attackReduction75200) : me.attack
+            ? me.attack * Math.max(0, 1 - attackReduction75200) : me.attack
           // A crit is the engine's own - the ratio was measured on hits that were not critical -
           // so what the target does to one is never already inside it.
           // The caster's own rate, less the points the target takes off it; a target can never

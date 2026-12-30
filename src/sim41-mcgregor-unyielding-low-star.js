@@ -62,7 +62,8 @@ const DONOR_ENEMY_SLOTS_TAUNT=[[1,4],[2,4],[3,1],[4,2]]
 // pos_num source counts (2/2/3/3/4) cap the live pool, producing sub-4
 // casts when fewer enemies are alive.
 const PROJECTED_SLOTS=[[1,1],[2,1],[3,1],[4,1],[5,1]]
-const PROJECTED_SLOT_LABEL='1:1,2:1,3:1,4:1,5:1'
+// The receipt label is derived from the map at module load, so the two cannot diverge.
+const PROJECTED_SLOT_LABEL=PROJECTED_SLOTS.map(([slot,w])=>slot+':'+w).join(',')
 // Engine limitation: the scheduler's pool is `Array.from({ length: n },
 // (_, k) => k)` where `n = Math.max(base[0].length, base[1].length)`, i.e.
 // the hero roster only. Support units (Gorilla Overlord, summon, soldier)
@@ -142,23 +143,23 @@ const fittedDonorPinAgrees=()=>{
   b55.effects?.[STAT]?.value===0.18&&b55.durationMs===PIN_501355_75200_DUR_MS&&
   b55t.durationMs===PIN_501355_TAUNT_DUR_MS&&Object.keys(b55t.effects??{}).length===0
 }
+// Same checks, same order, same decisions as before. The diagnostic is now one
+// line per call instead of one line per failed check, because this runs for
+// every projected unit.
 const sourceAgrees=()=>{
- const low = Object.entries(LOW_STARS).every(([id,spec])=>{
-  const ok = declaredRow(def(Number(id)),Number(id),spec)
-  if(!ok)console.error('LOW_STAR declaredRow FAIL', id, def(Number(id)))
-  return ok
- })
- if(!low)return false
+ const fail=why=>{console.error('mcgregor-unyielding-low-star source check failed: '+why);return false}
+ const low = Object.entries(LOW_STARS).every(([id,spec])=>declaredRow(def(Number(id)),Number(id),spec))
+ if(!low)return fail('a low-star row 501310-501314 no longer matches its declared shape')
  const five = declaredRow(def(FIVE),FIVE,TOP)
- if(!five){console.error('FIVE declaredRow FAIL', def(FIVE));return false}
+ if(!five)return fail('the five-star row 501315 no longer matches its declared shape')
  const group = def(STAR_GROUP)?.g===STAR_GROUP
- if(!group){console.error('STAR_GROUP def FAIL');return false}
+ if(!group)return fail('the star group row 501310 is missing')
  const skills = skillOf(501310)===null&&skillOf(501311)===null&&skillOf(501312)===null&&skillOf(501313)===null
- if(!skills){console.error('skillOf null FAIL');return false}
+ if(!skills)return fail('a low-star row 501310-501313 is already compiled')
  const donor = donorFitAgrees()
- if(!donor){console.error('donorFitAgrees FAIL');return false}
+ if(!donor)return fail('the fitted donor 501315 no longer matches its pin')
  const pin = fittedDonorPinAgrees()
- if(!pin){console.error('fittedDonorPinAgrees FAIL');return false}
+ if(!pin)return fail('a fitted donor pin (501314 or 501355) changed')
  return true
 }
 const unchangedMcGregorUnyielding=(unit,reason)=>({unit,receipt:null,reason})

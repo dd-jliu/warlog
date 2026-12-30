@@ -299,7 +299,10 @@ const proofArms = (simulate, value = PROOF_VALUE) => {
       { ...builtinModel4, seed: 42, cap: 12, spread: 0, counter: 0, scale: 0, shields: 0 },
       1, { demoLineups: [a, b], trace: true, taken: true })
     const damageOf = side => result.trace.filter(e => e.side === side).flatMap(e => e.hits.map(h => h.damage))
-    return { carrier: damageOf(0), other: damageOf(1), attack: a[0].attack }
+    return {
+      carrier: damageOf(0), other: damageOf(1), attack: a[0].attack,
+      foeHp: result.trace.filter(e => e.side === 0).flatMap(e => e.hits.map(h => h.hpAfter))
+    }
   }
   return { marked: run(new Map([[STAT, value]])), control: run(new Map()), bare: run(null) }
 }
@@ -322,6 +325,93 @@ test('engine reader proof: a caster with 75200 marker deals (1-value) of usual d
   assertReaderProof(proofArms(simulate4))
 })
 
+// A 75200 value of 1 or more must not produce a negative damage number: the
+// reader clamps the multiplier at zero. Values in [0, 1) are unchanged, and
+// here that is asserted exactly, not within a tolerance.
+test('reader clamp: a 75200 value of 1 or more deals exactly zero, never negative; a value in [0, 1) is unchanged', () => {
+  const unmarked = proofArms(simulate4).control
+  for (const value of [0, 0.0615, 0.18, 0.5, 0.999]) {
+    const marked = proofArms(simulate4, value).marked
+    assert.equal(marked.carrier.length, unmarked.carrier.length, 'value ' + value + ': same hit count')
+    for (let i = 0; i < marked.carrier.length; i++) {
+      assert.ok(Object.is(marked.carrier[i], unmarked.carrier[i] * (1 - value)),
+        'value ' + value + ': hit ' + i + ' damage ' + marked.carrier[i] + ' must be exactly ' + unmarked.carrier[i] + ' * (1 - ' + value + ')')
+    }
+    assert.deepEqual(marked.other, unmarked.other, 'value ' + value + ': the non-carrier is bit-identical')
+  }
+  for (const value of [1, 1.5, 2]) {
+    const marked = proofArms(simulate4, value).marked
+    assert.equal(marked.carrier.length, unmarked.carrier.length, 'value ' + value + ': same hit count')
+    for (let i = 0; i < marked.carrier.length; i++) {
+      assert.ok(Object.is(marked.carrier[i], 0),
+        'value ' + value + ': hit ' + i + ' damage ' + marked.carrier[i] + ' must be exactly +0')
+    }
+    assert.ok(marked.foeHp.every(hp => hp === 1e8), 'value ' + value + ': a zero hit takes no hit points')
+    assert.deepEqual(marked.other, unmarked.other, 'value ' + value + ': the non-carrier is bit-identical')
+  }
+})
+
+// The projected recipient slots are behaviourally pinned: with only one live
+// enemy, placed in turn in each projected slot, that enemy must come back
+// marked. The slot list is written out here on purpose - deriving it from the
+// module would let a dropped slot shrink this test instead of failing it.
+const PROJECTED_SLOT_PIN = [1, 2, 3, 4, 5]
+const slotArm = (slot, strip75200) => {
+  const raw = rawHero({ star: 1, weapon: 5 })
+  const teamA = { heroes: [raw, { id: 50007, hp: 0, soldiers: 0, gear: [], effects: [], skills: [] }, { id: 50014, hp: 1e8, soldiers: 0, gear: [], effects: [{ effectId: 50015, value: 10000 }], skills: [] }] }
+  const a = lineUp4(teamA)
+  const out = projectV41McGregorUnyieldingLowStar(raw, a[0], 0)
+  assert.equal(out.reason, null, 'the projection admits')
+  let unit = out.unit
+  if (strip75200) {
+    // Same grant draw, same recipients, no 75200 effect: the unmarked arm.
+    unit = { ...unit, skills: unit.skills.map(sk => sk.id === 501310
+      ? { ...sk, buffs: sk.buffs.map((b, i) => i === 0 ? { ...b, effects: new Map() } : b) }
+      : sk) }
+  }
+  a[0] = unit
+  const teamB = { heroes: [0, 1, 2, 3, 4].map(k => k === slot - 1 ? proofHero(50017, 501755) : proofHero(50007, null, 0)) }
+  const b = lineUp4(teamB)
+  const result = simulate4(teamA, teamB,
+    { ...builtinModel4, seed: 42, cap: 20, spread: 0, counter: 0, scale: 0, shields: 0 },
+    1, { demoLineups: [a, b], trace: true, taken: true })
+  const casts = result.trace.filter(e => e.side === 1)
+  return {
+    receipt: out.receipt,
+    casts: casts.map(e => ({ t: e.t, slot: e.slot })),
+    hits: casts.flatMap(e => e.hits.map(h => ({ t: e.t, damage: h.damage })))
+  }
+}
+test('projected recipient slots are behavioural: the only live enemy in each projected slot comes back marked', () => {
+  const amount = mcgregorUnyieldingLowStarAmount(501310, 1)
+  const FIRST = 9090, REPEAT = 10000, DURATION = 6000
+  const inWindow = t => t >= FIRST && ((t - FIRST) % REPEAT) < DURATION
+  for (const slot of PROJECTED_SLOT_PIN) {
+    const marked = slotArm(slot, false), control = slotArm(slot, true)
+    assert.equal(marked.receipt.amount75200, amount, 'the receipt carries the projected amount')
+    assert.ok(marked.casts.length > 0 && marked.casts.every(c => c.slot === slot),
+      'slot ' + slot + ': the only live enemy casts from that slot')
+    assert.deepEqual(marked.casts, control.casts, 'slot ' + slot + ': same casts in both arms')
+    assert.equal(marked.hits.length, control.hits.length, 'slot ' + slot + ': same hit count')
+    const inside = marked.hits.filter(h => inWindow(h.t))
+    assert.ok(inside.length >= 4, 'slot ' + slot + ': hits fall inside the marker window')
+    for (let i = 0; i < marked.hits.length; i++) {
+      const { t, damage } = marked.hits[i], base = control.hits[i].damage
+      if (inWindow(t)) {
+        assert.ok(Math.abs(damage - base * (1 - amount)) <= 1e-9 * base,
+          'slot ' + slot + ': t=' + t + ' damage ' + damage + ' must be ' + base + ' * (1 - ' + amount + ')')
+      } else {
+        assert.equal(damage, base, 'slot ' + slot + ': t=' + t + ' outside the window is unchanged')
+      }
+    }
+  }
+  // After the behaviour, so a dropped slot fails on the unmarked enemy first.
+  for (const slot of PROJECTED_SLOT_PIN) {
+    assert.equal(slotArm(slot, false).receipt.enemySlotWeights, '1:1,2:1,3:1,4:1,5:1',
+      'slot ' + slot + ': the receipt label names every projected slot')
+  }
+})
+
 // ----------------------------------------------------------------------
 // 9. Mutation checks
 // The two reader mutations rewrite src/sim41-core.js on disk, load the
@@ -334,7 +424,7 @@ test('engine reader proof: a caster with 75200 marker deals (1-value) of usual d
 // mutated file to fail, then restores the file and compares its sha256.
 const READER_LINE = 'const attackReduction75200 = casterLive?.get(75200) ?? 0'
 const READER_OFF = 'const attackReduction75200 = 0'
-const READER_PRODUCT = 'me.attack * (1 - attackReduction75200)'
+const READER_PRODUCT = 'me.attack * Math.max(0, 1 - attackReduction75200)'
 const READER_FLAT = 'me.attack - attackReduction75200'
 const proofFailure = simulate => {
   const arms = proofArms(simulate)
