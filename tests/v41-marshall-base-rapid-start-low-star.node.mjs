@@ -11,8 +11,9 @@ import {heroSkills} from '../src/dict/heroskills.js'
 import {heroes} from '../src/dict/heroes.js'
 import {skillModel} from '../src/dict/skillmodel.js'
 import {skillOf} from '../src/skillmodel.js'
-import {builtinModel4,lineUp4,simulate4} from '../src/sim4.js'
+import {builtinModel4,lineUp4,loadoutOf,simulate4} from '../src/sim4.js'
 import {simulate4WithEngine} from '../src/sim41.js'
+import {simulate4 as runCore} from '../src/sim41-core.js'
 import {projectV41MarshallBaseRapidStartLowStar,isMarshallBaseRapidStartLowStarReceipt,
   marshallBaseRapidStartLowStarNotes,marshallBaseRapidStartLowStarAllyAmount,
   marshallBaseRapidStartLowStarFirstParamAmount,marshallBaseRapidStartLowStarSafe} from '../src/sim41-marshall-base-rapid-start-low-star.js'
@@ -460,6 +461,10 @@ test('source and donor drift fail closed, and the projection returns to normal o
 test('receipt validation rejects tampered math; the trilingual notes disclose every open branch',()=>{
   const row=TIERS[0],rc={...project(tierHero(row,1)).receipt,side:0}
   assert.equal(isMarshallBaseRapidStartLowStarReceipt(rc),true)
+  // The receipt text states the narrowed collider rule, not the whole-battle one.
+  assert.ok(rc.sourceNote.includes('The engine merges the buffs one unit carries into one map per unit keyed by effect id'),'sourceNote merge')
+  assert.ok(rc.sourceNote.includes('the units that skill can reach include a unit on the side of the caster that the projected grant can also reach'),'sourceNote reach')
+  assert.ok(!rc.sourceNote.includes('on either side writes 76050'),'sourceNote drops the whole-battle claim')
   const tampered=[
     {...rc,allyAmount:0.05},{...rc,allyAmount:0.0410000001},{...rc,firstParamAmount:0.094},
     {...rc,firstParamAmount:0.09},{...rc,firstParamScheduled:true},{...rc,obCode:808},
@@ -501,6 +506,23 @@ test('receipt validation rejects tampered math; the trilingual notes disclose ev
       zh:/本系列为 base-retained：无专武系列替换它，因此该行在专武 0–30 级均被接纳。/}[lang])
     assert.match(note,{en:/No opened report is required\./,de:/Kein geöffneter Bericht erforderlich\./,
       zh:/无需已打开战报。/}[lang])
+    // The collider disclosure states what the gate does: a writer that can reach
+    // a unit the projected grant can also reach, an unreadable shape, an unknown
+    // caster side, disagreeing side lists, or a second carrier - and the merge is
+    // one map per unit.
+    assert.match(note,{en:/when another compiled skill writes 76050 and the units that skill can reach include a unit on the side of the caster that the projected grant can also reach \(at the positions the donor weights cover\)/,
+      de:/wenn eine andere kompilierte Fähigkeit 76050 schreibt und die Einheiten, die diese Fähigkeit erreichen kann, eine Einheit auf der Seite des Wirkenden einschließen, die auch die projizierte Gewährung erreichen kann \(an den Positionen, die die Donor-Gewichte abdecken\)/,
+      zh:/当其他已编译技能写入 76050，且该技能可到达的单位包含施放者所在一方上、投影授予也可到达的单位（donor 权重覆盖的位置）/}[lang])
+    assert.match(note,{en:/when the targeting shape of that writer cannot be read, when the side of the caster cannot be determined, when the compiled side lists and the raw heroes disagree, or when more than one actor carries a 500820-group row/,
+      de:/wenn die Zielform dieses Schreibers nicht lesbar ist, wenn die Seite des Wirkenden nicht bestimmt werden kann, wenn die kompilierten Seitenlisten und die Rohhelden nicht übereinstimmen, oder wenn mehr als ein Akteur eine Zeile der Gruppe 500820 trägt/,
+      zh:/当该写入者的目标形态无法读取；当无法确定施放者所在一方；当已编译的双方单位列表与原始英雄不一致；或当超过一名角色携带 500820 组行时，本投影弃权/}[lang])
+    assert.match(note,{en:/The engine merges the buffs one unit carries into one map per unit keyed by effect id, so two 76050 writers on the same unit do not multiply and the one read last in the buff list of that unit wins\./,
+      de:/Die Engine fasst die Buffs, die eine Einheit trägt, in einer Karte pro Einheit mit der Effekt-ID als Schlüssel zusammen, sodass sich zwei 76050-Schreiber auf derselben Einheit nicht multiplizieren und der zuletzt in der Buff-Liste dieser Einheit gelesene gewinnt\./,
+      zh:/引擎将单个单位携带的 buff 按效果 id 合并为每单位一张映射，因此同一单位上的两个 76050 写入不会相乘，以该单位 buff 列表中最后读取者为准。/}[lang])
+    // The superseded whole-battle claim is gone from every language.
+    assert.doesNotMatch(note,/on either side writes 76050/)
+    assert.doesNotMatch(note,/kompilierte Fähigkeit einer Seite 76050 schreibt/)
+    assert.doesNotMatch(note,/任一方已有其他已编译技能写入 76050/)
     assert.match(note,{en:/Not report-confirmed\./,de:/Nicht durch Kampfberichte bestätigt\./,
       zh:/未经战报确认。/}[lang])
     assert.deepEqual(v41MarshallBaseRapidStartLowStarNotes([rc],lang),[note])
@@ -623,5 +645,127 @@ test('the base-retained weapon rule holds in the engine: weapon 30 still project
     assert.equal(lowered.length,1,'weapon '+weapon+' exactly one recipient')
     for(const s of [1,2,3,4,5])if(s!==lowered[0])
       assert.equal(tOn[s-1],tOff[s-1],'weapon '+weapon+' slot '+s)
+  }
+})
+
+// F-5: a 76050 writer standing at a support position. The gate reads the engine
+// index geometry, so what decides the verdict is the index the writer occupies
+// and the indices its buff can reach - never whether the unit is a hero or a
+// support. Each case below names the branch it pins.
+const mkSide=(heroes,supports,writerAt=null,buff=null)=>
+  [...Array.from({length:heroes},()=>mkUnit()),...Array.from({length:supports},()=>mkUnit())]
+    .map((u,i)=>i===writerAt?mkUnit(buff):u)
+const ALLIED_SLOTS=new Map([[1,5],[2,5],[3,5],[4,5],[5,5]])
+
+test('a 76050 writer at a support position is judged by the indices it can reach',()=>{
+  const selfOnly=mkBuff([[STAT,0.1]],{selfWeight:1})
+  const on=(sides,sided=rawSides,flat=rawFlat)=>marshallBaseRapidStartLowStarSafe(sides,flat,sided)
+  // B1 - the support index lies beyond the engine index range the gate reads
+  // (side 0 has 6 units, side 1 has 5, so n = 6 and index 5 is inside the range
+  // but outside the donor weights 1..5): a self-only support writer reaches
+  // nothing the projected grant can reach.
+  assert.equal(on([mkSide(5,1,5,selfOnly),mkSide(5,0)]),true,'B1 self-only support writer, caster side')
+  // B2 - the same support writer with ally weights over slots 1..5 does reach the
+  // candidate indices of its own side.
+  assert.equal(on([mkSide(5,1,5,mkBuff([[STAT,0.1]],{slots:ALLIED_SLOTS})),mkSide(5,0)]),false,'B2 ally-weighted support writer, caster side')
+  // B3 - the same writer on the far side reaches only far-side indices.
+  assert.equal(on([mkSide(5,0),mkSide(5,1,5,mkBuff([[STAT,0.1]],{slots:ALLIED_SLOTS}))]),true,'B3 ally-weighted support writer, far side')
+  // B4 - a support writer whose buff reaches nobody at all (no slots, no self
+  // weight) is not a writer the projected grant can meet.
+  assert.equal(on([mkSide(5,2,5,mkBuff([[STAT,0.1]])),mkSide(5,2)]),true,'B4 empty-reach support writer')
+  // B5 - a self-only support writer at either support index of a 7-unit side.
+  assert.equal(on([mkSide(5,2,5,selfOnly),mkSide(5,2)]),true,'B5 self-only at support index 5')
+  assert.equal(on([mkSide(5,2,6,selfOnly),mkSide(5,2)]),true,'B5 self-only at support index 6')
+  // B6 - a support writer weighted onto the support slots themselves (slot keys 6
+  // and 7, the Gorilla and drone slot numbers) reaches index 5 and 6 only.
+  assert.equal(on([mkSide(5,2,5,mkBuff([[STAT,0.1]],{slots:new Map([[6,9]])})) ,mkSide(5,2)]),true,'B6 slot-6 weight')
+  assert.equal(on([mkSide(5,2,5,mkBuff([[STAT,0.1]],{slots:new Map([[7,9]])})) ,mkSide(5,2)]),true,'B6 slot-7 weight')
+  // B7 - the same support writer with ally weights over slots 1..5 does reach the
+  // candidate indices, on the caster side and only there.
+  assert.equal(on([mkSide(5,2,5,mkBuff([[STAT,0.1]],{slots:ALLIED_SLOTS})),mkSide(5,2)]),false,'B7 ally weights, caster side')
+  assert.equal(on([mkSide(5,2),mkSide(5,2,5,mkBuff([[STAT,0.1]],{slots:ALLIED_SLOTS}))]),true,'B7 ally weights, far side')
+  // B8 - a far-side support writer with an enemy-targeting buff reaches the
+  // caster side: candidate indices abstain, support indices do not.
+  assert.equal(on([mkSide(5,2),mkSide(5,2,5,mkBuff([[STAT,0.1]],{onEnemy:true,slots:new Map([[1,5]])}))]),false,'B8 enemy buff onto a candidate index')
+  assert.equal(on([mkSide(5,2),mkSide(5,2,5,mkBuff([[STAT,0.1]],{onEnemy:true,slots:new Map([[6,9]])}))]),true,'B8 enemy buff onto a support index')
+  // B9 - a support that sits inside the candidate range, because its side has
+  // fewer heroes than the other side: index 4 is a candidate, so it abstains on
+  // the caster side and allows on the far side.
+  assert.equal(on([mkSide(4,1,4,selfOnly),mkSide(5,0)]),false,'B9 support inside the weights, caster side')
+  assert.equal(on([mkSide(4,1,4,selfOnly),mkSide(5,0)],[[OTHER],[CARRIER]],[OTHER,CARRIER]),true,'B9 support inside the weights, far side')
+  // Unknown shape never becomes allow, wherever the writer stands.
+  for(const bad of [{slots:undefined},{slots:{1:5}},{onEnemy:'no'},{selfWeight:NaN}])
+    assert.equal(on([mkSide(5,2,5,mkBuff([[STAT,0.1]],{selfWeight:1,...bad})),mkSide(5,2)]),false,
+      'B10 unreadable support writer '+JSON.stringify(bad))
+})
+
+// Engine invariants the narrowed gate rests on. src/sim41-core.js:449 grants to
+// nobody when the recipient pool is empty, and src/sim41-core.js:221-236 merges
+// the buffs of ONE unit into one map keyed by effect id. Both are pinned here on
+// the real V4.1 scheduler, with a compiled donor-shaped skill whose buff the test
+// controls, so an "empty pool grants to anybody" fallback or a per-battle merge
+// fails CI.
+const donorSkill=loadoutOf({id:HERO,skills:[{skillId:DONOR,skillLv:30}]})[0]
+const grantSkill=(id,buffs)=>({...donorSkill,id,slots:{...donorSkill.slots},state:{...donorSkill.state},buffs})
+const grantBuff=(id,amount,extra={})=>({id,every:100000263,count:1,onEnemy:false,slots:new Map(),
+  selfWeight:0,effects:new Map([[STAT,amount]]),...extra})
+const coreRun=(sideA,sideB)=>runCore(grantSide(grantMarshall(TIERS[2],null)),grantFoe(),GRANT_MODEL,1,
+  {demoLineups:[sideA,sideB],trace:true})
+const withSkill=(units,index,skill)=>units.map((u,i)=>i===index?{...u,skills:[...u.skills,skill]}:u)
+const BASE_A=()=>lineUp4(grantSide(grantMarshall(TIERS[2],null)))
+const BASE_B=()=>lineUp4(grantFoe())
+const ratioOn=(res,off,slot)=>{
+  const on=grantHitsOn(res,slot),base=grantHitsOn(off,slot)
+  assert.deepEqual([...on.keys()].sort(),[...base.keys()].sort(),'same foe casts on slot '+slot)
+  assert.ok(on.size>0,'slot '+slot+' is actually hit')
+  return [...on].map(([k,d])=>d/base.get(k))
+}
+
+test('in the engine a 76050 buff with an empty recipient pool grants to nobody',()=>{
+  const off=coreRun(BASE_A(),BASE_B())
+  // Empty pool: no slot weights and no self weight, so no index has a positive
+  // weight. The cast still happens; it grants to nobody.
+  const empty=coreRun(withSkill(BASE_A(),2,grantSkill(500824,[grantBuff(500824,0.2)])),BASE_B())
+  assert.deepEqual(casts(empty,500824).map(e=>e.t),[264],'the empty-pool cast still happens')
+  assert.deepEqual(casts(empty,500824).map(e=>e.hits),[[]],'and deals nothing')
+  assert.deepEqual(grantTaken(empty),grantTaken(off),'an empty recipient pool grants to nobody')
+  // Control: the same buff with a self weight reaches exactly the caster.
+  const self=coreRun(withSkill(BASE_A(),2,grantSkill(500824,[grantBuff(500824,0.2,{selfWeight:1})])),BASE_B())
+  const tSelf=grantTaken(self),tOff=grantTaken(off)
+  const lowered=[1,2,3,4,5].filter(s=>tSelf[s-1]<tOff[s-1])
+  assert.deepEqual(lowered,[3],'only the caster takes less')
+  for(const s of [1,2,3,4,5])if(s!==3)assert.equal(tSelf[s-1],tOff[s-1],'slot '+s+' untouched')
+  const expected=Math.pow(1-0.2,TAKEN_STATE_EXPONENT)
+  for(const r of ratioOn(self,off,3))assert.ok(Math.abs(r-expected)<1e-12,'self ratio '+r)
+  // Control: an ally weight over slots 1..5 reaches one of those five, never a
+  // support position - there is none on these sides.
+  const ally=coreRun(withSkill(BASE_A(),2,grantSkill(500824,[grantBuff(500824,0.2,{slots:ALLIED_SLOTS})])),BASE_B())
+  const tAlly=grantTaken(ally)
+  assert.equal([1,2,3,4,5].filter(s=>tAlly[s-1]<tOff[s-1]).length,1,'exactly one ally recipient')
+})
+
+test('in the engine the 76050 merge is per unit: two units each keep their own value, one unit keeps one value',()=>{
+  const off=coreRun(BASE_A(),BASE_B())
+  // Two units, one self-only 76050 writer each, different amounts: both apply,
+  // each with its own amount. A per-battle merge could not produce this.
+  const two=coreRun(withSkill(withSkill(BASE_A(),2,grantSkill(500824,[grantBuff(500824,0.2,{selfWeight:1})])),
+    3,grantSkill(500823,[grantBuff(500823,0.3,{selfWeight:1})])),BASE_B())
+  const tTwo=grantTaken(two),tOff=grantTaken(off)
+  assert.deepEqual([1,2,3,4,5].filter(s=>tTwo[s-1]<tOff[s-1]),[3,4],'both writers apply, on their own units')
+  for(const [slot,amount] of [[3,0.2],[4,0.3]]){
+    const expected=Math.pow(1-amount,TAKEN_STATE_EXPONENT)
+    for(const r of ratioOn(two,off,slot))assert.ok(Math.abs(r-expected)<1e-12,'slot '+slot+' ratio '+r)
+  }
+  // One unit, one cast, two self-only 76050 buffs with different amounts: the
+  // unit keeps the value read last in its own buff list, and the two do not
+  // multiply.
+  const both=coreRun(withSkill(BASE_A(),2,grantSkill(500824,
+    [grantBuff(500824,0.2,{selfWeight:1}),grantBuff(500823,0.3,{selfWeight:1})])),BASE_B())
+  const tBoth=grantTaken(both)
+  assert.deepEqual([1,2,3,4,5].filter(s=>tBoth[s-1]<tOff[s-1]),[3],'only the caster is affected')
+  const last=Math.pow(1-0.3,TAKEN_STATE_EXPONENT),product=Math.pow((1-0.2)*(1-0.3),TAKEN_STATE_EXPONENT)
+  for(const r of ratioOn(both,off,3)){
+    assert.ok(Math.abs(r-last)<1e-12,'the last value in the unit buff list wins, ratio '+r)
+    assert.ok(Math.abs(r-product)>1e-6,'the two writers do not multiply, ratio '+r)
   }
 })
