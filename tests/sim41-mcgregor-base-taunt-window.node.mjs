@@ -37,12 +37,13 @@ test('base Unyielding Heart compiles a timed numeric marker but no taunt writer'
 function trial(seed, { rule, slots }, arm) {
   const a = lineUp4(teamA), b = lineUp4(teamB)
   // The stock compiled tactic carries the fitted 75200 attack-reduction
-  // marker. Now that the engine reader for 75200 is live, a probe that
-  // hits McGregor sees reduced damage for the marker's entire 16 082 ms
-  // duration - a timing artifact that is not what this test measures
-  // (targeting, not damage). Strip the 75200 effects from the compiled
-  // McGregor buffs so the probe's damage stays at the unbuffed baseline
-  // across all arms; the separate "compiles a timed numeric marker"
+  // marker, which it schedules on the enemy side. Now that the engine reader
+  // for 75200 is live, the probe caster on side 1 is the unit the marker
+  // lands on, so every probe it casts inside the marker's 16 082 ms duration
+  // deals (1 - 0.165) of its baseline - a timing artifact that is not what
+  // this test measures (targeting, not damage). Strip the 75200 effects from
+  // the compiled McGregor buffs so the probe's damage stays at the unbuffed
+  // baseline across all arms; the separate "compiles a timed numeric marker"
   // assertion still pins the stock compiled shape.
   const base = a[0].skills[0]
   a[0].skills = [{ ...base, buffs: base.buffs.map(bf => ({ ...bf, effects: new Map() })) }]

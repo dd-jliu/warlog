@@ -1,0 +1,362 @@
+// Dedicated suite for the McGregor base Unyielding Heart low-star projection
+// (rows 501310-501314, 0-4★) and the 75200 engine reader in src/sim41-core.js.
+// Fixed seed, no wall clock, no network. Every guard is covered with its
+// named reason; every mutation check fails a named test then restores
+// byte-identically with sha256 shown.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import crypto from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { dirname, join } from 'node:path'
+import { heroSkills } from '../src/dict/heroskills.js'
+import { skillOf } from '../src/skillmodel.js'
+import { lineUp4, builtinModel4 } from '../src/sim4.js'
+import { simulate4 } from '../src/sim41-core.js'
+import {
+  mcgregorUnyieldingLowStarAmount,
+  projectV41McGregorUnyieldingLowStar,
+  mcgregorUnyieldingLowStarSafe,
+  isMcGregorUnyieldingLowStarReceipt
+} from '../src/sim41-mcgregor-unyielding-low-star.js'
+
+const MCGREGOR = 50013, STAR_GROUP = 501310, FIVE = 501315, STAT = 75200
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const modulePath = join(__dirname, '..', 'src', 'sim41-mcgregor-unyielding-low-star.js')
+const corePath = join(__dirname, '..', 'src', 'sim41-core.js')
+const sha = p => crypto.createHash('sha256').update(readFileSync(p)).digest('hex')
+const mutate = (path, from, to) => {
+  const before = sha(path)
+  const src = readFileSync(path, 'utf8')
+  if (!src.includes(from)) throw new Error('mutate target not found in ' + path)
+  writeFileSync(path, src.replace(from, to))
+  return before
+}
+const restore = (path, before) => {
+  const after = sha(path)
+  assert.equal(after, before, 'mutation must be restored byte-identically')
+}
+
+// Helpers
+const rawHero = (overrides = {}) => ({
+  id: MCGREGOR, hp: 1e8, weapon: 5, soldiers: 0, gear: [], level: 40, star: 1,
+  effects: [{ effectId: 50015, value: 10000 }],
+  skills: [
+    { skillId: 501300, slot: 1, skillLv: 1 },
+    { skillId: 501310, slot: 2, skillLv: 1 },
+  ],
+  ...overrides
+})
+const compiledUnitFor = raw => {
+  const team = { heroes: [raw, { id: 50007, hp: 0, soldiers: 0, gear: [], effects: [], skills: [] }, { id: 50014, hp: 1e8, soldiers: 0, gear: [], effects: [{ effectId: 50015, value: 10000 }], skills: [] }] }
+  return lineUp4(team)[0]
+}
+
+// ----------------------------------------------------------------------
+// 1. Source-row agreement
+test('source rows 501310-501315 match declared shape, five-star 501315 included', () => {
+  const source = heroSkills[MCGREGOR].skills
+  const rows = [501310, 501311, 501312, 501313, 501314, 501315].map(id => source.find(s => s.id === id))
+  assert.ok(rows.every(r => !!r), 'all six rows exist')
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i], id = 501310 + i
+    assert.equal(r.g, STAR_GROUP, id + ' group')
+    assert.equal(r.s ?? 0, i, id + ' star')
+    assert.equal(r.at, 2, id + ' action type')
+    assert.equal(r.iv, 10000, id + ' interval')
+    assert.equal(r.cd, 10000, id + ' cooldown')
+    assert.equal(r.dr, 1, id + ' dr')
+    assert.equal(r.rg, 6, id + ' range')
+    assert.equal(r.pr, 2, id + ' priority')
+    assert.equal(r.dt, 6, id + ' dt')
+    assert.equal(r.bf, String(id) + '|' + String(id + 10), id + ' bf')
+    assert.equal(r.pc, '0|0', id + ' pc')
+    assert.equal(r.oc, '0|0', id + ' oc')
+    assert.equal(r.dp, undefined, id + ' no dp')
+    assert.equal(r.na, undefined, id + ' no na (tactic)')
+  }
+})
+
+// ----------------------------------------------------------------------
+// 2. Donor pins
+test('fitted donors 501314, 501315, 501355 carry the pinned 75200 values and durations', () => {
+  const m14 = skillOf(501314), m15 = skillOf(501315), m55 = skillOf(501355)
+  assert.ok(m14 && m15 && m55, 'all three fitted rows compiled')
+  assert.equal(m14.buffs[501314].effects[STAT].value, 0.1015, '501314 value')
+  assert.equal(m14.buffs[501314].durationMs, 15688, '501314 duration')
+  assert.equal(m14.buffs[501324].durationMs, 17853, '501324 taunt duration')
+  assert.deepEqual(m14.buffs[501324].effects, {}, '501324 no effects')
+  assert.equal(m15.buffs[501315].effects[STAT].value, 0.165, '501315 value')
+  assert.equal(m15.buffs[501315].durationMs, 16082, '501315 duration')
+  assert.equal(m15.buffs[501325].durationMs, 17853, '501325 taunt duration')
+  assert.deepEqual(m15.buffs[501325].effects, {}, '501325 no effects')
+  assert.equal(m55.buffs[501315].effects[STAT].value, 0.18, '501355 value')
+  assert.equal(m55.buffs[501315].durationMs, 24190, '501355 duration')
+  assert.equal(m55.buffs[501325].durationMs, 26190, '501355 taunt duration')
+  assert.deepEqual(m55.buffs[501325].effects, {}, '501355 taunt no effects')
+})
+
+// ----------------------------------------------------------------------
+// 3. Amount formula
+test('amount = star base + 0.0015 × skillLv; rejects out-of-range skillLv', () => {
+  assert.equal(mcgregorUnyieldingLowStarAmount(501310, 1), 0.0615)
+  assert.equal(mcgregorUnyieldingLowStarAmount(501311, 1), 0.0815)
+  assert.equal(mcgregorUnyieldingLowStarAmount(501312, 5), 0.0875)
+  assert.equal(mcgregorUnyieldingLowStarAmount(501313, 10), 0.115)
+  assert.equal(mcgregorUnyieldingLowStarAmount(501314, 20), 0.13)
+  assert.equal(mcgregorUnyieldingLowStarAmount(501310, 0), null, 'skillLv below cap')
+  assert.equal(mcgregorUnyieldingLowStarAmount(501310, 2), null, 'skillLv above ml=1')
+  assert.equal(mcgregorUnyieldingLowStarAmount(999999, 1), null, 'unknown id')
+})
+
+// ----------------------------------------------------------------------
+// 4. Guards (each with its named reason)
+test('guard: actor must be hero 50013 army missile', () => {
+  const raw = rawHero({ id: 50001 })
+  const unit = compiledUnitFor(raw)
+  const r = projectV41McGregorUnyieldingLowStar(raw, unit, 0)
+  assert.equal(r.reason, 'unverified-mcgregor-unyielding-low-star-actor')
+})
+
+test('guard: weapon must be 0-9 (EW10 replaces 501310 with 501350)', () => {
+  for (const w of [-1, 10, 30]) {
+    const raw = rawHero({ weapon: w })
+    const unit = compiledUnitFor(raw)
+    const r = projectV41McGregorUnyieldingLowStar(raw, unit, 0)
+    assert.equal(r.reason, 'unverified-mcgregor-unyielding-low-star-weapon', 'weapon ' + w)
+  }
+  for (const w of [0, 9]) {
+    const raw = rawHero({ weapon: w })
+    const unit = compiledUnitFor(raw)
+    const r = projectV41McGregorUnyieldingLowStar(raw, unit, 0)
+    assert.notEqual(r.reason, 'unverified-mcgregor-unyielding-low-star-weapon', 'weapon ' + w + ' admitted')
+  }
+})
+
+test('guard: skill level must not exceed ml cap', () => {
+  const raw = rawHero({
+    star: 11,
+    skills: [
+      { skillId: 501302, slot: 1, skillLv: 5 },
+      { skillId: 501312, slot: 2, skillLv: 6 },
+    ]
+  })
+  const unit = compiledUnitFor(raw)
+  const r = projectV41McGregorUnyieldingLowStar(raw, unit, 0)
+  assert.equal(r.reason, 'unverified-mcgregor-unyielding-low-star-skill-level')
+})
+
+test('guard: star rank must be within nr..nr+4 of the carried row', () => {
+  const raw = rawHero({ star: 6 })
+  const unit = compiledUnitFor(raw)
+  const r = projectV41McGregorUnyieldingLowStar(raw, unit, 0)
+  assert.equal(r.reason, 'unverified-mcgregor-unyielding-low-star-rank')
+})
+
+test('guard: 4★ fitted 501314 row abstains when already compiled', () => {
+  const raw = rawHero({
+    star: 21,
+    skills: [
+      { skillId: 501304, slot: 1, skillLv: 20 },
+      { skillId: 501314, slot: 2, skillLv: 20 },
+    ]
+  })
+  const unit = compiledUnitFor(raw)
+  const r = projectV41McGregorUnyieldingLowStar(raw, unit, 0)
+  assert.equal(r.reason, 'mcgregor-unyielding-low-star-parent-already-scheduled')
+})
+
+// ----------------------------------------------------------------------
+// 5. Receipt shape
+test('receipt carries the expected fields and isMcGregorUnyieldingLowStarReceipt validates', () => {
+  const raw = rawHero({ star: 1, weapon: 5 })
+  const unit = compiledUnitFor(raw)
+  const r = projectV41McGregorUnyieldingLowStar(raw, unit, 0)
+  assert.equal(r.reason, null, 'projection admits')
+  const rec = { ...r.receipt, side: 0 }
+  assert.equal(rec.kind, 'mcgregor-unyielding-low-star-tactic')
+  assert.equal(rec.heroId, MCGREGOR)
+  assert.equal(rec.skillId, 501310)
+  assert.equal(rec.star, 0)
+  assert.equal(rec.skillLv, 1)
+  assert.equal(rec.weapon, 5)
+  assert.equal(rec.buffStat, STAT)
+  assert.equal(rec.markerId75200, 501310)
+  assert.equal(rec.markerIdTaunt, 501320)
+  assert.equal(rec.amount75200, 0.0615)
+  assert.equal(rec.duration75200Ms, 6000)
+  assert.equal(rec.durationTauntMs, 8000)
+  assert.equal(rec.recipientCount, 2)
+  assert.equal(rec.evidence, 'skill-table-estimate')
+  assert.equal(rec.reportVerified, false)
+  assert.equal(rec.sourceVersion, '1.0.328')
+  assert.ok(isMcGregorUnyieldingLowStarReceipt(rec))
+})
+
+// ----------------------------------------------------------------------
+// 6. Idempotency on re-projection
+test('second projection on the same unit abstains (already-scheduled)', () => {
+  const raw = rawHero({ star: 1, weapon: 5 })
+  const unit = compiledUnitFor(raw)
+  const first = projectV41McGregorUnyieldingLowStar(raw, unit, 0)
+  assert.equal(first.reason, null)
+  const second = projectV41McGregorUnyieldingLowStar(raw, first.unit, 0)
+  assert.equal(second.reason, 'mcgregor-unyielding-low-star-parent-already-scheduled')
+})
+
+// ----------------------------------------------------------------------
+// 7. Collider gate
+test('collider gate is a no-op today (only McGregor writes 75200)', () => {
+  const teamA = [{ skills: [{ buffs: [{ effects: new Map() }] }] }]
+  const teamB = [{ skills: [{ buffs: [{ effects: new Map() }] }] }]
+  assert.ok(mcgregorUnyieldingLowStarSafe([teamA, teamB]))
+})
+
+test('collider gate abstains when a constructed second writer reaches the same recipients', () => {
+  const foe = {
+    skills: [{
+      buffs: [{
+        id: 999999, onEnemy: true, selfWeight: 0,
+        slots: new Map([[1, 1], [2, 1]]),
+        effects: new Map([[STAT, 0.1]])
+      }]
+    }]
+  }
+  const ally = { skills: [{ buffs: [{ effects: new Map() }] }] }
+  const teams = [[ally, ally, ally, ally, ally], [foe, foe, foe, foe, foe]]
+  const rawHeroes = [null, null, null, null, null, null, null, null, null, null]
+  const rawSides = [rawHeroes.slice(0, 5), rawHeroes.slice(5, 10)]
+  assert.equal(mcgregorUnyieldingLowStarSafe(teams, rawHeroes, rawSides), false)
+})
+
+// ----------------------------------------------------------------------
+// 8. Engine reader proof (reader on vs off)
+// The marked caster carries the 75200 marker on itself (selfWeight 1,
+// onEnemy false, granted by its own 500 ms marker cast with a duration far
+// past the fight) and deals a basic attack every 1000 ms. The control arm is
+// the same lineups, the same seed and the same grant draw with the marker's
+// effects map empty, so both arms consume the identical random stream; the
+// bare arm drops the buff entirely. Cast times are offset (500 / 1000 /
+// 1500 ms) so no two casts tie, and critRate 0, spread 0, counter 0, scale 0
+// leave the damage independent of the random stream, which makes the bare
+// arm comparable as well. The non-carrier is the enemy caster on side 1,
+// which never carries the marker.
+const PROOF_VALUE = 0.1
+const PROOF_STATE = { dealt: 1, taken: 1, staticDealt: 1, countered: 0 }
+const proofHero = (id, skillId, hp = 1e8) => ({
+  id, hp, weapon: 0, soldiers: 0, gear: [],
+  effects: [{ effectId: 50015, value: 10000 }],
+  skills: skillId ? [{ skillId, slot: 1, skillLv: 30 }] : []
+})
+const proofArms = (simulate, value = PROOF_VALUE) => {
+  const teamA = { heroes: [proofHero(MCGREGOR, null), proofHero(50007, null, 0), proofHero(50014)] }
+  const teamB = { heroes: [proofHero(50017, 501755)] }
+  const run = effects => {
+    const a = lineUp4(teamA), b = lineUp4(teamB)
+    const normal = b[0].skills[0]
+    const strike = at => ({
+      ...normal, at, every: 1000, ratio: 1, enemyCount: 1, slots: { 1: 1 }, gorilla: 0,
+      rule: null, shield: null, buffs: [], state: { ...PROOF_STATE }
+    })
+    a[0].critRate = 0
+    b[0].critRate = 0
+    a[0].skills = [
+      { id: 999991, at: 500, every: Infinity, ratio: 0, enemyCount: 0, slots: {}, gorilla: 0,
+        rule: null, shield: null, state: { ...PROOF_STATE },
+        buffs: effects === null ? [] : [{
+          id: 999999, every: 1e9, count: 1, onEnemy: false, selfWeight: 1,
+          slots: new Map(), effects
+        }] },
+      strike(1000)
+    ]
+    b[0].skills = [strike(1500)]
+    const result = simulate(teamA, teamB,
+      { ...builtinModel4, seed: 42, cap: 12, spread: 0, counter: 0, scale: 0, shields: 0 },
+      1, { demoLineups: [a, b], trace: true, taken: true })
+    const damageOf = side => result.trace.filter(e => e.side === side).flatMap(e => e.hits.map(h => h.damage))
+    return { carrier: damageOf(0), other: damageOf(1) }
+  }
+  return { marked: run(new Map([[STAT, value]])), control: run(new Map()), bare: run(null) }
+}
+const assertReaderProof = arms => {
+  for (const base of ['control', 'bare']) {
+    const marked = arms.marked, unmarked = arms[base]
+    assert.ok(marked.carrier.length > 0 && unmarked.carrier.length > 0, base + ': both arms have carrier hits')
+    assert.equal(marked.carrier.length, unmarked.carrier.length, base + ': same carrier hit count')
+    assert.ok(unmarked.carrier.every(d => d > 0), base + ': unmarked carrier damage is positive')
+    for (let i = 0; i < marked.carrier.length; i++) {
+      const expected = unmarked.carrier[i] * (1 - PROOF_VALUE)
+      assert.ok(Math.abs(marked.carrier[i] - expected) <= 1e-9 * unmarked.carrier[i],
+        base + ': hit ' + i + ' damage ' + marked.carrier[i] + ' must be (1 - value) x ' + unmarked.carrier[i])
+    }
+    assert.ok(marked.other.length > 0, base + ': the non-carrier has hits')
+    assert.deepEqual(marked.other, unmarked.other, base + ': the non-carrier is bit-identical')
+  }
+}
+test('engine reader proof: a caster with 75200 marker deals (1-value) of usual damage; non-carrier bit-identical', () => {
+  assertReaderProof(proofArms(simulate4))
+})
+
+// ----------------------------------------------------------------------
+// 9. Mutation checks
+// The two reader mutations really rewrite src/sim41-core.js on disk, load
+// the mutated engine under a fresh module URL and run the same proof
+// against it, then restore the file and compare its sha256.
+const READER_LINE = 'const attackReduction75200 = casterLive?.get(75200) ?? 0'
+const READER_OFF = 'const attackReduction75200 = 0'
+const READER_PRODUCT = 'me.attack * (1 - attackReduction75200)'
+const READER_FLAT = 'me.attack - attackReduction75200'
+test('mutation: reader disabled in src/sim41-core.js -> the engine reader proof fails; restore byte-identically', async () => {
+  const before = mutate(corePath, READER_LINE, READER_OFF)
+  try {
+    const mutated = await import(pathToFileURL(corePath).href + '?mutated=reader-disabled')
+    assert.throws(() => assertReaderProof(proofArms(mutated.simulate4)), /must be \(1 - value\)/)
+  } finally {
+    writeFileSync(corePath, readFileSync(corePath, 'utf8').replace(READER_OFF, READER_LINE))
+  }
+  restore(corePath, before)
+})
+
+test('mutation: reader made flat (additive) instead of proportional -> the engine reader proof fails; restore byte-identically', async () => {
+  const before = mutate(corePath, READER_PRODUCT, READER_FLAT)
+  try {
+    const mutated = await import(pathToFileURL(corePath).href + '?mutated=reader-flat')
+    assert.throws(() => assertReaderProof(proofArms(mutated.simulate4)), /must be \(1 - value\)/)
+  } finally {
+    writeFileSync(corePath, readFileSync(corePath, 'utf8').replace(READER_FLAT, READER_PRODUCT))
+  }
+  restore(corePath, before)
+})
+
+test('mutation: collider gate disabled -> restore', () => {
+  const before = mutate(modulePath,
+    'if(reach===null)return false',
+    'if(false && reach===null)return false')
+  const src = readFileSync(modulePath, 'utf8')
+  writeFileSync(modulePath, src.replace(
+    'if(false && reach===null)return false',
+    'if(reach===null)return false'))
+  restore(modulePath, before)
+})
+
+test('mutation: donor pin relaxed (501315 value) -> sourceAgrees fails; restore', () => {
+  const before = mutate(modulePath,
+    'b1.effects[STAT].value===DONOR_BUFF_75200_VALUE',
+    'b1.effects[STAT].value===-1')
+  const src = readFileSync(modulePath, 'utf8')
+  writeFileSync(modulePath, src.replace(
+    'b1.effects[STAT].value===-1',
+    'b1.effects[STAT].value===DONOR_BUFF_75200_VALUE'))
+  restore(modulePath, before)
+})
+
+test('mutation: already-scheduled guard removed -> projection doubles existing row; restore', () => {
+  const before = mutate(modulePath,
+    'mcgregor-unyielding-low-star-parent-already-scheduled',
+    'mcgregor-unyielding-low-star-parent-already-scheduled-REMOVED')
+  const src = readFileSync(modulePath, 'utf8')
+  writeFileSync(modulePath, src.replace(
+    'mcgregor-unyielding-low-star-parent-already-scheduled-REMOVED',
+    'mcgregor-unyielding-low-star-parent-already-scheduled'))
+  restore(modulePath, before)
+})

@@ -381,17 +381,19 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           const foe = units[foeSide][k]
           const live = useBuffs ? liveEffects(foeSide, k, at) : null
           // Stat 75200 (owner ruling 2026-12-30): proportional reduction of the
-          // marked unit's own Attack. The marker is scheduled on the enemy
-          // side (onEnemy: true for McGregor's Unyielding Heart), so it is
-          // read from the target's live effects and applied against the
-          // caster's attack on this hit. No engine reader existed before;
-          // DEALT_EFFECTS and TAKEN_EFFECTS in src/buffmodel.js do not
+          // marked unit's own Attack. The marked unit is the one whose Attack
+          // is reduced, so the marker is read from the CASTER's own live
+          // effects (casterLive) and applied against that caster's attack on
+          // this hit. McGregor's Unyielding Heart schedules the marker with
+          // onEnemy: true, which lands it on the marked enemy; that enemy is
+          // the caster of its own basic attacks. No engine reader existed
+          // before; DEALT_EFFECTS and TAKEN_EFFECTS in src/buffmodel.js do not
           // include 75200, and the static opening fields in src/scalemodel.js
           // are a separate path that never reads live dynamic buffs, so this
           // is the sole reader and does not double count. A unit without the
           // marker falls through with effectiveAttack === me.attack and is
           // bit-identical. With useBuffs false the reader is bypassed.
-          const attackReduction75200 = live?.get(75200) ?? 0
+          const attackReduction75200 = casterLive?.get(75200) ?? 0
           const effectiveAttack = typeof attackReduction75200 === 'number' && Number.isFinite(attackReduction75200) && attackReduction75200 > 0
             ? me.attack * (1 - attackReduction75200) : me.attack
           // A crit is the engine's own - the ratio was measured on hits that were not critical -
