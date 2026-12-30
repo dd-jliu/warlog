@@ -1,0 +1,147 @@
+// Buff removal (dispel), increment one: the generated evidence table, the hand-written gate and
+// the opt-in observation mode. No battle result may move here: with both options off the whole
+// result object is the object the engine returned before this increment, and with
+// `dispelObservation` on everything except the `removalObservation` key is identical.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { simulate4 } from '../src/sim41-core.js'
+import { lineUp4 } from '../src/sim4.js'
+import { skillRemoves, skillRemovesTotals, REMOVED_BUFF_IDS } from '../src/dict/skillremoves.js'
+import { removesOf, removesOfEffectId, effectIdsOf, skillsOfEffectId, EXCLUSIVE_WEAPON_EFFECT_IDS } from '../src/skillremoves.js'
+import { REMOVAL_CLAUSES, declaredRemovalClauseOf } from '../src/sim41-removal-declarations.js'
+import { plainBattle, dvaBattle, REMOVAL_MODEL, RUN_OPTS, RUNS } from './helpers/v41-removal-battles.mjs'
+
+const baseline = JSON.parse(readFileSync(new URL('./fixtures/v41-removal-default-baseline.json', import.meta.url), 'utf8'))
+const census = JSON.parse(readFileSync(new URL('./fixtures/v41-removal-census.json', import.meta.url), 'utf8'))
+const SEVEN = new Set([500640, 500641, 501740, 501741, 501820, 501821, 501921])
+const run = (pair, opts = {}, model = REMOVAL_MODEL, runs = RUNS) => simulate4(pair[0], pair[1], model, runs, { ...RUN_OPTS, ...opts })
+const without = (result, key) => { const { [key]: _drop, ...rest } = result; return rest }
+
+test('a battle with no removal-capable skill returns the pre-increment result object, key for key', () => {
+  const pair = plainBattle()
+  for (const side of pair) for (const unit of lineUp4(side)) for (const sk of unit.skills) {
+    assert.equal(removesOf(sk.id), null, `skill ${sk.id} must have no removal evidence`)
+    assert.equal(declaredRemovalClauseOf(sk.id), null, `skill ${sk.id} must have no declared clause`)
+  }
+  const result = run(pair)
+  assert.deepStrictEqual(result, baseline.plain)
+  assert.equal(JSON.stringify(result), JSON.stringify(baseline.plain))
+  assert.ok(!('removalObservation' in result))
+  // Nothing runs with either option on either: no counter, no key, no mutation.
+  assert.deepStrictEqual(run(pair, { dispelObservation: true }), result)
+  assert.deepStrictEqual(run(pair, { dispelInstances: true }), result)
+  assert.ok(!('removalObservation' in run(pair, { dispelObservation: true })))
+})
+
+test('a DVA EW30 intake with dispelObservation counts what a removal would take and moves nothing', () => {
+  const pair = dvaBattle()
+  const base = run(pair)
+  assert.deepStrictEqual(base, baseline.dva)
+  const observed = run(pair, { dispelObservation: true })
+  const counters = observed.removalObservation
+  assert.ok(counters, 'the removal counter must be emitted')
+  assert.ok(counters.castsWithRemoval > 0 && counters.instances > 0)
+  // One 501740 per cast with a live entry. 501741 is not carried by the engine and the enemy
+  // half (500640/500641) is never carried, so neither can be counted: both halves are inert.
+  assert.equal(counters.instances, counters.castsWithRemoval)
+  assert.deepStrictEqual(counters.instancesById, { 501740: counters.castsWithRemoval })
+  for (const key of ['wins', 'damage', 'seconds', 'series']) assert.deepStrictEqual(observed[key], base[key], key)
+  // The whole rest of the object, the trace included, is the baseline object.
+  assert.deepStrictEqual(without(observed, 'removalObservation'), base)
+  assert.deepStrictEqual(Object.keys(observed).filter(k => !(k in base)), ['removalObservation'])
+})
+
+test('the same seed with the flag on and off gives identical wins, damage, seconds and series', () => {
+  // A model that actually consumes the shared random stream (spread and counter on), so an extra
+  // draw anywhere in the removal path would diverge every later hit.
+  for (const [name, pair] of [['plain', plainBattle()], ['dva', dvaBattle()]]) {
+    for (const seed of [1, 7, 233, 1397, 90210]) {
+      const model = { ...REMOVAL_MODEL, spread: 0.2, counter: 0.2, seed }
+      const off = run(pair, {}, model), on = run(pair, { dispelObservation: true }, model)
+      for (const key of ['wins', 'damage', 'seconds', 'series']) assert.deepStrictEqual(on[key], off[key], `${name} seed ${seed} ${key}`)
+      assert.deepStrictEqual(without(on, 'removalObservation'), off, `${name} seed ${seed}`)
+    }
+  }
+})
+
+test('the generated table has the declared shape and only the seven removed buff ids', () => {
+  assert.deepStrictEqual([...REMOVED_BUFF_IDS].sort((a, b) => a - b), [...SEVEN].sort((a, b) => a - b))
+  assert.deepStrictEqual(census.removedBuffIds, REMOVED_BUFF_IDS)
+  const entries = Object.entries(skillRemoves)
+  assert.ok(entries.length > 0)
+  for (const [effectId, entry] of entries) {
+    assert.match(effectId, /^\d+$/)
+    assert.deepStrictEqual(Object.keys(entry).sort(), ['enemy', 'own', 'reports', 'rows', 'self'], effectId)
+    for (const relation of ['enemy', 'own', 'self']) {
+      assert.ok(Array.isArray(entry[relation]), effectId + ' ' + relation)
+      for (const id of entry[relation]) assert.ok(SEVEN.has(id), `${effectId} ${relation} names ${id}, which is not one of the seven`)
+    }
+    assert.ok(Number.isInteger(entry.rows) && entry.rows >= 1, effectId)
+    assert.ok(Number.isInteger(entry.reports) && entry.reports >= 1 && entry.reports <= entry.rows, effectId)
+  }
+  // The pinned aggregate excerpt: the committed table still says what the corpus scan said.
+  assert.deepStrictEqual(skillRemovesTotals, census.totals)
+  for (const [effectId, entry] of Object.entries(census.effectIds)) assert.deepStrictEqual(skillRemoves[effectId], entry, effectId)
+  for (const [effectId, skills] of Object.entries(census.effectIdSkills)) assert.deepStrictEqual(skillsOfEffectId(Number(effectId)), skills, effectId)
+})
+
+test('known rows: DVA 5017550, Lucius 5021550 and 5021450', () => {
+  const dva = removesOfEffectId(5017550)
+  // DVA's own pair, always removed together from the caster, and Murphy's two charges from the
+  // hit target. The table also records the sporadic 501921 team cleanse (3 self and 12 ally rows
+  // on this effect row); the clause below does not declare it.
+  for (const id of [501740, 501741]) assert.ok(dva.self.includes(id), `5017550 self must include ${id}`)
+  assert.deepStrictEqual(dva.enemy, [500640, 500641])
+  assert.deepStrictEqual(dva.self.filter(id => id !== 501921), [501740, 501741])
+  assert.equal(dva.rows, 2034)
+  assert.deepStrictEqual(removesOfEffectId(5021550).own, [501820, 501821])
+  assert.deepStrictEqual(removesOfEffectId(5021450).enemy, [500640, 500641])
+})
+
+test('the accessor resolves skill id to wire effect row, including the five exclusive-weapon rows', () => {
+  assert.deepStrictEqual([...EXCLUSIVE_WEAPON_EFFECT_IDS.keys()].sort((a, b) => a - b), [500745, 500755, 500775, 502190, 502265])
+  assert.deepStrictEqual(effectIdsOf(501755), [5017550])
+  assert.deepStrictEqual(effectIdsOf(500745), [5007450, 5007050])
+  assert.deepStrictEqual(effectIdsOf(500755), [5007550, 5007150, 5007100])
+  assert.deepStrictEqual(effectIdsOf(500775), [5007750, 5007500])
+  assert.deepStrictEqual(effectIdsOf(502190), [5021900, 5021452])
+  assert.deepStrictEqual(effectIdsOf(502265), [5022650, 5022600])
+  assert.equal(removesOf(501755).effectIds[0], 5017550)
+  assert.ok(removesOf(501755).self.includes(501740) && removesOf(501755).self.includes(501741))
+  // 500745 x 10 has no row of its own; the removals belong to the weapon row 5007050, which the
+  // generator also attributes to skill 500705.
+  assert.deepStrictEqual(removesOf(500745).effectIds, [5007050])
+  assert.deepStrictEqual(removesOf(500745).enemy, [500640, 500641])
+  assert.deepStrictEqual(skillsOfEffectId(5007050), [500705, 500745])
+  // 500755 has two weapon rows; the accessor merges them.
+  assert.deepStrictEqual(removesOf(500755).effectIds, [5007150, 5007100])
+  assert.deepStrictEqual(removesOf(500755).own, [501820, 501821])
+  assert.deepStrictEqual(removesOf(500775).own, [501821])
+  assert.deepStrictEqual(removesOf(502190).self, [501820])
+  assert.deepStrictEqual(removesOf(502265).self, [501821])
+  assert.equal(removesOf(501745), null)
+  assert.equal(removesOf(1.5), null)
+  assert.equal(removesOf(undefined), null)
+  // The cache answers the same object every time.
+  assert.equal(removesOf(501755), removesOf(501755))
+})
+
+test('the declaration gate enables exactly one clause and every enabled clause is evidenced', () => {
+  const enabled = REMOVAL_CLAUSES.filter(c => c.enabled)
+  assert.equal(enabled.length, 1)
+  for (const clause of enabled) {
+    const evidence = removesOfEffectId(clause.effectId)
+    assert.ok(evidence, `clause ${clause.effectId} has no generated row`)
+    assert.ok(evidence.rows >= 100, `clause ${clause.effectId} has only ${evidence.rows} rows`)
+    for (const relation of ['self', 'own', 'enemy']) for (const id of clause[relation]) {
+      assert.ok(evidence[relation].includes(id), `clause ${clause.effectId} ${relation} ${id} is not in the evidence`)
+    }
+  }
+  const dva = declaredRemovalClauseOf(501755)
+  assert.deepStrictEqual({ ...dva }, { effectId: 5017550, skillId: 501755, self: [501740, 501741], own: [], enemy: [500640, 500641] })
+  // Declared but inert: the enemy half names buffs the engine never carries, which the DVA
+  // observation test above shows as an empty enemy count.
+  // Every other removal-capable skill, and every skill without evidence, stays switched off.
+  for (const id of [502155, 502145, 502245, 500945, 501765, 500745, 500755, 501745, 500615]) assert.equal(declaredRemovalClauseOf(id), null, String(id))
+})

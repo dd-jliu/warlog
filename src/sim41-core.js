@@ -41,6 +41,8 @@ import { heroSkills } from './dict/heroskills.js'
 import { adamCounterDefenseLowStarCounterMarkers, adamCounterDefenseLowStarCounterMarkersOf,
   ADAM_COUNTER_DEFENSE_LOW_STAR_COUNTER_TUPLES, ADAM_COUNTER_DEFENSE_LOW_STAR_IDS,
   ADAM_COUNTER_DEFENSE_NO_NORMAL_ATTACK_REASON } from './sim41-adam-counter-defense-low-star.js'
+import { declaredRemovalClauseOf, removalInstanceGrantOf, REMOVAL_STACKING_IDS } from './sim41-removal-declarations.js'
+import { liveInstancesOf, summedEffectsOf, grantInstances, removeOldestInstance } from './sim41-removal-instances.js'
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const staticDealtOf = (me, foe) => {
@@ -210,6 +212,22 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const troopsSum = wantTroops ? [0, 0] : null
   const hasTroops = [0, 1].map(j => units[j].some(u => num(u.soldiers) > 0))
   let seconds = 0
+
+  // Buff removal (dispel). Off unless one of the two opt-in options is set, so a plain call keeps
+  // the stock carried-entry shape, the stock live-effects reader, the stock result object and the
+  // stock random sequence. `dispelObservation` counts what a removal would take and mutates
+  // nothing; `dispelInstances` also performs the declared removals and lets a declared stacking
+  // grant hand out instances. Both act only on the hand-written clauses of
+  // src/sim41-removal-declarations.js, which themselves require the generated evidence row.
+  // No model field gates this: builtinModel4 declares no `removals`, so reading one would close
+  // the gate for every caller. The removal path draws no random number, never reads or writes
+  // adamCounterRun, never touches the shield list and deletes by buff id only.
+  const removalObservation = opts.dispelObservation === true
+  const removalInstances = opts.dispelInstances === true
+  const removalOn = useBuffs && (removalObservation || removalInstances)
+  // The ids whose live instances are summed; null keeps the stock reader exactly as it was.
+  const removalAdditiveIds = removalOn ? REMOVAL_STACKING_IDS : null
+  const removalTally = removalOn ? { casts: 0, instances: 0, byId: new Map() } : null
 
   // Recording is off unless it is asked for, so a plain call stays as cheap and as shaped as
   // before. `trace` keeps the cast list of the first run; `bucketMs` averages every run into
@@ -393,6 +411,19 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       const list = carried[j][k]
       const out = new Map()
       for (const [id, buff] of list) {
+        if (removalAdditiveIds?.has(id) && Array.isArray(buff.instances)) {
+          // A declared additive id under `dispelInstances`: the live instances are summed, so two
+          // live 501740 instances read as 75952 +0.06. Every other id keeps the stock reader
+          // below, whatever it carries. An entry whose instances have all run out is dropped
+          // exactly as an expired stock entry is.
+          const sum = summedEffectsOf(buff, at)
+          if (!liveInstancesOf(buff, at).length) {
+            if ((buff.primaryStockOrderUntil ?? buff.until) <= at) list.delete(id)
+            continue
+          }
+          for (const [effectId, value] of sum) out.set(effectId, value)
+          continue
+        }
         if (buff.until <= at) {
           // An admitted shortened marker stops affecting hits now. Keep
           // only its existing insertion order until stock would clean it
@@ -494,6 +525,9 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       const heroLive = live.filter(k => k < heroes[foeSide])
       if (droneNote && me.slot === 7) droneNote.observe(aj, me, sk, live, heroLive, units[foeSide], hp[foeSide])
       const hits = []
+      // The units this cast's hits resolved on, kept only for the removal path below (never
+      // consulted unless a removal option is on).
+      let removalEnemyTargets = null
       // A hero hits whenever its skill has a ratio; the drone only when the model lets it and the
       // record carries an attack for it, so a record without one fights exactly as it did before.
       if ((ak < heroes[aj] || (useDrone && me.attack > 0)) && sk.ratio > 0 && sk.enemyCount > 0 && live.length) {
@@ -549,6 +583,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
         const casterLive = useBuffs ? liveEffects(aj, ak, at) : null
         const dealtScale = useBuffs ? stateScale(dealtModifier(casterLive), sk.state.dealt, DEALT_STATE_EXPONENT) : 1
         for (const k of targets) {
+          // The units this cast's hits resolve on, kept for the removal path below; assigned here
+          // rather than after the loop so the hit block keeps its original closing shape, which
+          // the detached observers in tests/ and scripts/ anchor on. An empty target list leaves
+          // the variable null, which is the same "no enemy targets" the removal path expects.
+          if (removalOn) removalEnemyTargets = targets
           const foe = units[foeSide][k]
           const live = useBuffs ? liveEffects(foeSide, k, at) : null
           // Stat 75200 (owner ruling 2026-12-30): proportional reduction of the
@@ -633,6 +672,13 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           expiresAt:at+baseBarrier.windowMs,valueBps:baseBarrier.valueBps,recipients}
       }
       if (useBuffs && sk.buffs.length) {
+        // A declared stacking grant under `dispelInstances` hands out instances instead of the
+        // stock single entry. Null in every other case, so the chain below is the stock chain.
+        const removalGrant = removalInstances ? removalInstanceGrantOf(sk.id) : null
+        // The declared ids the compiled skill actually carries. A declared id it does not carry
+        // (501741 has no effect the engine reads, so the stock compiler drops it) is granted by the
+        // same branch, to the same recipient, with an empty effect map.
+        const removalGrantCompiled = removalGrant ? new Set(sk.buffs.map(b => b.id)) : null
         // The cast hands its buffs to the units the log shows them land on: the caster's own side,
         // the caster itself included, or the enemy side.
         for (const buff of sk.buffs) {
@@ -689,7 +735,22 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
               const recipient = units[side][selected]
               const ewAdamGrant=adamEwSpike && side===aj && ak<heroes[aj] && me.slot===ak+1 &&
                 heroes[side]===5 && selected<heroes[side] ? adamEwMitigationGrant(opts.adamEwScopes?.[side],side,me,sk,buff,recipient,selected,carried[side][selected],at) : null
-              if (buff.id === 502119 && opts.luciusAirOnlyScopes?.length && excludesLuciusAircraftMarker(opts.luciusAirOnlyScopes, {
+              if (removalGrant && removalGrant.ids.includes(buff.id)) {
+                // The stock recipient draw above is reused and no new draw is made: the declared
+                // grant writes `count` instances, capped, where the stock chain writes one entry.
+                // ASSUMPTION (cap): a grant at the cap adds nothing (alternative: a refresh).
+                // ASSUMPTION (pair): the wire grants and removes 501740 and 501741 together, so a
+                // declared id the compiled skill drops follows the first id's recipient, count and
+                // lifetime, and carries no effect.
+                const own = carried[side][selected]
+                for (const id of removalGrant.ids) {
+                  own.set(id, grantInstances(own.get(id), {
+                    at, every: buff.every,
+                    effects: removalGrantCompiled.has(id) ? buff.effects : new Map(),
+                    count: buff.count, cap: removalGrant.cap
+                  }))
+                }
+              } else if (buff.id === 502119 && opts.luciusAirOnlyScopes?.length && excludesLuciusAircraftMarker(opts.luciusAirOnlyScopes, {
                 hero: me.id, ownerSide: aj, ownerSlot: me.slot, ownerRegular: ak < heroes[aj],
                 side, skillId: sk.id, marker: buff.id, onEnemy: buff.onEnemy, effects: buff.effects,
                 targetRegular: selected < heroes[side], targetHero: recipient.id, targetArmy: recipient.army, targetSlot: recipient.slot
@@ -815,6 +876,52 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           for (let i = list.length - 1; i >= 0; i--) if (list[i].skill === sk.id) list.splice(i, 1)
           list.push({ skill: sk.id, until: at + sk.shield.every, left: (amount * p.w) / total })
           if(luciusBreak)tagLuciusBreakShield(luciusBreak,aj,ak,p.k,sk,list[list.length-1],hp)
+        }
+      }
+      if (removalOn) {
+        // The cast's removals, after its own buff writes and its shield grant and before the
+        // settle hooks: the engine's counterpart of "same timestamp, order after the hit and the
+        // adds". Only a declared clause runs; a cast without one reads nothing and writes nothing.
+        const clause = declaredRemovalClauseOf(sk.id)
+        if (clause) {
+          let removed = 0
+          const removedIds = []
+          const applyTo = (side, k, ids) => {
+            const list = carried[side][k]
+            for (const id of ids) {
+              const entry = list.get(id)
+              // A removal checks liveness first and takes at most one instance per id per target
+              // per cast; one that finds nothing changes nothing and counts nothing.
+              if (!liveInstancesOf(entry, at).length) continue
+              removed++
+              removedIds.push(id)
+              removalTally.byId.set(id, (removalTally.byId.get(id) ?? 0) + 1)
+              if (!removalInstances) continue
+              if (Array.isArray(entry.instances)) {
+                // ASSUMPTION (order): the oldest live instance goes first.
+                removeOldestInstance(entry, at)
+                if (!entry.instances.length) list.delete(id)
+                else entry.until = Math.max(...entry.instances.map(inst => inst.until))
+              } else {
+                list.delete(id)
+              }
+            }
+          }
+          if (clause.self.length) applyTo(aj, ak, clause.self)
+          // The ally sweep covers the other units of the caster's side; the caster is `self`.
+          if (clause.own.length) for (const k of slots) if (k !== ak && hp[aj][k] > 0) applyTo(aj, k, clause.own)
+          // The enemy clause applies to the units this cast's hits resolved on.
+          if (clause.enemy.length && removalEnemyTargets) for (const k of removalEnemyTargets) applyTo(foeSide, k, clause.enemy)
+          if (removed) { removalTally.casts++; removalTally.instances += removed }
+          // The diagnostic event names the casting skill in its own field, never in `skillId`:
+          // a reader that counts a trace's casts by skill id must not count this event as one.
+          if (removalInstances && events) events.push({
+            t: at, side: aj, slot: me.slot, heroId: me.id, removalSkillId: sk.id,
+            modeledTrigger: 'removal-instances', removed: removedIds,
+            instancesAfter: Object.fromEntries(clause.self.map(id => [id, liveInstancesOf(carried[aj][ak].get(id), at).length])),
+            effectsAfter: Object.fromEntries(liveEffects(aj, ak, at)),
+            hp: [hp[0].map(v => Math.max(0, num(v))), hp[1].map(v => Math.max(0, num(v)))]
+          })
         }
       }
       if (adamCounter) {
@@ -954,6 +1061,14 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   if(stormGrants.some(Boolean))result.engineRules={...result.engineRules,dvaStormGrantsBySide:stormGrants,dvaStormShortenedBySide:stormShortened}
   if(steelGrants.some(Boolean))result.engineRules={...result.engineRules,dvaSteelGrantsBySide:steelGrants,dvaSteelShortenedBySide:steelShortened}
   if(luciusBreakCounts.some(c=>c?.grants>0))result.engineRules={...result.engineRules,luciusBreakSpeedBySide:luciusBreakCounts.map(c=>c?.grants>0?c:null)}
+  // The removal counters live under their own key, not in engineRules, and only when something
+  // was counted: a battle in which no declared clause ever found a live instance returns exactly
+  // the object it returned before this increment.
+  if (removalTally && removalTally.instances > 0) result.removalObservation = {
+    castsWithRemoval: removalTally.casts,
+    instances: removalTally.instances,
+    instancesById: Object.fromEntries([...removalTally.byId].sort((a, b) => a[0] - b[0]))
+  }
   if (bucketMs) {
     const buckets = []
     for (let b = 0; b < nb; b++) {

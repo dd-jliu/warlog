@@ -98,8 +98,23 @@ function checkedNativeCore(source) {
   // 502210-502214 row and no such field, so none of the added code runs: its clock,
   // payments, shield ledger, draws and transform anchors are unchanged, and the pin moves
   // to the core with the mechanism.
+  // WL-DISPEL-IMPL-1-20261230 adds the opt-in buff-removal (dispel) path: three imports, the
+  // option flags and tally before the run loop, one declared-additive branch in the live-effects
+  // reader, the enemy-target capture, the declared stacking grant branch inside the stock buff
+  // chain, the removal block after the shield grant, one removal trace event under
+  // `dispelInstances` and the `removalObservation` receipt. Every one of those is behind
+  // `opts.dispelObservation === true` / `opts.dispelInstances === true` plus a declared clause
+  // (src/sim41-removal-declarations.js), and this fixture sets neither option and compiles no
+  // DVA 501755 row, so none of the added code runs: its clock, payments, shield ledger, draws
+  // and transform anchors are unchanged, and the pin moves from
+  // 8f7b792e5dbd64b0757ad271d598d4500f8c654e2f7b5e6d720fc24a85104e5d to the core with the
+  // removal path. The two insertions that sit inside multi-line source-text anchors (the
+  // enemy-target capture and the uncompiled declared id) are placed so that every anchor the
+  // detached observers in tests/ and scripts/ rely on is intact. The pin only proves the source;
+  // the behaviour is proved by
+  // tests/sim41-removal-observation.node.mjs and tests/sim41-dva-removal-instances.node.mjs.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '8f7b792e5dbd64b0757ad271d598d4500f8c654e2f7b5e6d720fc24a85104e5d','native core drift; review fixture transform before running')
+    '77dcd4f99791748ce934bf84b6a3826ff6ded5b27b2ad8910680954f3091df6b','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)
