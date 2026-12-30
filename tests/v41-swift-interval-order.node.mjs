@@ -82,8 +82,13 @@ function checkedNativeCore(source) {
   // WL511 adds only owned retained 502225 numerical writes and counted receipt
   // metadata. Exact reverse of those five edits restores the DVA core SHA
   // c9a43c5bdb1b76b896c59a6bb8b1ff22ab90a48bd9dacd8675a882b12be24546. This targeted Swift fixture has no Adam EW mitigation scope.
+  // WL-MCGREGOR-LOWSTAR adds the 75200 reader: the caster own live effects are read
+  // once per caster turn and the hit uses effectiveAttack = me.attack * (1 - value)
+  // when the caster carries the marker. This Swift/Lucius fixture has no McGregor
+  // skill and no 75200 writer, so its clock, payments, shield ledger, draws and
+  // transform anchors are unchanged; the pin moves to the core with the reader.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'ec0daa9db36090a4e777459f9cfe5d1c7419b2e06f376d684bd108b280304e68','native core drift; review fixture transform before running')
+    '60c3e41e455087edfbe9193a0ded74452be822cc9e1e6aff6201f5e7746eabf9','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)
