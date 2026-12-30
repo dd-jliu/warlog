@@ -82,6 +82,8 @@ import { projectV41MurphyBaseBarrierLowStar } from './sim41-murphy-base-barrier-
 import { projectV41ScarlettSelfTable } from './sim41-scarlett-self-table.js'
 import { projectV41KimberlyBaseBarrageLowStar } from './sim41-kimberly-base-barrage-low-star.js'
 import { projectV41ScarlettArmorLowStar } from './sim41-scarlett-armor-low-star.js'
+import { projectV41MarshallBaseNormalLowStar } from './sim41-marshall-base-normal-low-star.js'
+import { projectV41MarshallBaseRapidStartLowStar, marshallBaseRapidStartLowStarSafe } from './sim41-marshall-base-rapid-start-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -715,6 +717,18 @@ function experimentFor(a, b, opts, model = builtinModel4) {
         return trial.unit
       })
     }
+    // Marshall base Triad Harmony normal (500800-500804): weapon 0 only, since
+    // EW1 replaces the base family with 500840. The donor is the fitted same-hero
+    // EW five-star 500845; the base rows carry dt 2 and no dp, the donor row
+    // carries dt 1 and a dp pair, and neither donor compact field is copied.
+    for (const [side, roster] of pair.entries()) {
+      const raw = heroesOf(roster)
+      lineups[side] = lineups[side].map((unit, i) => {
+        const trial = projectV41MarshallBaseNormalLowStar(raw[i], unit, i)
+        if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+        return trial.unit
+      })
+    }
     // Kimberly base Barrage Strike zero- to four-star (500910-500914): weapon
     // 0-9 only, since EW10 replaces the base tactic with the 500950 family.
     // Each 10000 ms dispatch expands into the tier's configured packet count
@@ -775,6 +789,28 @@ function experimentFor(a, b, opts, model = builtinModel4) {
         const raw = heroesOf(roster)
         lineups[side] = lineups[side].map((unit, i) => {
           const trial = projectV41MarshallBaseCommandLowStar(raw[i], unit, i)
+          if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+          return trial.unit
+        })
+      }
+    }
+    // Marshall base Rapid Start zero- to four-star (500820-500824): the ally
+    // damage-reduction branch only. Group 500820 is base-retained, so no
+    // exclusive-weapon family replaces it and the row is admitted at every
+    // weapon level. Code-state safety: abstain when any already compiled skill
+    // on either side writes the live 76050 taken stat, or when more than one
+    // actor carries a 500820-group row, because the engine merges every carried
+    // buff into one map keyed by effect id, so two 76050 writers do not
+    // multiply - the last-iterated one silently wins. The projection also
+    // abstains whenever any 500820-group row (including the fitted top 500825)
+    // is already compiled, so the existing report-gated opening recipient
+    // correction is never doubled.
+    if (marshallBaseRapidStartLowStarSafe([...lineups, ...pair.map(supportOf)],
+        pair.flatMap(roster => heroesOf(roster)))) {
+      for (const [side, roster] of pair.entries()) {
+        const raw = heroesOf(roster)
+        lineups[side] = lineups[side].map((unit, i) => {
+          const trial = projectV41MarshallBaseRapidStartLowStar(raw[i], unit, i)
           if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
           return trial.unit
         })
