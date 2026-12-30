@@ -30,3 +30,31 @@ For exact Gold `502615/5026150`, pair the signed `502600` shield and `502635` mi
 `node --test tests/sim41-scarlett-active-targets.node.mjs`. Baseline `9eb6a75`; no new or sealed replay, outcome, or terminal record was opened.
 
 Pinned 1.0.328 Lua SHA-256: `lw_hero` `aeeb35c7c215e10d6117e5979336876165acb92fb6b922a793e18cfcb2f59d05`; `lw_hero_skill` `8dfe281cbd63960bd9635f9d1ffa76716a18c2ca90ce84076f4539d44f3152f5`; `lw_hero_skill_effect_pvp` `5043a8953061a3d9b1c6f1121a9373af0a86a416cf963b36dfdbb4cf673d0a1a`; `lw_hero_unique_weapon` `edf10249df323a79e5d7619d2c0aade9a292057ffb63e5498a09d003cbfd20bc`. Localization keys: `skill_desc_502610`, `skill_desc_502620`, `position_adjust_desc`.
+
+## 2026-12-30 update (WL-BATCH-B-SCARLETT-20261230)
+
+The learned `24/6` Armored Shell weights above are now an **inherited donor
+template** for the lower stars, not a proven lower-star recipient rule. Under the
+2026-12-29 fixed-formula ruling `src/sim41-scarlett-armor-low-star.js` projects
+`502620`–`502624` table-only in V4.1 (`!isDemo && useBuffs`, weapon 0, parent
+slot 3): stock compiles no row for these ranks, so the projection copies the
+compiled five-star donor shape once — first cast at 264 ms, no repeat, marker
+lifetime `100000263 ms`, `count: 1`, `selfWeight: 0`, ally slots `{4:24, 5:6}` —
+and writes stat `75251` at the carried row's ally amount
+`base + 0.0025·skillLv` (base 0.05/0.10/0.15/0.20/0.25).
+
+Two boundaries this audit already flagged stay open and are disclosed in the
+receipt and the trilingual notes: the marker id is the **carried skill id**,
+because the compact `bf` entry is the literal `"502620"` for every row of the
+family including the top, so it cannot identify a marker; and the slot weights
+are learned top positions, so adjacency, tie-breaking, depletion fallback,
+stacking and the sentinel expiry remain unmodeled for stars 0–4. The self
+`pp[75251]` branch (`base + 0.005·skillLv`, base 0.1/0.2/0.3/0.4/0.5) is a static
+opening property that is already counted; it is **never scheduled** (the row
+carries no self write), which is what forbids a double count. The projection
+abstains whenever any group-`502620` row, including the fitted top `502625`, is
+already compiled, so the report-gated five-star amount correction in
+`src/sim41-scarlett-armor-amount.js` and the non-self exclusion in
+`src/v41-scarlett-ally-scope.js` are unchanged. Skill-table estimate, not
+report-confirmed. See
+[FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-B-SCARLETT.md](FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-B-SCARLETT.md).

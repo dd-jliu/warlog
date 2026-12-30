@@ -75,10 +75,13 @@ import { projectV41WilliamsBaseIronWillLowStar } from './sim41-williams-base-iro
 import { projectV41FionaDoubleTrajectoryLowStar } from './sim41-fiona-base-double-trajectory-low-star.js'
 import { projectV41WilliamsStunBombLowStar } from './sim41-williams-stun-bomb-low-star.js'
 import { projectV41MurphyBaseNormalLowStar } from './sim41-murphy-base-normal-low-star.js'
+import { projectV41DvaBaseNormalLowStar } from './sim41-dva-base-normal-low-star.js'
 import { projectV41WilliamsBaseIronWillFrontLowStar } from './sim41-williams-base-iron-will-front-low-star.js'
 import { projectV41MarshallBaseCommandLowStar, marshallBaseCommandLowStarSafe } from './sim41-marshall-base-command-low-star.js'
 import { projectV41MurphyBaseBarrierLowStar } from './sim41-murphy-base-barrier-low-star.js'
 import { projectV41ScarlettSelfTable } from './sim41-scarlett-self-table.js'
+import { projectV41KimberlyBaseBarrageLowStar } from './sim41-kimberly-base-barrage-low-star.js'
+import { projectV41ScarlettArmorLowStar } from './sim41-scarlett-armor-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -692,12 +695,34 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   // projection abstains when its own family row is already compiled, so the
   // legacy report-gated paths above and the fitted rows are never doubled.
   if (!isDemo && useBuffs) {
+    // DVA base Vortex Missile (501700-501704): weapon 0 only, since EW1
+    // replaces the base family with 501750.
+    for (const [side, roster] of pair.entries()) {
+      const raw = heroesOf(roster)
+      lineups[side] = lineups[side].map((unit, i) => {
+        const trial = projectV41DvaBaseNormalLowStar(raw[i], unit, i)
+        if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+        return trial.unit
+      })
+    }
     // Murphy base Cannon Fire (500600-500604): weapon 0 only, since EW1
     // replaces the base family with 500640.
     for (const [side, roster] of pair.entries()) {
       const raw = heroesOf(roster)
       lineups[side] = lineups[side].map((unit, i) => {
         const trial = projectV41MurphyBaseNormalLowStar(raw[i], unit, i)
+        if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+        return trial.unit
+      })
+    }
+    // Kimberly base Barrage Strike zero- to four-star (500910-500914): weapon
+    // 0-9 only, since EW10 replaces the base tactic with the 500950 family.
+    // Each 10000 ms dispatch expands into the tier's configured packet count
+    // through the runtime volley convention; arrival timing is not simulated.
+    for (const [side, roster] of pair.entries()) {
+      const raw = heroesOf(roster)
+      lineups[side] = lineups[side].map((unit, i) => {
+        const trial = projectV41KimberlyBaseBarrageLowStar(raw[i], unit, i)
         if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
         return trial.unit
       })
@@ -726,6 +751,18 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       const raw = heroesOf(roster)
       lineups[side] = lineups[side].map((unit, i) => {
         const trial = projectV41ScarlettSelfTable(raw[i], unit, i)
+        if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+        return trial.unit
+      })
+    }
+    // Scarlett Armored Shell zero- to four-star (502620-502624): the ally grant
+    // branch only. The self pp[75251] property is a static opening value and is
+    // never scheduled, and an already compiled 502620-group row (the fitted top
+    // 502625 with its report-gated amount correction) keeps this inert.
+    for (const [side, roster] of pair.entries()) {
+      const raw = heroesOf(roster)
+      lineups[side] = lineups[side].map((unit, i) => {
+        const trial = projectV41ScarlettArmorLowStar(raw[i], unit, i)
         if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
         return trial.unit
       })

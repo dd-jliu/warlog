@@ -88,3 +88,13 @@ independently established.
 
 Run `node --test tests/v41-kimberly-candidate-envelope.node.mjs` for the
 source, actor identity, no-lookahead, quiet-window and falsification checks.
+
+## 2026-12-30 note: base tactic table projection
+
+The base tactic `500910`–`500914` is projected as a bounded V4.1 table
+estimate (`src/sim41-kimberly-base-barrage-low-star.js`). Its target weights
+`{1:24,2:31,3:21,4:29,5:25,gorilla:20}` are inherited from the fitted EW donor
+`500955` and are disclosed as such; they are not a base candidate envelope, not
+an adjacency or radius rule and not a front-priority claim. The unresolved
+sampling/replacement/radius/eligibility/re-evaluation questions listed above
+remain open for the base rows.

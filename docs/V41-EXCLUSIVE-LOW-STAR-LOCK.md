@@ -43,3 +43,17 @@ not EW families: no EW low-star projection is expanded. The guarded census in
 the progress copy is now 115 variants (58 normals, 57 tactics) across fourteen
 heroes. See
 [FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-A.md](FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-A.md).
+
+## 2026-12-30 update (WL-BATCH-B-SCARLETT-20261230)
+
+Batch B adds one base family: Scarlett Armored Shell `502620`–`502624`
+(stars 0–4, weapon 0 only, ally grant branch) projected table-only by
+`src/sim41-scarlett-armor-low-star.js` from the fitted same-family donor
+`502625`, with the static self `pp[75251]` property disclosed and never
+scheduled. This is a base low-star family, not an EW family: no EW low-star
+projection is expanded, and the `502625` report-gated amount correction and the
+non-self exclusion are untouched. The guarded census in the progress copy is now
+**120 variants (58 normals, 62 tactics) across fifteen heroes**; the frozen
+gold17 generic audit cohort in the coverage scope stays 115 variants across 65
+families. See
+[FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-B-SCARLETT.md](FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-B-SCARLETT.md).

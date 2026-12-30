@@ -105,3 +105,15 @@ explicit crit, unmarked status, known shield debit/HP, and gross/settlement.
 Check with a control that does not make the same retarget choice. An
 independent qualifying lineup is required before treating the model as a
 replacement, not merely fitting these observed counts.
+
+## 2026-12-30 note: base tactic table projection
+
+The base rows `500910`–`500914` are now projected as a bounded V4.1 table
+estimate (`src/sim41-kimberly-base-barrage-low-star.js`, task
+`WL-LOWSTAR-BATCH-B-20261230`). This audit's EW `500955` evidence is unchanged
+and is not extended to the base rows: the base projection uses the declared
+10000 ms source clock, the configured `8/8/12/12/16` packets and the nominal
+200 ms metadata, not the EW 9090 ms clock, not the 16-entry EW count and not
+the observed 16/20 arrival spreads. Arrival stagger, per-projectile order and
+re-targeting remain unmodeled; the projection is not report-verified. The
+fitted EW `500955` path and its report-verified volley rule are untouched.

@@ -23,3 +23,15 @@ A separate internal check reuses the detached generic queue for the same three a
 The test-only payout adapter uses the Alpha prepared-lineup seam, so the current scheduler still counts those rows as artificial casts and can consume extra dispatch/selection draws. It is not seeded parity, packet integration, or a proposed update to V4 or Alpha. Before a runtime trial, require a **model-owned launch record for each rocket** with a distinct ID, independently known original candidate mask at its launch clock, declared parent and exact carry, and separate arrival ordering and damage-roll authority. Preserve the locked original through arrival without forced retargeting. The two synthetic off-declaration payments do not supply a game launch algorithm, a real P6 trigger, a packet count, or a rule about when to sample modifiers.
 
 Run `node --test tests/v41-kimberly-payout-seam.node.mjs tests/v41-kimberly-opening-packets.node.mjs tests/v41-kimberly-candidate-envelope.node.mjs`. This adds an offline test only, with no production, Fit, publication or raw data step.
+
+## 2026-12-30 note: base tactic table projection
+
+The base tactic `500910`–`500914` now compiles a V4.1 table estimate
+(`src/sim41-kimberly-base-barrage-low-star.js`). It does **not** satisfy the
+`PET_PACKET_PAYOUT` launch-record gate described above: there is no
+model-owned per-rocket launch record, no independently known candidate mask at
+a launch clock and no separate arrival ordering or damage-roll authority. Every
+packet settles at the 10000 ms dispatch against the dispatch-time live roster,
+and the nominal 200 ms offsets are disclosed metadata only. The exact base
+launch/arrival model therefore stays blocked; only the numeric table estimate
+advanced.

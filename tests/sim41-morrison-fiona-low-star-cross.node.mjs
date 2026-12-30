@@ -113,7 +113,10 @@ const MODULES=[
  ['src/sim41-swift-pursuit.js','projectV41SwiftLowStar'],
  ['src/sim41-fiona-base-double-trajectory-low-star.js','projectV41FionaDoubleTrajectoryLowStar'],
  ['src/sim41-williams-stun-bomb-low-star.js','projectV41WilliamsStunBombLowStar'],
- ['src/sim41-murphy-base-normal-low-star.js','projectV41MurphyBaseNormalLowStar']
+ ['src/sim41-murphy-base-normal-low-star.js','projectV41MurphyBaseNormalLowStar'],
+ ['src/sim41-dva-base-normal-low-star.js','projectV41DvaBaseNormalLowStar'],
+ ['src/sim41-kimberly-base-barrage-low-star.js','projectV41KimberlyBaseBarrageLowStar'],
+ ['src/sim41-scarlett-armor-low-star.js','projectV41ScarlettArmorLowStar']
 ]
 // A tier row can never produce a receipt when it is the module's own donor:
 // every module passes that id to lowStarParentRow as `five`, which rejects it.
@@ -137,7 +140,7 @@ function tierIds(src){
  }
  return [...src.slice(start,i).matchAll(/(\d{6})\s*:\s*\{/g)].map(m=>Number(m[1]))
 }
-test('the progress copy counts the effective guarded low-star rows: 115 (58 normals, 57 tactics) across fourteen heroes',()=>{
+test('the progress copy counts the effective guarded low-star rows: 130 (63 normals, 67 tactics) across fifteen heroes',()=>{
  const sim41=read('src/sim41.js'),output=read('src/sim41-basic-star-output.js')
  const normals=[],tactics=[],heroes=new Set(),excluded=[]
  for(const [file,project] of MODULES){
@@ -236,6 +239,34 @@ test('the progress copy counts the effective guarded low-star rows: 115 (58 norm
  }
  assert.equal([...normals,...tactics].includes(500605),false,'500605 is not a projected tier here')
 
+ // The DVA base Vortex Missile rows are normals in the source: na 1, pr 1, a
+ // 1350 ms clock, dt 2, oc "4" and no dp/bf/pp. The fitted top 501705 and the
+ // EW donor 501755 are not projected tiers.
+ for(const id of [501700,501701,501702,501703,501704]){
+  const row=rowOf(50017,id)
+  assert.equal(row.na,1,String(id));assert.equal(row.pr,1,String(id));assert.equal(row.iv,1350,String(id))
+  assert.equal(row.dt,2,String(id));assert.equal(row.oc,'4',String(id))
+  assert.equal(row.dp,undefined,String(id));assert.equal(row.bf,undefined,String(id));assert.equal(row.pp,undefined,String(id))
+  assert.ok(normals.includes(id),String(id)+' counts as a normal')
+ }
+ for(const id of [501705,501755])assert.equal([...normals,...tactics].includes(id),false,String(id)+' is not a projected tier here')
+ // The Scarlett base Armored Shell rows are tactics in the source: no na, pr 1
+ // and a compact iv of 90000 ms that was never resolved as a real clock. The bf
+ // entry is the constant family id "502620", not a reliable top marker id, and
+ // the row declares both the static self property pp and the ally grant dp.
+ for(const [id,[star,nr,cap,selfBase,allyBase]] of [[502620,[0,1,1,0.1,0.05]],[502621,[1,6,1,0.2,0.1]],
+   [502622,[2,11,5,0.3,0.15]],[502623,[3,16,10,0.4,0.2]],[502624,[4,21,20,0.5,0.25]]]){
+  const row=rowOf(50026,id)
+  assert.equal(row.na,undefined,String(id));assert.equal(row.pr,1,String(id));assert.equal(row.iv,90000,String(id))
+  assert.equal(row.g,502620,String(id));assert.equal(row.s??0,star,String(id));assert.equal(row.nr,nr,String(id));assert.equal(row.ml,cap,String(id))
+  assert.equal(row.bf,'502620',String(id)+' is the constant family id, not the carried marker id')
+  assert.deepEqual(row.pp,[[75251,selfBase,0.005]],String(id))
+  assert.deepEqual(row.dp,[[selfBase,0.005],[allyBase,0.0025]],String(id))
+  assert.ok(tactics.includes(id),String(id)+' counts as a tactic')
+ }
+ // The fitted five-star 502625 is the donor of that family, not a projected tier.
+ assert.equal([...normals,...tactics].includes(502625),false,'502625 is the donor row')
+
  // The Fiona base Double Trajectory and Williams base Stun Bomb rows are
  // normals in the source: na 1, pr 1, a 1350 ms clock and no dp/bf/pp.
  for(const [heroId,ids] of [[50014,[501400,501401,501402,501403]],[50007,[500700,500701,500702,500703,500704]]]){
@@ -249,10 +280,21 @@ test('the progress copy counts the effective guarded low-star rows: 115 (58 norm
  // The fitted 501404/501405 and 500705 rows are not projected tiers here.
  for(const id of [501404,501405,500705])assert.equal([...normals,...tactics].includes(id),false,String(id)+' is not a projected tier here')
 
- assert.equal(normals.length,58,'normals')
- assert.equal(tactics.length,57,'tactics')
- assert.equal(normals.length+tactics.length,115,'total')
- assert.equal(heroes.size,14,'heroes')
+ // The Kimberly base Barrage Strike rows are tactics in the source: no na,
+ // pr 2, a 10000 ms clock, no dp/bf and no configured EW packet pair. The
+ // fitted top 500915 is not a projected tier.
+ for(const id of [500910,500911,500912,500913,500914]){
+  const row=rowOf(50009,id)
+  assert.equal(row.na,undefined,String(id));assert.equal(row.pr,2,String(id));assert.equal(row.iv,10000,String(id))
+  assert.equal(row.dp,undefined,String(id));assert.equal(row.bf,undefined,String(id))
+  assert.ok(tactics.includes(id),String(id)+' counts as a tactic')
+ }
+ assert.equal([...normals,...tactics].includes(500915),false,'500915 is not a projected tier here')
+
+ assert.equal(normals.length,63,'normals')
+ assert.equal(tactics.length,67,'tactics')
+ assert.equal(normals.length+tactics.length,130,'total')
+ assert.equal(heroes.size,15,'heroes')
  for(const id of [502010,502011,502012,502013,502014,501410,501411,501412,501413,501414,
   501800,501801,501802,501804,501805,501810,501811,501812,501813,501814])
   assert.ok([...normals,...tactics].includes(id),String(id)+' is counted')
@@ -278,9 +320,9 @@ test('the progress copy counts the effective guarded low-star rows: 115 (58 norm
  // The fitted five-star 501815 is the donor of that family, not a projected tier.
  assert.equal([...normals,...tactics].includes(501815),false)
  for(const [lang,copy] of [
-  ['zh',['Murphy 5 个基础普攻（坦克炮击 500600–500604）','合计 115 个变体（58 个普攻、57 个战技）','特斯拉 5 个基础普攻（闪电链接 501600–501604）','莫里森 5 个基础战技（穿甲射击 502010–502014）','斯凯勒 5 个基础普攻（能量炮轰 501800–501802、501804–501805）','斯台特曼 5 个基础战技（闪电奔涌 501010–501014）','斯凯勒 5 个基础战技（轰炸天际 501810–501814）','卡莉 5 个基础战技（炽焰弥漫 501910–501914）','DVA 5 个基础战技（钢铁雨帘 501710–501714）','Sarah 5 个基础战技（空域压制 502710–502714）','Williams 2 个基础战技（钢铁之心 500713–500714）','Fiona 4 个基础普攻（双重弹道 501400–501403）','Williams 5 个基础普攻（震爆弹 500700–500704）','此通用审计不包含上述十四位英雄的独立低星估算系列。']],
-  ['en',['five Murphy base Cannon Fire attacks (500600–500604)','These 115 variants (58 normals, 57 tactics)','five Tesla base Lightning Chain attacks (501600–501604)','five Morrison base Armor-Piercing Shot tactics (502010–502014)','five Schuyler base Power Barrage attacks (501800–501802, 501804–501805)','five Stetmann base Lightning Rush tactics (501010–501014)','five Schuyler base Blast Frenzy tactics (501810–501814)','five Carlie base Inferno Blaze tactics (501910–501914)','five DVA base Steel Barrage tactics (501710–501714)','five Sarah base Airspace Supremacy tactics (502710–502714)','two Williams base Iron Will tactics (500713–500714)','four Fiona base Double Trajectory attacks (501400–501403)','five Williams base Stun Bomb attacks (500700–500704)','the fourteen heroes with separately guarded low-star families above']],
-  ['de',['fünf Murphy-Basisangriffe „Panzerbeschuss“ (500600–500604)','Diese 115 Varianten (58 Standardangriffe, 57 Taktiken)','fünf Tesla-Basisangriffe „Kettenblitz“ (501600–501604)','fünf Morrison-Basistaktiken „Panzerbrechender Schuss“ (502010–502014)','fünf Schuyler-Basisangriffe „Energiebeschuss“ (501800–501802, 501804–501805)','fünf Stetmann-Basistaktiken „Kugelblitzsturm“ (501010–501014)','fünf Schuyler-Basistaktiken „Ultra Bombardierung“ (501810–501814)','fünf Carlie-Basistaktiken „Pyro-Chaos“ (501910–501914)','fünf DVA-Basistaktiken „Stahlhagel“ (501710–501714)','fünf Sarah-Basistaktiken „Luftüberlegenheit“ (502710–502714)','zwei Williams-Basistaktiken „Erhöht die Verteidigung der Vorderreihe“ (500713–500714)','vier Fiona-Basisangriffe „Doppelkuss“ (501400–501403)','fünf Williams-Basisangriffe „Schockgranate“ (500700–500704)','die vierzehn oben genannten Helden mit separat abgesicherten Niedrigstern-Familien']]
+  ['zh',['Murphy 5 个基础普攻（坦克炮击 500600–500604）','金伯利 5 个基础战技（弹幕轰炸 500910–500914）','Scarlett 5 个基础战技（锻钢装甲 502620–502624）','合计 130 个变体（63 个普攻、67 个战技）','特斯拉 5 个基础普攻（闪电链接 501600–501604）','莫里森 5 个基础战技（穿甲射击 502010–502014）','斯凯勒 5 个基础普攻（能量炮轰 501800–501802、501804–501805）','斯台特曼 5 个基础战技（闪电奔涌 501010–501014）','斯凯勒 5 个基础战技（轰炸天际 501810–501814）','卡莉 5 个基础战技（炽焰弥漫 501910–501914）','DVA 5 个基础战技（钢铁雨帘 501710–501714）','Sarah 5 个基础战技（空域压制 502710–502714）','Williams 2 个基础战技（钢铁之心 500713–500714）','Fiona 4 个基础普攻（双重弹道 501400–501403）','Williams 5 个基础普攻（震爆弹 500700–500704）','此通用审计不包含上述十五位英雄的独立低星估算系列。']],
+  ['en',['five Murphy base Cannon Fire attacks (500600–500604)','five Kimberly base Barrage Strike tactics (500910–500914)','five Scarlett base Armored Shell tactics (502620–502624)','These 130 variants (63 normals, 67 tactics)','five Tesla base Lightning Chain attacks (501600–501604)','five Morrison base Armor-Piercing Shot tactics (502010–502014)','five Schuyler base Power Barrage attacks (501800–501802, 501804–501805)','five Stetmann base Lightning Rush tactics (501010–501014)','five Schuyler base Blast Frenzy tactics (501810–501814)','five Carlie base Inferno Blaze tactics (501910–501914)','five DVA base Steel Barrage tactics (501710–501714)','five Sarah base Airspace Supremacy tactics (502710–502714)','two Williams base Iron Will tactics (500713–500714)','four Fiona base Double Trajectory attacks (501400–501403)','five Williams base Stun Bomb attacks (500700–500704)','the fifteen heroes with separately guarded low-star families above']],
+  ['de',['fünf Murphy-Basisangriffe „Panzerbeschuss“ (500600–500604)','fünf Kimberly-Basistaktiken „Raketenhagel“ (500910–500914)','fünf Scarlett-Basistaktiken „Gepanzerte Hülle“ (502620–502624)','Diese 130 Varianten (63 Standardangriffe, 67 Taktiken)','fünf Tesla-Basisangriffe „Kettenblitz“ (501600–501604)','fünf Morrison-Basistaktiken „Panzerbrechender Schuss“ (502010–502014)','fünf Schuyler-Basisangriffe „Energiebeschuss“ (501800–501802, 501804–501805)','fünf Stetmann-Basistaktiken „Kugelblitzsturm“ (501010–501014)','fünf Schuyler-Basistaktiken „Ultra Bombardierung“ (501810–501814)','fünf Carlie-Basistaktiken „Pyro-Chaos“ (501910–501914)','fünf DVA-Basistaktiken „Stahlhagel“ (501710–501714)','fünf Sarah-Basistaktiken „Luftüberlegenheit“ (502710–502714)','zwei Williams-Basistaktiken „Erhöht die Verteidigung der Vorderreihe“ (500713–500714)','vier Fiona-Basisangriffe „Doppelkuss“ (501400–501403)','fünf Williams-Basisangriffe „Schockgranate“ (500700–500704)','die fünfzehn oben genannten Helden mit separat abgesicherten Niedrigstern-Familien']]
  ]){
   const html=progressEngineHtml(lang)
   for(const needle of copy)assert.ok(html.includes(needle),lang+': '+needle)

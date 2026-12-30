@@ -19,3 +19,15 @@ claim that the game never casts the base normal. No outcome was needed.
 A useful follow-up is an original ordinary PvP base carry with repeated
 linked cast and hit timestamps, pre-cast occupancy, and paired
 Gorilla-present/absent cases before any target ordering is promoted.
+
+## 2026-12-30 update: V4.1 table projection of 501700-501704
+
+Under the 2026-12-29 fixed-formula ruling the zero- to four-star base rows
+`501700`–`501704` are now a V4.1-only table projection (weapon 0 only, since
+EW1 replaces the base family with `501750`). The "neither engine compiles any
+base normal row" statement above describes the pre-ruling pin; V4 is unchanged
+and still compiles none of them. The projection is a skill-table estimate, not
+battle-report-confirmed, and the exact target selector remains unresolved: the
+recipient draw is inherited from the EW donor `501755` as a disclosed
+assumption. See
+[FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-B-DVA.md](FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-B-DVA.md).

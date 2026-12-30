@@ -12,7 +12,7 @@ import { marshallLowNotes } from './sim41-marshall-low-output.js'
 import { murphyBaseNotes } from './sim41-murphy-base-barrier.js'
 import { williamsTopNotes } from './sim41-williams-top-window.js'
 import { esc } from './format.js'
-import { v41BasicStarNotes, v41KimberlyTriggerNotes, v41KimberlyBarrageVolleyNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, v41LuciusLowStarNotes, v41LuciusKnightsSpiritNotes, v41CarlieInfernoBlazeLowStarNotes, v41MurphyLowStarNotes, v41KimberlyLowStarNotes, v41McGregorLowStarNotes, v41SwiftBaseLowStarNotes, v41SwiftBaseWeaknessLowStarNotes, v41TeslaLowStarNotes, v41TeslaChainLowStarNotes, v41FionaLowStarNotes, v41MorrisonLowStarNotes, v41SchuylerLowStarNotes, v41StetmannLowStarNotes, v41SchuylerBlastFrenzyLowStarNotes, v41DvaSteelBarrageLowStarNotes, v41SarahAirspaceLowStarNotes, v41WilliamsBaseIronWillLowStarNotes, v41FionaDoubleTrajectoryLowStarNotes, v41WilliamsStunBombLowStarNotes, v41MurphyBaseNormalLowStarNotes, v41WilliamsBaseIronWillFrontLowStarNotes, v41MarshallBaseCommandLowStarNotes, v41MurphyBaseBarrierLowStarNotes, v41ScarlettSelfTableNotes } from './sim41-basic-star-output.js'
+import { v41BasicStarNotes, v41KimberlyTriggerNotes, v41KimberlyBarrageVolleyNotes, v41WilliamsOverwhelmNotes, v41WilliamsBaseIronWillNotes, v41LuciusLowStarNotes, v41LuciusKnightsSpiritNotes, v41CarlieInfernoBlazeLowStarNotes, v41MurphyLowStarNotes, v41KimberlyLowStarNotes, v41McGregorLowStarNotes, v41SwiftBaseLowStarNotes, v41SwiftBaseWeaknessLowStarNotes, v41TeslaLowStarNotes, v41TeslaChainLowStarNotes, v41FionaLowStarNotes, v41MorrisonLowStarNotes, v41SchuylerLowStarNotes, v41StetmannLowStarNotes, v41SchuylerBlastFrenzyLowStarNotes, v41DvaSteelBarrageLowStarNotes, v41SarahAirspaceLowStarNotes, v41WilliamsBaseIronWillLowStarNotes, v41FionaDoubleTrajectoryLowStarNotes, v41WilliamsStunBombLowStarNotes, v41MurphyBaseNormalLowStarNotes, v41KimberlyBaseBarrageLowStarNotes, v41WilliamsBaseIronWillFrontLowStarNotes, v41MarshallBaseCommandLowStarNotes, v41MurphyBaseBarrierLowStarNotes, v41ScarlettSelfTableNotes, v41DvaBaseNormalLowStarNotes, v41ScarlettArmorLowStarNotes } from './sim41-basic-star-output.js'
 import { mcgregorEw30FirstNormalNotes } from './sim41-mcgregor-ew30-first-normal.js'
 import { adamBaseNotes } from './sim41-adam-base-affinity.js'
 import { gorillaEntryNotes } from './sim41-gorilla-entry.js'
@@ -120,10 +120,13 @@ function describeRules(rows,language,c,adamBatch){
  lines.push(...v41WilliamsBaseIronWillLowStarNotes(rows,language))
  lines.push(...v41FionaDoubleTrajectoryLowStarNotes(rows,language),...v41WilliamsStunBombLowStarNotes(rows,language))
  lines.push(...v41MurphyBaseNormalLowStarNotes(rows,language))
+ lines.push(...v41KimberlyBaseBarrageLowStarNotes(rows,language))
  lines.push(...v41WilliamsBaseIronWillFrontLowStarNotes(rows,language))
  lines.push(...v41MarshallBaseCommandLowStarNotes(rows,language))
  lines.push(...v41MurphyBaseBarrierLowStarNotes(rows,language))
  lines.push(...v41ScarlettSelfTableNotes(rows,language))
+ lines.push(...v41DvaBaseNormalLowStarNotes(rows,language))
+ lines.push(...v41ScarlettArmorLowStarNotes(rows,language))
  lines.push(...luciusBasePrimaryWindowNotes(rows,language),...luciusBaseRecipientNotes(rows,language),...luciusAircraftExcludedNotes(rows,language))
  lines.push(...marshallTeamAttackWindowNotes(rows,language),...marshallAttackWindowNotes(rows,language))
  lines.push(...v41MurphyBarrierWindowNotes(rows,language))
