@@ -1,0 +1,341 @@
+# V4.1 blocked base low-star families: McGregor Unyielding Heart and Adam Counter Defense
+
+Task `WL-BLOCKED-FAMILIES-DOC-20261230`, 2026-12-30, written against
+`104a932546c2a84046265eb2342d9985cc27150e` (`origin/main`). This records what is now known
+about the last two unimplemented base low-star families, which previously recorded blockers
+are false, and what would actually unblock what is left. **Docs-only.** No `src/`, `tests/`,
+`scripts/`, `tools/` or coverage-census file is touched; no skill is scheduled.
+
+**Evidence tags.** Every statement below carries exactly one:
+
+- **[verified]** — re-derived in this worktree from the pinned artifacts, with the command in
+  §Reproduction, or stated on the coordinator's verified list.
+- **[report §n]** — taken from the research report (path in §Pointers) at the named section and
+  *not* re-derived here. Re-deriving it is not implied by the tag.
+- **[UNVERIFIED]** — open. Not a value, not a rule, not a basis for an implementation.
+- **[recommendation]** — a judgement, not a finding.
+
+Table claims are bound by two pinned artifacts, whose SHA-256 I recomputed here [verified]:
+archive `LastWar_1.0.328_tables_lua.zip` `f53659712df444fcf97f50e13ab9a6426bb3618ee258b37871f10e3a89e4486f`,
+locale `re-locale-en.json` `cea34a24d1fd0e70c3e6cdf604181bc53aa55df39733169886cb37add2f9072d`.
+Both match the hashes already pinned at `docs/V41-ADAM-LOW-COUNTER-DEFENSE-DIAGNOSTIC.md:7`.
+
+## 1. Scope and status
+
+`docs/v41-alpha17/skill-gaps.json` `scope.roster` contains both heroes: McGregor `50013` and
+Adam `50022` [verified]. Both families are **base low-star 0–4★**, and both are deliberately
+**not implemented** — this is a recorded decision, not an omission [verified]:
+
+| Family | Open rows | `v4.admission` | Census assessment |
+|---|---|---|---|
+| McGregor 50013, group `501310` "Unyielding Heart" | `501310`–`501313` (0–3★) | `source-listed-not-scheduled` | `needs-evidence`, "no native simulation" |
+| Adam 50022, group `502210` "Counter Defense" | `502210`–`502214` (0–4★) | `source-listed-not-scheduled` | `missing`, "no exact schedule or write" |
+
+Already live and untouched by this document: McGregor `501314`/`501315` (both
+`v4-exact-scheduled`, writing marker `75200`) and Adam `502215` (`v4-exact-scheduled`)
+[verified]. The McGregor rows `501310`/`501313` are absent from `src/dict/skillmodel.js`
+[verified].
+
+## 2. McGregor 50013, group `501310` "Unyielding Heart", rows 501310–501313
+
+### 2.1 What is known
+
+**The tactic is a two-branch enemy control cast, and each branch is a separate marker**
+[verified]. `lw_hero_skill_B[501310]` carries `buff "501310|501320"` and
+`pvp_buff_ID "501310|501320"`; `lw_hero_skill_effect_pvp[5013100]` the same pair per clause.
+
+- **Branch 1, marker `50131x`** — `type 1`, `sub_type 0`, `is_debuff "1"`, `additive_type 1`,
+  `max_level 1`, own-number group, and `para = "75200;<base>;0.0015"` [verified]. Stat **75200
+  is a reduction of the bearer's Attack**: the locale says so twice — `["1501310"]` =
+  `"Prioritizes taunting 2 front enemies, reducing their attack by {0} for 8s (Cooldown: 10s)."`
+  and the independent second user `["1401210"]` (marker `lw_buff[401210].para =
+  "75200;0.05;0"`) [verified for `1501310`; second user report §A-1]. The stat dictionary itself
+  is silent: `lw_effect_number[75200]` has no `name`/`desc` [report §A-1], and the repo's
+  compiled entry is `{"name":"","type":1,"seq":0}` [verified].
+- **Branch 2, marker `50132x`** — `type 7`, `sub_type 0`, **no `para` field at all**, and
+  `obtain_dialog_effect "buff_effect_name_taut"` → `"TAUNT!"` [verified]. `hero_buff_taunt` =
+  `"<color=#FFC83F>Taunt</color>: Taunted units will prioritize auto-attacking McGregor."`
+  [verified]. **The empty effects map in the compiled row is by design, not a gap**:
+  `lw_buff[501320]` carries no numeric para, so there is nothing for a reader to compile.
+
+Per-star fixed values, all read from `lw_buff` / `lw_hero_skill_effect_pvp` in the pinned
+archive [verified]:
+
+| Star | Skill row | 75200 `para` base | Slope | Marker `50131x` duration | Taunt `50132x` duration | Width (`pvp_pos_num`) |
+|---|---|---|---|---|---|---|
+| 0 | 501310 | 0.06 | 0.0015 | 6 000 ms (vExt 12 = `[6000,0]`) | 8 000 ms (vExt 14 = `[8000,0]`) | `2\|2` |
+| 1 | 501311 | 0.08 | 0.0015 | 6 000 ms | 8 000 ms | `2\|2` |
+| 2 | 501312 | 0.08 | 0.0015 | 6 000 ms | 8 000 ms | `3\|3` |
+| 3 | 501313 | 0.10 | 0.0015 | 6 000 ms | 8 000 ms | `3\|3` |
+| 4 | 501314 | 0.10 | 0.0015 | 6 000 ms | 8 000 ms | `4\|4` |
+| 5 | 501315 | 0.12 | 0.0015 | 6 000 ms | 8 000 ms | `4\|4` |
+
+Both durations are flat (`vExt[…][2] = 0`), so the description's "for 8s" is the **taunt**, not
+the attack reduction [verified]. Widths 2, 2, 3, 3, 4, 4 match
+`docs/v41-gold-targets/missiles.md:16` [verified]. Cadence: `pre_cd = attack_interval =
+"10000"`, `actionType 2`, `pvp_cast_count 1`, and **no damage branch** —
+`pvp_damage_type 0`, `pvp_bullet 0`, `pvp_bullet_critical 0` [verified]. A carried base row
+implies weapon 0–9: `docs/GOLD17-EW-CARRY-CENSUS.md:18` lists `501310→501350` under EW10
+[verified].
+
+**Fitted cross-check.** The repo's own `src/dict/skillmodel.js` reproduces the ladder exactly,
+which is why the formula is not an inference [verified]:
+
+- `skillModel["501314"].buffs["501314"].effects["75200"] = {n:4, value:0.1015}` = `0.10 + 0.0015 × 1`
+- `skillModel["501315"].buffs["501315"].effects["75200"] = {n:17, value:0.165}` = `0.12 + 0.0015 × 30`
+
+Zero residual at an integer skill level in both cases; the star ladder is separately
+corroborated by the enhancement strings `1000016` "Additional 2% Boost to Attack Reduction" and
+`1000017` "Fire attraction target +1" [verified for the strings; their binding to stars 1/3/5 and
+2/4 is report §A-5].
+
+**Disclosed fitted-vs-table divergence** [report §A.2] — *not re-derived here, and any future
+projection must disclose it*: the fitted 5★ marker durations are 16 082 ms (`501315`) and
+17 853 ms (`501325`) against the table's 6 000 / 8 000, and the compiled 5★ recipient width is a
+weighted 3 targets, not the source width 4. `missiles.md:16` records the width part: "501314/15
+write a weighted enemy attack marker on three targets, not a behavioral target lock or the source
+width four" [verified].
+
+### 2.2 What is missing
+
+1. **No engine reader for 75200** [verified]. `src/buffmodel.js:21` `DEALT_EFFECTS =
+   {75950,75952,75150,75151}` and `:23` `TAKEN_EFFECTS = {76050,76051,76052,75251}`; live
+   `isBuffEffect(75200) === false`, `isBuffEffect(76050) === true`. `75200` appears in no
+   `src/`, `tests/`, `scripts/` or `tools/` file outside the two generated dicts [verified].
+   Making it act needs three things no available source supplies — a negative-sign dealt set
+   (`DEALT_EFFECTS` is documented as effects that *raise* the bearer's damage and `each`
+   hard-codes `1 + v`), an Attack-share → damage-share mapping, and a state exponent fitted on
+   75200-conditioned hits that no report in the pool ever measured [report §A.2].
+2. **No engine model of the taunt** [verified]. `grep` for taunt / counterattack / reactive
+   rules returns nothing in `src/targetrules.js`, `src/sim41-core.js` or `src/sim4.js`;
+   `tests/sim41-mcgregor-base-taunt-window.node.mjs:1-6` states the fixture "establishes no real
+   taunt, target count, timing, same-clock priority, fallback, or hard lock", and its `:97`
+   `assert.deepEqual(bare, stock)` shows an arm with an **empty** effects map is bit-identical to
+   the arm carrying 75200. Even the observed EW taunt is not a hard lock: 30 of 34 strictly
+   scoped ordinary releases, 4 still choosing rear (`docs/V41-SUPPORT-AND-TAUNT-TARGETING.md:9`).
+3. **A shape-only projection is not result-neutral** [verified]. The grant loop draws
+   `rand()` once per recipient per buff at `src/sim41-core.js:451`, and
+   `tests/v41-adam-low-counter-defense-diagnostic.node.mjs:115-128` proves in-repo that an
+   apparently inert extra 10 000 ms clock with `buffs: []` and `ratio: 0` changes unrelated later
+   hits (`assert.notDeepEqual` on the post-10 000 ms trace). A projected 501310 cast at width 2
+   with two buffs would draw up to four extra values, perturbing every existing report that
+   contains a McGregor base tactic while adding no semantics.
+4. **[UNVERIFIED]** the `pvp_pos_condition` code→predicate mapping (9, 10) and
+   `pvp_buff_condition` (the base rows carry `"5"` in `lw_hero_skill_effect_pvp` and `"0"` in
+   `lw_hero_skill_B` — an internal archive disagreement I reproduced for both sides [verified];
+   the meaning of either value is open) [report §D.1.1, §D.1.6]. `max_level = 1` alongside a
+   per-level `para` slope: the level-scaled reading is confirmed by the fitted values above, but
+   what `max_level` counts is not established [report §D.1.2]. The fitted 5★ `perCast` asymmetry
+   (4 on `501315`, 3 on `501325`, both reproducible from `src/dict/skillmodel.js` [verified]) has
+   no established cause [report §D.1.4].
+
+### 2.3 Recommendation
+
+**Do not implement** [recommendation]. Not because fixed values are missing — every number,
+duration, width, ladder and cadence is in the pinned archive and locale [verified] — but because
+both branches lack an engine reader, the only non-semantic deliverable is provably not
+result-neutral, and `501314`/`501315` already write the marker today, so a later correct 75200
+model is a global recalibration rather than a local addition [report §A.5, recommendation].
+Per the 2026-12-29 ruling recorded in `PROJECT_RULES.md` ("低星技能实现策略", cited the same way
+by `docs/FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-A.md:5`), mechanics must not be fabricated.
+
+## 3. Adam 50022, group `502210` "Counter Defense", rows 502210–502214
+
+### 3.1 What is known
+
+**`dp[0]` is a per-row declared marker duration, not an amount, and it is monotone**
+[verified]. The repo rows carry `dp = [[5,.06]], [[6,.06]], [[6,.06]], [[7,.06]], [[7,.06]],
+[[7,.06]]` for stars 0–5 — the sequence 5, 6, 6, 7, 7, 7 is monotone non-decreasing. Each value
+is `desc_para[1]` (`lw_hero_skill_B[502214].desc_para = "5,7,0.06"`; the repo drops element 0, the
+constant `5` that fills `{0}` in `skill_desc_502210` = "Enters a \"Counter Defense\" state for
+{0} seconds…") [verified for the row and the locale string; the drop is report §0.2], and each
+equals the `buff_time[0]` of the same-numbered mitigation marker with zero residual:
+`lw_buff[502220].buff_time` → vExt 112 = `[5000,60]`, `502221`/`502222` → 114 = `[6000,60]`,
+`502223`/`502224`/`502225` → 115 = `[7000,60]` [verified]. No formula is needed, because no
+interpolation is needed: each row declares its own value and the 0★/1★ rows are capped at
+`maxLevel 1`. The repo already reads it this way — `src/sim41-adam-base-affinity.js` derives
+`ADAM_BASE_WINDOW_MS = 7000 + 60*30` from `dp[0]`, with the comment "Pinned 1.0.328
+`lw_buff[502225].buff_time` → `vExt[115] = [7000,60]` ms" [verified].
+
+**The mitigation ladder** [verified], from `lw_buff`, matching the repo's `pp` and the
+`nominalBps` ladder in `scripts/v41-adam-low-counter-defense-diagnostic.mjs`:
+
+| Star | Marker | `para` | Duration ms | Type-8 counter marker | Counter `para` |
+|---|---|---|---|---|---|
+| 0 | 502220 | `76050;0.025;0.001` | 5000 + 60 L | 502210 | `0.7;1000` |
+| 1 | 502221 | `76050;0.04;0.001` | 6000 + 60 L | 502211 | `0.7;1000` |
+| 2 | 502222 | `76050;0.055;0.001` | 6000 + 60 L | 502212 | `0.85;1000` |
+| 3 | 502223 | `76050;0.07;0.001` | 7000 + 60 L | 502213 | `0.85;1000` |
+| 4 | 502224 | `76050;0.085;0.001` | 7000 + 60 L | 502214 | `0.85;1000` |
+| 5 | 502225 | `76050;0.1;0.001` | 7000 + 60 L | 502215 | `1;1000` |
+
+All mitigation markers are `type 1`/`sub_type 1`, `additive_type 1`, `max_level 1`, group
+`502220`; `76050` **is** in `TAKEN_EFFECTS` [verified]. Fitted confirmation:
+`skillModel["502215"].buffs["502225"].effects["76050"] = {n:8, value:0.11}` = `0.10 + 0.001 × 10`
+[verified].
+
+**The 4★/5★ four-clause shape, and the compact row is the stale side of it** [verified].
+`src/dict/heroskills.js` / the census rows carry `bf "502214|502224|502214|502224"` and
+`pn "2|2|1|1"`, which `lw_hero_skill_B[502214]` reproduces verbatim. The authoritative PvP effect
+row disagrees: `lw_hero_skill_effect_pvp[5022140].pvp_buff_ID =
+"502234|502224|502214|502224"` with `pvp_pos_num "3|3|1|1"`, and `5022150` is
+`"502235|502225|502215|502225"` — clause 1 is the **separate type-8 ally marker** `502234`/`502235`
+(`type 8`, group `502230`), not a reuse of the row's own id [verified]. Three independent
+adjudications favour the PvP effect row:
+
+1. the fitted buff-id set of `502215` is exactly `{502215, 502225, 502235}` — the compact
+   `bf` would require `{502214, 502215, 502224, 502225}` [verified];
+2. the 4★ enhancement string `skill_levelup_effect6` = `"Front row units also receive Counter
+   Defense state."`, bound to `502214` via `level_up_desc` [verified];
+3. `docs/v41-gold-targets/missiles.md:85` already records "two allied position-7 clauses
+   (width 3, unrestricted/filtered)" [verified].
+
+`docs/V41-ADAM-LOW-COUNTER-DEFENSE-DIAGNOSTIC.md:19` says the same of the compact row, and
+`src/sim41-adam-base-affinity.js:31-32` pins it against drift while refusing to read its
+alternate marker ids [verified]. Note the direction of that guard: the drift test
+`tests/v41-adam-low-counter-defense-diagnostic.node.mjs:130-140` *rejects* the archive's true
+PvP values (`bf '502234|…'`, `pn '3|3|1|1'`) as drift. It is pinning a known-stale field; it is
+not evidence that the archive is wrong.
+
+**The type-8 counter-attack mechanic has no engine mechanism** [verified]. `skill_desc_502210`
+describes "Responds with a normal attack upon taking damage, up to once per second", and the
+`;1000` in every counter tuple matches that per-second restriction; but no reactive rule exists
+in `src/targetrules.js`, `src/sim41-core.js` or `src/sim4.js`, and
+`docs/v41-gold-targets/missiles.md` records "no counterattack-damage consumer" for the Adam EW
+row. The branch is *observable* — `TargetHit.attackBack` exists in the wire and
+`src/report-skill-usage.js:127` and `src/report-analysis.js:116` route such hits to
+`damageUncertain` rather than modelling them [verified]. What `para[0]` (0.7 / 0.85 / 1) is
+measured against is **[UNVERIFIED]**: the 2★/5★ enhancement "Counterattack Damage +15%" is
+consistent with a damage reading but the 2★ step is +21.4 %, not +15 % [report §B-9, §D.1.3].
+Cadence and gate [verified]: `pre_cd = attack_interval = 10000`, `pvp_cast_count 0`,
+`pvp_damage_type 0`, `pvp_bullet 0`, and `docs/v41-gold-targets/missiles.md:80` EW10
+`502210→502250`, so a carried base row implies weapon 0–9.
+
+### 3.2 What is missing: one blocker, precisely located
+
+**The starting-marker inventory cannot be obtained from a battle report** [verified, and
+strengthened beyond the report]. `.protobuf.LwBattleUnit` has 26 numbered fields (`heroId` …
+`heroSkinId`), none matching `buff`/`marker`/`activeStatus`; `.protobuf.BattleEffectInfo` is
+`[effectId, value, reasons]` only [verified]. The protocol **does** define the inventory —
+`.protobuf.ArmyUnitBuff = {buffId, effectId, value, expireTime, battlePlanSource}`, reachable in
+the schema as `ArmyUnitInfo.unitBuffs` and `ArmyUnitEffectInfoProto.unitBuffs` /
+`.tempUnitBuffs` — but a reachability walk over `.protobuf.LwBattleReport` in `src/schema.js`
+visits 56 messages and **none of `ArmyUnitBuff`, `ArmyUnitInfo` or
+`ArmyUnitEffectInfoProto` is among them**; `LwBattleReport` field 39 `monsterBuffList` is an
+int list and monster-scoped [verified, own walk]. So the requirement of an already-scheduled /
+idempotency guard cannot be met: the engine starts `carried` empty and `liveEffects` reads only
+`carried`, so supplied opening effects are structurally invisible, and the diagnostic's identical
+opening bytes with different action deltas produce identical receipts while
+`completeEffects === false` [report §B.3; the schema half is verified here].
+
+Two further rows-specific unknowns remain, both **[report §B-11/§B-12/§D.1.5]**:
+
+- the **position-7 / width-3 resolver** — which three allied units the 4★ clauses reach, and
+  whether the Missile filter applies before or after the width is filled. Position 7 / count 2 is
+  established as "living regular front slots 1 and 2" (`docs/V41-WILLIAMS-BASE-IRON-WILL.md:6`);
+  width 3 is not [report §B-11].
+- whether the **numerical marker is written to position 7 at all** at 4★: the PvP effect row
+  writes `502224` there [verified], the enhancement text mentions only the Counter Defense state
+  [verified], and the two readings bound the mitigation in opposite directions [report §B-12].
+- Which of the two conflicting archive tables the client actually loads is **[UNVERIFIED]**; the
+  fitted set favours `lw_hero_skill_effect_pvp` strongly but no client code was available
+  [report §D.1.5]. The decompiled client holds the protobuf only — no table-loading or
+  battle-resolution code [report §D].
+
+### 3.3 Recommendation
+
+**Keep the existing offline descriptor; do not schedule** [recommendation]. The family already
+has an archive-validated descriptor at `scripts/v41-adam-low-counter-defense-diagnostic.mjs` plus
+`scripts/audit-v41-adam-low-counter-defense-source.py`, which I confirmed returns
+`reportVerified:false`, `gameplayScheduled:false`, `startingStatusProven:false` [verified], with
+25 passing tests on the same revision [report §D]. The "missing fixed values" question for this
+family was already closed by WL-453; what this document adds is that the blocker is **not** the
+`dp` ladder, not the four-clause shape and not the compact `bf` — all three are resolved — but
+exactly one thing, and that thing is not obtainable from a report [verified]. A self-only
+0–3★ projection is arithmetically fully determined and would be permitted under the
+fixed-formula ruling, but it consumes RNG draws [verified] and would ship with an undetectable
+double-count-or-miss in one direction, so it is not recommended [report §B.5, recommendation].
+
+## 4. Disproved blockers
+
+Each was recorded as a blocker by an earlier pass and is now shown false.
+
+| Statement | Verdict | Evidence |
+|---|---|---|
+| Adam `dp[0]` is non-monotonic (5, 6, 6, 7, 7, 7), so no formula is derivable | **False on both halves** | 5, 6, 6, 7, 7, 7 is monotone non-decreasing, and `dp[0]` is not an amount — it is the mitigation-marker duration in seconds, equal to `lw_buff[50222x].buff_time[0]` on all six tiers with zero residual (§3.1, [verified]). No formula is required because each row declares its own value. |
+| McGregor's second marker `50132x` has an empty effects map, which is a missing fixed value | **False — it is a control state with no `para` by design** | `lw_buff[501320]` is `type 7` with **no `para` field** and `obtain_dialog_effect "buff_effect_name_taut"` → `"TAUNT!"`; `hero_buff_taunt` states the rule (§2.1, [verified]). The empty compiled map is the documented compile-time policy for a buff with nothing the engine reads (`src/sim4.js` header, "A buff that changes nothing the engine reads … is left out"). The name "HP Boost" the pass attached to it belongs to the **passive** skill 501320 (`property "76050;0.06;0.003"`), a different object sharing the number [report §Part C; `missiles.md:17` warns about the collision]. |
+| The pinned gold17 repo may contain engine fields, fixtures or docs that current main lacks | **False** | `699f51c7c925a3e402790bc9561eed8e2e653c4c` is an ancestor of HEAD and `diff` of the two `git ls-tree -r --name-only` listings shows **0** paths present in gold17 and absent from main [verified here]. `src/buffmodel.js`, `src/sim4.js`, `src/schema.js` and the four relevant dicts are byte-identical at gold17 [report §0.3]. |
+
+## 5. Unblock conditions
+
+What would resolve each remaining unknown, and where it must come from. Nothing here proposes
+inventing a mechanic.
+
+| # | Unknown | What unblocks it | Where it must come from |
+|---|---|---|---|
+| M-1 | Whether 75200 changes the bearer's dealt damage, in which direction and by what law | Matched hits by the same enemy caster, same skill, same target, with and without an active `50131x` marker, enough to fit a state exponent the way `src/buffmodel.js` fitted its exponents | **A battle report.** The wire already carries it: `UnitBuffChange {buffId, effectChanges, skillLevel, remove, buffDuration}` and `BattleEffectInfo {effectId, value, reasons}`. Not obtainable from any table [report §A-U1]. |
+| M-2 | Whether "reducing their attack by {0}" means a share of Attack, a flat Attack subtraction, or a share of damage | Game-side clarification | `lw_effect_number[75200]` has no `name` and no `desc` in the archive, so **no table will answer this**; the only textual evidence is the two skill descriptions, which say "attack" [report §A-U2; hash absence of the strings is [verified]] |
+| M-3 | The taunt: a forced-target mechanism, or an explicit decision to keep it observational | Release-time eligible candidate sets plus competing control order, enough to separate issuer selections from the rear counterexamples | **A battle report**, not a table. This is the narrower requirement already written at `docs/V41-SUPPORT-AND-TAUNT-TARGETING.md:12` [report §A-U3] |
+| M-4 | The `pvp_pos_condition` / `pvp_buff_condition` code→predicate tables (9, 10, 5) | A game-side enum, or a client source that reads these fields | **A client source.** The decompiled tree contains the protobuf but no table-loading or battle-resolution code, so it cannot supply them [report §A-U4, §D] |
+| A-1 | A versioned original starting-marker inventory proving Adam does not enter battle with an active dynamic 76050 marker | An actual inventory, or a documented equivalent completeness guarantee | **Not a battle report** — the inventory message is unreachable from `LwBattleReport` (§3.2, [verified]). Needs a different artifact: an army-state / DB-unit-info capture at battle start, or a versioned game initialization contract, as `docs/V41-ADAM-LOW-COUNTER-DEFENSE-DIAGNOSTIC.md:33` already directs [report §B-U1] |
+| A-2 | The position-7 / width-3 resolver at 4★ | A game-side enum for `pos_condition`, or a 4★ `502214` cast whose `TargetHit.buffChanges` identify all recipients and their slots | Either a game-side source or **a battle report**; `UnitBuffChange` is already decoded by `src/read.js` [report §B-U2] |
+| A-3 | Whether the 4★ numerical marker reaches position 7 at all | Game-side clarification, or a 4★ report with recipient-identified `buffChanges` for `buffId 502224` | Either [report §B-U3] |
+| A-4 | Calibration of the type-8 counter tuple `0.7/0.85/1;1000` | Adam's counter-attack with `TargetHit.attackBack = 1` plus a matched non-`attackBack` hit and the triggering packet | **A battle report.** The data path exists: `src/report-skill-usage.js:127` routes `attackBack` to `damageUncertain` rather than discarding it [report §B-U4; routing [verified]] |
+| A-5 | An engine mechanism for "responds with a normal attack upon taking damage, up to once per second" | Design work, not evidence — and the trigger law (who responds, how many) is itself unestablished | The repo's EW-level reactive evidence (§182: 71 reversed declarations tied to 29 earlier hostile packets, "including multiple responding allies for one packet") is explicitly "reactive targeting, not taunt, and does not prove a trigger for unmarked attacks" (`docs/V41-SUPPORT-AND-TAUNT-TARGETING.md:7`) [report §B-U5] |
+
+## 6. Pointers
+
+- Research report (335 lines, all §citations above):
+  `/Users/jianpingliu/Library/Application Support/orca/chat-scratch/1926f596f3e847cdd268e293f1fc832d/WL-BLOCKED-FAMILIES-RESEARCH-20261230-REPORT.md`
+- Pinned tables archive: `/Users/jianpingliu/.minimax/sessions/mvs_bc827db4a16942fbb14a15ca0bf6a081/workspace/re-research/LastWar_1.0.328_tables_lua.zip`
+  (SHA-256 `f5365971…`). The report's read-only extraction and its restricted-Lua reader
+  `luatab.mjs` are under the report's scratch directory (`extract/`, `scripts/`).
+- Pinned English locale: `/Users/jianpingliu/.minimax/sessions/mvs_bc827db4a16942fbb14a15ca0bf6a081/workspace/sim-explore/re-locale-en.json`
+  (SHA-256 `cea34a24…`; path located in this worktree, §Reproduction)
+- Diagnostic test: `tests/v41-adam-low-counter-defense-diagnostic.node.mjs` (RNG-perturbation
+  counterexample `:115-128`, compact-row drift guard `:130-140`)
+- Companion docs: `docs/V41-ADAM-LOW-COUNTER-DEFENSE-DIAGNOSTIC.md`,
+  `docs/V41-SUPPORT-AND-TAUNT-TARGETING.md`, `docs/v41-gold-targets/missiles.md`,
+  `docs/GOLD17-EW-CARRY-CENSUS.md`, `docs/FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-A.md`
+
+## 7. Reproduction
+
+Everything tagged [verified] that this worktree produced came from these commands. The archive
+and locale are read-only and nothing from either directory was executed.
+
+```sh
+# hashes (archive, and the locale at the path above)
+shasum -a 256 …/LastWar_1.0.328_tables_lua.zip …/sim-explore/re-locale-en.json
+
+# locale strings
+node -e 'const j=require("<locale>");for(const k of ["1501310","buff_effect_name_taut","hero_buff_taunt","1000016","1000017","skill_levelup_effect6","skill_desc_502210"])console.log(k,"=",JSON.stringify(j[k]))'
+
+# lw_buff rows and vExt durations (restricted-Lua reader from the report's scratch dir)
+node luatab.mjs tables_lua/lw_buff.lua --keys 501310,501311,501312,501313,501314,501315
+node luatab.mjs tables_lua/lw_buff.lua --keys 502210,502211,502212,502213,502214,502220,502221,502222,502223,502224,502225,502234
+node luatab.mjs tables_lua/lw_buff.lua --vext 12,14,112,114,115
+node luatab.mjs tables_lua/lw_hero_skill_effect_pvp.lua --keys 5013100,5013110,5013120,5013130,5013140,5013150,5022140,5022150
+node luatab.mjs tables_lua/lw_hero_skill_B.lua --keys 501310,502214
+
+# engine side
+node --input-type=module -e 'import {skillModel} from "./src/dict/skillmodel.js"; import {isBuffEffect} from "./src/buffmodel.js"; import {effects} from "./src/dict/effects.js"; console.log(Object.keys(skillModel["501315"].buffs), JSON.stringify(skillModel["501314"].buffs["501314"].effects), JSON.stringify(skillModel["501315"].buffs["501315"].effects), JSON.stringify(skillModel["502215"].buffs["502225"].effects), isBuffEffect(75200), isBuffEffect(76050), JSON.stringify(effects["75200"]), !!skillModel["501310"], !!skillModel["501313"])'
+grep -n "DEALT_EFFECTS\|TAKEN_EFFECTS" src/buffmodel.js
+grep -n "let r = rand() \* total" src/sim41-core.js
+grep -rni "taunt\|counterattack\|retaliat\|reactive\|attackBack" src/targetrules.js src/sim41-core.js src/sim4.js
+grep -rln "75200" src tests scripts tools docs
+grep -n "attackBack" src/report-skill-usage.js src/report-analysis.js
+
+# schema: field list, ArmyUnitBuff shape, and reachability from LwBattleReport
+node --input-type=module -e 'import {schema} from "./src/schema.js"; const s=".protobuf.LwBattleReport"; const seen=new Set([s]),q=[s]; while(q.length){const m=q.shift(); for(const e of Object.values(schema[m]||{})){const t=e[2]; if(typeof t==="string"&&t.startsWith(".protobuf.")&&!seen.has(t)){seen.add(t);q.push(t)}}} console.log(seen.size, ["ArmyUnitBuff","ArmyUnitInfo","ArmyUnitEffectInfoProto"].map(n=>n+"="+seen.has(".protobuf."+n)), Object.keys(schema[".protobuf.LwBattleUnit"]).length, JSON.stringify(schema[s]["39"]))'
+
+# roster, admissions and the compact rows
+node -e 'const g=require("./docs/v41-alpha17/skill-gaps.json"); console.log(g.scope.roster.includes(50013), g.scope.roster.includes(50022)); for(const id of [501310,502210]){const a=g.groups.find(x=>x.groupId===id); console.log(id, a.variants.map(v=>v.skillId+":"+v.v4.admission).join(" "))}'
+
+# gold17 adds nothing
+G=699f51c7c925a3e402790bc9561eed8e2e653c4c; git merge-base --is-ancestor $G HEAD && diff <(git ls-tree -r --name-only $G) <(git ls-tree -r --name-only HEAD) | grep -c "^<"
+```
+
+**No test run is claimed.** This change adds one markdown file under `docs/`; no file in `src/`,
+`tests/`, `scripts/` or `tools/` references this document's name (`grep -rn
+"V41-BLOCKED-LOW-STAR-FAMILIES" src tests scripts tools docs` → no matches) and none enumerates
+the `docs/` directory, so no suite can move. A docs-only change needs no test run.
