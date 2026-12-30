@@ -31,8 +31,9 @@ Both match the hashes already pinned at `docs/V41-ADAM-LOW-COUNTER-DEFENSE-DIAGN
 > McGregor see §2.4.
 
 `docs/v41-alpha17/skill-gaps.json` `scope.roster` contains both heroes: McGregor `50013` and
-Adam `50022` [verified]. Both families are **base low-star 0–4★**, and both are deliberately
-**not implemented** — this is a recorded decision, not an omission [verified]:
+Adam `50022` [verified]. Both families were, at authoring, **base low-star 0–4★**, and both
+were then deliberately **not implemented** — a recorded decision, not an omission [verified at
+authoring against `104a932`; superseded 2026-12-30, see the status column and §2.4/§3.4]:
 
 | Family | Open rows | `v4.admission` | Census assessment | Status on 2026-12-30 |
 |---|---|---|---|---|

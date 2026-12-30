@@ -344,8 +344,8 @@ function compiledBuff(c){
 // The field the later engine work reads on a projected compiled row, and the
 // shape of its entries: a compiled buff {id, every, count, onEnemy, slots,
 // selfWeight, effects} whose effects Map is EMPTY, because a state marker
-// changes nothing the engine reads. Nothing reads this field until the wiring
-// task adds the engine mechanism, so the counter is not armed by this module.
+// changes nothing the engine reads. The engine mechanism added by the wiring
+// task now reads this field; the counter is still not armed by this module.
 export const ADAM_COUNTER_DEFENSE_COUNTER_MARKERS_FIELD='counterMarkers'
 export function adamCounterDefenseLowStarCounterMarkers(skillId,skillLv){
  const clauses=adamCounterDefenseLowStarClauses(skillId,skillLv)
