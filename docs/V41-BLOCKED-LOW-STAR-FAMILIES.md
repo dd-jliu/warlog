@@ -131,6 +131,10 @@ width four" [verified].
 
 ### 2.3 Recommendation
 
+> **Superseded on 2026-12-30 by §2.4.** The family is now implemented as a guarded skill-table
+> projection with an engine reader for 75200. The paragraph below is kept as the historical
+> record of why it was not implemented before; it is no longer the current guidance.
+
 **Do not implement** [recommendation]. Not because fixed values are missing — every number,
 duration, width, ladder and cadence is in the pinned archive and locale [verified] — but because
 both branches lack an engine reader, the only non-semantic deliverable is provably not
@@ -138,6 +142,82 @@ result-neutral, and `501314`/`501315` already write the marker today, so a later
 model is a global recalibration rather than a local addition [report §A.5, recommendation].
 Per the 2026-12-29 ruling recorded in `PROJECT_RULES.md` ("低星技能实现策略", cited the same way
 by `docs/FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-A.md:5`), mechanics must not be fabricated.
+
+### 2.4 Implemented status (2026-12-30) — supersedes §2.3
+
+**§2.3's "Do not implement" recommendation no longer stands for the McGregor family.** It was
+written when 75200 had no engine reader and is kept above as the historical record. The family
+is now implemented as a guarded skill-table projection, on branch
+`wl-mcgregor-lowstar-20261230`, with the reader §2.2 item 1 asked for. Nothing in §2.1 or §2.2
+is changed by this subsection, and the Adam family (§3) is untouched.
+
+**What exists.**
+
+- `src/sim41-mcgregor-unyielding-low-star.js` projects rows `501310`–`501314` (0–4★) inside the
+  single `if (!isDemo && useBuffs)` block of `src/sim41.js`, with the output and rule-note wiring
+  in `src/sim41-basic-star-output.js` and `src/simulator-rule-notes.js`.
+- `src/sim41-core.js:396-398` is the sole reader for stat 75200: it reads the **caster's own**
+  live effects for 75200 and applies `effectiveAttack = me.attack * (1 - value)` on that hit,
+  multiplying `dealtScale` separately. A unit without the marker falls through with
+  `effectiveAttack === me.attack` and is bit-identical; with `useBuffs` false the reader is
+  bypassed. 75200 still does not go through `stateScale`.
+- `tests/sim41-mcgregor-unyielding-low-star.node.mjs` (18 tests) covers the source-row shape,
+  the donor pins, the amount formula, every guard, the receipt, idempotency, the collider gate,
+  the engine reader proof and the mutations. The reader proof builds a caster that carries a
+  75200 marker on itself and compares it with the same caster, same seed and same lineups
+  without the marker: the marked caster deals exactly `(1 - value)` times the unmarked caster's
+  damage and the non-carrier side is bit-identical. The proof fails when the reader line is
+  disabled on disk and passes again when the file is restored byte-identically (sha256 compared).
+
+**The reader's law.** Damage scales as `(1 - v)^k` with `k = 1.1314 ± 0.1528` (95% CI
+0.792–1.608), fitted from 147 battle reports (`WL-CALIBRATION-FIT-20261230-REPORT.md`, an
+internal report held outside the repository). `k = 1` lies inside every interval, so the reader
+uses exponent 1; `k = 0` and the `buffmodel` exponent 0.653 are both rejected, which is why 75200
+is not routed through `stateScale`.
+
+**Disclosed assumptions.** Every one of these is an approximation, not a verified mechanic.
+
+1. **The position reading was derived, then contradicted by the wire.** §2.2 item 4 records the
+   derived reading of `pvp_pos_condition` code 9 ("front row first, then Gorilla, then back
+   row"). Over 218 five-star casts the wire shows the slots used are roughly uniform (110–170
+   each; slot 5 used 158 times) and the Gorilla Overlord is a recipient in 81 of 218; recipients
+   per cast are `{1: 12, 2: 12, 3: 15, 4: 179}`. The single four-star cast marked enemy slots
+   1, 2 and 5 and the Gorilla. The projection therefore uses near-uniform weights
+   `1:1, 2:1, 3:1, 4:1, 5:1` over hero slots 1–5 with `count` from the source `pvp_pos_num`
+   (2/2/3/3/4), not the strict derived order.
+2. **The engine cannot reach supports.** `src/sim41-core.js:95` computes
+   `n = Math.max(base[0].length, base[1].length)` and the recipient pool is
+   `Array.from({ length: n }, (_, k) => k)`, i.e. hero slots only. The Gorilla Overlord,
+   summons and soldiers are outside the drawable range, so **the projection never reaches the
+   Gorilla** even though the wire shows it as a recipient in 81 of 218 casts. This limitation
+   is recorded in the module header and in the rule notes.
+3. **Timing is a mix of two clocks.** The first cast is at 9 090 ms, taken from the fitted donor
+   `501315`; repeats run on the declared 10 000 ms source clock (`iv`/`cd` of the rows).
+4. **The taunt is observational.** Marker `50132x` is scheduled as an empty-effects control state
+   for the archive's 8 000 ms; it changes no targeting. "Taunted units will prioritize
+   auto-attacking McGregor" is a priority rule and is not reproduced.
+5. **The collider gate is defensive.** No stacking was ever observed (801 grants, zero overlaps,
+   every span 6 000 ms, re-grants only at or after expiry, no value changes), so the projection
+   models neither a sum nor a last-wins replacement. The gate enumerates compiled 75200 writers
+   and abstains when another writer's reach intersects the recipients this projection can reach;
+   today the only compiled writers are McGregor's own fitted rows, so it is a no-op in practice.
+6. **The fitted rows are no longer inert.** `501314`, `501315` and `501355` already wrote the
+   marker before this reader existed and the marker did nothing. With the reader live those
+   markers act, and every expectation that moved because of it is listed with its justification
+   in `WL-MCGREGOR-FINISH-20261230-REPORT.md` (an internal report held outside the repository).
+   The projection abstains whenever any `g501310` row is already compiled, so it never doubles a fitted row.
+7. **Fitted-vs-table durations.** The projection uses the archive's declared `buff_time`
+   (6 000 ms / 8 000 ms), not the fitted durations (15 688–24 190 ms for 75200, 17 853–26 190 ms
+   for the taunt marker). Both the description's "8s" claim and the fitted durations remain
+   discrepancies.
+8. **Evidence level.** Skill-table estimate, `reportVerified: false`, not independently
+   cross-checked against the 1.0.328 `tables_lua` archive. The projection admits weapon 0–9
+   only, because group `501310` is replaced by `501350` at EW10.
+
+**Census.** The guarded low-star census moves from 140 to 145 variants (68 normals, 77 tactics)
+across the same sixteen heroes: `501310`–`501314` are five tactics in the source (no `na`) with
+`501315` as the family's donor, and hero 50013 was already counted through
+`src/sim41-mcgregor-low-star.js` (`501340`–`501344`).
 
 ## 3. Adam 50022, group `502210` "Counter Defense", rows 502210–502214
 
