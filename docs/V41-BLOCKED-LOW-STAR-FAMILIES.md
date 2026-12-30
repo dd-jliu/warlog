@@ -285,13 +285,21 @@ inventing a mechanic.
 
 ## 6. Pointers
 
-- Research report (335 lines, all §citations above):
-  `/Users/jianpingliu/Library/Application Support/orca/chat-scratch/1926f596f3e847cdd268e293f1fc832d/WL-BLOCKED-FAMILIES-RESEARCH-20261230-REPORT.md`
-- Pinned tables archive: `/Users/jianpingliu/.minimax/sessions/mvs_bc827db4a16942fbb14a15ca0bf6a081/workspace/re-research/LastWar_1.0.328_tables_lua.zip`
-  (SHA-256 `f5365971…`). The report's read-only extraction and its restricted-Lua reader
-  `luatab.mjs` are under the report's scratch directory (`extract/`, `scripts/`).
-- Pinned English locale: `/Users/jianpingliu/.minimax/sessions/mvs_bc827db4a16942fbb14a15ca0bf6a081/workspace/sim-explore/re-locale-en.json`
-  (SHA-256 `cea34a24…`; path located in this worktree, §Reproduction)
+- Research report (335 lines, source of every `[report §n]` tag above):
+  `WL-BLOCKED-FAMILIES-RESEARCH-20261230-REPORT.md`. This is an **internal report held outside
+  the repository**, so it is not addressable from a clone; the document restates what it claims,
+  with its section numbers, and this repository's own docs and pinned artifacts carry the evidence.
+- Pinned tables archive: file name `LastWar_1.0.328_tables_lua.zip`, SHA-256
+  `f53659712df444fcf97f50e13ab9a6426bb3618ee258b37871f10e3a89e4486f`. Every table claim in this
+  document is a member path **inside** that archive: `tables_lua/lw_buff.lua`,
+  `tables_lua/lw_hero_skill.lua`, `tables_lua/lw_hero_skill_B.lua`,
+  `tables_lua/lw_hero_skill_effect_pvp.lua`, `tables_lua/lw_effect_number.lua`. The same archive
+  hash is pinned at `docs/V41-ADAM-LOW-COUNTER-DEFENSE-DIAGNOSTIC.md:7`.
+- Pinned English locale: file name `re-locale-en.json`, SHA-256
+  `cea34a24d1fd0e70c3e6cdf604181bc53aa55df39733169886cb37add2f9072d` (also pinned at
+  `docs/V41-ADAM-LOW-COUNTER-DEFENSE-DIAGNOSTIC.md:7`). Quoted entries are top-level JSON keys:
+  `"1501310"`, `"buff_effect_name_taut"`, `"hero_buff_taunt"`, `"1000016"`, `"1000017"`,
+  `"skill_levelup_effect6"`, `"skill_desc_502210"`.
 - Diagnostic test: `tests/v41-adam-low-counter-defense-diagnostic.node.mjs` (RNG-perturbation
   counterexample `:115-128`, compact-row drift guard `:130-140`)
 - Companion docs: `docs/V41-ADAM-LOW-COUNTER-DEFENSE-DIAGNOSTIC.md`,
@@ -300,22 +308,35 @@ inventing a mechanic.
 
 ## 7. Reproduction
 
-Everything tagged [verified] that this worktree produced came from these commands. The archive
-and locale are read-only and nothing from either directory was executed.
+Everything tagged [verified] that this worktree produced came from these commands. `$ARCHIVE` and
+`$LOCALE` are placeholders for your own copies of the two pinned artifacts named in §Pointers;
+the archive and locale are read-only and nothing from either was executed.
 
 ```sh
-# hashes (archive, and the locale at the path above)
-shasum -a 256 …/LastWar_1.0.328_tables_lua.zip …/sim-explore/re-locale-en.json
+ARCHIVE=/path/to/LastWar_1.0.328_tables_lua.zip
+LOCALE=/path/to/re-locale-en.json
 
-# locale strings
-node -e 'const j=require("<locale>");for(const k of ["1501310","buff_effect_name_taut","hero_buff_taunt","1000016","1000017","skill_levelup_effect6","skill_desc_502210"])console.log(k,"=",JSON.stringify(j[k]))'
+# verify both before trusting any table claim below; any other bytes are a different source
+shasum -a 256 "$ARCHIVE" "$LOCALE"
+# expected: f53659712df444fcf97f50e13ab9a6426bb3618ee258b37871f10e3a89e4486f  $ARCHIVE
+#           cea34a24d1fd0e70c3e6cdf604181bc53aa55df39733169886cb37add2f9072d  $LOCALE
 
-# lw_buff rows and vExt durations (restricted-Lua reader from the report's scratch dir)
-node luatab.mjs tables_lua/lw_buff.lua --keys 501310,501311,501312,501313,501314,501315
-node luatab.mjs tables_lua/lw_buff.lua --keys 502210,502211,502212,502213,502214,502220,502221,502222,502223,502224,502225,502234
-node luatab.mjs tables_lua/lw_buff.lua --vext 12,14,112,114,115
-node luatab.mjs tables_lua/lw_hero_skill_effect_pvp.lua --keys 5013100,5013110,5013120,5013130,5013140,5013150,5022140,5022150
-node luatab.mjs tables_lua/lw_hero_skill_B.lua --keys 501310,502214
+# locale strings, by top-level JSON key
+LOCALE="$LOCALE" node -e 'const j=require(process.env.LOCALE);for(const k of ["1501310","buff_effect_name_taut","hero_buff_taunt","1000016","1000017","skill_levelup_effect6","skill_desc_502210"])console.log(k,"=",JSON.stringify(j[k]))'
+
+# Adam rows need no extra tool: this audits the archive, the locale and each member's own SHA-256,
+# then re-derives the stars 0-4 table in §3.1 — the 76050 ladder with buff_time [window,60], the
+# type-8 counter tuple, the four-clause 4★ matrix with 3|3|1|1 and the group-502230 ally marker,
+# and the exact PvP writer list. It exits 0 on the hashes above.
+python3 -I scripts/audit-v41-adam-low-counter-defense-source.py --archive "$ARCHIVE" --en "$LOCALE"
+
+# McGregor rows and the cross-checks are read from the same members (tables_lua/lw_buff.lua,
+# tables_lua/lw_hero_skill_effect_pvp.lua, tables_lua/lw_hero_skill_B.lua). The repo ships the
+# parser for the exporter's restricted-Lua layout — load_table() in tools/dict/parse_skill_lua.py,
+# used by scripts/gold17-ew-carry-audit.py, whose :19-24 pin each member hash. Rows and vExt pool
+# entries checked: lw_buff 501310-501315 / 501320 / 502210-502214 / 502220-502225 / 502234 and
+# vExt 12, 14, 112, 114, 115; lw_hero_skill_effect_pvp 5013100-5013150 / 5022140 / 5022150;
+# lw_hero_skill_B 501310 / 502214.
 
 # engine side
 node --input-type=module -e 'import {skillModel} from "./src/dict/skillmodel.js"; import {isBuffEffect} from "./src/buffmodel.js"; import {effects} from "./src/dict/effects.js"; console.log(Object.keys(skillModel["501315"].buffs), JSON.stringify(skillModel["501314"].buffs["501314"].effects), JSON.stringify(skillModel["501315"].buffs["501315"].effects), JSON.stringify(skillModel["502215"].buffs["502225"].effects), isBuffEffect(75200), isBuffEffect(76050), JSON.stringify(effects["75200"]), !!skillModel["501310"], !!skillModel["501313"])'
