@@ -253,6 +253,127 @@ test('the 76050 collider gate and the single-carrier gate fail closed',()=>{
   assert.deepEqual(casts(plain,row.id).map(e=>e.t),[264])
 })
 
+// The narrowed gate (R-5). The engine merges the buffs ONE UNIT carries into one
+// map keyed by effect id (src/sim41-core.js:221-236), so a compiled 76050 writer
+// only collides with the projected grant when both can land on the same unit.
+// The projected grant is an own-side buff with the donor weights 1:7,2:33,3:1,
+// 4:8,5:4 and self weight 0, so its candidate recipients are every unit of the
+// caster's side at an index 0..4 that the engine's pool can reach.
+const mkBuff=(entries,extra={})=>({effects:new Map(entries),onEnemy:false,slots:new Map(),selfWeight:0,...extra})
+const mkUnit=(...buffs)=>({skills:[{buffs}]})
+const side=(n,at=null,buff=null)=>Array.from({length:n},(_,i)=>i===at?mkUnit(buff):mkUnit())
+const CARRIER=tierHero(TIERS[2])
+const OTHER=hero(50009)
+const rawFlat=[CARRIER,OTHER],rawSides=[[CARRIER],[OTHER]]
+
+test('a fully shaped 76050 writer that can reach a projected candidate recipient still abstains',()=>{
+  // Self-only writer standing on a candidate index of the caster's own side.
+  assert.equal(marshallBaseRapidStartLowStarSafe(
+    [side(5,2,mkBuff([[STAT,0.1]],{selfWeight:1})),side(5)],rawFlat,rawSides),false)
+  // Ally writer on the caster's own side whose slots cover a candidate index.
+  assert.equal(marshallBaseRapidStartLowStarSafe(
+    [side(5,2,mkBuff([[STAT,0.1]],{slots:new Map([[1,5]])})),side(5)],rawFlat,rawSides),false)
+  // Enemy-side writer on the far side whose own-side slots cannot reach the
+  // caster's side at all.
+  assert.equal(marshallBaseRapidStartLowStarSafe(
+    [side(5),side(5,2,mkBuff([[STAT,0.1]],{selfWeight:1}))],rawFlat,rawSides),true)
+  // The same far-side writer with an enemy-targeting buff does reach the caster's
+  // side, and its slot 3 lands on a candidate index.
+  assert.equal(marshallBaseRapidStartLowStarSafe(
+    [side(5),side(5,2,mkBuff([[STAT,0.1]],{onEnemy:true,slots:new Map([[3,5]])}))],rawFlat,rawSides),false)
+  // A writer that carries a second effect as well is still one 76050 writer.
+  assert.equal(marshallBaseRapidStartLowStarSafe(
+    [side(5,0,mkBuff([[STAT,0.1],[75151,0.2]],{selfWeight:3})),side(5)],rawFlat,rawSides),false)
+  // A buff that does not write 76050 is not a writer, whatever it targets.
+  assert.equal(marshallBaseRapidStartLowStarSafe(
+    [side(5,2,mkBuff([[75151,0.1]],{selfWeight:1})),side(5)],rawFlat,rawSides),true)
+})
+
+test('a fully shaped 76050 writer that cannot reach any projected candidate recipient lets the projection apply',()=>{
+  // Same side, but the only unit it can reach sits outside the donor slot
+  // weights: index 6 is beyond slot 5, so no projected grant can land there.
+  assert.equal(marshallBaseRapidStartLowStarSafe(
+    [side(7,6,mkBuff([[STAT,0.1]],{selfWeight:1})),side(5)],rawFlat,rawSides),true)
+  // The same writer with an ally slot weight that only covers index 6.
+  assert.equal(marshallBaseRapidStartLowStarSafe(
+    [side(7,6,mkBuff([[STAT,0.1]],{slots:new Map([[7,9]])})) ,side(5)],rawFlat,rawSides),true)
+  // The far side of the battle is a different unit map: nothing it writes own-side
+  // can ever land on the caster's side.
+  assert.equal(marshallBaseRapidStartLowStarSafe(
+    [side(5),side(5,0,mkBuff([[STAT,0.1]],{slots:new Map([[1,5],[2,5],[3,5],[4,5],[5,5]])}))],rawFlat,rawSides),true)
+  // A writer on a side with no carrier at all is not on the caster's side either.
+  assert.equal(marshallBaseRapidStartLowStarSafe(
+    [side(5),side(5,4,mkBuff([[STAT,0.1]],{selfWeight:1}))],rawFlat,rawSides),true)
+})
+
+test('an unreadable writer targeting shape, an unknown caster side or a second carrier still abstains',()=>{
+  const withWriter=extra=>[side(5,2,mkBuff([[STAT,0.1]],extra)),side(5)]
+  // Unknown shape must never mean allow, even on a unit that is not a candidate.
+  for(const bad of [{slots:undefined},{slots:{1:5}},{slots:new Map([[1,'5']])},
+    {slots:new Map([[1,-5]])},{onEnemy:'no'},{onEnemy:undefined},{selfWeight:NaN},{selfWeight:'1'}]){
+    assert.equal(marshallBaseRapidStartLowStarSafe(
+      [side(7,6,mkBuff([[STAT,0.1]],{selfWeight:1,...bad})),side(5)],rawFlat,rawSides),false,JSON.stringify(bad))
+    assert.equal(marshallBaseRapidStartLowStarSafe(withWriter(bad),rawFlat,rawSides),false,JSON.stringify(bad))
+  }
+  // Without the per-side raw heroes the caster side is unknown: whole-battle rule.
+  assert.equal(marshallBaseRapidStartLowStarSafe([side(5),side(5,2,mkBuff([[STAT,0.1]],{selfWeight:1}))],rawFlat),false)
+  assert.equal(marshallBaseRapidStartLowStarSafe([side(5),side(5,2,mkBuff([[STAT,0.1]],{selfWeight:1}))],rawFlat,undefined),false)
+  // A per-side list that does not agree with the flat list is not trusted.
+  assert.equal(marshallBaseRapidStartLowStarSafe([side(5),side(5,2,mkBuff([[STAT,0.1]],{selfWeight:1}))],
+    rawFlat,[[OTHER],[CARRIER]]),false)
+  assert.equal(marshallBaseRapidStartLowStarSafe([side(5),side(5,2,mkBuff([[STAT,0.1]],{selfWeight:1}))],
+    rawFlat,[[CARRIER]]),false)
+  // A second 500820-group carrier anywhere still abstains, narrowed or not.
+  const second=hero(HERO,[carry(500830,1,1),carry(500821,1,2)],{star:6})
+  assert.equal(marshallBaseRapidStartLowStarSafe([side(5),side(5,2,mkBuff([[STAT,0.1]],{selfWeight:1}))],
+    [CARRIER,second],[[CARRIER],[second]]),false)
+  // No carrier at all keeps the whole-battle rule: nothing is narrowed by guess.
+  assert.equal(marshallBaseRapidStartLowStarSafe([side(5),side(5,2,mkBuff([[STAT,0.1]],{selfWeight:1}))],
+    [OTHER],[[OTHER],[]]),false)
+})
+
+test('the narrowed verdict does not depend on unit order, skill order or which side is scanned first',()=>{
+  const writer=mkBuff([[STAT,0.1]],{selfWeight:1})
+  // Same-side candidate writer: abstains wherever it stands in the side array.
+  for(const at of [0,1,2,3,4])
+    assert.equal(marshallBaseRapidStartLowStarSafe([side(5,at,writer),side(5)],rawFlat,rawSides),false,'own side '+at)
+  // Far-side writer: allows wherever it stands.
+  for(const at of [0,1,2,3,4])
+    assert.equal(marshallBaseRapidStartLowStarSafe([side(5),side(5,at,writer)],rawFlat,rawSides),true,'far side '+at)
+  // Non-candidate writer on a long side: allows wherever it stands.
+  for(const at of [5,6])
+    assert.equal(marshallBaseRapidStartLowStarSafe([side(7,at,writer),side(5)],rawFlat,rawSides),true,'beyond weights '+at)
+  // Skill order inside a unit and the side order of the argument do not matter.
+  const two=(first,second)=>({skills:[{buffs:[first]},{buffs:[second]}]})
+  const quiet=mkBuff([[75151,0.1]],{selfWeight:1})
+  const a=[side(5),side(5)],b=[side(5),side(5)]
+  a[0][2]=two(writer,quiet);b[0][2]=two(quiet,writer)
+  assert.equal(marshallBaseRapidStartLowStarSafe(a,rawFlat,rawSides),false)
+  assert.equal(marshallBaseRapidStartLowStarSafe(b,rawFlat,rawSides),false)
+  // The carrier side is read from the raw heroes, not from the order of the
+  // compiled sides: swapping which side holds the carrier swaps the verdict.
+  const far=[side(5),side(5,2,writer)]
+  assert.equal(marshallBaseRapidStartLowStarSafe(far,rawFlat,rawSides),true)
+  assert.equal(marshallBaseRapidStartLowStarSafe(far,[OTHER,CARRIER],[[OTHER],[CARRIER]]),false)
+})
+
+test('end to end, a 76050 writer on the far side no longer costs the low-star estimate',()=>{
+  const row=TIERS[2],h=tierHero(row)
+  // Adam's 502255 writes 76050 with own-side slots 1 and 2 and a self weight, so
+  // it can only ever land on his own side. With Adam on the far side the
+  // projected grant on Marshall's side has no competing writer.
+  const foeAdam={heroes:[hero(50010),{...hero(50022),star:26,skills:[carry(502255,30,1)]},
+    hero(50017),hero(50014),hero(50012)]}
+  const res=runPair([roster(h),foeAdam])
+  assert.equal(receipts(res).length,1,'the projection applies beside a far-side writer')
+  assert.deepEqual(casts(res,row.id).map(e=>e.t),[264])
+  // The same writer on Marshall's own side still vetoes it: slots 1 and 2 of that
+  // side are candidate recipients of the projected grant.
+  const ownAdam=roster(h)
+  ownAdam.heroes[1]={...ownAdam.heroes[1],star:26,skills:[carry(502255,30,1)]}
+  assert.equal(receipts(runPair([ownAdam,foeAdam])).length,0,'an own-side writer still vetoes')
+})
+
 test('the fitted five-star 500825 and the existing report-gated recipient path are untouched',()=>{
   const five=run(roster(hero(HERO,[carry(500830,1,1),carry(DONOR,30,2)],{star:26})))
   assert.equal(receipts(five).length,0,'the fitted top is never a table receipt')

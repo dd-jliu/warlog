@@ -29,11 +29,12 @@
 // projection abstains when any 500820-group row (including the fitted top
 // 500825) is already compiled, so the existing report-gated opening recipient
 // correction in v41-marshall-rapid-start.js is never doubled. It also abstains,
-// as a code-state safety rule, when any already compiled skill on either side
-// writes the live 76050 taken stat, or when more than one actor carries a
-// 500820-group row, because src/sim4.js merges every carried buff into one map
-// keyed by effect id, so two concurrent 76050 writers do not multiply - the
-// last-iterated one silently wins. The fitted top, the 500810 Command Strategy
+// as a code-state safety rule, when more than one actor carries a 500820-group
+// row, or when an already compiled skill writes the live 76050 taken stat and
+// can land on a unit the projected grant can also land on, because the engine
+// merges the buffs ONE UNIT carries into one map keyed by effect id, so two
+// 76050 writers on the same unit do not multiply - the last-iterated one
+// silently wins. The fitted top, the 500810 Command Strategy
 // module, V4 and Fit are unchanged. Skill-table estimate, not report-confirmed.
 import {heroSkills} from './dict/heroskills.js'
 import {heroes} from './dict/heroes.js'
@@ -138,24 +139,93 @@ function donorTemplate(){
    return null
  return donor
 }
-// Code-state safety, not a report gate: no already compiled live 76050
-// taken-stat writer on any unit of either side, and at most one actor carrying a
-// 500820-group row, because src/sim4.js merges every carried buff into one map
-// keyed by effect id, so a second 76050 writer would silently overwrite the
-// first instead of multiplying with it.
+// Code-state safety, not a report gate: at most one actor carrying a 500820-group
+// row, and no already compiled live 76050 taken-stat writer that can land on a
+// unit the projected grant can also land on, because the engine merges the buffs
+// ONE UNIT carries into one map keyed by effect id, so a second 76050 writer on
+// the same unit would silently overwrite the first instead of multiplying with
+// it. The merge is per unit, not per battle: src/sim41-core.js:221-236 (the V4.1
+// scheduler that consumes these lineups) and src/sim4.js:496-504 (archived V4)
+// both read carried[j][k] - one map per side j and unit index k - and set
+// out.set(effectId, value) over that unit's live buffs only.
 const carriesFamilyRow=rawHero=>{
  const carried=own(rawHero,'skills')
  if(!Array.isArray(carried))return false
  const known=new Map(source().map(s=>[s.id,s]))
  return carried.some(s=>{const k=known.get(own(s,'skillId'));return !!k&&k.g===STAR_GROUP})
 }
-export function marshallBaseRapidStartLowStarSafe(teams,rawHeroes){
- const writersClear=Array.isArray(teams)&&teams.length>0&&teams.every(team=>Array.isArray(team)&&
+// The engine's recipient pool for one buff, src/sim41-core.js:445-449 and
+// src/sim4.js:631-635: every index k in 0..n-1 (n = the longer side's hero
+// count) whose unit is alive and whose weight buff.slots.get(k+1) plus, for an
+// own-side buff, buff.selfWeight on the caster's own index, is positive. The
+// draw is a runtime weighted draw, so the candidate set is the whole pool.
+// The gate ignores hit points (a unit alive at any moment counts) and reads n
+// from the side arrays it is given, which are at least as long as the hero
+// counts the engine uses, so both sets below are supersets of the engine's.
+const projectedRecipientIndices=(side,n)=>{
+ const out=new Set()
+ for(const [slot,w] of DONOR_SLOTS){
+  const k=slot-1
+  if(w>0&&k>=0&&k<n&&k<side.length)out.add(k)
+ }
+ return out
+}
+// Every index a compiled 76050-writing buff can reach, or null when its
+// targeting shape is not exactly what the engine reads. Unknown shape is never
+// "allow": the caller abstains.
+const writerReach=(buff,casterIndex,n)=>{
+ if(typeof buff.onEnemy!=='boolean'||!(buff.slots instanceof Map)||
+    typeof buff.selfWeight!=='number'||!Number.isFinite(buff.selfWeight))return null
+ const indices=new Set()
+ for(const [slot,w] of buff.slots){
+  if(!Number.isSafeInteger(slot)||typeof w!=='number'||!Number.isFinite(w)||w<0)return null
+  const k=slot-1
+  if(w>0&&k>=0&&k<n)indices.add(k)
+ }
+ if(!buff.onEnemy&&buff.selfWeight>0&&casterIndex>=0&&casterIndex<n)indices.add(casterIndex)
+ return {foe:buff.onEnemy,indices}
+}
+// teams: one array per side, in engine order (heroes first, then that side's
+// support units), exactly as src/sim41-core.js:85 builds units[j]. rawHeroes:
+// the flat raw hero list, unchanged, for the single-carrier rule. rawSides: the
+// same raw heroes split per side; only when it is supplied and agrees with
+// rawHeroes can the gate tell which side the projected caster stands on, and
+// only then is the writer test narrowed to that side's candidate recipients.
+// Without it, or on any shape this function cannot read, the whole-battle
+// writer rule of 4b8e05e applies unchanged.
+export function marshallBaseRapidStartLowStarSafe(teams,rawHeroes,rawSides){
+ const shapeOK=Array.isArray(teams)&&teams.length>0&&teams.every(team=>Array.isArray(team)&&
   team.every(u=>Array.isArray(u?.skills)&&u.skills.every(s=>Array.isArray(s?.buffs)&&
-   s.buffs.every(b=>b?.effects instanceof Map&&!b.effects.has(STAT)))))
- if(!writersClear)return false
- if(rawHeroes===undefined)return true
- return Array.isArray(rawHeroes)&&rawHeroes.filter(carriesFamilyRow).length<=1
+   s.buffs.every(b=>b?.effects instanceof Map))))
+ if(!shapeOK)return false
+ const writers=[]
+ teams.forEach((team,s)=>team.forEach((u,c)=>u.skills.forEach(sk=>sk.buffs.forEach(b=>{
+  if(b.effects.has(STAT))writers.push({side:s,index:c,buff:b})
+ }))))
+ if(rawHeroes===undefined)return writers.length===0
+ if(!Array.isArray(rawHeroes))return false
+ const carriers=rawHeroes.filter(carriesFamilyRow)
+ if(carriers.length>1)return false
+ if(writers.length===0)return true
+ // Narrowed test: exactly one carrier, its side known, and every compiled
+ // 76050 writer's reach readable and disjoint from that side's candidate
+ // recipients. Anything else keeps the whole-battle abstention.
+ if(carriers.length!==1||teams.length!==2||!Array.isArray(rawSides)||rawSides.length!==2||
+    !rawSides.every(Array.isArray))return false
+ const flat=rawSides.flat()
+ if(flat.length!==rawHeroes.length||!flat.every((h,i)=>h===rawHeroes[i]))return false
+ const casterSides=[0,1].filter(j=>rawSides[j].some(carriesFamilyRow))
+ if(casterSides.length!==1)return false
+ const j=casterSides[0],n=Math.max(teams[0].length,teams[1].length)
+ const candidates=projectedRecipientIndices(teams[j],n)
+ for(const w of writers){
+  const reach=writerReach(w.buff,w.index,n)
+  if(reach===null)return false
+  const target=reach.foe?1-w.side:w.side
+  if(target!==j)continue
+  for(const k of reach.indices)if(candidates.has(k))return false
+ }
+ return true
 }
 export function projectV41MarshallBaseRapidStartLowStar(rawHero,unit,index){
  if(!sourceAgrees())return unchangedMarshallRapidStart(unit,'unverified-marshall-base-rapid-start-low-star-source')

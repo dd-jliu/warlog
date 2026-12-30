@@ -797,16 +797,21 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     // Marshall base Rapid Start zero- to four-star (500820-500824): the ally
     // damage-reduction branch only. Group 500820 is base-retained, so no
     // exclusive-weapon family replaces it and the row is admitted at every
-    // weapon level. Code-state safety: abstain when any already compiled skill
-    // on either side writes the live 76050 taken stat, or when more than one
-    // actor carries a 500820-group row, because the engine merges every carried
-    // buff into one map keyed by effect id, so two 76050 writers do not
-    // multiply - the last-iterated one silently wins. The projection also
-    // abstains whenever any 500820-group row (including the fitted top 500825)
-    // is already compiled, so the existing report-gated opening recipient
-    // correction is never doubled.
-    if (marshallBaseRapidStartLowStarSafe([...lineups, ...pair.map(supportOf)],
-        pair.flatMap(roster => heroesOf(roster)))) {
+    // weapon level. Code-state safety: abstain when more than one actor carries
+    // a 500820-group row, or when an already compiled skill writes the live
+    // 76050 taken stat and can land on a unit the projected grant can also land
+    // on, because the engine merges the buffs ONE UNIT carries into one map
+    // keyed by effect id, so two 76050 writers on the same unit do not
+    // multiply - the last-iterated one silently wins. A writer that cannot
+    // reach the caster's side, or cannot reach any slot the donor weights cover,
+    // no longer costs the estimate; an unreadable targeting shape still does.
+    // The projection also abstains whenever any 500820-group row (including the
+    // fitted top 500825) is already compiled, so the existing report-gated
+    // opening recipient correction is never doubled.
+    if (marshallBaseRapidStartLowStarSafe(
+        pair.map((roster, j) => [...lineups[j], ...supportOf(roster)]),
+        pair.flatMap(roster => heroesOf(roster)),
+        pair.map(roster => heroesOf(roster)))) {
       for (const [side, roster] of pair.entries()) {
         const raw = heroesOf(roster)
         lineups[side] = lineups[side].map((unit, i) => {
