@@ -84,6 +84,7 @@ import { projectV41KimberlyBaseBarrageLowStar } from './sim41-kimberly-base-barr
 import { projectV41ScarlettArmorLowStar } from './sim41-scarlett-armor-low-star.js'
 import { projectV41MarshallBaseNormalLowStar } from './sim41-marshall-base-normal-low-star.js'
 import { projectV41MarshallBaseRapidStartLowStar, marshallBaseRapidStartLowStarSafe } from './sim41-marshall-base-rapid-start-low-star.js'
+import { projectV41McGregorUnyieldingLowStar, mcgregorUnyieldingLowStarSafe } from './sim41-mcgregor-unyielding-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -816,6 +817,35 @@ function experimentFor(a, b, opts, model = builtinModel4) {
         const raw = heroesOf(roster)
         lineups[side] = lineups[side].map((unit, i) => {
           const trial = projectV41MarshallBaseRapidStartLowStar(raw[i], unit, i)
+          if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+          return trial.unit
+        })
+      }
+    }
+    // McGregor base Unyielding Heart zero- to four-star (501310-501314): two
+    // markers per cast (the 75200 attack-reduction marker with effects and an
+    // empty-effects taunt control-state marker) on N enemies drawn from the
+    // enemy side with the fitted donor 501315 enemySlots weights, N = 2/2/3/3/4
+    // by star. Group 501310 is replaced by 501350 at EW10
+    // (GOLD17-EW-CARRY-CENSUS.md:18), so the projection admits weapon 0-9
+    // only. Code-state safety: abstain when more than one actor carries a
+    // g501310 row, or when an already compiled skill writes 75200 and can
+    // land on an enemy the projected grant can also land on, because the
+    // engine merges the buffs ONE UNIT carries into one map keyed by effect
+    // id, so two 75200 writers on the same unit do not multiply - the
+    // last-iterated one silently wins. A writer that cannot reach the enemy
+    // side of the caster, or cannot reach any slot the donor weights cover,
+    // no longer costs the estimate; an unreadable targeting shape still does.
+    // The projection also abstains whenever any g501310 row (including the
+    // fitted top 501315 and the EW10+ 501355) is already compiled.
+    if (mcgregorUnyieldingLowStarSafe(
+        pair.map((roster, j) => [...lineups[j], ...supportOf(roster)]),
+        pair.flatMap(roster => heroesOf(roster)),
+        pair.map(roster => heroesOf(roster)))) {
+      for (const [side, roster] of pair.entries()) {
+        const raw = heroesOf(roster)
+        lineups[side] = lineups[side].map((unit, i) => {
+          const trial = projectV41McGregorUnyieldingLowStar(raw[i], unit, i)
           if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
           return trial.unit
         })

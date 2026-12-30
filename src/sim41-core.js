@@ -373,11 +373,27 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
         }
 
         // What the caster carries and what the target carries, against the state the ratio was
-        // measured in.
-        const dealtScale = useBuffs ? stateScale(dealtModifier(liveEffects(aj, ak, at)), sk.state.dealt, DEALT_STATE_EXPONENT) : 1
+        // measured in. The attacker's live dynamic effects are read once per
+        // caster turn and reused for each target.
+        const casterLive = useBuffs ? liveEffects(aj, ak, at) : null
+        const dealtScale = useBuffs ? stateScale(dealtModifier(casterLive), sk.state.dealt, DEALT_STATE_EXPONENT) : 1
         for (const k of targets) {
           const foe = units[foeSide][k]
           const live = useBuffs ? liveEffects(foeSide, k, at) : null
+          // Stat 75200 (owner ruling 2026-12-30): proportional reduction of the
+          // marked unit's own Attack. The marker is scheduled on the enemy
+          // side (onEnemy: true for McGregor's Unyielding Heart), so it is
+          // read from the target's live effects and applied against the
+          // caster's attack on this hit. No engine reader existed before;
+          // DEALT_EFFECTS and TAKEN_EFFECTS in src/buffmodel.js do not
+          // include 75200, and the static opening fields in src/scalemodel.js
+          // are a separate path that never reads live dynamic buffs, so this
+          // is the sole reader and does not double count. A unit without the
+          // marker falls through with effectiveAttack === me.attack and is
+          // bit-identical. With useBuffs false the reader is bypassed.
+          const attackReduction75200 = live?.get(75200) ?? 0
+          const effectiveAttack = typeof attackReduction75200 === 'number' && Number.isFinite(attackReduction75200) && attackReduction75200 > 0
+            ? me.attack * (1 - attackReduction75200) : me.attack
           // A crit is the engine's own - the ratio was measured on hits that were not critical -
           // so what the target does to one is never already inside it.
           // The caster's own rate, less the points the target takes off it; a target can never
@@ -397,7 +413,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           const statics = staticDealtOf(me, foe) / sk.state.staticDealt
           // What the target brings to the fight.
           const scale = useScale ? scaleOf(baseScale(aj, ak, foeSide, k)) : 1
-          const dmg = me.attack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counter * statics * dealtScale * takenScale * scale
+          const dmg = effectiveAttack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * rand()) * crit * cut * counter * statics * dealtScale * takenScale * scale
           // A shield takes what it can of the hit; only the rest reaches the hit points. The hit
           // itself still counts as damage dealt and taken, as the report counts it.
           let breakProbe=null
