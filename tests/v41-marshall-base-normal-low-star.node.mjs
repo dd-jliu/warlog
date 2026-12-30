@@ -10,6 +10,8 @@ import {heroes} from '../src/dict/heroes.js'
 import {skillModel} from '../src/dict/skillmodel.js'
 import {skillOf} from '../src/skillmodel.js'
 import {skillLevels} from '../src/dict/skilllevels.js'
+import {staticState} from '../src/dict/staticstate.js'
+import {counterState} from '../src/dict/counterstate.js'
 import {builtinModel4,lineUp4,loadoutOf,simulate4} from '../src/sim4.js'
 import {simulate4WithEngine} from '../src/sim41.js'
 import {projectV41MarshallBaseNormalLowStar,isMarshallBaseNormalLowStarReceipt,
@@ -230,6 +232,63 @@ test('donor fit drift, a fitted lower row or dictionary drift fails closed and r
   }
   assert.equal(project(h).reason,null)
   assert.equal(receipts(run(h)).length,1)
+})
+
+test('the compiled donor buff state is pinned to exact literals: a positive refit of any of the four fields fails closed',()=>{
+  const h=tierHero(TIERS[2]),u=unitOf(h)
+  const DONOR_REASON='unverified-marshall-base-normal-low-star-donor'
+  const compiled=()=>loadoutOf({id:HERO,skills:[{skillId:DONOR,skillLv:30}]})[0].state
+  // The reviewed template: every field positive, so a positivity-only shape
+  // guard would let any of these refits through.
+  assert.deepEqual(compiled(),{dealt:1.2216,taken:0.5604,staticDealt:1.2969,countered:0.458})
+  assert.equal(project(h,u).reason,null)
+  const fit=skillOf(DONOR),savedBuffState=fit.buffState
+  const savedStatic=staticState[DONOR],savedCounter=counterState[DONOR]
+  const cases=[
+    ['buffState.dealt',()=>{fit.buffState={...savedBuffState,dealt:1.3}},()=>{fit.buffState=savedBuffState},'dealt',1.3],
+    ['buffState.taken',()=>{fit.buffState={...savedBuffState,taken:0.6}},()=>{fit.buffState=savedBuffState},'taken',0.6],
+    ['staticDealt',()=>{staticState[DONOR]=[savedStatic[0],1.31]},()=>{staticState[DONOR]=savedStatic},'staticDealt',1.31],
+    ['countered',()=>{counterState[DONOR]=[savedCounter[0],0.5]},()=>{counterState[DONOR]=savedCounter},'countered',0.5],
+  ]
+  try{
+    for(const [name,apply,revert,field,value] of cases){
+      apply()
+      // The perturbation really reaches the compiled template, and stays positive:
+      // this is exactly the seam a positivity-only guard left open.
+      const state=compiled()
+      assert.equal(state[field],value,name+' reaches the compiled donor state')
+      assert.ok(state.dealt>0&&state.taken>0&&state.staticDealt>0&&state.countered>=0,
+        name+' keeps every state field positive')
+      const out=projectV41MarshallBaseNormalLowStar(h,u,0)
+      assert.equal(out.receipt,null,name)
+      assert.equal(out.unit,u,name)
+      assert.equal(out.reason,DONOR_REASON,name)
+      revert()
+      assert.deepEqual(compiled(),{dealt:1.2216,taken:0.5604,staticDealt:1.2969,countered:0.458},
+        name+' restored')
+      assert.equal(projectV41MarshallBaseNormalLowStar(h,u,0).reason,null,name+' restored projects again')
+    }
+    // A buff state removed entirely also fails closed.
+    fit.buffState=undefined
+    assert.deepEqual(compiled(),{dealt:1,taken:1,staticDealt:1.2969,countered:0.458})
+    assert.equal(projectV41MarshallBaseNormalLowStar(h,u,0).reason,DONOR_REASON,'buffState removed')
+  } finally {
+    fit.buffState=savedBuffState;staticState[DONOR]=savedStatic;counterState[DONOR]=savedCounter
+  }
+  assert.deepEqual(compiled(),{dealt:1.2216,taken:0.5604,staticDealt:1.2969,countered:0.458},'restored donor state')
+  assert.equal(project(h,u).reason,null,'restored donor state projects')
+  assert.equal(receipts(run(h)).length,1,'restored donor state schedules')
+  // The new fit-level pins are exact too: a refit that moves the cast counts abstains.
+  const savedCasts=fit.casts,savedCasters=fit.casters,savedHits=fit.hits,savedCrit=fit.critHits
+  try{
+    for(const [field,value] of [['casts',1064],['casters',52],['hits',926],['critHits',247]]){
+      const before=fit[field];fit[field]=value
+      assert.equal(projectV41MarshallBaseNormalLowStar(h,u,0).reason,
+        'unverified-marshall-base-normal-low-star-source','donor fit drift: '+field)
+      fit[field]=before
+    }
+  } finally { fit.casts=savedCasts;fit.casters=savedCasters;fit.hits=savedHits;fit.critHits=savedCrit }
+  assert.equal(project(h,u).reason,null,'restored donor fit')
 })
 
 test('receipt validation rejects tampered math; the trilingual notes disclose the inherited donor limits',()=>{

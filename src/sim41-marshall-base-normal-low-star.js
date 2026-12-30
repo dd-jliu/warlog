@@ -27,6 +27,13 @@ const HERO=50008,KIND='marshall-base-normal-low-star',STAR_GROUP=500800,FIVE=500
 const REPLACED_GROUP=500840
 const FIVE_RATIO=1.1726
 const CLOCK_MS=1250
+// The compiled donor buff state the projected row copies verbatim. loadoutOf
+// builds it from the donor fit's buffState (dealt, taken) and from the static
+// and counter state tables (staticDealt, countered), so a refit that moves any
+// of the four fields would silently change every projected row's damage state
+// while keeping it positive. It is pinned to the exact literals this projection
+// was reviewed against and fails closed on any drift.
+const DONOR_STATE={dealt:1.2216,taken:0.5604,staticDealt:1.2969,countered:0.458}
 const LOW_STARS={
   500800:{star:0,nr:1,ml:1,dr:1},
   500801:{star:1,nr:6,ml:1,dr:1.3},
@@ -62,7 +69,7 @@ const donorFitAgrees=()=>{
  if(!m||typeof m!=='object')return false
  return Array.isArray(m.heroes)&&m.heroes.length===1&&m.heroes[0]===HERO&&
   m.intervalMs===CLOCK_MS&&m.firstCastMs===CLOCK_MS&&m.burst===1&&
-  m.castsWithDamage===927&&
+  m.casts===1065&&m.casters===53&&m.castsWithDamage===927&&m.hits===927&&m.critHits===248&&
   m.damageOverAttack?.median===FIVE_RATIO&&m.damageOverAttack?.n===679&&
   m.targetRule?.name==='own slot'&&m.targetRule?.accuracy===0.825&&m.targetRule?.n===1017&&
   !!m.buffs&&typeof m.buffs==='object'&&Object.keys(m.buffs).length===0&&
@@ -114,8 +121,9 @@ export function projectV41MarshallBaseNormalLowStar(rawHero,unit,index){
    donor.shield!==null||donor.buffs?.length!==0||donor.gorilla!==27||
    donor.slots?.['1']!==103||donor.slots?.['2']!==164||donor.slots?.['3']!==194||
    donor.slots?.['4']!==213||donor.slots?.['5']!==343||Object.keys(donor.slots??{}).length!==5||
-   !(donor.state?.dealt>0)||!(donor.state?.taken>0)||!(donor.state?.staticDealt>0)||
-   !(donor.state?.countered>=0)||donor.at!==CLOCK_MS||donor.every!==CLOCK_MS)
+   donor.state?.dealt!==DONOR_STATE.dealt||donor.state?.taken!==DONOR_STATE.taken||
+   donor.state?.staticDealt!==DONOR_STATE.staticDealt||donor.state?.countered!==DONOR_STATE.countered||
+   donor.at!==CLOCK_MS||donor.every!==CLOCK_MS)
   return unchangedMarshallBaseNormal(unit,'unverified-marshall-base-normal-low-star-donor')
  const factor=marshallBaseNormalLowStarFactor(parentRow.skillId)
  const ratio=factor===null?NaN:FIVE_RATIO*factor
