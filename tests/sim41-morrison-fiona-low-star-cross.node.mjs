@@ -118,7 +118,8 @@ const MODULES=[
  ['src/sim41-kimberly-base-barrage-low-star.js','projectV41KimberlyBaseBarrageLowStar'],
  ['src/sim41-scarlett-armor-low-star.js','projectV41ScarlettArmorLowStar'],
  ['src/sim41-marshall-base-normal-low-star.js','projectV41MarshallBaseNormalLowStar'],
- ['src/sim41-marshall-base-rapid-start-low-star.js','projectV41MarshallBaseRapidStartLowStar']
+ ['src/sim41-marshall-base-rapid-start-low-star.js','projectV41MarshallBaseRapidStartLowStar'],
+ ['src/sim41-mcgregor-unyielding-low-star.js','projectV41McGregorUnyieldingLowStar']
 ]
 // A tier row can never produce a receipt when it is the module's own donor:
 // every module passes that id to lowStarParentRow as `five`, which rejects it.
@@ -142,7 +143,7 @@ function tierIds(src){
  }
  return [...src.slice(start,i).matchAll(/(\d{6})\s*:\s*\{/g)].map(m=>Number(m[1]))
 }
-test('the progress copy counts the effective guarded low-star rows: 140 (68 normals, 72 tactics) across sixteen heroes',()=>{
+test('the progress copy counts the effective guarded low-star rows: 145 (68 normals, 77 tactics) across sixteen heroes',()=>{
  const sim41=read('src/sim41.js'),output=read('src/sim41-basic-star-output.js')
  const normals=[],tactics=[],heroes=new Set(),excluded=[]
  for(const [file,project] of MODULES){
@@ -320,9 +321,23 @@ test('the progress copy counts the effective guarded low-star rows: 140 (68 norm
  // The fitted five-star 500825 is the donor of that family, not a projected tier.
  assert.equal([...normals,...tactics].includes(500825),false,'500825 is the donor row')
 
+ // The McGregor base Unyielding Heart rows are tactics in the source: no na, pr 2,
+ // a 10000 ms clock, the declared own-id marker pair (bf), pc "0|0", oc "0|0"
+ // and no dp. The fitted five-star 501315 is the donor of that family, not a
+ // projected tier.
+ for(const id of [501310,501311,501312,501313,501314]){
+  const row=rowOf(50013,id)
+  assert.equal(row.na,undefined,String(id));assert.equal(row.pr,2,String(id));assert.equal(row.iv,10000,String(id))
+  assert.equal(row.bf,String(id)+'|'+String(id+10),String(id))
+  assert.equal(row.pc,'0|0',String(id));assert.equal(row.oc,'0|0',String(id))
+  assert.equal(row.dp,undefined,String(id))
+  assert.ok(tactics.includes(id),String(id)+' counts as a tactic')
+ }
+ assert.equal([...normals,...tactics].includes(501315),false,'501315 is the donor row')
+
  assert.equal(normals.length,68,'normals')
- assert.equal(tactics.length,72,'tactics')
- assert.equal(normals.length+tactics.length,140,'total')
+ assert.equal(tactics.length,77,'tactics')
+ assert.equal(normals.length+tactics.length,145,'total')
  assert.equal(heroes.size,16,'heroes')
  for(const id of [502010,502011,502012,502013,502014,501410,501411,501412,501413,501414,
   501800,501801,501802,501804,501805,501810,501811,501812,501813,501814])
@@ -349,9 +364,9 @@ test('the progress copy counts the effective guarded low-star rows: 140 (68 norm
  // The fitted five-star 501815 is the donor of that family, not a projected tier.
  assert.equal([...normals,...tactics].includes(501815),false)
  for(const [lang,copy] of [
-  ['zh',['Murphy 5 个基础普攻（坦克炮击 500600–500604）','金伯利 5 个基础战技（弹幕轰炸 500910–500914）','Scarlett 5 个基础战技（锻钢装甲 502620–502624）','DVA 5 个基础普攻（涡流飞弹 501700–501704）','Marshall 5 个基础普攻（三重奏 500800–500804）','Marshall 5 个基础战技（快速启动 500820–500824）','合计 140 个变体（68 个普攻、72 个战技）','特斯拉 5 个基础普攻（闪电链接 501600–501604）','莫里森 5 个基础战技（穿甲射击 502010–502014）','斯凯勒 5 个基础普攻（能量炮轰 501800–501802、501804–501805）','斯台特曼 5 个基础战技（闪电奔涌 501010–501014）','斯凯勒 5 个基础战技（轰炸天际 501810–501814）','卡莉 5 个基础战技（炽焰弥漫 501910–501914）','DVA 5 个基础战技（钢铁雨帘 501710–501714）','Sarah 5 个基础战技（空域压制 502710–502714）','Williams 2 个基础战技（钢铁之心 500713–500714）','Fiona 4 个基础普攻（双重弹道 501400–501403）','Williams 5 个基础普攻（震爆弹 500700–500704）','此通用审计不包含上述十六位英雄的独立低星估算系列。']],
-  ['en',['and five Murphy base Cannon Fire attacks (500600–500604)','five Kimberly base Barrage Strike tactics (500910–500914)','five Scarlett base Armored Shell tactics (502620–502624)','five DVA base Vortex Missile attacks (501700–501704)','five Marshall base Triad Harmony attacks (500800–500804)','five Marshall base Rapid Start tactics (500820–500824)','These 140 variants (68 normals, 72 tactics)','five Tesla base Lightning Chain attacks (501600–501604)','five Morrison base Armor-Piercing Shot tactics (502010–502014)','five Schuyler base Power Barrage attacks (501800–501802, 501804–501805)','five Stetmann base Lightning Rush tactics (501010–501014)','five Schuyler base Blast Frenzy tactics (501810–501814)','five Carlie base Inferno Blaze tactics (501910–501914)','five DVA base Steel Barrage tactics (501710–501714)','five Sarah base Airspace Supremacy tactics (502710–502714)','two Williams base Iron Will tactics (500713–500714)','four Fiona base Double Trajectory attacks (501400–501403)','five Williams base Stun Bomb attacks (500700–500704)','the sixteen heroes with separately guarded low-star families above']],
-  ['de',['fünf Murphy-Basisangriffe „Panzerbeschuss“ (500600–500604)','fünf Kimberly-Basistaktiken „Raketenhagel“ (500910–500914)','fünf Scarlett-Basistaktiken „Gepanzerte Hülle“ (502620–502624)','fünf DVA-Basisangriffe „Hurrikan-Raketen“ (501700–501704)','fünf Marshall-Basisangriffe „Trio-Schlag“ (500800–500804)','fünf Marshall-Basistaktiken „Schnell starten“ (500820–500824)','Diese 140 Varianten (68 Standardangriffe, 72 Taktiken)','fünf Tesla-Basisangriffe „Kettenblitz“ (501600–501604)','fünf Morrison-Basistaktiken „Panzerbrechender Schuss“ (502010–502014)','fünf Schuyler-Basisangriffe „Energiebeschuss“ (501800–501802, 501804–501805)','fünf Stetmann-Basistaktiken „Kugelblitzsturm“ (501010–501014)','fünf Schuyler-Basistaktiken „Ultra Bombardierung“ (501810–501814)','fünf Carlie-Basistaktiken „Pyro-Chaos“ (501910–501914)','fünf DVA-Basistaktiken „Stahlhagel“ (501710–501714)','fünf Sarah-Basistaktiken „Luftüberlegenheit“ (502710–502714)','zwei Williams-Basistaktiken „Erhöht die Verteidigung der Vorderreihe“ (500713–500714)','vier Fiona-Basisangriffe „Doppelkuss“ (501400–501403)','fünf Williams-Basisangriffe „Schockgranate“ (500700–500704)','die sechzehn oben genannten Helden mit separat abgesicherten Niedrigstern-Familien']]
+  ['zh',['Murphy 5 个基础普攻（坦克炮击 500600–500604）','金伯利 5 个基础战技（弹幕轰炸 500910–500914）','Scarlett 5 个基础战技（锻钢装甲 502620–502624）','DVA 5 个基础普攻（涡流飞弹 501700–501704）','Marshall 5 个基础普攻（三重奏 500800–500804）','Marshall 5 个基础战技（快速启动 500820–500824）','麦格雷戈 5 个基础战技（矢志不渝 501310–501314）','合计 145 个变体（68 个普攻、77 个战技）','特斯拉 5 个基础普攻（闪电链接 501600–501604）','莫里森 5 个基础战技（穿甲射击 502010–502014）','斯凯勒 5 个基础普攻（能量炮轰 501800–501802、501804–501805）','斯台特曼 5 个基础战技（闪电奔涌 501010–501014）','斯凯勒 5 个基础战技（轰炸天际 501810–501814）','卡莉 5 个基础战技（炽焰弥漫 501910–501914）','DVA 5 个基础战技（钢铁雨帘 501710–501714）','Sarah 5 个基础战技（空域压制 502710–502714）','Williams 2 个基础战技（钢铁之心 500713–500714）','Fiona 4 个基础普攻（双重弹道 501400–501403）','Williams 5 个基础普攻（震爆弹 500700–500704）','此通用审计不包含上述十六位英雄的独立低星估算系列。']],
+  ['en',['and five Murphy base Cannon Fire attacks (500600–500604)','five Kimberly base Barrage Strike tactics (500910–500914)','five Scarlett base Armored Shell tactics (502620–502624)','five DVA base Vortex Missile attacks (501700–501704)','five Marshall base Triad Harmony attacks (500800–500804)','five Marshall base Rapid Start tactics (500820–500824)','five McGregor base Unyielding Heart tactics (501310–501314)','These 145 variants (68 normals, 77 tactics)','five Tesla base Lightning Chain attacks (501600–501604)','five Morrison base Armor-Piercing Shot tactics (502010–502014)','five Schuyler base Power Barrage attacks (501800–501802, 501804–501805)','five Stetmann base Lightning Rush tactics (501010–501014)','five Schuyler base Blast Frenzy tactics (501810–501814)','five Carlie base Inferno Blaze tactics (501910–501914)','five DVA base Steel Barrage tactics (501710–501714)','five Sarah base Airspace Supremacy tactics (502710–502714)','two Williams base Iron Will tactics (500713–500714)','four Fiona base Double Trajectory attacks (501400–501403)','five Williams base Stun Bomb attacks (500700–500704)','the sixteen heroes with separately guarded low-star families above']],
+  ['de',['fünf Murphy-Basisangriffe „Panzerbeschuss“ (500600–500604)','fünf Kimberly-Basistaktiken „Raketenhagel“ (500910–500914)','fünf Scarlett-Basistaktiken „Gepanzerte Hülle“ (502620–502624)','fünf DVA-Basisangriffe „Hurrikan-Raketen“ (501700–501704)','fünf Marshall-Basisangriffe „Trio-Schlag“ (500800–500804)','fünf Marshall-Basistaktiken „Schnell starten“ (500820–500824)','fünf McGregor-Basistaktiken „Standhaftigkeit“ (501310–501314)','Diese 145 Varianten (68 Standardangriffe, 77 Taktiken)','fünf Tesla-Basisangriffe „Kettenblitz“ (501600–501604)','fünf Morrison-Basistaktiken „Panzerbrechender Schuss“ (502010–502014)','fünf Schuyler-Basisangriffe „Energiebeschuss“ (501800–501802, 501804–501805)','fünf Stetmann-Basistaktiken „Kugelblitzsturm“ (501010–501014)','fünf Schuyler-Basistaktiken „Ultra Bombardierung“ (501810–501814)','fünf Carlie-Basistaktiken „Pyro-Chaos“ (501910–501914)','fünf DVA-Basistaktiken „Stahlhagel“ (501710–501714)','fünf Sarah-Basistaktiken „Luftüberlegenheit“ (502710–502714)','zwei Williams-Basistaktiken „Erhöht die Verteidigung der Vorderreihe“ (500713–500714)','vier Fiona-Basisangriffe „Doppelkuss“ (501400–501403)','fünf Williams-Basisangriffe „Schockgranate“ (500700–500704)','die sechzehn oben genannten Helden mit separat abgesicherten Niedrigstern-Familien']]
  ]){
   const html=progressEngineHtml(lang)
   for(const needle of copy)assert.ok(html.includes(needle),lang+': '+needle)
