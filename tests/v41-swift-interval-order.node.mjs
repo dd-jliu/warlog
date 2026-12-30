@@ -90,8 +90,16 @@ function checkedNativeCore(source) {
   // writer, so neither the reader nor the clamp can reach it: its clock, payments,
   // shield ledger, draws and transform anchors are unchanged; the pin moves to the
   // core with the reader and the clamp.
+  // WL-ADAM-WIRING-COUNTER-20261230 adds the Adam base Counter Defense counter-attack:
+  // a dedicated random stream, per-run marker and attacker state, a marker grant after the
+  // shield block, a recorder call in the hit loop, a settle hook beside the other settle
+  // hooks and an engineRules receipt. The mechanism is armed only when a compiled skill
+  // carries this family's counterMarkers field. This Swift/Lucius fixture compiles no
+  // 502210-502214 row and no such field, so none of the added code runs: its clock,
+  // payments, shield ledger, draws and transform anchors are unchanged, and the pin moves
+  // to the core with the mechanism.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '4768a21406fcbfbec2fa25bebcdc269200207733f5533ed87f1fc3e26ac27065','native core drift; review fixture transform before running')
+    '8f7b792e5dbd64b0757ad271d598d4500f8c654e2f7b5e6d720fc24a85104e5d','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

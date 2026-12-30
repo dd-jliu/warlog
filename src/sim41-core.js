@@ -37,12 +37,54 @@ import { critChanceCut, critDamageShare } from './critmodel.js'
 import { counterOver } from './counterstate.js'
 import { baseLogScale, damageTypeOf, scaleOf } from './scalemodel.js'
 import { counterOf, heroFactor } from './sim.js'
+import { heroSkills } from './dict/heroskills.js'
+import { adamCounterDefenseLowStarCounterMarkers, adamCounterDefenseLowStarCounterMarkersOf,
+  ADAM_COUNTER_DEFENSE_LOW_STAR_COUNTER_TUPLES, ADAM_COUNTER_DEFENSE_LOW_STAR_IDS,
+  ADAM_COUNTER_DEFENSE_NO_NORMAL_ATTACK_REASON } from './sim41-adam-counter-defense-low-star.js'
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const staticDealtOf = (me, foe) => {
   const boost = 1 + num(me.boost)
   const counters = !!(me.army && foe.army && counterOf(foe.army, me.army, { counter: 1 }) < 1)
   return counters ? boost * (1 + num(me.counterBoost)) : boost
+}
+
+// Adam base Counter Defense (502210-502214), reactive counter-attack.
+// A unit is a responder exactly when it carries one of this family's type-8
+// counter-state markers: the caster's own 50221x, or a 502234 that a four-star
+// cast actually landed on it. The markers travel in the compiled row's
+// counterMarkers field (never in buffs, so the stock recipient loop draws no
+// random number for them); the mechanism below is the only reader of that
+// field. It is inert - no state, no draw, no event - unless some compiled
+// skill on the field carries such a field.
+// The trailing window the counter target is chosen in. Corpus (147 reports,
+// 915 Adam counters): the earliest attacker of the responder inside 1500 ms is
+// the counter's target in 81.2% of Adam counters (77.6% corpus-wide); the most
+// recent attacker in 48.0%, the responder's own last target in 24.6%.
+const ADAM_COUNTER_TARGET_WINDOW_MS = 1500
+const ADAM_COUNTER_ATTACKER_MEMORY = 64
+// marker id -> the per-tier tuple factor the counter hit is multiplied by
+// (lw_buff para "0.7;1000" / "0.85;1000" / "1;1000"). The window element is
+// deliberately NOT scheduled: there is no cooldown gate (see the report).
+const ADAM_COUNTER_MARKER_TUPLES = new Map()
+for (const id of ADAM_COUNTER_DEFENSE_LOW_STAR_IDS) {
+  const tuple = ADAM_COUNTER_DEFENSE_LOW_STAR_COUNTER_TUPLES[id]
+  for (const marker of adamCounterDefenseLowStarCounterMarkers(id, 1) ?? []) {
+    if (tuple && !ADAM_COUNTER_MARKER_TUPLES.has(marker.id)) ADAM_COUNTER_MARKER_TUPLES.set(marker.id, tuple[0])
+  }
+}
+// The counter-state markers of one compiled skill, or null. Only this family's
+// marker ids arm a counter; any other shape or id is not read.
+const adamCounterMarkersOf = skill => {
+  const list = adamCounterDefenseLowStarCounterMarkersOf(skill)
+  return list && list.length && list.every(b => ADAM_COUNTER_MARKER_TUPLES.has(b.id)) ? list : null
+}
+// The responder's own normal-attack row: the first compiled skill whose source
+// row has na === 1 and that can hit. Null when the unit has none (a Gorilla or
+// a summon), which the caller must skip with the named reason, never silently.
+const adamCounterNormalOf = unit => {
+  const rows = heroSkills[unit.id]?.skills ?? []
+  return unit.skills.find(sk => sk.ratio > 0 && sk.enemyCount > 0 && rows.some(r => r.id === sk.id && r.na === 1)) ?? null
 }
 
 // Monte Carlo over the skill timeline: win counts, average duration and average damage per hero.
@@ -118,6 +160,22 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   }
   let seed = (m.seed || 1) >>> 0
   const rand = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296)
+  // The counter-attack's own stream. It is never the shared stream above: a
+  // single draw from rand() inside the counter path would shift every later
+  // hit of the fight. Seeded from the model seed, so it is deterministic, and
+  // overridable only to prove that the two streams are independent.
+  let counterSeed = (Number.isSafeInteger(opts.adamCounterStreamSeed)
+    ? opts.adamCounterStreamSeed
+    : Math.imul(((m.seed || 1) >>> 0) ^ 0x9e3779b9, 0x85ebca6b)) >>> 0
+  // (0x100000000 is 2^32: the same divisor the shared stream uses, written so
+  // that the shared stream's own source line stays unique.)
+  const counterRand = () => ((counterSeed = (Math.imul(1664525, counterSeed) + 1013904223) >>> 0) / 0x100000000)
+  // The mechanism is armed only when some compiled skill carries this family's
+  // counter-state markers; otherwise nothing below runs and the battle is
+  // bit-identical to the engine without it.
+  const adamCounterMarkerSkills = units.map(team => team.map(u => u.skills.map(adamCounterMarkersOf)))
+  const adamCounter = useBuffs && adamCounterMarkerSkills.some(team => team.some(list => list.some(Boolean)))
+    ? { hits: [0, 0], damage: [0, 0], suppressed: 0, skippedWithoutNormalAttack: 0, noTarget: 0 } : null
   const adamBaseExclusionsBySide=[0,0], adamBaseAmountGrantsBySide=[0,0]
   const adamEwAmountGrantsBySide=[0,0], adamEwWindowGrantsBySide=[0,0]
   let adamExcludedRecipients = 0
@@ -173,6 +231,119 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     // The buffs each unit carries: buff id -> the moment it runs out and what it changes. A second
     // application replaces the first except for the source-scoped Swift ATK counter below.
     const carried = units.map(s => s.map(() => new Map()))
+    // Per-run counter state: which type-8 markers each unit carries and until
+    // when, who hit each unit (the attacker pool, oldest first), each unit's
+    // own last target, and the triggers waiting to settle at the end of the
+    // cast that produced them.
+    const adamCounterRun = adamCounter ? {
+      markers: units.map(s => s.map(() => new Map())),
+      attackers: units.map(s => s.map(() => [])),
+      lastTarget: units.map(s => s.map(() => null)),
+      pending: [],
+      resolving: false
+    } : null
+    const adamCounterLiveMarker = (side, k, at) => {
+      for (const [id, until] of adamCounterRun.markers[side][k]) if (until > at) return id
+      return null
+    }
+    // The one recording call site. It runs at the end of a hit that dealt
+    // damage, for the main line and for a counter hit alike; the resolving
+    // guard is what stops a counter from arming another counter.
+    const recordAdamCounterTrigger = (side, k, attackerSide, attackerIndex, at, dmg, fromCounter = false) => {
+      if (adamCounterRun.resolving) { adamCounter.suppressed++; return }
+      if (!(dmg > 0)) return
+      const list = adamCounterRun.attackers[side][k]
+      list.push({ side: attackerSide, index: attackerIndex, at })
+      if (list.length > ADAM_COUNTER_ATTACKER_MEMORY) list.shift()
+      if (adamCounterLiveMarker(side, k, at) === null) return
+      // One counter per responder per triggering cast, however many hits of
+      // that cast landed on it. This is not a time gate.
+      if (adamCounterRun.pending.some(p => p.side === side && p.k === k)) return
+      adamCounterRun.pending.push({ side, k, at, fromCounter })
+    }
+    const adamCounterTarget = (side, k, at) => {
+      const hittable = (s, i) => units[s][i].target !== false && hp[s][i] > 0
+      const list = adamCounterRun.attackers[side][k]
+      // 1. the earliest attacker inside the trailing window
+      for (const e of list) {
+        if (at - e.at > ADAM_COUNTER_TARGET_WINDOW_MS) continue
+        if (hittable(e.side, e.index)) return { side: e.side, index: e.index, rule: 'earliest-attacker-in-window' }
+      }
+      // 2. the responder's own last target
+      const own = adamCounterRun.lastTarget[side][k]
+      if (own && hittable(own.side, own.index)) return { side: own.side, index: own.index, rule: 'own-last-target' }
+      // 3. any attacker still standing, most recent first
+      for (let i = list.length - 1; i >= 0; i--) {
+        const e = list[i]
+        if (hittable(e.side, e.index)) return { side: e.side, index: e.index, rule: 'any-attacker' }
+      }
+      return null
+    }
+    const settleAdamCounter = (at, bucket) => {
+      const batch = adamCounterRun.pending.sort((p, q) => p.side - q.side || p.k - q.k)
+      adamCounterRun.pending = []
+      adamCounterRun.resolving = true
+      try {
+        for (const p of batch) {
+          const { side, k } = p
+          // A trigger raised by a counter hit can only exist if the resolving
+          // guard above was removed; it is labelled, never hidden.
+          const depth = p.fromCounter ? 2 : 1
+          if (!(hp[side][k] > 0)) continue
+          const markerId = adamCounterLiveMarker(side, k, at)
+          if (markerId === null) continue
+          const me = units[side][k], sk = adamCounterNormalOf(me)
+          if (!sk) { adamCounter.skippedWithoutNormalAttack++; continue }
+          const choice = adamCounterTarget(side, k, at)
+          if (!choice) { adamCounter.noTarget++; continue }
+          const tSide = choice.side, tIndex = choice.index, foe = units[tSide][tIndex]
+          const tuple = ADAM_COUNTER_MARKER_TUPLES.get(markerId)
+          const casterLive = useBuffs ? liveEffects(side, k, at) : null
+          const live = useBuffs ? liveEffects(tSide, tIndex, at) : null
+          const dealtScale = useBuffs ? stateScale(dealtModifier(casterLive), sk.state.dealt, DEALT_STATE_EXPONENT) : 1
+          // The counter is a normal attack, so the responder's own Attack is
+          // reduced by a live 75200 marker on the responder exactly as the main
+          // line reduces a caster's. Written out separately, under its own
+          // names, so the McGregor reader above keeps its single pinned line.
+          const counterAttackReduction = casterLive?.get(75200) ?? 0
+          const counterAttack = typeof counterAttackReduction === 'number' && Number.isFinite(counterAttackReduction) && counterAttackReduction > 0
+            ? me.attack * Math.max(0, 1 - counterAttackReduction) : me.attack
+          const critChance = Math.max(0, me.critRate - critChanceCut(foe.critTaken) - critChanceCut(live))
+          const critDamage = me.critMult * critDamageShare(foe.critTaken) * critDamageShare(live)
+          const crit = counterRand() < critChance ? critDamage : 1
+          const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
+          let takenScale = useBuffs ? stateScale(takenModifier(live), sk.state.taken, TAKEN_STATE_EXPONENT) : 1
+          if (live?.get(76050)===.05 && carried[tSide][tIndex].get(501521)?.swiftSelfMitigation===true &&
+              measuredSwiftIncoming(sk)) takenScale*=SWIFT_TAKEN_REPLACEMENT
+          if(murphyBaseGrants&&useBuffs)takenScale*=murphyBasePhysicalFactor(murphyBaseGrants[tSide][tIndex],at,me,sk,live)
+          const counter = counterOver(me.army, foe.army, m, sk.state.countered)
+          const statics = staticDealtOf(me, foe) / sk.state.staticDealt
+          const scale = useScale ? scaleOf(baseScale(side, k, tSide, tIndex)) : 1
+          const dmg = counterAttack * sk.ratio * tuple * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * counterRand()) * crit * cut * counter * statics * dealtScale * takenScale * scale
+          const absorbed = useShields ? absorb(tSide, tIndex, Math.min(shieldOf(tSide, tIndex, at), dmg)) : 0
+          hp[tSide][tIndex] -= dmg - absorbed
+          if (k < heroes[side]) dealt[side][k] += dmg
+          else dealtSupport[side] += dmg
+          if (wantTaken) { if (tIndex < heroes[tSide]) taken[tSide][tIndex] += dmg; else takenSupport[tSide] += dmg }
+          if (bucketMs) dmgSum[side][bucket] += dmg
+          const hit = { slot: foe.slot, damage: dmg, crit: crit > 1, absorbed, hpAfter: Math.max(0, hp[tSide][tIndex]) }
+          adamCounter.hits[side]++
+          adamCounter.damage[side] += dmg
+          if (events) events.push({
+            t: at, side, slot: me.slot, heroId: me.id, skillId: sk.id,
+            modeledTrigger: 'adam-counter-defense', counterDepth: depth,
+            counterTrigger: p.fromCounter ? 'counter' : 'hit',
+            counterMarkerId: markerId, counterTuple: tuple, counterTargetRule: choice.rule,
+            counterTargetSide: tSide, counterTargetSlot: foe.slot, counterTargetHeroId: foe.id,
+            hits: [hit],
+            hp: [hp[0].map(v => Math.max(0, num(v))), hp[1].map(v => Math.max(0, num(v)))]
+          })
+          // A counter hit is a hit: it goes through the same recorder, where the
+          // resolving guard refuses to arm a counter from it.
+          recordAdamCounterTrigger(tSide, tIndex, side, k, at, dmg, true)
+        }
+      } finally { adamCounterRun.resolving = false }
+    }
     // Keep the new source-owned marker separate from the legacy flattened 76051 map.
     const murphyBaseGrants=murphyBaseActive?base.map(s=>s.map(()=>null)):null
     // The shields each unit carries: what is left of every grant, and when it runs out.
@@ -430,6 +601,12 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           if (wantTaken) { if (k < heroes[foeSide]) taken[foeSide][k] += dmg; else takenSupport[foeSide] += dmg }
           if (bucketMs) dmgSum[aj][bucket] += dmg
           hits.push({ slot: foe.slot, damage: dmg, crit: crit > 1, absorbed, hpAfter: Math.max(0, hp[foeSide][k]) })
+          if (adamCounter) {
+            // This hit is a possible counter trigger, and the last target of
+            // the caster's own most recent cast.
+            recordAdamCounterTrigger(foeSide, k, aj, ak, at, dmg)
+            if (ak < heroes[aj]) adamCounterRun.lastTarget[aj][ak] = { side: foeSide, index: k }
+          }
           if(breakProbe){
             const uncertainPacketClock=Number.isSafeInteger(sk.volley)&&sk.volley>1||
               potentialLuciusShieldAt(luciusBreak,foeSide,k,{at,next,hp,basics:luciusBasics,lastProxy:luciusLastProxy})
@@ -640,6 +817,27 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           if(luciusBreak)tagLuciusBreakShield(luciusBreak,aj,ak,p.k,sk,list[list.length-1],hp)
         }
       }
+      if (adamCounter) {
+        // The type-8 counter-state markers of this cast. Recipients are drawn
+        // from the same weighted pool shape the stock buff loop uses, but from
+        // the counter's own stream: a marker that changes nothing must not move
+        // the main line's random sequence.
+        const markers = adamCounterMarkerSkills[aj][ak][as]
+        if (markers) for (const marker of markers) {
+          const side = marker.onEnemy ? foeSide : aj
+          const markerPool = slots
+            .map(k => ({ k, w: (marker.slots.get(k + 1) || 0) + (!marker.onEnemy && k === ak ? marker.selfWeight : 0) }))
+            .filter(p => hp[side][p.k] > 0 && p.w > 0)
+          for (let n = 0; n < marker.count && markerPool.length; n++) {
+            const total = markerPool.reduce((x, p) => x + p.w, 0)
+            let r = counterRand() * total
+            let i = 0
+            while (i < markerPool.length - 1 && (r -= markerPool[i].w) > 0) i++
+            adamCounterRun.markers[side][markerPool[i].k].set(marker.id, at + marker.every)
+            markerPool.splice(i, 1)
+          }
+        }
+      }
       if (burnTrace) burnTrace(aj, me, as, sk, hits)
       note(hits)
       if(luciusAid&&sk===luciusAid.parent&&hits.length){
@@ -668,6 +866,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       settleStorm(storm,{aj,ak,as,at,dvaImpact,hits,next,hp,carried,grants:stormGrants,shortened:stormShortened})
       settleSteel(steel,{aj,ak,as,at,hits,next,hp,carried,grants:steelGrants,shortened:steelShortened})
       settleLuciusBreak(luciusBreak,{aj,ak,as,at,hits,next,hp,carried,counts:luciusBreakCounts})
+      if (adamCounter && adamCounterRun.pending.length) settleAdamCounter(at, bucket)
       if(murphyGrant){
         // Count once per actual parent grant dispatch (not per recipient).
         // Keep the former inert scheduler slot as a silent random draw; it has
@@ -727,6 +926,13 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     ...(luciusBaseExclusionsBySide.some(Boolean) ? { luciusBaseExclusionsBySide } : {}),
     ...(luciusBasePrimaryWindowsShortened > 0 ? { luciusBasePrimaryGrantsBySide } : {})
   }
+  if (adamCounter && (adamCounter.hits.some(Boolean) || adamCounter.skippedWithoutNormalAttack > 0)) result.engineRules = { ...result.engineRules, adamCounterDefense: {
+    counterHitsBySide: adamCounter.hits, counterDamageBySide: adamCounter.damage,
+    recursionSuppressed: adamCounter.suppressed, noTarget: adamCounter.noTarget,
+    skippedWithoutNormalAttack: adamCounter.skippedWithoutNormalAttack,
+    skippedReason: ADAM_COUNTER_DEFENSE_NO_NORMAL_ATTACK_REASON,
+    targetWindowMs: ADAM_COUNTER_TARGET_WINDOW_MS, cooldownGate: false,
+    evidence: 'skill-table-estimate', reportVerified: false } }
   if (droneNote?.skipped.some(Boolean)) result.droneDirectDamageSkipped = droneNote.skipped
   if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
   if (wantTaken) {

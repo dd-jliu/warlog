@@ -85,6 +85,7 @@ import { projectV41ScarlettArmorLowStar } from './sim41-scarlett-armor-low-star.
 import { projectV41MarshallBaseNormalLowStar } from './sim41-marshall-base-normal-low-star.js'
 import { projectV41MarshallBaseRapidStartLowStar, marshallBaseRapidStartLowStarSafe } from './sim41-marshall-base-rapid-start-low-star.js'
 import { projectV41McGregorUnyieldingLowStar, mcgregorUnyieldingLowStarSafe } from './sim41-mcgregor-unyielding-low-star.js'
+import { projectV41AdamCounterDefenseLowStar, adamCounterDefenseLowStarSafe } from './sim41-adam-counter-defense-low-star.js'
 
 const admitted = new WeakMap()
 const demoMembers = new WeakSet()
@@ -846,6 +847,38 @@ function experimentFor(a, b, opts, model = builtinModel4) {
         const raw = heroesOf(roster)
         lineups[side] = lineups[side].map((unit, i) => {
           const trial = projectV41McGregorUnyieldingLowStar(raw[i], unit, i)
+          if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
+          return trial.unit
+        })
+      }
+    }
+    // Adam base Counter Defense zero- to four-star (502210-502214): two markers
+    // per cast at 0-3 stars (the type-8 counter-state marker 50221x and Spike
+    // Armor 50222x, both on the caster) and four clauses at 4 stars (the
+    // type-8 ally state marker 502234 and Spike Armor 502224 on the front row,
+    // capped at 3, then the state marker 502214 and Spike Armor 502224 on the
+    // caster). Group 502210 is replaced by 502250 at EW10
+    // (GOLD17-EW-CARRY-CENSUS.md:27), so the projection admits weapon 0-9
+    // only. Code-state safety: abstain when more than one actor carries a
+    // g502210 row, when the side of the caster cannot be read, when another
+    // compiled skill writes 76050 and can reach a unit this projection can
+    // reach (the engine merges the buffs ONE UNIT carries into one map keyed by
+    // effect id, so two 76050 writers on the same unit do not multiply - the
+    // last-iterated one silently wins), and at 4 stars when a front-row hero of
+    // the caster's side is not a missile unit, because the compiled slot map
+    // cannot express the front-row Spike Armor clause's troop condition 2.
+    // The counter-state markers are projected into the counterMarkers field,
+    // never into buffs, so the stock recipient loop draws no random number for
+    // a marker that changes nothing; src/sim41-core.js is their only reader
+    // and arms a counter for exactly the units that carry one.
+    if (adamCounterDefenseLowStarSafe(
+        pair.map((roster, j) => [...lineups[j], ...supportOf(roster)]),
+        pair.flatMap(roster => heroesOf(roster)),
+        pair.map(roster => heroesOf(roster)))) {
+      for (const [side, roster] of pair.entries()) {
+        const raw = heroesOf(roster)
+        lineups[side] = lineups[side].map((unit, i) => {
+          const trial = projectV41AdamCounterDefenseLowStar(raw[i], unit, i)
           if (trial.receipt) applied.push({ side, slot: unit.slot, ...trial.receipt })
           return trial.unit
         })

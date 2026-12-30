@@ -336,6 +336,117 @@ exactly one thing, and that thing is not obtainable from a report [verified]. A 
 fixed-formula ruling, but it consumes RNG draws [verified] and would ship with an undetectable
 double-count-or-miss in one direction, so it is not recommended [report §B.5, recommendation].
 
+### 3.4 Implemented status (2026-12-30) — supersedes §3.3
+
+**§3.3's "Keep the existing offline descriptor; do not schedule" recommendation no longer
+stands for the Adam family.** It was written when the projection would have consumed RNG draws
+for a marker that changes nothing and when no engine counter mechanism existed; it is kept above
+as the historical record. The family is now implemented as a guarded skill-table projection with
+the engine counter-attack §3.2 asked for, on branch `wl-adam-wiring-20261230`. Nothing in §3.1,
+§3.2, §4 or §5 is changed by this subsection.
+
+**What exists.**
+
+- `src/sim41-adam-counter-defense-low-star.js` projects rows `502210`–`502214` (0–4★) inside the
+  single `if (!isDemo && useBuffs)` block of `src/sim41.js`, behind its own gate
+  (`adamCounterDefenseLowStarSafe`), with the output and rule-note wiring in
+  `src/sim41-basic-star-output.js` and `src/simulator-rule-notes.js` and the trilingual rows in
+  `src/simulator-progress.js`. The guarded low-star census becomes 150 variants (68 normals,
+  82 tactics) across seventeen heroes.
+- Two markers per cast at 0–3★ (the type-8 counter-state marker `50221x` and Spike Armor
+  `50222x`, both on the caster) and four clauses at 4★ (the type-8 marker `502234` on the front
+  row capped at 3, Spike Armor `502224` on the front row capped at 3, the state marker `502214`
+  on the caster, Spike Armor `502224` on the caster). The state markers live in the compiled
+  row's `counterMarkers` field, never in `buffs`, so the stock recipient loop draws no random
+  number for a marker that changes nothing.
+- `src/sim41-core.js` is the only reader of `counterMarkers` and holds the counter mechanism. A
+  unit is a responder **exactly when it carries one of this family's type-8 markers** — the
+  caster's `50221x`, plus any unit a four-star cast actually landed `50223x` on. The scope helper
+  `adamCounterDefenseResponderScope` is a superset for the gate and the notes and is never the
+  engine's responder set.
+- The counter hit is the responder's own compiled row whose source row has `na === 1` (the corpus
+  shows every Adam counter carrying `skillId 502245`, the 5★ row of the normal-attack group
+  `502240`), times the per-tier tuple factor, through the same damage expression as a main-line
+  hit. It is not a cast: no `next` write, no `castSum`, no Lucius-aid credit, no Lucius break
+  probe, no buff or shield of its own.
+- `tests/v41-adam-counter-engine.node.mjs` (8 tests) is the engine end-to-end proof; the module
+  suite `tests/v41-adam-counter-defense-low-star.node.mjs` (24 tests) covers the projection.
+
+**Disclosed assumptions of the mechanism.**
+
+1. **RULING (owner, 2026-12-30), kept on record:** the counter responders are the two front-row
+   heroes before exclusive weapon 10 and the whole team at 10+; the counter targets the attacker
+   whose hit triggered it; "up to once per second" is a one-second window from the moment of the
+   hit; 76050 is a state added after battle starts.
+2. **ASSUMPTION — 0–3★ responders (divergence from the ruling).** The source rows put `50221x`
+   on the caster only at 0–3★, so at 0–3★ the caster alone arms. At 4★ the caster plus the front
+   row arm; the compiled slot map addresses regular hero slots 1 and 2 only, so the front row
+   can never exceed two recipients while the source cap stays at 3, and the Gorilla and any
+   summon never receive the marker. Alternative reading: the ruling applied unchanged at 0–3★.
+3. **ASSUMPTION — per-tier tuple.** The counter hit is multiplied by the archive `para` factor of
+   the tier whose marker the responder carries: 0.7 at 0–1★, 0.85 at 2–4★ (1.0 at 5★, which this
+   projection never reaches). What the first element multiplies is uncalibrated. Alternative
+   reading: a proc chance or a share of the damage taken.
+4. **ASSUMPTION — no cooldown gate (divergence from the ruling).** The engine schedules no window
+   at all: one counter per triggering cast per responder and no time gate. Evidence (147-report
+   corpus, 5,052 counters): 777 of 5,052 trigger-to-counter gaps exceed 1000 ms, 610 of 5,052
+   rolling per-responder 1000 ms windows hold more than one counter, the smallest same-unit gap
+   is 1 ms, and a side reaches 7 counters in one second. The counter's observed rate follows the
+   responder's own attack cadence (Adam's median same-unit gap is 1350 ms, his own interval; the
+   counter falls a median 515 ms after his previous own attack and 502 ms before his next), but
+   the engine does not enforce that either: a cadence gate of the responder's own interval would
+   have blocked about one Adam counter in eight. Alternative reading: the ruling's 1000 ms gate.
+5. **ASSUMPTION — target model (divergence from the ruling as briefed).** The counter targets
+   the **earliest attacker of the responder inside a trailing 1500 ms window**, else the
+   responder's own last target, else any attacker still standing (most recent first). Measured
+   on the same corpus: that rule reproduces 81.2% of the 915 Adam counters (77.6% corpus-wide,
+   3,922 of 5,052), and 99.5% of Adam counters hit some attacker inside the window; the most
+   recent attacker reproduces 48.0% (48.3% corpus-wide), the responder's own last target 24.6%,
+   the most frequent attacker in the window 78.3%, and the previous counter's target 49.3%.
+   The window is sharp: 1000 ms gives 49.1%, 1300–1500 ms gives 81–84%, 2000 ms gives 64.3%.
+   The briefing's evidence that "the ruling fails" was computed against the **most recent**
+   attacker, not the first; scoped to the window, the ruling's "whoever attacked first" is the
+   best-supported rule, and it wins in 65 of the 85 reports that carry Adam counters (loses in
+   3, ties in 17). Alternative reading: the most recent attacker, which the engine can be
+   switched to by reversing one loop in `adamCounterTarget`.
+6. **ASSUMPTION — dedicated random stream.** The counter's own crit roll, spread roll and marker
+   recipient draws come from a second LCG seeded from the model seed, never from the shared
+   `rand()`. A battle with the counter enabled and one with it disabled (the same lineups with
+   the `counterMarkers` field removed) produce bit-identical main-line casts, hits, damage rolls,
+   hit points and outcomes when every counter hit is zeroed by a 76050 = 1 marker on the
+   attackers. Alternative reading: the shared stream, which shifts every later hit of the fight.
+7. **ASSUMPTION — starting-marker inventory.** The starting 76050 marker inventory is assumed
+   empty, because the owner ruled 76050 is added after battle starts. That inventory cannot be
+   read from a battle report (§3.2). Alternative reading: an opening inventory this projection
+   would double-count.
+8. **ASSUMPTION — anti-recursion.** A counter hit never arms a counter: every counter hit goes
+   through the same recorder as a main-line hit and is refused there while a counter is settling.
+   A trigger raised by a counter hit would be labelled `counterTrigger: 'counter'`, `counterDepth:
+   2`; the suite asserts there is none.
+9. **ASSUMPTION — one counter per triggering cast per responder.** A cast that lands several hits
+   on the same responder (a volley) produces one counter, not one per hit. This is not a time
+   gate.
+10. **ASSUMPTION — the counter is a normal attack.** It reads the responder's own live effects
+    (dealt state, a 75200 marker on the responder), the target's live effects (taken state,
+    76050, the Swift self-mitigation replacement, the Murphy base physical factor), the troop
+    counter, the static boosts and the scale, and it goes through the target's shields. It does
+    not run the Lucius break probe, is not inspected by the Murphy typed observer, and a
+    responder with no compiled `na === 1` row is skipped with the named reason
+    `adam-counter-defense-responder-without-normal-attack`, never silently.
+
+**Assumptions that come with the projection** (unchanged from the module's own disclosures):
+DERIVED position readings (code 1 is the caster, code 7 is the front row, `pos_num` caps
+recipients, the side comes from `target_type` 4); the stale compact `bf`/`pn` of `502214`; the
+marker duration `dp[0][0]` seconds plus 60 ms per carried tactic level; the Spike Armor amount
+as the per-star base plus 0.001 per carried tactic level; the source 10000 ms clock; the weapon
+rule (a carried base row exists at exclusive weapon 0–9 only); the 76050 collider gate; and the
+4★ front-row filter guard with its named reason
+`unverified-adam-counter-defense-low-star-front-row-filter`.
+
+**Status of §5's unblock conditions.** A-1 (starting-marker inventory) and A-4 (calibration of
+the type-8 counter tuple) are unchanged: the first is assumed, the second is scheduled with an
+uncalibrated factor. The engine mechanism itself no longer waits on either.
+
 ## 4. Disproved blockers
 
 Each was recorded as a blocker by an earlier pass and is now shown false.

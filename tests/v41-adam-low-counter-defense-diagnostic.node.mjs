@@ -106,7 +106,18 @@ for(const [star,rank,cap] of specs)test(`original ${star}-star exact carry, zero
    const initial=simulate4WithEngine(...pair,model,1,{...opts,openedReports:[a,a]})
    const grant=simulate4WithEngine(...other,model,1,{...opts,openedReports:[b,b]})
    assert.ok(initial.trace.some(e=>e.heroId===50010&&e.skillId===501005&&e.t>=20000))
-   assert.ok(!initial.trace.some(e=>e.heroId===HERO&&e.skillId===502210+star))
+   // WL-ADAM-WIRING-COUNTER-20261230: the base tier is wired into the V4.1
+   // schedule. In this fixture the table projection is admitted at 0-3 stars
+   // and casts on its declared 10000 ms clock; at 4 stars the gate abstains
+   // (unverified-adam-counter-defense-low-star-front-row-filter) because this
+   // fixture's front row is not missile. Archived V4 still compiles no such
+   // row, and the report's own opening grant still changes nothing in either
+   // engine.
+   if(engineVersion==='v4.1'){
+    const wired=initial.engineExperiment.applied.some(x=>x.kind==='adam-counter-defense-low-star-tactic'&&x.skillId===502210+star)
+    assert.equal(wired,star<4)
+    assert.equal(initial.trace.some(e=>e.heroId===HERO&&e.skillId===502210+star&&e.t>=10000),wired)
+   } else assert.ok(!initial.trace.some(e=>e.heroId===HERO&&e.skillId===502210+star))
    assert.deepEqual(initial,grant)
   }
  }

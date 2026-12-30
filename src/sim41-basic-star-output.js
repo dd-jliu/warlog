@@ -37,6 +37,7 @@ import {isV41ScarlettArmorLowStarReceipt,scarlettArmorLowStarNotes} from './sim4
 import {isMarshallBaseNormalLowStarReceipt,marshallBaseNormalLowStarNotes} from './sim41-marshall-base-normal-low-star.js'
 import {isMarshallBaseRapidStartLowStarReceipt,marshallBaseRapidStartLowStarNotes} from './sim41-marshall-base-rapid-start-low-star.js'
 import {isMcGregorUnyieldingLowStarReceipt,mcgregorUnyieldingLowStarNotes} from './sim41-mcgregor-unyielding-low-star.js'
+import {isAdamCounterDefenseLowStarReceipt,adamCounterDefenseLowStarNotes} from './sim41-adam-counter-defense-low-star.js'
 import {isMarshallLowEstimate} from './sim41-marshall-low-command.js'
 // Presentation for newly scheduled V4.1 table projections. Keep evidence
 // explicit and join omitted skills by side + slot + hero, never by ID alone.
@@ -247,9 +248,13 @@ export function v41McGregorUnyieldingLowStarNotes(applied, lang = 'en') {
   return mcgregorUnyieldingLowStarNotes(applied, lang)
 }
 
+export function v41AdamCounterDefenseLowStarNotes(applied, lang = 'en') {
+  return adamCounterDefenseLowStarNotes(applied, lang)
+}
+
 export function simulationScheduleStatus(sides, experiment) {
   const active = experiment?.effective === 'v4.1' ? experiment.applied ?? [] : []
-  const additions = active.filter(row => isMarshallLowEstimate(row)||isMurphyBaseEstimate(row) || isV41BasicStarAddition(row) || isV41WilliamsBaseIronWill(row) || isV41ScarlettSelfEstimate(row) || isSwiftLowStarReceipt(row) || isCarlieLowStarReceipt(row) || isCarlieInfernoBlazeLowStarReceipt(row) || isWilliamsLowStarReceipt(row) || isLuciusLowStarReceipt(row) || isLuciusKnightsSpiritReceipt(row) || isMurphyLowStarReceipt(row) || isKimberlyLowStarReceipt(row) || isMcGregorLowStarReceipt(row) || isSwiftBaseLowStarReceipt(row) || isSwiftBaseWeaknessLowStarReceipt(row) || isTeslaLowStarReceipt(row) || isTeslaChainLowStarReceipt(row) || isFionaLowStarReceipt(row) || isMorrisonLowStarReceipt(row) || isSchuylerLowStarReceipt(row) || isStetmannLowStarReceipt(row) || isSchuylerBlastFrenzyLowStarReceipt(row) || isDvaSteelBarrageLowStarReceipt(row) || isSarahAirspaceLowStarReceipt(row) || isWilliamsBaseIronWillLowStarReceipt(row)||isFionaDoubleTrajectoryLowStarReceipt(row)||isWilliamsStunBombLowStarReceipt(row)||isMurphyBaseNormalLowStarReceipt(row)||isWilliamsBaseIronWillFrontLowStarReceipt(row)||isMarshallBaseCommandLowStarReceipt(row)||isMurphyBaseBarrierLowStarReceipt(row)||isV41ScarlettSelfTableReceipt(row)||isV41ScarlettArmorLowStarReceipt(row)||isDvaBaseNormalLowStarReceipt(row)||isKimberlyBaseBarrageLowStarReceipt(row)||isMarshallBaseNormalLowStarReceipt(row)||isMarshallBaseRapidStartLowStarReceipt(row)||isMcGregorUnyieldingLowStarReceipt(row))
+  const additions = active.filter(row => isMarshallLowEstimate(row)||isMurphyBaseEstimate(row) || isV41BasicStarAddition(row) || isV41WilliamsBaseIronWill(row) || isV41ScarlettSelfEstimate(row) || isSwiftLowStarReceipt(row) || isCarlieLowStarReceipt(row) || isCarlieInfernoBlazeLowStarReceipt(row) || isWilliamsLowStarReceipt(row) || isLuciusLowStarReceipt(row) || isLuciusKnightsSpiritReceipt(row) || isMurphyLowStarReceipt(row) || isKimberlyLowStarReceipt(row) || isMcGregorLowStarReceipt(row) || isSwiftBaseLowStarReceipt(row) || isSwiftBaseWeaknessLowStarReceipt(row) || isTeslaLowStarReceipt(row) || isTeslaChainLowStarReceipt(row) || isFionaLowStarReceipt(row) || isMorrisonLowStarReceipt(row) || isSchuylerLowStarReceipt(row) || isStetmannLowStarReceipt(row) || isSchuylerBlastFrenzyLowStarReceipt(row) || isDvaSteelBarrageLowStarReceipt(row) || isSarahAirspaceLowStarReceipt(row) || isWilliamsBaseIronWillLowStarReceipt(row)||isFionaDoubleTrajectoryLowStarReceipt(row)||isWilliamsStunBombLowStarReceipt(row)||isMurphyBaseNormalLowStarReceipt(row)||isWilliamsBaseIronWillFrontLowStarReceipt(row)||isMarshallBaseCommandLowStarReceipt(row)||isMurphyBaseBarrierLowStarReceipt(row)||isV41ScarlettSelfTableReceipt(row)||isV41ScarlettArmorLowStarReceipt(row)||isDvaBaseNormalLowStarReceipt(row)||isKimberlyBaseBarrageLowStarReceipt(row)||isMarshallBaseNormalLowStarReceipt(row)||isMarshallBaseRapidStartLowStarReceipt(row)||isMcGregorUnyieldingLowStarReceipt(row)||isAdamCounterDefenseLowStarReceipt(row))
   const suppressions = active.filter(row => isV41KimberlyTriggerSuppression(row) || isV41WilliamsOverwhelmSuppression(row))
   return sides.map((roster, side) => {
     const regular = Array.isArray(roster) ? roster : roster?.heroes ?? []
