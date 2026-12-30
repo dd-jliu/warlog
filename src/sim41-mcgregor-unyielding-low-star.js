@@ -63,6 +63,12 @@ const DONOR_ENEMY_SLOTS_TAUNT=[[1,4],[2,4],[3,1],[4,2]]
 // casts when fewer enemies are alive.
 const PROJECTED_SLOTS=[[1,1],[2,1],[3,1],[4,1],[5,1]]
 const PROJECTED_SLOT_LABEL='1:1,2:1,3:1,4:1,5:1'
+// Engine limitation: the scheduler's pool is `Array.from({ length: n },
+// (_, k) => k)` where `n = Math.max(base[0].length, base[1].length)`, i.e.
+// the hero roster only. Support units (Gorilla Overlord, summon, soldier)
+// are on the enemy side but outside the drawable range. The wire shows the
+// Gorilla is a recipient in 81 of 218 five-star casts, but the projection
+// cannot reach it. This limitation belongs in the notes, not in silence.
 const SELF_WEIGHT=0
 const FIRST_MS=9090,REPEAT_MS=10000
 const DURATION_75200_MS=6000,DURATION_TAUNT_MS=8000
