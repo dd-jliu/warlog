@@ -50,8 +50,10 @@ family including the top, so it cannot identify a marker; and the slot weights
 are learned top positions, so adjacency, tie-breaking, depletion fallback,
 stacking and the sentinel expiry remain unmodeled for stars 0–4. The self
 `pp[75251]` branch (`base + 0.005·skillLv`, base 0.1/0.2/0.3/0.4/0.5) is a static
-opening property that is already counted; it is **never scheduled** (the row
-carries no self write), which is what forbids a double count. The projection
+opening property that is assumed to be already counted in the supplied opening
+totals; that assumption is not verified from a report, and it is **never
+scheduled** (the row carries no self write), which is what forbids a double
+count. The projection
 abstains whenever any group-`502620` row, including the fitted top `502625`, is
 already compiled, so the report-gated five-star amount correction in
 `src/sim41-scarlett-armor-amount.js` and the non-self exclusion in

@@ -275,9 +275,9 @@ test('receipt validation rejects tampered math; the trilingual notes disclose th
     const [note]=scarlettArmorLowStarNotes([rc,{...rc,side:3},{...rc,skillId:DONOR}],lang)
     assert.ok(note.startsWith('A '+(heroes[HERO][lang]??heroes[HERO].name)+' · '),lang)
     assert.match(note,{
-      en:/Star 0 tactic \(skill Lv\.1\): grants one allied hero \+5\.25% defense \(skill-table estimate\)\. Scarlett herself keeps \+10\.5% as a static opening property, which is already counted and is not scheduled again/,
+      en:/Star 0 tactic \(skill Lv\.1\): grants one allied hero \+5\.25% defense \(skill-table estimate\)\. Scarlett herself keeps \+10\.5% as a static opening property that is assumed to be already counted in the supplied opening totals; that assumption is not verified from a report, so it is never scheduled as a second cast/,
       de:/Taktik mit 0 Sternen \(Skill-Stufe 1\): gewährt einem verbündeten Helden \+5,25\s?% Verteidigung \(Schätzung aus der Skilltabelle\)\. Scarlett selbst behält \+10,5\s?% als statische Anfangseigenschaft/,
-      zh:/0星战技（技能等级1）：为一名友军提供 \+5\.25% 防御（技能表估算）。Scarlett 自身的 \+10\.5% 属于开场静态属性，已计入且不再另行安排/}[lang])
+      zh:/0星战技（技能等级1）：为一名友军提供 \+5\.25% 防御（技能表估算）。Scarlett 自身的 \+10\.5% 按开场静态属性处理：本估算假定其已包含在给定的开场属性总和中，这一假定未经战报核实，因此不会作为第二次施放安排/}[lang])
     assert.match(note,{
       en:/The ally slot weights 4:24 and 5:6 are learned positions of the fitted top donor, not adjacency proof/,
       de:/Die Verbündeten-Gewichte 4:24 und 5:6 sind gelernte Positionen des angepassten Donors, kein Nachweis der Nachbarschaft/,
