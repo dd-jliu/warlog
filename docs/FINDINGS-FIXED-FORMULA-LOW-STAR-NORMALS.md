@@ -98,6 +98,11 @@ at      = every = 1350                            // declared source clock
   notes and schedule status)
 - `src/simulator-progress.js`: 110 variants (53 normals / 57 tactics) across
   14 heroes
+  Superseded on 2026-12-30 by the integrated tree at `4b8e05e`, where the
+  guarded low-star census in `src/simulator-progress.js` (the authoritative
+  surface) is **140 variants (68 normals, 72 tactics) across sixteen heroes**.
+  The 110 / 53 / 57 / 14 figures in this section are this branch's own snapshot
+  and are kept as history.
 - `tests/v41-fixed-formula-normals-low-star.node.mjs`; counts and needles in
   `tests/sim41-morrison-fiona-low-star-cross.node.mjs` and
   `tests/simulator-progress.node.mjs`

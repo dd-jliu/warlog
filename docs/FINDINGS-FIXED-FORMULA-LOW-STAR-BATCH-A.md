@@ -179,6 +179,11 @@ amount**.
   **115 variants (58 normals, 57 tactics) across fourteen heroes** (the five
   Murphy base Cannon Fire normals are added); new trilingual rows describe the
   de-gated table-only status of the four support families without a new count.
+  Superseded on 2026-12-30 by the integrated tree at `4b8e05e`, where the
+  guarded low-star census in `src/simulator-progress.js` (the authoritative
+  surface) is **140 variants (68 normals, 72 tactics) across sixteen heroes**.
+  The 115 / 58 / 57 / fourteen figures in this section are this branch's own
+  snapshot and are kept as history.
 - `scripts/gold17-runtime-audit.mjs`, its counts and the
   `docs/v41-alpha17` manifest are not changed. The frozen
   `docs/v41-alpha17/queue.md` and `skill-gaps.json` rows for these families are

@@ -57,3 +57,13 @@ non-self exclusion are untouched. The guarded census in the progress copy is now
 gold17 generic audit cohort in the coverage scope stays 115 variants across 65
 families. See
 [FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-B-SCARLETT.md](FINDINGS-FIXED-FORMULA-LOW-STAR-BATCH-B-SCARLETT.md).
+
+## 2026-12-30 supersession note
+
+Both figures in the dated updates above (115 / 58 / 57 / fourteen and 120 / 58 /
+62 / fifteen) are those branches' own snapshots and are kept as history. They are
+superseded by the integrated tree at `4b8e05e`, where the guarded low-star census
+in `src/simulator-progress.js` (the authoritative surface) is **140 variants
+(68 normals, 72 tactics) across sixteen heroes**. The `115` variants across `65`
+families in the "Measured generic cohort versus source census" section above is
+the frozen gold17 audit cohort, not this census, and is unchanged.

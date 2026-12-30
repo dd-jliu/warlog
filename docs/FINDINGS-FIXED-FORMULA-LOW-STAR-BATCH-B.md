@@ -115,6 +115,11 @@ the weapon `0–9` boundary and that the estimate is not report-confirmed.
   **130 variants (63 normals, 67 tactics) across fifteen heroes**. The
   120 / 58 / 62 / fourteen figures in this section are this branch's own
   snapshot and are kept as history.
+  Superseded again on 2026-12-30 by the integrated tree at `4b8e05e`, where the
+  guarded low-star census in `src/simulator-progress.js` (the authoritative
+  surface) is **140 variants (68 normals, 72 tactics) across sixteen heroes**.
+  The 130 / 63 / 67 / fifteen figures in the note above are themselves a branch
+  snapshot and are kept as history.
 - `scripts/gold17-runtime-audit.mjs`, its counts and the `docs/v41-alpha17`
   manifest are not changed. The frozen `docs/v41-alpha17/queue.md` and
   `skill-gaps.json` rows for this family are stale snapshots and were not
