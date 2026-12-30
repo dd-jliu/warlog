@@ -41,10 +41,12 @@ formulas. The rank window is `nr ≤ star < nr+5` and `skillLv ≤ ml`; the acto
 the Tank hero `50026` with `weapon` exactly `0` (no EW override exists in the
 dictionary for this family, so none was fabricated).
 
-**The self `pp[75251]` branch is never scheduled.** It is a static opening
-property already included in the supplied opening totals, so scheduling it would
-double-count. `scarlettArmorLowStarSelfAmount()` exists as a disclosed
-descriptor for the receipt and the player notes only. The projected row carries
+**The self `pp[75251]` branch is never scheduled.** It is treated as a static
+opening property assumed to be already included in the supplied opening totals;
+that assumption is not verified from a report, and were it to hold then
+scheduling the value as a second cast would double-count.
+`scarlettArmorLowStarSelfAmount()` exists as a disclosed descriptor for the
+receipt and the player notes only. The projected row carries
 `selfWeight: 0`, `count: 1`, ally slots `{4:24, 5:6}` and writes stat `75251`
 once, at the ally amount.
 
@@ -100,8 +102,10 @@ effect `75251` at `0.375`. Any drift fails closed to
   predicate recomputes both formulas, so a tampered receipt is rejected and
   never reaches the notes.
 - Trilingual (`zh`/`en`/`de`) notes state both formulas, say explicitly that the
-  self value is a static opening property that is already counted and not
-  scheduled again, and disclose every unmodeled branch.
+  self value is treated as a static opening property assumed to be already
+  counted in the supplied opening totals, that the assumption is not verified
+  from a report, and that it is never scheduled as a second cast; they disclose
+  every unmodeled branch.
 
 ## Disclosed limits (not report-confirmed)
 
