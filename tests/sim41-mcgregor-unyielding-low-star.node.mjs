@@ -1,11 +1,14 @@
 // Dedicated suite for the McGregor base Unyielding Heart low-star projection
 // (rows 501310-501314, 0-4★) and the 75200 engine reader in src/sim41-core.js.
 // Fixed seed, no wall clock, no network. Every guard is covered with its
-// named reason; every mutation check fails a named test then restores
-// byte-identically with sha256 shown.
+// named reason. Every mutation check rewrites a source file on disk, runs a
+// named test's assertion against the mutated file, observes that assertion
+// fail (and the same assertion pass on the unmutated file), then restores the
+// file byte-identically and compares its sha256.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import crypto from 'node:crypto'
+import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -28,7 +31,7 @@ const sha = p => crypto.createHash('sha256').update(readFileSync(p)).digest('hex
 const mutate = (path, from, to) => {
   const before = sha(path)
   const src = readFileSync(path, 'utf8')
-  if (!src.includes(from)) throw new Error('mutate target not found in ' + path)
+  if (src.split(from).length !== 2) throw new Error('mutate target must occur exactly once in ' + path)
   writeFileSync(path, src.replace(from, to))
   return before
 }
@@ -166,13 +169,53 @@ test('guard: 4★ fitted 501314 row abstains when already compiled', () => {
   assert.equal(r.reason, 'mcgregor-unyielding-low-star-parent-already-scheduled')
 })
 
+// The three assertions below are also what the module mutation checks run in a
+// child process against the mutated module. Each takes the module namespace
+// and assert as its only parameters and uses only the free names MCGREGOR,
+// STAT, rawHero and compiledUnitFor, which the child source declares.
+const admissionScenario = (mod, assert) => {
+  const raw = rawHero({ star: 1, weapon: 5 })
+  const unit = compiledUnitFor(raw)
+  const r = mod.projectV41McGregorUnyieldingLowStar(raw, unit, 0)
+  assert.equal(r.reason, null, 'projection admits')
+  return r
+}
+const idempotencyScenario = (mod, assert) => {
+  const raw = rawHero({ star: 1, weapon: 5 })
+  const unit = compiledUnitFor(raw)
+  const first = mod.projectV41McGregorUnyieldingLowStar(raw, unit, 0)
+  assert.equal(first.reason, null, 'first projection admits')
+  const second = mod.projectV41McGregorUnyieldingLowStar(raw, first.unit, 0)
+  assert.equal(second.reason, 'mcgregor-unyielding-low-star-parent-already-scheduled',
+    'second projection must abstain (already-scheduled)')
+}
+const colliderScenario = (mod, assert) => {
+  const foe = {
+    skills: [{
+      buffs: [{
+        id: 999999, onEnemy: true, selfWeight: 0,
+        slots: new Map([[1, 1], [2, 1]]),
+        effects: new Map([[STAT, 0.1]])
+      }]
+    }]
+  }
+  const ally = { skills: [{ buffs: [{ effects: new Map() }] }] }
+  const teams = [[ally, ally, ally, ally, ally], [foe, foe, foe, foe, foe]]
+  // Side 0 carries exactly one g501310 row, so the gate gets past its carrier
+  // checks and reaches the intersection test; without a carrier it abstains
+  // for that reason alone and would prove nothing.
+  const carrier = { id: MCGREGOR, skills: [{ skillId: 501310 }] }
+  const rawHeroes = [carrier, null, null, null, null, null, null, null, null, null]
+  const rawSides = [rawHeroes.slice(0, 5), rawHeroes.slice(5, 10)]
+  assert.equal(mod.mcgregorUnyieldingLowStarSafe(teams, rawHeroes, rawSides), false,
+    'the collider gate must abstain for a constructed second writer')
+}
+const liveModule = { projectV41McGregorUnyieldingLowStar, mcgregorUnyieldingLowStarSafe }
+
 // ----------------------------------------------------------------------
 // 5. Receipt shape
 test('receipt carries the expected fields and isMcGregorUnyieldingLowStarReceipt validates', () => {
-  const raw = rawHero({ star: 1, weapon: 5 })
-  const unit = compiledUnitFor(raw)
-  const r = projectV41McGregorUnyieldingLowStar(raw, unit, 0)
-  assert.equal(r.reason, null, 'projection admits')
+  const r = admissionScenario(liveModule, assert)
   const rec = { ...r.receipt, side: 0 }
   assert.equal(rec.kind, 'mcgregor-unyielding-low-star-tactic')
   assert.equal(rec.heroId, MCGREGOR)
@@ -196,12 +239,7 @@ test('receipt carries the expected fields and isMcGregorUnyieldingLowStarReceipt
 // ----------------------------------------------------------------------
 // 6. Idempotency on re-projection
 test('second projection on the same unit abstains (already-scheduled)', () => {
-  const raw = rawHero({ star: 1, weapon: 5 })
-  const unit = compiledUnitFor(raw)
-  const first = projectV41McGregorUnyieldingLowStar(raw, unit, 0)
-  assert.equal(first.reason, null)
-  const second = projectV41McGregorUnyieldingLowStar(raw, first.unit, 0)
-  assert.equal(second.reason, 'mcgregor-unyielding-low-star-parent-already-scheduled')
+  idempotencyScenario(liveModule, assert)
 })
 
 // ----------------------------------------------------------------------
@@ -213,20 +251,7 @@ test('collider gate is a no-op today (only McGregor writes 75200)', () => {
 })
 
 test('collider gate abstains when a constructed second writer reaches the same recipients', () => {
-  const foe = {
-    skills: [{
-      buffs: [{
-        id: 999999, onEnemy: true, selfWeight: 0,
-        slots: new Map([[1, 1], [2, 1]]),
-        effects: new Map([[STAT, 0.1]])
-      }]
-    }]
-  }
-  const ally = { skills: [{ buffs: [{ effects: new Map() }] }] }
-  const teams = [[ally, ally, ally, ally, ally], [foe, foe, foe, foe, foe]]
-  const rawHeroes = [null, null, null, null, null, null, null, null, null, null]
-  const rawSides = [rawHeroes.slice(0, 5), rawHeroes.slice(5, 10)]
-  assert.equal(mcgregorUnyieldingLowStarSafe(teams, rawHeroes, rawSides), false)
+  colliderScenario(liveModule, assert)
 })
 
 // ----------------------------------------------------------------------
@@ -274,7 +299,7 @@ const proofArms = (simulate, value = PROOF_VALUE) => {
       { ...builtinModel4, seed: 42, cap: 12, spread: 0, counter: 0, scale: 0, shields: 0 },
       1, { demoLineups: [a, b], trace: true, taken: true })
     const damageOf = side => result.trace.filter(e => e.side === side).flatMap(e => e.hits.map(h => h.damage))
-    return { carrier: damageOf(0), other: damageOf(1) }
+    return { carrier: damageOf(0), other: damageOf(1), attack: a[0].attack }
   }
   return { marked: run(new Map([[STAT, value]])), control: run(new Map()), bare: run(null) }
 }
@@ -299,64 +324,118 @@ test('engine reader proof: a caster with 75200 marker deals (1-value) of usual d
 
 // ----------------------------------------------------------------------
 // 9. Mutation checks
-// The two reader mutations really rewrite src/sim41-core.js on disk, load
-// the mutated engine under a fresh module URL and run the same proof
-// against it, then restore the file and compare its sha256.
+// The two reader mutations rewrite src/sim41-core.js on disk, load the
+// mutated engine under a fresh module URL and run the engine reader proof
+// against it. The three module mutations rewrite the projection module on
+// disk and run the named test's assertion in a child node process that
+// imports the mutated module fresh (an in-process import would reuse the
+// module instance this suite already holds). Each check first runs the same
+// code against the unmutated file and requires it to pass, then requires the
+// mutated file to fail, then restores the file and compares its sha256.
 const READER_LINE = 'const attackReduction75200 = casterLive?.get(75200) ?? 0'
 const READER_OFF = 'const attackReduction75200 = 0'
 const READER_PRODUCT = 'me.attack * (1 - attackReduction75200)'
 const READER_FLAT = 'me.attack - attackReduction75200'
+const proofFailure = simulate => {
+  const arms = proofArms(simulate)
+  let err = null
+  try { assertReaderProof(arms) } catch (e) { err = e }
+  return { arms, err }
+}
 test('mutation: reader disabled in src/sim41-core.js -> the engine reader proof fails; restore byte-identically', async () => {
   const before = mutate(corePath, READER_LINE, READER_OFF)
+  let result
   try {
     const mutated = await import(pathToFileURL(corePath).href + '?mutated=reader-disabled')
-    assert.throws(() => assertReaderProof(proofArms(mutated.simulate4)), /must be \(1 - value\)/)
+    result = proofFailure(mutated.simulate4)
   } finally {
     writeFileSync(corePath, readFileSync(corePath, 'utf8').replace(READER_OFF, READER_LINE))
   }
   restore(corePath, before)
+  assert.ok(result.err, 'the proof must fail when the reader is disabled')
+  // The right reason: the first carrier hit is not reduced at all.
+  assert.match(result.err.message, /^control: hit 0 damage \d+ must be \(1 - value\) x \d+$/)
+  assert.deepEqual(result.arms.marked.carrier, result.arms.control.carrier,
+    'with the reader disabled the marked caster deals exactly the unmarked damage')
+  assert.deepEqual(result.arms.marked.other, result.arms.control.other)
 })
 
 test('mutation: reader made flat (additive) instead of proportional -> the engine reader proof fails; restore byte-identically', async () => {
   const before = mutate(corePath, READER_PRODUCT, READER_FLAT)
+  let result
   try {
     const mutated = await import(pathToFileURL(corePath).href + '?mutated=reader-flat')
-    assert.throws(() => assertReaderProof(proofArms(mutated.simulate4)), /must be \(1 - value\)/)
+    result = proofFailure(mutated.simulate4)
   } finally {
     writeFileSync(corePath, readFileSync(corePath, 'utf8').replace(READER_FLAT, READER_PRODUCT))
   }
   restore(corePath, before)
+  assert.ok(result.err, 'the proof must fail when the reader is flat')
+  assert.match(result.err.message, /^control: hit 0 damage \d+(\.\d+)? must be \(1 - value\) x \d+$/)
+  // The right reason: the hit is the attack minus value, not attack times (1 - value),
+  // so it misses the proportional expectation by the additive amount, not by rounding.
+  const { marked, control } = result.arms
+  const proportional = control.carrier[0] * (1 - PROOF_VALUE)
+  const additive = control.carrier[0] * (result.arms.marked.attack - PROOF_VALUE) / result.arms.marked.attack
+  assert.ok(Math.abs(marked.carrier[0] - proportional) > 1e-3 * control.carrier[0],
+    'the flat reader must miss the proportional expectation by more than rounding')
+  assert.ok(Math.abs(marked.carrier[0] - additive) <= 1e-9 * control.carrier[0],
+    'the flat reader must subtract value from the attack: ' + marked.carrier[0] + ' vs ' + additive)
+  assert.deepEqual(marked.other, control.other, 'the non-carrier is still bit-identical')
 })
 
-test('mutation: collider gate disabled -> restore', () => {
-  const before = mutate(modulePath,
-    'if(reach===null)return false',
-    'if(false && reach===null)return false')
-  const src = readFileSync(modulePath, 'utf8')
-  writeFileSync(modulePath, src.replace(
-    'if(false && reach===null)return false',
-    'if(reach===null)return false'))
+// A child node process that imports the projection module from disk and runs
+// one scenario against it. Exit status 0 means the scenario passed.
+const childSource = scenario => [
+  `import assert from 'node:assert/strict'`,
+  `import { lineUp4 } from ${JSON.stringify(pathToFileURL(join(__dirname, '..', 'src', 'sim4.js')).href)}`,
+  `const MCGREGOR = ${MCGREGOR}, STAT = ${STAT}`,
+  `const rawHero = ${rawHero.toString()}`,
+  `const compiledUnitFor = ${compiledUnitFor.toString()}`,
+  `const mod = await import(${JSON.stringify(pathToFileURL(modulePath).href)})`,
+  `;(${scenario.toString()})(mod, assert)`
+].join('\n')
+const runScenario = scenario => spawnSync(process.execPath, ['--input-type=module', '-e', childSource(scenario)],
+  { cwd: join(__dirname, '..'), encoding: 'utf8', timeout: 60000 })
+const moduleMutation = (name, anchor, mutated, scenario, expected) => test(name, () => {
+  const control = runScenario(scenario)
+  assert.equal(control.error, undefined, 'the child process must start')
+  assert.equal(control.status, 0, 'the scenario must pass on the unmutated module: ' + control.stderr)
+  const before = mutate(modulePath, anchor, mutated)
+  let failed
+  try {
+    failed = runScenario(scenario)
+  } finally {
+    writeFileSync(modulePath, readFileSync(modulePath, 'utf8').replace(mutated, anchor))
+  }
   restore(modulePath, before)
+  assert.equal(failed.error, undefined, 'the child process must start')
+  assert.equal(failed.signal, null, 'the child process must not be killed')
+  assert.notEqual(failed.status, 0, 'the scenario must fail on the mutated module')
+  assert.match(failed.stderr, expected)
 })
 
-test('mutation: donor pin relaxed (501315 value) -> sourceAgrees fails; restore', () => {
-  const before = mutate(modulePath,
-    'b1.effects[STAT].value===DONOR_BUFF_75200_VALUE',
-    'b1.effects[STAT].value===-1')
-  const src = readFileSync(modulePath, 'utf8')
-  writeFileSync(modulePath, src.replace(
-    'b1.effects[STAT].value===-1',
-    'b1.effects[STAT].value===DONOR_BUFF_75200_VALUE'))
-  restore(modulePath, before)
-})
+moduleMutation(
+  'mutation: collider gate intersection disabled -> the collider gate test fails; restore byte-identically',
+  'for(const k of reach.indices)if(candidates.has(k))return false',
+  'for(const k of reach.indices)if(false&&candidates.has(k))return false',
+  colliderScenario,
+  /the collider gate must abstain for a constructed second writer/)
 
-test('mutation: already-scheduled guard removed -> projection doubles existing row; restore', () => {
-  const before = mutate(modulePath,
-    'mcgregor-unyielding-low-star-parent-already-scheduled',
-    'mcgregor-unyielding-low-star-parent-already-scheduled-REMOVED')
-  const src = readFileSync(modulePath, 'utf8')
-  writeFileSync(modulePath, src.replace(
-    'mcgregor-unyielding-low-star-parent-already-scheduled-REMOVED',
-    'mcgregor-unyielding-low-star-parent-already-scheduled'))
-  restore(modulePath, before)
-})
+moduleMutation(
+  'mutation: donor pin made unsatisfiable (501315 value must be -1) -> sourceAgrees is false and the receipt test fails; restore byte-identically',
+  'b1.effects[STAT].value===DONOR_BUFF_75200_VALUE',
+  'b1.effects[STAT].value===-1',
+  admissionScenario,
+  /projection admits[\s\S]*unverified-mcgregor-unyielding-low-star-source/)
+
+moduleMutation(
+  'mutation: already-scheduled guard removed -> the second projection stops abstaining and the idempotency test fails; restore byte-identically',
+  `unit.skills.some(s=>{
+  const k=known.get(s?.id);return !!k&&k.g===STAR_GROUP
+ })`,
+  `unit.skills.some(s=>{
+  const k=known.get(s?.id);return false&&!!k&&k.g===STAR_GROUP
+ })`,
+  idempotencyScenario,
+  /second projection must abstain \(already-scheduled\)/)
