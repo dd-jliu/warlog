@@ -22,19 +22,34 @@ Both match the hashes already pinned at `docs/V41-ADAM-LOW-COUNTER-DEFENSE-DIAGN
 
 ## 1. Scope and status
 
+> **Superseded on 2026-12-30.** The "not implemented [verified]" statement and the
+> `source-listed-not-scheduled` / `missing` assessment below were true when this document was
+> written and are kept as the historical record; they are no longer the current status. Both
+> families are now implemented as guarded skill-table projections: McGregor by §2.4 (branch
+> `wl-mcgregor-lowstar-20261230`) and Adam by §3.4 (branch `wl-adam-wiring-20261230`, which also
+> adds the engine counter-attack). For the current status of the Adam family see §3.4; for
+> McGregor see §2.4.
+
 `docs/v41-alpha17/skill-gaps.json` `scope.roster` contains both heroes: McGregor `50013` and
 Adam `50022` [verified]. Both families are **base low-star 0–4★**, and both are deliberately
 **not implemented** — this is a recorded decision, not an omission [verified]:
 
-| Family | Open rows | `v4.admission` | Census assessment |
-|---|---|---|---|
-| McGregor 50013, group `501310` "Unyielding Heart" | `501310`–`501313` (0–3★) | `source-listed-not-scheduled` | `needs-evidence`, "no native simulation" |
-| Adam 50022, group `502210` "Counter Defense" | `502210`–`502214` (0–4★) | `source-listed-not-scheduled` | `missing`, "no exact schedule or write" |
+| Family | Open rows | `v4.admission` | Census assessment | Status on 2026-12-30 |
+|---|---|---|---|---|
+| McGregor 50013, group `501310` "Unyielding Heart" | `501310`–`501313` (0–3★) | `source-listed-not-scheduled` | `needs-evidence`, "no native simulation" | implemented, §2.4 |
+| Adam 50022, group `502210` "Counter Defense" | `502210`–`502214` (0–4★) | `source-listed-not-scheduled` | `missing`, "no exact schedule or write" | implemented with the engine counter-attack, §3.4 |
+
+The four columns to the left of the last one are the record as written; the last column is the
+dated current status.
 
 Already live and untouched by this document: McGregor `501314`/`501315` (both
 `v4-exact-scheduled`, writing marker `75200`) and Adam `502215` (`v4-exact-scheduled`)
 [verified]. The McGregor rows `501310`/`501313` are absent from `src/dict/skillmodel.js`
 [verified].
+
+**Current status (2026-12-30).** Adam `502210`–`502214` are scheduled by the V4.1 table
+projection and arm an engine counter-attack (§3.4); McGregor `501310`–`501314` are scheduled by
+§2.4. The rows "already live" above are unchanged.
 
 ## 2. McGregor 50013, group `501310` "Unyielding Heart", rows 501310–501313
 
@@ -442,6 +457,44 @@ as the per-star base plus 0.001 per carried tactic level; the source 10000 ms cl
 rule (a carried base row exists at exclusive weapon 0–9 only); the 76050 collider gate; and the
 4★ front-row filter guard with its named reason
 `unverified-adam-counter-defense-low-star-front-row-filter`.
+
+**Measured magnitude (EVIDENCE, independent review 2026-12-30, and this branch's own
+reproduction).** In 5v5 with natural clocks and the real projection:
+
+| Tier | Counters per 20 s | Per second | Most in a rolling second | Smallest gap | Counter damage as a share of the side's damage | Against the no-counter arm | Outcomes |
+|---|---|---|---|---|---|---|---|
+| 0–3★, carrier in the back row | 1–3 | 0.05–0.15 | 1 | — | +0.9–2.0 % | — | unchanged |
+| 4★, same lineup | 23–24 | 1.15–1.2 | 5 | 50 ms | +16.8–18.1 % | +20.2 % | 22 of 200 draws became wins |
+
+At 4★, 20 of the 23 counters came from the front-row allies, not from the caster. This branch
+reproduced the same shape with its own fixture (Adam in slot 3, four missile allies, five tank
+enemies, seed 1397, 20 s cap): 0★ 1 counter and +0.63 %, 2★ 1 and +0.76 %, 3★ 2 and +1.1 %, 4★
+23 counters (1.15 per second, 5 in a rolling second, 50 ms smallest gap), +16.83 % of side-A
+damage and +20.24 % against the no-counter arm, with 20 of the 23 counters from the front row;
+over 200 seeds the 4★ outcome changed in 26 of them. The 4★ tier is therefore an order of
+magnitude larger than the 0–3★ tiers, and most of it is the front row's. `tests/v41-adam-counter-engine.node.mjs`
+bounds the 4★ counter damage share inside a stated band (15–18 % of side-A damage, 21–25 counters
+per 20 s, at least 60 % of them from the front row) so a re-tune of the marker duration cannot
+silently scale it: measured on that fixture, a marker duration of x0.5 gives 13 counters and
+9.58 %, x0.75 gives 18 and 13.24 %, and x1.25 or more saturates at 26 and 18.72 % because the
+10 s cast cadence re-grants the marker. A re-tune of the 1500 ms target window does not move that
+fixture's count or share (500 ms and 3000 ms both give 23 counters and 16.83 %), so window changes
+are guarded by the target-selection tests, not by this band.
+
+**Engine receipt — what a consumer must know.**
+
+- The receipt's counter totals (`counterHitsBySide`, `counterDamageBySide`, `recursionSuppressed`,
+  `noTarget`, `skippedWithoutNormalAttack`) are summed over **every run of the batch**, while
+  `result.damage` and `result.taken` are per run. At `runs > 1` a consumer must divide the counter
+  totals by `runs` before comparing them with `result.damage`. This is documented, not normalised.
+- The receipt is emitted only when a counter fired or a responder was skipped for a missing normal
+  attack. A battle whose only counter outcome was `noTarget` or `recursionSuppressed` shows no
+  receipt at all.
+- `cooldownGate: false` is a literal in the receipt. It is not derived from the engine, so only
+  the behavioural test (`there is no cooldown gate: one responder counters twice inside one
+  second`) detects a gate.
+- The cast that first arms a responder cannot itself trigger that responder's counter: a cast
+  grants its markers after its own hits.
 
 **Status of §5's unblock conditions.** A-1 (starting-marker inventory) and A-4 (calibration of
 the type-8 counter tuple) are unchanged: the first is assumed, the second is scheduled with an

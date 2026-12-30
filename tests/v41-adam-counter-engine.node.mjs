@@ -66,12 +66,28 @@ const stripCounter=res=>{
 }
 // aUnits / bUnits are keyed by unit INDEX (0 is slot 1); the slots a caster
 // lands on are 1-based slot numbers.
-const battle=(a,b,{projectA=null,projectB=null,aUnits={},bUnits={},opts={},markers=true}={})=>{
+const battle=(a,b,{projectA=null,projectB=null,aUnits={},bUnits={},opts={},markers=true,model:mdl=model}={})=>{
   const A=lineUp4(a).map((u,k)=>aUnits[k]?aUnits[k](u):silent(u))
   const B=lineUp4(b).map((u,k)=>bUnits[k]?bUnits[k](u):silent(u))
   if(projectA!==null)A[projectA]=project(a,A[projectA],projectA,markers)
   if(projectB!==null)B[projectB]=project(b,B[projectB],projectB,markers)
-  return runCore(a,b,model,1,{trace:true,taken:true,demoLineups:[A,B],...opts})
+  return runCore(a,b,mdl,1,{trace:true,taken:true,demoLineups:[A,B],...opts})
+}
+// A natural-clock 5v5: no unit is silenced or retimed, the projection is the
+// real one, and the carrier stands in the back row (slot 3).
+const natural=(tier,slot,seed=model.seed)=>{
+  const a=sideA(adam(tier),slot),b=sideB()
+  const A=lineUp4(a),B=lineUp4(b)
+  A[slot-1]=project(a,A[slot-1],slot-1)
+  const res=runCore(a,b,{...model,seed},1,{trace:true,taken:true,demoLineups:[A,B]})
+  const ev=counters(res)
+  const times=ev.map(e=>e.t).sort((x,y)=>x-y)
+  let rolling=0
+  for(let i=0;i<times.length;i++){let n=0;for(let j=i;j<times.length&&times[j]-times[i]<1000;j++)n++;rolling=Math.max(rolling,n)}
+  const sideADamage=res.damage[0].reduce((x,y)=>x+y,0)
+  return {res,ev,rolling,sideADamage,
+    share:(res.engineRules?.adamCounterDefense?.counterDamageBySide?.[0]??0)/sideADamage,
+    frontShare:ev.length?ev.filter(e=>e.slot<=2).length/ev.length:0}
 }
 
 test('a unit carrying the family type-8 marker counters when it takes damage, and a unit without one never does',()=>{
@@ -278,4 +294,93 @@ test('the counter is deterministic and its dedicated stream does not touch the s
   const ev=counters(one)
   assert.ok(ev.length>1)
   assert.deepEqual(ev.map(e=>e.counterTuple),ev.map(()=>0.85))
+})
+
+test('a counter hit is the responder own normal attack times the per-tier tuple factor',()=>{
+  // The two random terms are pinned to 1 (model spread 0, responder crit rate
+  // 0), so the counter hit and the responder's own normal attack on the same
+  // target are rolled under the same deterministic conditions and can differ
+  // only by the tuple factor.
+  const flat={...model,spread:0}
+  const noCrit=unit=>({...unit,critRate:0})
+  const enemy={0:u=>caster(u,11000,[1])}
+  const relative=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-12
+  for(const [tier,factor] of [[502210,0.7],[502213,0.85]]){
+    const a=sideA(adam(tier),1),b=sideB()
+    // Reference: the responder's own normal attack lands on enemy slot 1 at
+    // 11000 with the counter disabled.
+    const ref=battle(a,b,{projectA:0,markers:false,model:flat,bUnits:enemy,
+      aUnits:{0:u=>noCrit(caster(u,11000,[1]))}})
+    const own=ref.trace.find(e=>e.t===11000&&e.side===0&&e.heroId===HERO&&e.skillId===NORMAL[HERO])
+    assert.ok(own&&own.hits.length===1,tier+' reference normal hit')
+    assert.equal(own.hits[0].slot,1)
+    // Counter: the same enemy cast triggers one counter on the same target.
+    const on=battle(a,b,{projectA:0,model:flat,bUnits:enemy,aUnits:{0:noCrit}})
+    const ev=counters(on)
+    assert.equal(ev.length,1,tier+' one counter')
+    assert.equal(ev[0].counterTuple,factor)
+    assert.equal(ev[0].counterTargetSlot,1)
+    assert.ok(own.hits[0].damage>0)
+    assert.ok(relative(ev[0].hits[0].damage,factor*own.hits[0].damage),
+      tier+' counter '+ev[0].hits[0].damage+' must be '+factor+' x '+own.hits[0].damage)
+    // The same battle with the tuple removed from the engine would give the
+    // unscaled normal damage; the ratio pins the factor itself.
+    assert.ok(Math.abs(ev[0].hits[0].damage/own.hits[0].damage-factor)<=1e-12)
+  }
+  // 4 stars: a front-row ally that received 502234 counters with the 4-star
+  // factor 0.85 on its own normal row.
+  const a4=sideA(adam(502214),3),b4=sideB()
+  // Slot 2 of that lineup is hero 50014; it received 502234 from the 4-star
+  // front-row clause. The enemy hits slot 2; the ally's own reference normal
+  // attack lands on enemy slot 1.
+  const allyHero=a4.heroes[1].id,ally=NORMAL[allyHero]
+  const enemy4={0:u=>caster(u,11000,[2])}
+  const ref4=battle(a4,b4,{projectA:2,markers:false,model:flat,bUnits:enemy4,
+    aUnits:{1:u=>noCrit(caster(u,11000,[1]))}})
+  const own4=ref4.trace.find(e=>e.t===11000&&e.side===0&&e.heroId===allyHero&&e.skillId===ally)
+  assert.ok(own4&&own4.hits.length===1,'4-star reference normal hit')
+  assert.equal(own4.hits[0].slot,1)
+  const on4=battle(a4,b4,{projectA:2,model:flat,bUnits:enemy4,aUnits:{1:noCrit}})
+  const ev4=counters(on4).filter(e=>e.slot===2)
+  assert.equal(ev4.length,1)
+  assert.deepEqual([ev4[0].counterMarkerId,ev4[0].counterTuple,ev4[0].skillId,ev4[0].counterTargetSlot],
+    [502234,0.85,ally,1])
+  assert.ok(relative(ev4[0].hits[0].damage,0.85*own4.hits[0].damage),
+    '4-star ally counter '+ev4[0].hits[0].damage+' must be 0.85 x '+own4.hits[0].damage)
+  // The 1.0 factor of the five-star row has no fixture: that row is the
+  // module's donor and is never projected, and the base family is replaced at
+  // exclusive weapon 10.
+  const five=sideA(adam(502214),1)
+  five.heroes[0].skills[1]={skillId:502215,skillLv:30,slot:2}
+  const team=lineUp4(five)
+  assert.equal(projectV41AdamCounterDefenseLowStar(five.heroes[0],team[0],0).reason,
+    'missing-or-competing-adam-counter-defense-low-star-parent')
+  assert.equal(projectV41AdamCounterDefenseLowStar(adam(502214,{weapon:10}),team[0],0).reason,
+    'unverified-adam-counter-defense-low-star-weapon')
+})
+
+test('the 4-star counter damage share stays inside its stated band',()=>{
+  // Natural clocks, the real projection, 5v5, carrier in the back row, one
+  // fixed seed, so the measured value is exact and the band can be tight. At
+  // the pinned values the 4-star tier gives 23 counters in 20 s and 16.83% of
+  // side-A damage, 20 of the 23 from the front-row allies. Re-tuning the marker
+  // duration moves it out of the band in both directions: x0.5 gives 13
+  // counters and 9.58%, x0.75 gives 18 and 13.24%, x1.25 and above saturate at
+  // 26 and 18.72% (the 10 s cast cadence re-grants the marker). A re-tune of
+  // the target window does not move this fixture's count or share (500 ms and
+  // 3000 ms both give 23 and 16.83%); window changes are guarded by the target
+  // tests above, not by this band.
+  const four=natural(502214,3)
+  assert.ok(four.ev.length>=21&&four.ev.length<=25,'4-star counters in 20 s: '+four.ev.length)
+  assert.ok(four.share>=0.15&&four.share<=0.18,'4-star counter share of side-A damage: '+(four.share*100).toFixed(2)+'%')
+  assert.ok(four.frontShare>=0.6,'front-row allies carry most 4-star counters: '+(four.frontShare*100).toFixed(1)+'%')
+  assert.ok(four.rolling<=8,'at most 8 counters by the whole side in a rolling second: '+four.rolling)
+  // The 0-3 star tiers are an order of magnitude smaller with the same lineup.
+  for(const tier of [502210,502213]){
+    const low=natural(tier,3)
+    assert.ok(low.ev.length<=5,tier+' counters in 20 s: '+low.ev.length)
+    assert.ok(low.share<=0.05,tier+' counter share of side-A damage: '+(low.share*100).toFixed(2)+'%')
+    assert.ok(low.share<four.share/3,tier+' is far below the 4-star share')
+    assert.equal(low.frontShare,0,'a 0-3 star carrier arms only itself')
+  }
 })
