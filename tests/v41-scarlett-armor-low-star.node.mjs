@@ -16,6 +16,7 @@ import {projectV41ScarlettArmorLowStar,isV41ScarlettArmorLowStarReceipt,
   scarlettArmorLowStarAllyAmount} from '../src/sim41-scarlett-armor-low-star.js'
 import {v41ScarlettArmorLowStarNotes,simulationScheduleStatus} from '../src/sim41-basic-star-output.js'
 import {simulationRulePresentation} from '../src/simulator-rule-notes.js'
+import {TAKEN_STATE_EXPONENT} from '../src/buffmodel.js'
 
 const HERO=50026,STAT=75251,DONOR=502625
 const rowOf=id=>heroSkills[HERO].skills.find(s=>s.id===id)
@@ -301,4 +302,98 @@ test('receipt validation rejects tampered math; the trilingual notes disclose th
     assert.deepEqual(view.sides[0],[note.slice(2)]);assert.equal(view.hasUnlisted,false)
   }
   assert.equal(scarlettArmorLowStarNotes([rc],'fr').length,1)
+})
+
+// R-04 engine proof. The cases above prove the scheduled *shape* of the grant
+// (one ally-only marker at 264 ms, the right amount, no self write, no damage)
+// on a fixture whose foes deal nothing and whose defScale is 0. This case
+// proves the *effect*: with real foe damage and a non-zero defScale, the grant
+// lowers the damage its ally recipient takes in the engine, and changes nothing
+// else. Every foe skill below draws its targets deterministically - one slot
+// only, or a count that covers the whole weighted pool - so no hit depends on
+// the random stream, and the one extra draw the marker cast makes at 264 ms
+// cannot move any number in the fight.
+const GRANT_ALLIES=[50009,50022,HERO,50021,50008]
+// 501505 hits slot 4 only; 501615 hits three targets out of a pool of exactly
+// slots 3, 4 and 5; the rest pin slots 1 and 2. None of them hands out a buff.
+const GRANT_FOES={50015:[501505,30],50016:[501615,30],50013:[501304,20],50007:[500705,30],50021:[502104,20]}
+const GRANT_MODEL={...builtinModel4,buffs:1,shields:0,counter:0,defScale:100000,scale:0,spread:0,
+  drone:0,seed:19,cap:40}
+const grantHero=(id,skills=[],fields={})=>({id,unitType:1,hp:1e12,soldiers:100,gear:[],level:150,
+  star:26,weapon:0,effects:[{effectId:50015,value:10000},{effectId:50017,value:5000}],skills,...fields})
+const grantSide=h=>({heroes:GRANT_ALLIES.map(id=>id===HERO?h:grantHero(id))})
+const grantFoe=()=>({heroes:Object.entries(GRANT_FOES).map(([id,[skillId,skillLv]])=>
+  grantHero(Number(id),[carry(skillId,skillLv,1)]))})
+const grantRun=h=>simulate4WithEngine(grantSide(h),grantFoe(),GRANT_MODEL,1,{engineVersion:'v4.1',trace:true})
+// Damage taken per ally slot, and the list of foe hits on one slot.
+const grantTaken=res=>{const t=[0,0,0,0,0];for(const e of res.trace)if(e.side===1)for(const hit of e.hits)t[hit.slot-1]+=hit.damage;return t}
+const grantHitsOn=(res,slot)=>res.trace.filter(e=>e.side===1).flatMap(e=>e.hits.filter(h=>h.slot===slot).map(h=>h.damage))
+// lv null: the armor row is not carried at all; the family then has no parent.
+const grantScarlett=(row,lv)=>grantHero(HERO,lv===null
+  ?[carry(502604,20,1),carry(502614,20,2),carry(502630,1,4)]
+  :[carry(502604,20,1),carry(502614,20,2),carry(row.id,lv,3),carry(502630,1,4)],{star:row.nr})
+
+test('in the engine the ally grant lowers the damage its recipient takes, and changes nothing else',()=>{
+  for(const row of TIERS){
+    const [star,nr,cap,selfBase,allyBase]=SPEC[row.id]
+    const ally=scarlettArmorLowStarAllyAmount(row.id,cap)
+    const on=grantRun(grantScarlett(row,cap)),off=grantRun(grantScarlett(row,null))
+    const abstain=grantRun(grantScarlett(row,cap+1))
+    const label=row.id+' Lv'+cap
+
+    // The arms differ in the projection and in nothing else: the same weapon,
+    // the same seed, the same lineups, the same compiled units. Carrying the
+    // armor row adds exactly one appended skill row and nothing more.
+    assert.deepEqual(lineUp4(grantSide(grantScarlett(row,cap))),lineUp4(grantSide(grantScarlett(row,null))),label)
+    const unit=lineUp4(grantSide(grantScarlett(row,cap)))[2]
+    const projected=projectV41ScarlettArmorLowStar(grantScarlett(row,cap),unit,2)
+    assert.equal(projected.reason,null,label)
+    assert.equal(projected.unit.skills.length,unit.skills.length+1,label)
+    assert.deepEqual(projected.unit.skills.slice(0,-1),unit.skills,label)
+    // Every other V4.1 projection fires identically in both arms.
+    const armorOf=res=>res.engineExperiment.applied.filter(isV41ScarlettArmorLowStarReceipt)
+    assert.deepEqual(armorOf(on).map(r=>r.skillId),[row.id],label)
+    assert.deepEqual(armorOf(off),[],label)
+    assert.deepEqual(armorOf(abstain),[],label)
+    assert.deepEqual(on.engineExperiment.applied.filter(r=>!isV41ScarlettArmorLowStarReceipt(r)),
+      off.engineExperiment.applied,label+' other projections')
+    assert.deepEqual(abstain.engineExperiment.applied,off.engineExperiment.applied,label+' abstain arm')
+    // One marker cast, at 264 ms, dealing nothing.
+    assert.deepEqual(casts(on,row.id).map(e=>e.t),[264],label)
+    assert.deepEqual(casts(on,row.id).map(e=>e.hits),[[]],label)
+
+    const tOn=grantTaken(on),tOff=grantTaken(off)
+    // Scarlett herself (slot 3) is untouched, to the bit: self weight 0 and no
+    // self write. This is checked first, so a wrongly scheduled self write is
+    // named as what it is instead of surfacing as a recipient-count mismatch.
+    assert.equal(tOn[2],tOff[2],label+' Scarlett takes the same damage: '+tOn[2]+' vs '+tOff[2])
+    // The grant reaches exactly one ally, and that ally is in slot 4 or 5.
+    const lowered=[1,2,3,4,5].filter(s=>tOn[s-1]<tOff[s-1])
+    assert.equal(lowered.length,1,label+' exactly one slot takes less: '+JSON.stringify([tOn,tOff]))
+    const recipient=lowered[0]
+    assert.ok(recipient===4||recipient===5,label+' recipient slot '+recipient)
+    // Every non-recipient is untouched, to the bit.
+    for(const s of [1,2,3,4,5])if(s!==recipient)
+      assert.equal(tOn[s-1],tOff[s-1],label+' slot '+s+' is not a recipient')
+    // The damage really is lower, and by exactly the share the model applies to
+    // a taken effect: (1 - ally amount) at the measured taken-state exponent.
+    assert.ok(tOn[recipient-1]<tOff[recipient-1],label)
+    const onHits=grantHitsOn(on,recipient),offHits=grantHitsOn(off,recipient)
+    assert.equal(onHits.length,offHits.length,label)
+    assert.ok(onHits.length>0,label+' the recipient is actually hit')
+    const expected=Math.pow(1-ally,TAKEN_STATE_EXPONENT)
+    for(const [k,damage] of onHits.entries())
+      assert.ok(Math.abs(damage/offHits[k]-expected)<1e-12,label+' hit '+k+' ratio '+damage/offHits[k])
+    // Control: when the family abstains the delta disappears completely.
+    assert.deepEqual(grantTaken(abstain),tOff,label+' abstention restores the control numbers')
+    // The grant is the cause: a smaller carried level grants less and lowers less.
+    const lower=grantTaken(grantRun(grantScarlett(row,1)))
+    if(cap>1){
+      assert.ok(lower[recipient-1]>tOn[recipient-1],label+' Lv1 lowers less than Lv'+cap)
+      assert.ok(lower[recipient-1]<tOff[recipient-1],label+' Lv1 still lowers')
+      for(const s of [1,2,3,4,5])if(s!==recipient)assert.equal(lower[s-1],tOff[s-1],label+' Lv1 slot '+s)
+    } else {
+      assert.deepEqual(lower,tOn,label+' Lv1 is the cap')
+    }
+  }
 })
