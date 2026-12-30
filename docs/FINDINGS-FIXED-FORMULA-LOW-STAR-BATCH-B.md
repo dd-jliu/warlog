@@ -110,6 +110,11 @@ the weapon `0–9` boundary and that the estimate is not report-confirmed.
   the fourteen heroes through `sim41-kimberly-low-star.js`, so the hero count
   does not change. The coverage scope sentence keeps its audit-derived
   `115`/`65` numbers and was not re-derived.
+  Superseded on 2026-12-30 by the integrated tree at `2ede768` (plus the
+  `wl-batch-b-lowfix-20261230` lowfix commit), where the merged census is
+  **130 variants (63 normals, 67 tactics) across fifteen heroes**. The
+  120 / 58 / 62 / fourteen figures in this section are this branch's own
+  snapshot and are kept as history.
 - `scripts/gold17-runtime-audit.mjs`, its counts and the `docs/v41-alpha17`
   manifest are not changed. The frozen `docs/v41-alpha17/queue.md` and
   `skill-gaps.json` rows for this family are stale snapshots and were not

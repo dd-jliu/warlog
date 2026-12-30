@@ -137,6 +137,11 @@ effect `75251` at `0.375`. Any drift fails closed to
   the coverage scope strings stays **115 variants / 65 families** — that number
   is the measured generic audit cohort, not this census, and only the
   hero-count phrase changed (fourteen → fifteen).
+  Superseded on 2026-12-30 by the integrated tree at `2ede768` (plus the
+  `wl-batch-b-lowfix-20261230` lowfix commit), where the merged census is
+  **130 variants (63 normals, 67 tactics) across fifteen heroes**. The
+  120 / 58 / 62 / fifteen figures in this section are this branch's own
+  snapshot and are kept as history.
 - `scripts/gold17-runtime-audit.mjs`, its counts and the `docs/v41-alpha17`
   manifest are not changed. The frozen `docs/v41-alpha17` rows for the Scarlett
   armor family are stale snapshots and were not regenerated.

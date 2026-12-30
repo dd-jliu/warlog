@@ -5,10 +5,10 @@
 //     0.1/0.2/0.3/0.4/0.5 for stars 0-4 (top 0.6 + 0.005 L);
 //     ally grant dp[1] = allyBase + 0.0025 * skillLv with allyBase
 //     0.05/0.1/0.15/0.2/0.25 for stars 0-4 (top 0.3 + 0.0025 L).
-//   The self pp branch is a static opening property that is already included in
-//   the supplied opening totals, so it is disclosed by the receipt and the notes
-//   but NEVER scheduled: the projected row carries selfWeight 0 and no self
-//   write, which is what forbids the double count.
+//   The self pp branch is assumed to be already included in the supplied opening
+//   totals (never verified from a report), so it is disclosed by the receipt and
+//   the notes but NEVER scheduled: the projected row carries selfWeight 0 and no
+//   self write, which is what forbids the double count.
 //   Stage A2 - same-family donor template: the carried lower tactic is projected
 //   once at the fitted top donor's 264 ms first-cast offset, copied from the
 //   compiled donor shape (no repeat, duration sentinel 100000263), with marker id
@@ -50,7 +50,7 @@ const LOW_STARS={
 }
 const TOP={star:5,nr:26,ml:30,selfBase:0.6,allyBase:0.3}
 const DONOR_SLOTS=[[4,24],[5,6]]
-const SOURCE_NOTE='V4.1 table projection of the Scarlett Armored Shell rows 502620-502624, with no opened report required. Fixed formulas: the self defense property pp[75251] is the star base 0.1/0.2/0.3/0.4/0.5 plus 0.005 per skill level, the ally grant is the star base 0.05/0.1/0.15/0.2/0.25 plus 0.0025 per skill level. The self branch is a static opening property that is already included in the supplied opening totals, so it is never scheduled as a second cast and the projected row carries self weight 0 with no self write. Stage A2 projects the carried lower tactic once at the fitted top donor 502625 first-cast offset of 264 ms with no repeat and the donor sentinel lifetime of 100000263 ms; marker id = the carried skill id, because the compact bf entry "502620" is constant across the family and is not a reliable top marker id. The ally slot weights 4:24 and 5:6 are learned positions of the fitted top donor, not adjacency proof; the true lower-star trigger and clock, adjacency, tie and depletion fallback, the sentinel expiry and stacking remain unmodeled and the compact iv of 90000 ms was not adopted as a verified clock. There is no exclusive-weapon override for this family, so the row requires weapon 0. The projection abstains when any 502620-group row, including the fitted top 502625, is already compiled, so the report-gated top amount correction is never doubled. The fitted top 502625 and the Flame Barrier self table module are unchanged. Skill-table estimate, not report-confirmed.'
+const SOURCE_NOTE='V4.1 table projection of the Scarlett Armored Shell rows 502620-502624, with no opened report required. Fixed formulas: the self defense property pp[75251] is the star base 0.1/0.2/0.3/0.4/0.5 plus 0.005 per skill level, the ally grant is the star base 0.05/0.1/0.15/0.2/0.25 plus 0.0025 per skill level. The self branch is assumed to be already included in the supplied opening totals; that inclusion is not verified from a report, so it is never scheduled as a second cast and the projected row carries self weight 0 with no self write. Stage A2 projects the carried lower tactic once at the fitted top donor 502625 first-cast offset of 264 ms with no repeat and the donor sentinel lifetime of 100000263 ms; marker id = the carried skill id, because the compact bf entry "502620" is constant across the family and is not a reliable top marker id. The ally slot weights 4:24 and 5:6 are learned positions of the fitted top donor, not adjacency proof; the true lower-star trigger and clock, adjacency, tie and depletion fallback, the sentinel expiry and stacking remain unmodeled and the compact iv of 90000 ms was not adopted as a verified clock. There is no exclusive-weapon override for this family, so the row requires weapon 0. The projection abstains when any 502620-group row, including the fitted top 502625, is already compiled, so the report-gated top amount correction is never doubled. The fitted top 502625 and the Flame Barrier self table module are unchanged. Skill-table estimate, not report-confirmed.'
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 const source=()=>heroSkills[HERO]?.skills??[]
 const def=id=>source().find(s=>s.id===id)
@@ -93,7 +93,7 @@ const sourceAgrees=()=>Object.entries(LOW_STARS).every(([id,spec])=>declaredRow(
  Object.keys(LOW_STARS).every(id=>!skillOf(Number(id)))&&donorFitAgrees()
 const unchangedScarlettArmor=(unit,reason)=>({unit,receipt:null,reason})
 // Stage A: the self static property, as a descriptor only. Scheduling this value
-// would double-count the opening property that already contains it.
+// would double-count the opening property it is assumed to already sit in.
 export function scarlettArmorLowStarSelfAmount(skillId,skillLv){
  const spec=LOW_STARS[skillId]
  if(!spec||!Number.isSafeInteger(skillLv)||skillLv<1||skillLv>spec.ml)return null
@@ -183,9 +183,9 @@ export function scarlettArmorLowStarNotes(xs,lang){
   const label=skillName(x.skillId,l).replace(/<[^>]*>/g,'').replace(/^(?:\[[^\]]*\]|【[^】]*】)\s*/,'')
   const ally=percent.format(x.allyAmount),self=percent.format(x.selfAmount)
   const head={
-   en:'Star '+x.star+' tactic (skill Lv.'+x.skillLv+'): grants one allied hero +'+ally+' defense (skill-table estimate). Scarlett herself keeps +'+self+' as a static opening property, which is already counted and is not scheduled again.',
-   de:'Taktik mit '+x.star+' Sternen (Skill-Stufe '+x.skillLv+'): gewährt einem verbündeten Helden +'+ally+' Verteidigung (Schätzung aus der Skilltabelle). Scarlett selbst behält +'+self+' als statische Anfangseigenschaft; sie ist bereits gezählt und wird nicht erneut eingeplant.',
-   zh:x.star+'星战技（技能等级'+x.skillLv+'）：为一名友军提供 +'+ally+' 防御（技能表估算）。Scarlett 自身的 +'+self+' 属于开场静态属性，已计入且不再另行安排。'}[l]
+   en:'Star '+x.star+' tactic (skill Lv.'+x.skillLv+'): grants one allied hero +'+ally+' defense (skill-table estimate). Scarlett herself keeps +'+self+' as a static opening property, which is already counted and is not scheduled again; that inclusion is an assumption of this estimate and is not verified from a report.',
+   de:'Taktik mit '+x.star+' Sternen (Skill-Stufe '+x.skillLv+'): gewährt einem verbündeten Helden +'+ally+' Verteidigung (Schätzung aus der Skilltabelle). Scarlett selbst behält +'+self+' als statische Anfangseigenschaft; sie wird nach einer nicht durch einen Kampfbericht verifizierten Annahme bereits gezählt und wird nicht erneut eingeplant.',
+   zh:x.star+'星战技（技能等级'+x.skillLv+'）：为一名友军提供 +'+ally+' 防御（技能表估算）。Scarlett 自身的 +'+self+' 属于开场静态属性，已计入且不再另行安排；该计入只是本估算的假定，未经战报核实。'}[l]
   const limits={
    en:' The ally amount is the star base 5/10/15/20/25% plus 0.25 percentage points per carried skill level; the self property is the star base 10/20/30/40/50% plus 0.5 points per level and is a static opening property, never a scheduled cast. The grant is projected once at the fitted top donor 502625 offset of 264 ms, without repeat and with the donor sentinel lifetime of about 27.8 hours; the marker id is the carried skill id, not the constant compact bf 502620. The ally slot weights 4:24 and 5:6 are learned positions of the fitted top donor, not adjacency proof; the true lower-star trigger and clock, adjacency, tie and depletion fallback, expiry and stacking are unmodeled, and the compact 90000 ms interval was not adopted. Weapon 0 only: this family has no exclusive-weapon override. No opened report is required. Not report-confirmed.',
    de:' Der Verbündetenwert ist die Sternbasis 5/10/15/20/25 % plus 0,25 Prozentpunkte je getragener Skill-Stufe; die Eigenschaft ist die Sternbasis 10/20/30/40/50 % plus 0,5 Punkte je Stufe, eine statische Anfangseigenschaft und niemals ein eingeplanter Einsatz. Die Gewährung wird einmal um den angepassten Donor-Versatz von 264 ms der Fünf-Sterne-Zeile 502625 projiziert, ohne Wiederholung und mit der Donor-Sentinel-Lebensdauer von etwa 27,8 Stunden; die Marker-ID ist die getragene Fähigkeits-ID, nicht die konstante kompakte bf-Kennung 502620. Die Verbündeten-Gewichte 4:24 und 5:6 sind gelernte Positionen des angepassten Donors, kein Nachweis der Nachbarschaft; der tatsächliche Auslöser und Takt der niedrigen Sterne, Nachbarschaft, Gleichstand- und Erschöpft-Auswahl, Ablauf und Stapelung sind unmodelliert, und das kompakte Intervall von 90000 ms wurde nicht übernommen. Nur Waffe 0: diese Familie hat keine Spezialwaffen-Übersteuerung. Kein geöffneter Bericht erforderlich. Nicht durch Kampfberichte bestätigt.',
