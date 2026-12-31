@@ -58,6 +58,21 @@ const STACK_SOURCE_SKILL = 500945
 const STACK_CAP = 5         // most 500942 applications the log shows on one unit
 const STATE_SKILL = 500960  // whose phase-1 cast gates the splash rows
 const STATE_BUFF = 500941
+// Step A (offline corroboration only, no behaviour change). AMP_BUFF is the second buff the
+// same 500945 phase-3 rows apply on the caster; the log keeps its applications apart from the
+// 500942 ones, so both are counted. DEFENSE_EFFECT is the unit attribute the engine reads as
+// defence - the proxy section [6] uses, with its limits stated there.
+const AMP_BUFF = 500940
+const DEFENSE_EFFECT = 50017
+const DEFENSE_SPREAD = 1.10   // "the two targets differ by at least 10% in defence"
+const TRIGGER_STACKS = 4       // 500940 applications on the caster at which the log shows a 500960 cast
+// The defence buckets of the main-hit control: [label, lower bound, upper bound).
+const DEFENSE_BUCKETS = Object.freeze([
+  Object.freeze({ key: 'lt1', min: 1, max: 1.01 }),
+  Object.freeze({ key: '1to5', min: 1.01, max: 1.05 }),
+  Object.freeze({ key: '5to10', min: 1.05, max: 1.10 }),
+  Object.freeze({ key: 'ge10', min: 1.10, max: Infinity })
+])
 // The single-report figures of the gap-analysis Codex report: per caster, main hit rows,
 // splash target hits (the rows times their targets) and phase-6 rows. 63 + 99 = 162,
 // 135 + 206 = 341, 45 + 77 = 122.
@@ -73,6 +88,13 @@ const SOURCE_HERO = RULE.heroId
 // entries (16, fixed). Null when the table does not carry exactly one 500955 row.
 function sourceRow () {
   const rows = (heroSkills[SOURCE_HERO]?.skills || []).filter(s => s.id === BARRAGE)
+  return rows.length === 1 ? rows[0] : null
+}
+
+// The declared row of any skill of the source hero, read only. Null when the table does not
+// carry exactly one row with that id.
+function sourceSkillRow (id) {
+  const rows = (heroSkills[SOURCE_HERO]?.skills || []).filter(s => s.id === id)
   return rows.length === 1 ? rows[0] : null
 }
 
@@ -194,6 +216,43 @@ export function analyze (reports) {
       buffApplications: 0, buffOnSelf: 0, buffSources: new Map(), evidence: evidence()
     }
   }
+  // Step A counters. Nothing here feeds a finding class or a rule; it is reported in [6].
+  const stepA = {
+    amp: {
+      applications: 0, sources: new Map(), units: 0, unitsAtCap: 0, unitsBelowCap: 0,
+      unitsPrefixOfCrits: 0, removals: 0, hist: new Map(), evidence: evidence()
+    },
+    stackByCast: {
+      ids: 0, idsWithCrit: 0, idsWithApp: 0, idsWithAmp: 0, idsWithCritAndApp: 0,
+      idsWithMoreThanOneApp: 0
+    },
+    stackByTime: {
+      critMoments: 0, critMomentsWithApp: 0, critMomentsWithAmp: 0,
+      appsWithoutCritMoment: 0, ampWithoutCritMoment: 0
+    },
+    timer: {
+      unitsWithSkill: 0, unitsWithSkillAtTrigger: 0, unitsCastingAtTrigger: 0,
+      unitsWithoutSkillAtTrigger: 0, castsByUnitsWithoutSkill: 0,
+      castsOnAmpApplication: 0, castsOnCastRow: 0, castsOnFirstCrit: 0, castsWithoutCrit: 0,
+      stacksAtCast: new Map(), sincePrevCrit: [], gaps: [],
+      critRowsWithoutCast: 0, ampApplicationsWithoutCast: 0,
+      rowsByPhase: new Map(), markerSkillRows: new Map(), removals: new Map(),
+      triggerEvidence: evidence()
+    },
+    splashDefense: {
+      rows: 0, rowsReadableDefense: 0, rowsUnreadableDefense: 0, rowsEqualDamage: 0,
+      rowsDistinctDefense: 0, rowsSpread: 0, rowsSpreadEqualDamage: 0,
+      rowsSpreadWithShield: 0, rowsSpreadWithShieldEqualDamage: 0,
+      hits: 0, hitsUnreadableDefense: 0, evidence: evidence()
+    },
+    mainDefense: {
+      pairsSkippedUnreadable: 0,
+      buckets: Object.fromEntries(DEFENSE_BUCKETS.map(b => [b.key, { pairs: 0, lower: 0, ratios: [] }])),
+      evidence: evidence()
+    },
+    // Coverage of the defence proxy: unit type -> { units, missing }.
+    defenseProxy: new Map()
+  }
 
   for (const report of reports) {
     const reportId = String(report.id)
@@ -201,6 +260,13 @@ export function analyze (reports) {
     const units = new Map((report.units || []).map(u => [u.index, u]))
     let reportEnd = null
     for (const a of actions) if (a.time != null && (reportEnd == null || a.time > reportEnd)) reportEnd = a.time
+    for (const u of units.values()) {
+      const key = String(u.unitType)
+      if (!stepA.defenseProxy.has(key)) stepA.defenseProxy.set(key, { units: 0, missing: 0 })
+      const cell = stepA.defenseProxy.get(key)
+      cell.units++
+      if (effectOf(u, DEFENSE_EFFECT) == null) cell.missing++
+    }
 
     // ── branch isolation ──
     for (const a of actions) {
@@ -216,6 +282,12 @@ export function analyze (reports) {
       }
       if (a.effectId === EFFECT) cell.effectRows++
       if (a.skillId === BARRAGE && a.effectId !== EFFECT && a.phase !== 11) castAnomalies.effectOnlyRows++
+      if (a.skillId === STATE_SKILL) bump(stepA.timer.rowsByPhase, a.phase)
+      // A row whose skill id is one of the three buff ids would be a marker row; the log is
+      // searched for them, never assumed.
+      if (a.skillId === AMP_BUFF || a.skillId === STACK_BUFF || a.skillId === STATE_BUFF) {
+        bump(stepA.timer.markerSkillRows, a.skillId)
+      }
       if (a.skillId != null && a.skillId !== BARRAGE) {
         let s = otherSkills.get(a.skillId)
         if (!s) otherSkills.set(a.skillId, s = { skillId: a.skillId, rows: 0, P1: 0, P2: 0, P2param3: 0, P5: 0, P6: 0, P7: 0, P11: 0, bullet: 0, reports: new Set() })
@@ -230,6 +302,7 @@ export function analyze (reports) {
 
     // ── per-unit application times of the stack buff, and 500960 casts per caster ──
     const stackTimes = new Map()
+    const ampTimes = new Map()
     const stateCasts = new Map()
     for (const a of actions) {
       if (a.skillId === STATE_SKILL && a.phase === 1 && a.time != null) {
@@ -238,11 +311,24 @@ export function analyze (reports) {
       }
       for (const t of a.targets || []) {
         for (const b of t.buffChanges || []) {
-          if (b.remove) continue
+          if (b.remove) {
+            if (b.buffId === AMP_BUFF || b.buffId === STACK_BUFF || b.buffId === STATE_BUFF) {
+              bump(stepA.timer.removals, b.buffId)
+              if (b.buffId === AMP_BUFF) stepA.amp.removals++
+            }
+            continue
+          }
           if (b.buffId === STATE_BUFF) {
             mechanism.state.buffApplications++
             if (t.index === a.casterIndex) mechanism.state.buffOnSelf++
             bump(mechanism.state.buffSources, `${a.skillId ?? 'none'} P${a.phase}`)
+          }
+          if (b.buffId === AMP_BUFF) {
+            bump(stepA.amp.sources, `${a.skillId ?? 'none'} P${a.phase}`)
+            if (a.time != null) {
+              if (!ampTimes.has(t.index)) ampTimes.set(t.index, [])
+              ampTimes.get(t.index).push(a.time)
+            }
           }
           if (b.buffId !== STACK_BUFF) continue
           if (a.time == null) { castAnomalies.stackRowsWithoutTime++; continue }
@@ -254,8 +340,10 @@ export function analyze (reports) {
     }
     for (const list of stateCasts.values()) list.sort((x, y) => x - y)
     for (const list of stackTimes.values()) list.sort((x, y) => x - y)
+    for (const list of ampTimes.values()) list.sort((x, y) => x - y)
     const stateBefore = (caster, time) => (stateCasts.get(caster) || []).some(x => x <= time)
     const stacksAt = (caster, time) => (stackTimes.get(caster) || []).filter(x => x <= time).length
+    const ampAt = (caster, time) => (ampTimes.get(caster) || []).filter(x => x <= time).length
 
     // ── mechanism corroboration: 500945 critical hits against 500942 stacks and 500960 casts ──
     // The critical hits of 500945, per caster, as the moments its phase-2 rows carry a crit.
@@ -309,6 +397,105 @@ export function analyze (reports) {
       }
     }
     mt.castsWithoutTime += actions.filter(a => a.skillId === STATE_SKILL && a.phase === 1 && a.time == null).length
+
+    // ── Step A6: the 500942 / 500940 applications against the critical hits ──
+    // The phase-3 rows that apply the buffs carry their own action id and never share one with
+    // a critical-hit row, so the pairing is done by (caster, time), not by action id. The
+    // action-id shape is still counted, because it is what the log actually shows.
+    const cast945 = new Map()
+    for (const a of actions) {
+      if (a.skillId !== STACK_SOURCE_SKILL) continue
+      let c = cast945.get(a.id)
+      if (!c) cast945.set(a.id, c = { crits: 0, apps: 0, amp: 0 })
+      if (a.phase === 2 && (a.targets || []).some(t => t.crit)) c.crits++
+      for (const t of a.targets || []) {
+        if (t.index !== a.casterIndex) continue
+        for (const b of t.buffChanges || []) {
+          if (b.remove) continue
+          if (b.buffId === STACK_BUFF) c.apps++
+          if (b.buffId === AMP_BUFF) c.amp++
+        }
+      }
+    }
+    const sbc = stepA.stackByCast
+    for (const c of cast945.values()) {
+      sbc.ids++
+      if (c.crits > 0) sbc.idsWithCrit++
+      if (c.apps > 0) sbc.idsWithApp++
+      if (c.amp > 0) sbc.idsWithAmp++
+      if (c.crits > 0 && c.apps > 0) sbc.idsWithCritAndApp++
+      if (c.apps > 1) sbc.idsWithMoreThanOneApp++
+    }
+    // Every distinct (unit, time) at which a 500945 critical hit row carries a crit, against the
+    // buff applications of the same unit at the same time.
+    const sbt = stepA.stackByTime
+    const amp = stepA.amp
+    for (const unit of new Set([...critTimes.keys(), ...stackTimes.keys(), ...ampTimes.keys()])) {
+      const crits = new Set(critTimes.get(unit) || [])
+      const apps = stackTimes.get(unit) || []
+      const amps = ampTimes.get(unit) || []
+      for (const tm of crits) {
+        sbt.critMoments++
+        if (apps.includes(tm)) sbt.critMomentsWithApp++
+        if (amps.includes(tm)) sbt.critMomentsWithAmp++
+      }
+      for (const tm of apps) if (!crits.has(tm)) sbt.appsWithoutCritMoment++
+      for (const tm of amps) if (!crits.has(tm)) sbt.ampWithoutCritMoment++
+      // The 500940 applications against the critical hits of the same unit.
+      if (!amps.length) continue
+      const critList = critTimes.get(unit) || []
+      amp.units++
+      amp.applications += amps.length
+      bump(amp.hist, amps.length)
+      witness(amp.evidence, reportId, unit)
+      if (amps.length >= STACK_CAP) amp.unitsAtCap++
+      if (amps.length < Math.min(STACK_CAP, critList.length)) amp.unitsBelowCap++
+      if (amps.every((tm, i) => tm === critList[i])) amp.unitsPrefixOfCrits++
+    }
+
+    // ── Step A4: what the log shows about the 500960 trigger ──
+    const timer = stepA.timer
+    const castRowTimes = new Map()
+    for (const a of actions) {
+      if (a.skillId !== STACK_SOURCE_SKILL || a.phase !== 1 || a.time == null) continue
+      if (!castRowTimes.has(a.casterIndex)) castRowTimes.set(a.casterIndex, [])
+      castRowTimes.get(a.casterIndex).push(a.time)
+    }
+    const carriesState = index => (units.get(index)?.skills || []).some(s => (s.skillId ?? s.id) === STATE_SKILL)
+    // Every unit that takes part in the 500945 mechanism, casting or not.
+    for (const caster of new Set([...critTimes.keys(), ...ampTimes.keys(), ...stackTimes.keys()])) {
+      const carries = carriesState(caster)
+      const amps = ampTimes.get(caster) || []
+      const times = stateCasts.get(caster) || []
+      if (carries) timer.unitsWithSkill++
+      if (amps.length >= TRIGGER_STACKS) {
+        witness(timer.triggerEvidence, reportId, caster)
+        if (carries) {
+          timer.unitsWithSkillAtTrigger++
+          if (times.includes(amps[TRIGGER_STACKS - 1])) timer.unitsCastingAtTrigger++
+        } else {
+          timer.unitsWithoutSkillAtTrigger++
+          timer.castsByUnitsWithoutSkill += times.length
+        }
+      }
+      for (const tm of critTimes.get(caster) || []) if (!times.includes(tm)) timer.critRowsWithoutCast++
+      for (const tm of amps) if (!times.includes(tm)) timer.ampApplicationsWithoutCast++
+    }
+    for (const [caster, times] of stateCasts) {
+      const amps = ampTimes.get(caster) || []
+      const crits = critTimes.get(caster) || []
+      const castRows = castRowTimes.get(caster) || []
+      for (const tm of times) {
+        if (amps.includes(tm)) timer.castsOnAmpApplication++
+        bump(timer.stacksAtCast, amps.filter(x => x <= tm).length)
+        if (castRows.includes(tm)) timer.castsOnCastRow++
+        const i = crits.indexOf(tm)
+        if (i > 0) timer.sincePrevCrit.push(tm - crits[i - 1])
+        else if (i === 0) timer.castsOnFirstCrit++
+        else timer.castsWithoutCrit++
+      }
+      for (let i = 1; i < times.length; i++) timer.gaps.push(times[i] - times[i - 1])
+    }
 
     // ── last time each unit appears (caster or target), for the later-activity proxy ──
     const lastSeen = new Map()
@@ -391,6 +578,7 @@ export function analyze (reports) {
         splashDamagePerAttack: attack ? splashDamage / attack : null,
         totalDamagePerAttack: attack ? (mainDamage + splashDamage) / attack : null,
         stacks: time != null ? stacksAt(caster, time) : null,
+        ampStacks: time != null ? ampAt(caster, time) : null,
         stateAtRelease: time != null ? stateBefore(caster, time) : null,
         settled, nearEnd, casterSilent
       }
@@ -414,6 +602,59 @@ export function analyze (reports) {
         if (attack && d != null) { ratios.splash.push(d / attack); ratios.mixture.push(d / attack) }
       }
       for (const index of declared) bump(slotHist.declared, slotOf(units, caster, index))
+
+      // ── Step A5: does the recorded amount depend on the target's defence attribute? ──
+      // Proxy: effect 50017 on the target unit, the id the engine reads as defence. It is a
+      // battle-start attribute of the unit, not the live value at the hit, so it is a proxy
+      // only; what it can and cannot settle is stated in section [6].
+      const defenseOf = index => effectOf(units.get(index), DEFENSE_EFFECT)
+      const sd = stepA.splashDefense
+      for (const t of splashTargets) {
+        sd.hits++
+        if (defenseOf(t.index) == null) sd.hitsUnreadableDefense++
+      }
+      for (const r of splashRows) {
+        const ts = r.targets || []
+        if (ts.length < 2) continue
+        sd.rows++
+        witness(sd.evidence, reportId, caster)
+        const defs = ts.map(t => defenseOf(t.index))
+        const damages = ts.map(t => numOf(t.damage))
+        const equal = damages.length > 0 && damages.every(d => d != null && d === damages[0])
+        if (defs.some(d => d == null || d <= 0)) { sd.rowsUnreadableDefense++; continue }
+        sd.rowsReadableDefense++
+        if (equal) sd.rowsEqualDamage++
+        if (new Set(defs).size > 1) sd.rowsDistinctDefense++
+        if (Math.max(...defs) / Math.min(...defs) >= DEFENSE_SPREAD) {
+          sd.rowsSpread++
+          if (equal) sd.rowsSpreadEqualDamage++
+          if (ts.some(t => t.shieldChange != null)) {
+            sd.rowsSpreadWithShield++
+            if (equal) sd.rowsSpreadWithShieldEqualDamage++
+          }
+        }
+      }
+      // Control: pairs of non-critical main hits of the same cast on two different targets.
+      const md = stepA.mainDefense
+      const singleMain = mainRows.filter(r => (r.targets || []).length === 1 &&
+        !r.targets[0].crit && numOf(r.targets[0].damage) != null)
+      for (let i = 0; i < singleMain.length; i++) {
+        for (let j = i + 1; j < singleMain.length; j++) {
+          const a = singleMain[i].targets[0], b = singleMain[j].targets[0]
+          if (a.index === b.index) continue
+          const da = defenseOf(a.index), db = defenseOf(b.index)
+          if (da == null || db == null || da <= 0 || db <= 0) { md.pairsSkippedUnreadable++; continue }
+          const hi = da >= db ? a : b, lo = da >= db ? b : a
+          const spread = Math.max(da, db) / Math.min(da, db)
+          const bucket = DEFENSE_BUCKETS.find(x => spread >= x.min && spread < x.max)
+          if (!bucket) continue
+          const cell = md.buckets[bucket.key]
+          cell.pairs++
+          if (hi.damage < lo.damage) cell.lower++
+          cell.ratios.push(hi.damage / lo.damage)
+          witness(md.evidence, reportId, caster)
+        }
+      }
 
       // ── bullet rows: bulletIndex against the main hit at the same time ──
       const mainByTime = new Map()
@@ -584,11 +825,67 @@ export function analyze (reports) {
   return summarize({
     reports, matrix, otherSkills, casts, groupsWithoutP1, p11, castAnomalies, ratios,
     slotHist, unitTypes, codexMatches, codexRows, gapHist, gapEvidence, firstRelease,
-    bullet, pairing, gate, gateExceptions, afterExtra, otherBulletEvidence, mechanism
+    bullet, pairing, gate, gateExceptions, afterExtra, otherBulletEvidence, mechanism, stepA
   })
 }
 
 // ── aggregation ──────────────────────────────────────────────────────────────
+
+// ── Step A aggregation ───────────────────────────────────────────────────────
+// Offline corroboration only: every number here is a corpus observation or a read of a
+// declaration, and none of it feeds a finding class, the rule or any engine file.
+function stepASummary (s, extra) {
+  const spread = list => ({
+    n: list.length,
+    min: list.length ? Math.min(...list) : null,
+    p25: quantile(list, 0.25), median: quantile(list, 0.5), p75: quantile(list, 0.75),
+    max: list.length ? Math.max(...list) : null
+  })
+  const buckets = {}
+  for (const b of DEFENSE_BUCKETS) {
+    const cell = s.mainDefense.buckets[b.key]
+    buckets[b.key] = { pairs: cell.pairs, lower: cell.lower, ratio: spread(cell.ratios) }
+  }
+  const fitted = extra.fittedState
+  return {
+    amp: { ...s.amp, evidence: undefined, ...evCount(s.amp.evidence) },
+    stackByCast: { ...s.stackByCast },
+    stackByTime: { ...s.stackByTime },
+    defenseProxy: s.defenseProxy,
+    timer: {
+      ...s.timer,
+      sincePrevCrit: spread(s.timer.sincePrevCrit),
+      gaps: spread(s.timer.gaps),
+      triggerEvidence: evCount(s.timer.triggerEvidence)
+    },
+    splashDefense: { ...s.splashDefense, evidence: undefined, ...evCount(s.splashDefense.evidence) },
+    mainDefense: {
+      pairsSkippedUnreadable: s.mainDefense.pairsSkippedUnreadable,
+      buckets,
+      ...evCount(s.mainDefense.evidence)
+    },
+    launchByBuff: {
+      stackBuff: { exact: extra.stackExact.length, low: extra.stackLow.length },
+      ampBuff: { exact: extra.ampExact.length, low: extra.ampLow.length }
+    },
+    sourceRows: {
+      [BARRAGE]: sourceSkillRow(BARRAGE),
+      [STACK_SOURCE_SKILL]: sourceSkillRow(STACK_SOURCE_SKILL),
+      [STATE_SKILL]: sourceSkillRow(STATE_SKILL)
+    },
+    engineModel: fitted
+      ? {
+          intervalMs: fitted.intervalMs ?? null,
+          firstCastMs: fitted.firstCastMs ?? null,
+          castsWithDamage: fitted.castsWithDamage ?? null,
+          buffIds: Object.keys(fitted.buffs || {}).sort(),
+          buffEffectCounts: Object.fromEntries(
+            Object.keys(fitted.buffs || {}).sort().map(k => [k, Object.keys(fitted.buffs[k]?.effects || {}).length])
+          )
+        }
+      : null
+  }
+}
 
 function summarize (d) {
   const { matrix, casts } = d
@@ -654,6 +951,10 @@ function summarize (d) {
   const stackLow = settled.filter(c => c.stacks != null && c.stacks <= 4)
   const stackPlateau = settled.filter(c => c.stacks === 5)
   const stackResidual = settled.filter(c => c.stacks != null && c.stacks <= 4 && c.launches !== 15 + 2 * c.stacks)
+  // The same launch-row relation read against the 500940 applications instead, to show which
+  // of the two buffs the launch count follows. Reported, never used by the rule.
+  const ampExact = settled.filter(c => c.ampStacks != null && c.ampStacks <= 4 && c.launches === 15 + 2 * c.ampStacks)
+  const ampLow = settled.filter(c => c.ampStacks != null && c.ampStacks <= 4)
 
   const over16 = settled.filter(c => c.mainRows > RULE.entryCount)
   const at16 = settled.filter(c => c.mainRows === RULE.entryCount)
@@ -720,6 +1021,7 @@ function summarize (d) {
   const extraReleases = casts.filter(c => c.prevGap != null && c.prevGap < 1000)
 
   const fitted = skillOf(BARRAGE)
+  const fittedState = skillOf(STATE_SKILL)
   const fittedRatio = fitted?.damageOverAttack?.median ?? null
   const fittedSlots = fitted?.enemySlots ?? null
   const engineBasePerRelease = fittedRatio != null ? RULE.entryCount * fittedRatio : null
@@ -825,6 +1127,7 @@ function summarize (d) {
       stack: { ...d.mechanism.stack, evidence: undefined, ...evCount(d.mechanism.stack.evidence) },
       state: { ...d.mechanism.state, evidence: undefined, ...evCount(d.mechanism.state.evidence) }
     },
+    stepA: stepASummary(d.stepA, { ampExact, ampLow, stackExact, stackLow, fittedState }),
     casts: castSummary,
     damage,
     slots: {
@@ -1186,6 +1489,32 @@ export function format (res) {
   push(`500942 cap: ${STACK_SOURCE_SKILL} critical hit rows ${ms.critHits}; critical hits without an application below ${STACK_CAP} ${ms.critsWithoutAppBelowCap}; applications at or above the ${STACK_CAP}th critical hit ${ms.appsAboveCap}; units whose applications equal min(${STACK_CAP}, critical hits) ${ms.unitsCountEqualsMin5Crits} of ${ms.units}; units at the cap ${ms.unitsAtCap}; most applications on one unit ${ms.maxPerUnit}`)
   push(`500960 casts: ${mt.casts} [${mt.reports} reports, ${mt.instances} caster instances]; coinciding with a ${STACK_SOURCE_SKILL} critical hit by the same caster at the same time ${mt.withCritHit}, not coinciding ${mt.withoutCritHit}; casts per caster instance ${hist(mt.castsPerInstance)}; first cast min ${int(mt.firstCastMin)} max ${int(mt.firstCastMax)} ms; casts without time ${mt.castsWithoutTime}`)
   push(`500941 applications: ${mt.buffApplications}, on the caster ${mt.buffOnSelf}, from rows ${hist(mt.buffSources)}`)
+  push('')
+
+  // ── [6] Step A corroboration ──
+  const a = res.stepA
+  const t = a.timer
+  push('[6] Step A corroboration (offline, read-only; corpus observations and declarations; not counted in [4])')
+  push(`[6.1] ${STATE_SKILL} timer: casts ${mt.casts} on ${mt.instances} caster instances; casts on a ${AMP_BUFF} application of the same caster at the same time ${t.castsOnAmpApplication}; casts at a ${STACK_SOURCE_SKILL} phase-1 row time ${t.castsOnCastRow}; casts without a ${STACK_SOURCE_SKILL} critical hit at that time ${t.castsWithoutCrit}; casts on the first critical hit of the caster ${t.castsOnFirstCrit}`)
+  push(`[6.1] ${AMP_BUFF} applications on the caster at the cast ${hist(t.stacksAtCast)}; time since the previous ${STACK_SOURCE_SKILL} critical hit of the same caster n ${t.sincePrevCrit.n} min ${int(t.sincePrevCrit.min)} median ${int(t.sincePrevCrit.median)} max ${int(t.sincePrevCrit.max)} ms; gap between two casts of one instance n ${t.gaps.n} min ${int(t.gaps.min)} median ${int(t.gaps.median)} max ${int(t.gaps.max)} ms`)
+  push(`[6.1] reverse: ${STACK_SOURCE_SKILL} critical hit rows without a ${STATE_SKILL} cast at the same time ${t.critRowsWithoutCast}; ${AMP_BUFF} applications without a cast at the same time ${t.ampApplicationsWithoutCast}; so a critical hit alone does not cast ${STATE_SKILL}`)
+  push(`[6.1] caster instances carrying ${STATE_SKILL} in the unit skill list ${t.unitsWithSkill}; of those with at least ${TRIGGER_STACKS} ${AMP_BUFF} applications ${t.unitsWithSkillAtTrigger}, casting at the ${TRIGGER_STACKS}th application ${t.unitsCastingAtTrigger} [${t.triggerEvidence.reports} reports, ${t.triggerEvidence.instances} instances]; instances without the skill and with at least ${TRIGGER_STACKS} applications ${t.unitsWithoutSkillAtTrigger}, their casts ${t.castsByUnitsWithoutSkill}`)
+  push(`[6.1] ${STATE_SKILL} rows by phase ${hist(t.rowsByPhase)}; rows whose skill id is ${AMP_BUFF}, ${STACK_BUFF} or ${STATE_BUFF} ${hist(t.markerSkillRows)}; removal rows for those three buffs ${hist(t.removals)}`)
+  push(`[6.1] declared source row (src/dict/heroskills.js, hero ${SOURCE_HERO}) ${STATE_SKILL}: ${JSON.stringify(a.sourceRows[STATE_SKILL])}`)
+  push(`[6.1] fitted engine model ${STATE_SKILL}: ${JSON.stringify(a.engineModel)} (read only; the engine keeps no ${STATE_BUFF} marker)`)
+  push(`[6.2] splash against target defence, proxy = effect ${DEFENSE_EFFECT} on the target unit (the id the engine reads as defence; a battle-start attribute, not the live value at the hit): splash target hits ${a.splashDefense.hits}, defence unreadable ${a.splashDefense.hitsUnreadableDefense}; splash rows with 2 or more targets ${a.splashDefense.rows}, defence readable on every target ${a.splashDefense.rowsReadableDefense}, unreadable ${a.splashDefense.rowsUnreadableDefense}; of the readable rows equal damage on every target ${a.splashDefense.rowsEqualDamage}, differing defence among the targets ${a.splashDefense.rowsDistinctDefense}, defence spread >= ${DEFENSE_SPREAD} ${a.splashDefense.rowsSpread} of which equal damage ${a.splashDefense.rowsSpreadEqualDamage}, and of those with a shieldChange on some target ${a.splashDefense.rowsSpreadWithShield} of which equal damage ${a.splashDefense.rowsSpreadWithShieldEqualDamage} [${a.splashDefense.reports} reports, ${a.splashDefense.instances} instances]`)
+  push(`[6.2] proxy coverage: units by unit type (units, defence unreadable) ${hist(new Map([...a.defenseProxy].map(([k, v]) => [k, `${v.units}/${v.missing}`])))}`)
+  push(`[6.2] control, non-critical main hits of one cast on two different targets: pairs skipped for unreadable defence ${a.mainDefense.pairsSkippedUnreadable} [${a.mainDefense.reports} reports, ${a.mainDefense.instances} instances]`)
+  for (const b of DEFENSE_BUCKETS) {
+    const c = a.mainDefense.buckets[b.key]
+    push(`[6.2]   defence spread ${b.key}: pairs ${c.pairs}, higher-defence target took the lower damage in ${c.lower}${c.pairs ? ' (' + (100 * c.lower / c.pairs).toFixed(1) + '%)' : ''}, damage ratio higher/lower defence median ${fixed(c.ratio.median)}`)
+  }
+  push('[6.2] reading: the recorded splash amount does not vary with the splash target defence proxy; whether the settled amount is reduced by that defence is not decidable from this log (no per-hit HP, no per-hit defence field)')
+  push(`[6.3] ${STACK_SOURCE_SKILL} action ids ${a.stackByCast.ids}: with a critical-hit row ${a.stackByCast.idsWithCrit}, with a ${STACK_BUFF} application ${a.stackByCast.idsWithApp}, with a ${AMP_BUFF} application ${a.stackByCast.idsWithAmp}, with both a critical hit and a ${STACK_BUFF} application ${a.stackByCast.idsWithCritAndApp}, with more than one ${STACK_BUFF} application ${a.stackByCast.idsWithMoreThanOneApp} (the buff rows carry their own action id, so the pairing below is by caster and time)`)
+  push(`[6.3] distinct (caster, time) moments with a ${STACK_SOURCE_SKILL} critical hit ${a.stackByTime.critMoments}; with a ${STACK_BUFF} application at the same moment ${a.stackByTime.critMomentsWithApp}; with a ${AMP_BUFF} application at the same moment ${a.stackByTime.critMomentsWithAmp}; ${STACK_BUFF} applications at a moment without a critical hit ${a.stackByTime.appsWithoutCritMoment}; ${AMP_BUFF} applications at a moment without a critical hit ${a.stackByTime.ampWithoutCritMoment}`)
+  push(`[6.3] ${AMP_BUFF} applications: ${a.amp.applications} [${a.amp.reports} reports, ${a.amp.instances} units] from rows ${hist(a.amp.sources)}; applications per unit ${hist(a.amp.hist)}; units at the cap ${STACK_CAP} ${a.amp.unitsAtCap}; units below min(${STACK_CAP}, critical hits) ${a.amp.unitsBelowCap}; units whose applications are the first critical hits in order ${a.amp.unitsPrefixOfCrits} of ${a.amp.units}; removal rows ${a.amp.removals}`)
+  push(`[6.3] launch rows = 15 + 2 x stacks for stacks 0..4: against ${STACK_BUFF} ${a.launchByBuff.stackBuff.exact} of ${a.launchByBuff.stackBuff.low} settled casts, against ${AMP_BUFF} ${a.launchByBuff.ampBuff.exact} of ${a.launchByBuff.ampBuff.low} settled casts (the launch count follows ${STACK_BUFF})`)
+  push(`[6.3] declared source rows (src/dict/heroskills.js, hero ${SOURCE_HERO}) ${STACK_SOURCE_SKILL}: ${JSON.stringify(a.sourceRows[STACK_SOURCE_SKILL])}; ${BARRAGE}: ${JSON.stringify(a.sourceRows[BARRAGE])}`)
   push('')
   push('Phase 1 is read-only. No engine change and no count change is proposed here: an undecided branch keeps the existing rule, and the 16-entry count is not widened on this evidence.')
   return L.join('\n') + '\n'

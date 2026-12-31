@@ -175,6 +175,58 @@ function reportE ({ mainHits = 18, splash = false } = {}) {
 
 const finding = (r, id) => r.findings.find(f => f.id === id)
 
+// ── Step A fixtures ──────────────────────────────────────────────────────────
+// A 500945 critical hit (phase-2 row carrying crit) and a phase-3 row applying a buff on the
+// caster. The buff rows carry their own action id, exactly as the corpus does.
+function critRow (time, caster, id, target = 6) {
+  return [row(time, caster, 2, { id, skillId: 500945, effectId: 5009450, targets: [{ index: target, damage: 100, crit: true }] })]
+}
+function ampRow (time, caster, id) {
+  return [row(time, caster, 3, { id, skillId: 500945, effectId: 5009450, targets: [{ index: caster, buffChanges: [{ buffId: 500940 }] }] })]
+}
+function rosterWithState (caster) {
+  return roster().map(u => (u.index === caster ? { ...u, skills: [{ skillId: 500960, skillLv: 1, slot: 6 }] } : u))
+}
+// Report F: caster 2 carries 500960, lands 5 critical hits each granting 500940, and casts
+// 500960 at the 4th and at the 5th application.
+function reportF () {
+  return report('F', [
+    ...critRow(1000, 2, 11), ...ampRow(1000, 2, 21),
+    ...critRow(2000, 2, 12), ...ampRow(2000, 2, 22),
+    ...critRow(3000, 2, 13), ...ampRow(3000, 2, 23),
+    ...critRow(4000, 2, 14), ...ampRow(4000, 2, 24),
+    ...stateCast(4000, 2, 25),
+    ...critRow(5000, 2, 15), ...ampRow(5000, 2, 26),
+    ...stateCast(5000, 2, 27)
+  ], rosterWithState(2))
+}
+// Report G: the same rows for a caster that does not carry 500960.
+function reportG () {
+  return report('G', [
+    ...critRow(1000, 2, 31), ...ampRow(1000, 2, 41),
+    ...critRow(2000, 2, 32), ...ampRow(2000, 2, 42),
+    ...critRow(3000, 2, 33), ...ampRow(3000, 2, 43),
+    ...critRow(4000, 2, 34), ...ampRow(4000, 2, 44),
+    ...stateCast(4000, 2, 45)
+  ])
+}
+// Report H: one cast whose splash row lands on two targets with different defence, next to two
+// non-critical main hits whose higher-defence target takes the lower damage.
+function reportH ({ defence = { 6: 1000, 7: 2000, 8: 1500 }, splashDamage = 45 } = {}) {
+  const units = roster().map(u => (u.index in defence
+    ? { ...u, effects: [...u.effects, { effectId: 50017, value: defence[u.index] }] }
+    : u))
+  const splash = Array.isArray(splashDamage) ? splashDamage : [splashDamage, splashDamage]
+  return report('H', [
+    row(1000, 2, 1, { id: 1, targets: [{ index: 6 }] }),
+    row(1100, 2, 2, { id: 1, targets: [{ index: 6, damage: 900 }] }),
+    row(1200, 2, 2, { id: 1, targets: [{ index: 7, damage: 400 }] }),
+    row(1200, 2, 6, { id: 1, bulletIndex: 6, targets: [{ index: 7 }, { index: 8 }] }),
+    row(1220, 2, 2, { id: 1, actionParamType: 3, targets: [{ index: 7, damage: splash[0] }, { index: 8, damage: splash[1] }] })
+  ], units)
+}
+
+
 // ── fixture tests: always run ────────────────────────────────────────────────
 
 test('no corpus list resolves when neither argument nor env is set', () => {
@@ -625,8 +677,102 @@ test('the tool and this test carry no machine path, account name or session id',
   assert.equal(/\/Users\/|\/home\/|file:\/\//.test(text), false)
 })
 
-// ── corpus tests: skip only when no list is provided ──────────────────────────
+// ── Step A fixture tests: always run ─────────────────────────────────────────
 
+test('a 500960 cast lands on a 500940 application of a caster that carries the skill', () => {
+  const r = analyze([reportF()])
+  const t = r.stepA.timer
+  assert.equal(t.unitsWithSkill, 1)
+  assert.equal(t.unitsWithSkillAtTrigger, 1)
+  assert.equal(t.unitsCastingAtTrigger, 1)
+  assert.equal(t.unitsWithoutSkillAtTrigger, 0)
+  assert.equal(t.castsByUnitsWithoutSkill, 0)
+  assert.equal(t.castsOnAmpApplication, 2)
+  assert.equal(t.castsOnCastRow, 0)
+  assert.equal(t.castsWithoutCrit, 0)
+  assert.equal(t.castsOnFirstCrit, 0)
+  assert.deepEqual([...t.stacksAtCast], [[4, 1], [5, 1]])
+  assert.deepEqual([...t.rowsByPhase], [[1, 2]])
+  assert.deepEqual([...t.markerSkillRows], [])
+  assert.deepEqual([...t.removals], [])
+  assert.equal(t.critRowsWithoutCast, 3, 'a critical hit alone casts nothing')
+  assert.equal(t.ampApplicationsWithoutCast, 3)
+  assert.deepEqual([t.sincePrevCrit.n, t.sincePrevCrit.min, t.sincePrevCrit.max], [2, 1000, 1000])
+  assert.deepEqual([t.gaps.n, t.gaps.min, t.gaps.max], [1, 1000, 1000])
+  assert.deepEqual([...r.stepA.amp.hist], [[5, 1]])
+  const text = format(r)
+  assert.equal(text.includes('undefined'), false)
+  assert.equal(text.includes('NaN'), false)
+})
+
+test('a caster without the skill never counts as casting at the trigger', () => {
+  const r = analyze([reportG()])
+  const t = r.stepA.timer
+  assert.equal(t.unitsWithSkill, 0)
+  assert.equal(t.unitsWithSkillAtTrigger, 0)
+  assert.equal(t.unitsCastingAtTrigger, 0)
+  assert.equal(t.unitsWithoutSkillAtTrigger, 1)
+  assert.equal(t.castsByUnitsWithoutSkill, 1)
+  assert.equal(t.castsOnAmpApplication, 1)
+})
+
+test('the recorded splash amount is equal on targets whose defence differs', () => {
+  const r = analyze([reportH()])
+  const sd = r.stepA.splashDefense
+  assert.equal(sd.rows, 1)
+  assert.equal(sd.rowsReadableDefense, 1)
+  assert.equal(sd.rowsUnreadableDefense, 0)
+  assert.equal(sd.rowsEqualDamage, 1)
+  assert.equal(sd.rowsDistinctDefense, 1)
+  assert.equal(sd.rowsSpread, 1)
+  assert.equal(sd.rowsSpreadEqualDamage, 1)
+  assert.equal(sd.hits, 2)
+  assert.equal(sd.hitsUnreadableDefense, 0)
+  const md = r.stepA.mainDefense
+  assert.equal(md.pairsSkippedUnreadable, 0)
+  assert.equal(md.buckets.ge10.pairs, 1)
+  assert.equal(md.buckets.ge10.lower, 1, 'the higher-defence target took the lower damage')
+  assert.equal(md.buckets.lt1.pairs, 0)
+  assert.deepEqual([...r.stepA.defenseProxy].map(([k, v]) => [k, v.units, v.missing]),
+    [['1', 10, 7], ['4', 2, 2]])
+  // The same rows with unequal splash damage are counted as unequal, never smoothed.
+  const unequal = analyze([reportH({ splashDamage: [45, 40] })]).stepA.splashDefense
+  assert.equal(unequal.rowsSpread, 1)
+  assert.equal(unequal.rowsSpreadEqualDamage, 0)
+  assert.equal(unequal.rowsEqualDamage, 0)
+})
+
+test('a splash target whose defence cannot be read is counted apart, never placed at zero', () => {
+  const r = analyze([reportH({ defence: { 6: 1000, 7: 2000 } })])
+  const sd = r.stepA.splashDefense
+  assert.equal(sd.rows, 1)
+  assert.equal(sd.rowsUnreadableDefense, 1)
+  assert.equal(sd.rowsReadableDefense, 0)
+  assert.equal(sd.hitsUnreadableDefense, 1)
+  assert.equal(r.stepA.mainDefense.buckets.ge10.pairs, 1)
+})
+
+test('500942 and 500940 applications pair with critical hits by caster and time, not by action id', () => {
+  const r = analyze([report('I', [
+    ...critRow(1000, 2, 51),
+    ...stackRow(1000, 2, 61),
+    ...critRow(2000, 2, 52),
+    ...ampRow(2000, 2, 62)
+  ])])
+  const s = r.stepA
+  assert.deepEqual({ ...s.stackByTime }, {
+    critMoments: 2, critMomentsWithApp: 1, critMomentsWithAmp: 1,
+    appsWithoutCritMoment: 0, ampWithoutCritMoment: 0
+  })
+  assert.deepEqual({ ...s.stackByCast }, {
+    ids: 4, idsWithCrit: 2, idsWithApp: 1, idsWithAmp: 1, idsWithCritAndApp: 0, idsWithMoreThanOneApp: 0
+  })
+  assert.equal(s.amp.applications, 1)
+  assert.equal(s.amp.units, 1)
+  assert.equal(s.amp.unitsPrefixOfCrits, 0, 'the application is the second critical hit, not the first')
+})
+
+// ── corpus tests: skip only when no list is provided ──────────────────────────
 corpusTest('corpus decodes 147 reports, one listed file skipped', () => {
   assert.equal(corpus.listed, 148)
   assert.equal(corpus.reports.length, 147)
@@ -840,4 +986,82 @@ corpusTest('two corpus runs are byte-identical and carry no machine path', () =>
   assert.equal(again.text.includes(home), false)
   assert.equal(/\/Users\/|\/home\/|file:\/\//.test(again.text), false)
   assert.match(again.text, /corpus: listed 148 decoded 147 skipped 1/)
+})
+
+corpusTest('Step A: the 500960 cast follows the 500940 applications, not every critical hit', () => {
+  const t = res.stepA.timer
+  assert.equal(t.unitsWithSkill, 77)
+  assert.equal(t.unitsWithSkillAtTrigger, 67)
+  assert.equal(t.unitsCastingAtTrigger, 67)
+  assert.equal(t.unitsWithoutSkillAtTrigger, 15)
+  assert.equal(t.castsByUnitsWithoutSkill, 0)
+  assert.equal(t.castsOnAmpApplication, 76)
+  assert.equal(t.castsOnCastRow, 0)
+  assert.equal(t.castsWithoutCrit, 0)
+  assert.equal(t.castsOnFirstCrit, 0)
+  assert.deepEqual([...t.stacksAtCast], [[4, 67], [5, 9]])
+  assert.deepEqual([...t.rowsByPhase], [[1, 76], [3, 76], [11, 76]])
+  assert.deepEqual([...t.markerSkillRows], [])
+  assert.deepEqual([...t.removals], [])
+  assert.equal(t.critRowsWithoutCast, 699)
+  assert.equal(t.ampApplicationsWithoutCast, 298)
+  assert.equal(t.sincePrevCrit.n, 76)
+  assert.equal(t.sincePrevCrit.min, 150)
+  assert.equal(t.sincePrevCrit.median, 1550)
+  assert.equal(t.sincePrevCrit.max, 13936)
+  assert.equal(t.gaps.n, 9)
+  assert.equal(t.gaps.min, 1550)
+  assert.equal(t.gaps.median, 1550)
+  assert.equal(t.gaps.max, 9300)
+  assert.equal(t.triggerEvidence.reports, 67)
+  assert.equal(t.triggerEvidence.instances, 82)
+})
+
+corpusTest('Step A: the recorded splash amount does not vary with the target defence proxy', () => {
+  const sd = res.stepA.splashDefense
+  assert.equal(sd.hits, 8532)
+  assert.equal(sd.hitsUnreadableDefense, 1977)
+  assert.equal(sd.rows, 2937)
+  assert.equal(sd.rowsReadableDefense, 1783)
+  assert.equal(sd.rowsUnreadableDefense, 1154)
+  assert.equal(sd.rowsEqualDamage, 1783)
+  assert.equal(sd.rowsDistinctDefense, 1783)
+  assert.equal(sd.rowsSpread, 973)
+  assert.equal(sd.rowsSpreadEqualDamage, 973)
+  assert.equal(sd.rowsSpreadWithShield, 390)
+  assert.equal(sd.rowsSpreadWithShieldEqualDamage, 390)
+  assert.equal(sd.reports, 47)
+  assert.equal(sd.instances, 54)
+  const md = res.stepA.mainDefense
+  assert.equal(md.pairsSkippedUnreadable, 4704)
+  assert.deepEqual(Object.fromEntries(Object.entries(md.buckets).map(([k, v]) => [k, [v.pairs, v.lower]])),
+    { lt1: [1556, 1009], '1to5': [2860, 1724], '5to10': [3044, 1884], ge10: [3231, 2428] })
+  assert.ok(Math.abs(md.buckets.ge10.ratio.median - 0.7128842728392545) < 1e-12)
+  assert.ok(Math.abs(md.buckets.lt1.ratio.median - 0.8096501927111285) < 1e-12)
+  assert.deepEqual([...res.stepA.defenseProxy].map(([k, v]) => [k, v.units, v.missing]),
+    [['1', 1470, 13], ['2', 292, 292], ['4', 251, 251]])
+})
+
+corpusTest('Step A: the 500942 and 500940 applications against the 500945 critical hits', () => {
+  const s = res.stepA
+  assert.deepEqual({ ...s.stackByCast }, {
+    ids: 5772, idsWithCrit: 775, idsWithApp: 435, idsWithAmp: 374, idsWithCritAndApp: 0, idsWithMoreThanOneApp: 0
+  })
+  assert.deepEqual({ ...s.stackByTime }, {
+    critMoments: 775, critMomentsWithApp: 435, critMomentsWithAmp: 374,
+    appsWithoutCritMoment: 0, ampWithoutCritMoment: 0
+  })
+  assert.equal(s.amp.applications, 374)
+  assert.equal(s.amp.units, 98)
+  assert.deepEqual([...s.amp.sources], [['500945 P3', 374]])
+  assert.deepEqual([...s.amp.hist], [[1, 6], [2, 3], [3, 7], [4, 69], [5, 13]])
+  assert.equal(s.amp.unitsAtCap, 13)
+  assert.equal(s.amp.unitsBelowCap, 61)
+  assert.equal(s.amp.unitsPrefixOfCrits, 94)
+  assert.equal(s.amp.removals, 0)
+  assert.deepEqual(s.launchByBuff, { stackBuff: { exact: 114, low: 116 }, ampBuff: { exact: 114, low: 179 } })
+  assert.deepEqual(s.sourceRows[500960], { id: 500960, g: 500960, ml: 1, nr: 1, tt: 7, at: 2, apt: 1, iv: 90000, dr: 1, pr: 3, bf: '500941' })
+  assert.deepEqual(s.engineModel, {
+    intervalMs: 3100, firstCastMs: 15094, castsWithDamage: 0, buffIds: ['500941'], buffEffectCounts: { 500941: 0 }
+  })
 })
