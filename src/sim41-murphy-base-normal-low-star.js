@@ -21,7 +21,7 @@ import {lowStarActorOK,lowStarCarryRows,lowStarParentRow,exactFactor,exactRatio,
 
 const HERO=50006,KIND='murphy-base-normal-low-star',STAR_GROUP=500600,FIVE=500605,DONOR=500645,FIVE_DR=3.7
 const REPLACED_GROUP=500640
-const FIVE_RATIO=1.2207
+const FIVE_RATIO=0.9628
 const LOW_STARS={
   500600:{star:0,nr:1,ml:1,dr:1},
   500601:{star:1,nr:6,ml:1,dr:1.3},
@@ -29,7 +29,7 @@ const LOW_STARS={
   500603:{star:3,nr:16,ml:10,dr:2.2},
   500604:{star:4,nr:21,ml:20,dr:2.85},
 }
-const SOURCE_NOTE='V4.1 table projection of Murphy base Cannon Fire rows 500600-500604: lower-star ratio = fitted EW 5-star donor 500645 ratio 1.2207 * (declared dr / donor dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 500600-500604, 1600 ms source clock for the first cast and every repeat. Star tiers replace, never add. Target selection inherits the fitted donor 500645 slot/Gorilla weights and buff state (rule null: fitted target-rule accuracy 0.67 is below the 0.9 threshold); that recipient distribution is inherited from the EW donor and was not validated for the base rows, and no base native positive cohort exists. Carried 500600-500604 implies weapon 0 only: EW1 replaces base 500600 with the 500640 family, so a positive or unknown weapon value abstains. No child skill, buff, shield or marker is projected. The donor 500645 and the EW rows 500640-500645 are unchanged. Skill-table estimate, not report-confirmed.'
+const SOURCE_NOTE='V4.1 table projection of Murphy base Cannon Fire rows 500600-500604: lower-star ratio = fitted EW 5-star donor 500645 ratio 0.9628 * (declared dr / donor dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 500600-500604, 1600 ms source clock for the first cast and every repeat. Star tiers replace, never add. Target selection inherits the fitted donor 500645 slot/Gorilla weights and buff state (rule null: fitted target-rule accuracy 0.67 is below the 0.9 threshold); that recipient distribution is inherited from the EW donor and was not validated for the base rows, and no base native positive cohort exists. Carried 500600-500604 implies weapon 0 only: EW1 replaces base 500600 with the 500640 family, so a positive or unknown weapon value abstains. No child skill, buff, shield or marker is projected. The donor 500645 and the EW rows 500640-500645 are unchanged. Skill-table estimate, not report-confirmed.'
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 const source=()=>heroSkills[HERO]?.skills??[]
 const def=id=>source().find(s=>s.id===id)
@@ -57,7 +57,7 @@ const donorFitAgrees=()=>{
  if(!m||typeof m!=='object')return false
  return Array.isArray(m.heroes)&&m.heroes.length===1&&m.heroes[0]===HERO&&
   m.intervalMs===1600&&m.firstCastMs===1600&&m.burst===1&&
-  m.damageOverAttack?.median===FIVE_RATIO&&m.damageOverAttack?.n===729&&
+  m.damageOverAttack?.median===FIVE_RATIO&&m.damageOverAttack?.n===1581&&
   m.targetRule?.accuracy===0.67&&
   !!m.buffs&&typeof m.buffs==='object'&&Object.keys(m.buffs).length===0&&
   m.enemySlots?.['1']===383&&m.enemySlots?.['2']===236&&m.enemySlots?.['3']===39&&
@@ -141,9 +141,9 @@ export function murphyBaseNormalLowStarNotes(xs,lang){
    de:'Basis-Standardangriff mit '+x.star+' Sternen (Skill-Stufe '+x.skillLv+'): '+pct+' % des Donor-Schadensverhältnisses; Sternstufen ersetzen, addieren nie (Schätzung aus der Skilltabelle).',
    zh:x.star+'星基础普攻（技能等级'+x.skillLv+'）：donor 伤害系数的'+pct+'%；星级层级替换而不累加（技能表估算）。'}[l]
   const limits={
-   en:' The ratio is the fitted EW five-star 500645 ratio 1.2207 scaled by declared dr / 3.7 on the declared 1600 ms source clock. Target selection inherits the donor slot/Gorilla weights and buff state (rule null); that recipient distribution is inherited from the EW donor and was not validated for the base rows, and no base native positive cohort exists. Weapon 0 only: EW1 replaces the base family with 500640. Not report-confirmed.',
-   de:' Das Verhältnis ist das angepasste EW-5-Sterne-Verhältnis 1.2207 von 500645, skaliert mit deklariertem dr / 3.7 auf dem deklarierten Quell-Takt von 1600 ms. Die Zielauswahl erbt die Platz-/Gorilla-Gewichte und den Bonusstatus des Donors (Regel null); dieser Empfängerumfang stammt vom Donor und wurde für die Basiszeilen nicht validiert, und eine native positive Basis-Kohorte existiert nicht. Nur Waffe 0: EW1 ersetzt die Basisfamilie durch 500640. Nicht durch Kampfberichte bestätigt.',
-   zh:' 伤害系数取 EW 五星 500645 的拟合值 1.2207，按声明 dr / 3.7 缩放，使用声明的 1600 ms 源表时钟。目标选择继承 donor 的位置/Gorilla 权重与增益状态（规则为 null）；该受体分布取自 EW donor，未针对基础行验证，且不存在基础原生正样本。仅限专武 0 级：EW1 起基础系列被 500640 替换。未经战报确认。'}[l]
+   en:' The ratio is the fitted EW five-star 500645 ratio 0.9628 scaled by declared dr / 3.7 on the declared 1600 ms source clock. Target selection inherits the donor slot/Gorilla weights and buff state (rule null); that recipient distribution is inherited from the EW donor and was not validated for the base rows, and no base native positive cohort exists. Weapon 0 only: EW1 replaces the base family with 500640. Not report-confirmed.',
+   de:' Das Verhältnis ist das angepasste EW-5-Sterne-Verhältnis 0.9628 von 500645, skaliert mit deklariertem dr / 3.7 auf dem deklarierten Quell-Takt von 1600 ms. Die Zielauswahl erbt die Platz-/Gorilla-Gewichte und den Bonusstatus des Donors (Regel null); dieser Empfängerumfang stammt vom Donor und wurde für die Basiszeilen nicht validiert, und eine native positive Basis-Kohorte existiert nicht. Nur Waffe 0: EW1 ersetzt die Basisfamilie durch 500640. Nicht durch Kampfberichte bestätigt.',
+   zh:' 伤害系数取 EW 五星 500645 的拟合值 0.9628，按声明 dr / 3.7 缩放，使用声明的 1600 ms 源表时钟。目标选择继承 donor 的位置/Gorilla 权重与增益状态（规则为 null）；该受体分布取自 EW donor，未针对基础行验证，且不存在基础原生正样本。仅限专武 0 级：EW1 起基础系列被 500640 替换。未经战报确认。'}[l]
   return 'AB'[x.side]+' '+(heroes[HERO][l]??heroes[HERO].name)+' · '+label+': '+head+limits+fixedReferenceDisclosure(l,true)
  })
 }

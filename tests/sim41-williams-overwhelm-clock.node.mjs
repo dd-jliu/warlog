@@ -206,7 +206,7 @@ test('selected Alpha removes the empty 2700ms draws, preserving real clocks and 
     assert.deepEqual(beforeTwo.slice(0,2),afterTwo.slice(0,2))
     assert.equal(beforeTwo[0],2700)
     assert.notEqual(beforeTwo[2],afterTwo[2])
-    if(seed===1397)assert.deepEqual([beforeTwo[2],afterTwo[2]].map(n=>Number(n.toFixed(3))),[7125.479,6040.675])
+    if(seed===1397)assert.deepEqual([beforeTwo[2],afterTwo[2]].map(n=>Number(n.toFixed(3))),[6283.002,5326.458])
     assert.deepEqual(simulate4WithEngine(...p,m,1,{trace:true}),simulate4(...p,m,1,{trace:true}))
   }
 })

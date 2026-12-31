@@ -33,7 +33,7 @@ const maybe = (value, formatter) => Number.isFinite(value) ? formatter.format(va
 // Only these two legacy, untyped receipts identify an opening attack. Never
 // label an unfamiliar, newly added experimental effect as an opening attack.
 const openingChanges = [
-  [50017,501755,675,1650,1350], [50013,501345,1000,1350,1350]
+  [50017,501755,675,1650,1350], [50013,501345,1350,1350,1350]
 ]
 export function isSimulatorOpeningClock(row) {
   return row!=null && row.kind==null && [0,1].includes(row.side)

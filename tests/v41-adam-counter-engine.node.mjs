@@ -362,17 +362,22 @@ test('a counter hit is the responder own normal attack times the per-tier tuple 
 test('the 4-star counter damage share stays inside its stated band',()=>{
   // Natural clocks, the real projection, 5v5, carrier in the back row, one
   // fixed seed, so the measured value is exact and the band can be tight. At
-  // the pinned values the 4-star tier gives 23 counters in 20 s and 16.83% of
-  // side-A damage, 20 of the 23 from the front-row allies. Re-tuning the marker
-  // duration moves it out of the band in both directions: x0.5 gives 13
-  // counters and 9.58%, x0.75 gives 18 and 13.24%, x1.25 and above saturate at
-  // 26 and 18.72% (the 10 s cast cadence re-grants the marker). A re-tune of
+  // the pinned values the 4-star tier gives 23 counters in 20 s and 18.37% of
+  // side-A damage, 21 of the 23 from the front-row allies. Re-tuning the marker
+  // duration moves it out of the band in both directions: x0.5 gives 12
+  // counters and 10.54%, x0.75 gives 18 and 15.01%, x1.25 and above saturate at
+  // 27 and 20.98% (the 10 s cast cadence re-grants the marker). A re-tune of
   // the target window does not move this fixture's count or share (500 ms and
-  // 3000 ms both give 23 and 16.83%); window changes are guarded by the target
-  // tests above, not by this band.
+  // 3000 ms both give 23 and 18.37%); window changes are guarded by the target
+  // tests above, not by this band. The band is the midpoint between the pinned
+  // share and the nearest re-tune on each side, rounded outward to whole
+  // points: 18.37 with 15.01 and 20.98 gives 16.69 and 19.68. It was re-derived
+  // on the counter-isolated dictionary, where the lineup's 501305 / 501405 /
+  // 500645 / 500845 / 500945 / 501005 rows changed; the same construction on the
+  // previous dictionary (16.91 with 13.28 and 18.77) gave the 15-18 band.
   const four=natural(502214,3)
   assert.ok(four.ev.length>=21&&four.ev.length<=25,'4-star counters in 20 s: '+four.ev.length)
-  assert.ok(four.share>=0.15&&four.share<=0.18,'4-star counter share of side-A damage: '+(four.share*100).toFixed(2)+'%')
+  assert.ok(four.share>=0.16&&four.share<=0.20,'4-star counter share of side-A damage: '+(four.share*100).toFixed(2)+'%')
   assert.ok(four.frontShare>=0.6,'front-row allies carry most 4-star counters: '+(four.frontShare*100).toFixed(1)+'%')
   assert.ok(four.rolling<=8,'at most 8 counters by the whole side in a rolling second: '+four.rolling)
   // The 0-3 star tiers are an order of magnitude smaller with the same lineup.

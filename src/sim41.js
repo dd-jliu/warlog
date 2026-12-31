@@ -91,7 +91,7 @@ const admitted = new WeakMap()
 const demoMembers = new WeakSet()
 const settings = Object.freeze({
   dva: Object.freeze({ heroId: 50017, skillId: 501755, stockFirstMs: 675, firstMs: 1650, repeatMs: 1350 }),
-  mcgregor: Object.freeze({ heroId: 50013, skillId: 501345, stockFirstMs: 1000, firstMs: 1350, repeatMs: 1350 })
+  mcgregor: Object.freeze({ heroId: 50013, skillId: 501345, stockFirstMs: 1350, firstMs: 1350, repeatMs: 1350 })
 })
 
 function freeze(o) {

@@ -13,7 +13,7 @@ import {loadoutOf} from './sim4.js'
 import {lowStarActorOK,lowStarCarryRows,lowStarParentRow,exactFactor,exactRatio,fixedReferenceDisclosure} from './sim41-low-star-guards.js'
 
 const HERO=50007,KIND='williams-low-star-normal',STAR_GROUP=500740,FIVE=500745,FIVE_DR=3.7
-const FIVE_RATIO=0.7701591153187067
+const FIVE_RATIO=0.6790997096093108
 const LOW_STARS={
  500740:{star:0,nr:1,ml:1,dr:1},
  500741:{star:1,nr:6,ml:1,dr:1.3},
@@ -21,7 +21,7 @@ const LOW_STARS={
  500743:{star:3,nr:16,ml:10,dr:2.2},
  500744:{star:4,nr:21,ml:20,dr:2.85},
 }
-const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted 5-star 500745 ratio 0.7701591153187067 * (declared dr / 5-star dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 500740-500744, 1350 ms source clock. Star tiers replace, never add. Target selection inherits the fitted five-star 500745 target rule (odd 1 / even 2, fitted accuracy 0.934) and its slot/Gorilla weights and buff state, and was not separately validated for lower stars. Carried 500740-500744 implies EW1 or higher: EW1 replaces base 500700 with the 500740 family. Not independently cross-checked against the 1.0.328 tables_lua archive. Skill-table estimate, not report-confirmed.'
+const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted 5-star 500745 ratio 0.6790997096093108 * (declared dr / 5-star dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 500740-500744, 1350 ms source clock. Star tiers replace, never add. Target selection inherits the fitted five-star 500745 target rule (odd 1 / even 2, fitted accuracy 0.934) and its slot/Gorilla weights and buff state, and was not separately validated for lower stars. Carried 500740-500744 implies EW1 or higher: EW1 replaces base 500700 with the 500740 family. Not independently cross-checked against the 1.0.328 tables_lua archive. Skill-table estimate, not report-confirmed.'
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 const source=()=>heroSkills[HERO]?.skills??[]
 const def=id=>source().find(s=>s.id===id)

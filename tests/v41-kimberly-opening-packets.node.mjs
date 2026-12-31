@@ -6,7 +6,11 @@ import { compareOpening, learnedReceipt, nativeOpening, nativeOpeningAsync, open
 test('checked-in learned row mixes declaration cardinality with an individual packet statistic', () => {
   const {normal,barrage,timer,unlearnedSiblings,rawCounterAtBuiltin} = learnedReceipt()
   assert.deepEqual(normal.heroes,[50009])
-  assert.equal(normal.positiveTargetEntries,normal.damagingDeclarations)
+  // The two counts coincided in the published row. castsWithDamage is now the counter-isolated
+  // 147-report count (1672); hits stays the published pool count over every cast (1027), so the
+  // checked-in row mixes the two pools and the numbers no longer agree.
+  assert.equal(normal.positiveTargetEntries,1027)
+  assert.equal(normal.damagingDeclarations,1672)
   assert.equal(barrage.declarations,152)
   assert.deepEqual(barrage.declaredTargetCounts,{0:2,1:150})
   assert.equal(barrage.damagingDeclarations,141)

@@ -23,7 +23,7 @@ for(const id of [500740,500741,500742,500743,500744,500745]){
  const r=rowOf(id)
  TIERS[r.s??0]={rank:r.nr,parent:id,lv:r.ml,ml:r.ml,dr:r.dr}
 }
-const FIVE_DR=rowOf(FIVE).dr,FIVE_RATIO=0.7701591153187067
+const FIVE_DR=rowOf(FIVE).dr,FIVE_RATIO=0.6790997096093108
 const near=(a,b)=>Math.abs(a-b)<=1e-12
 function fixture({side=0,star=0,level=null,rank=null,rows=null,slot=3,ew=1,heroLevel=150}={}){
  const t=TIERS[star]
@@ -66,8 +66,8 @@ test('declared dictionary rows give real tiers; 500745 is the fitted donor',()=>
  assert.equal(TIERS[5].parent,FIVE);assert.equal(TIERS[5].rank,26);assert.equal(TIERS[5].lv,30);assert.equal(TIERS[5].ml,30)
  const measured=skillOf(FIVE)
  assert.deepEqual(measured.heroes,[HERO])
- assert.equal(measured.damageOverAttack.n,380)
- assert.equal(measured.damageOverAttack.median,0.9312)
+ assert.equal(measured.damageOverAttack.n,926)
+ assert.equal(measured.damageOverAttack.median,0.8211)
  const donor=loadoutOf({id:HERO,skills:[{skillId:FIVE,skillLv:30}]})[0]
  assert.equal(donor.id,FIVE);assert.equal(donor.ratio,FIVE_RATIO)
  assert.equal(donor.at,1350);assert.equal(donor.every,1350);assert.equal(donor.enemyCount,1)
@@ -115,7 +115,7 @@ for(const star of [0,1,2,3,4]) test('tier '+star+': real rank, declared 1350 ms 
  assert.equal(rc.parentScheduled,true)
  assert.equal(rc.evidence,'skill-table-estimate');assert.equal(rc.reportVerified,false)
  assert.equal(rc.sourceVersion,'1.0.328')
- assert.match(rc.sourceNote,/fitted 5-star 500745 ratio 0\.7701591153187067/)
+ assert.match(rc.sourceNote,/fitted 5-star 500745 ratio 0\.6790997096093108/)
  assert.match(rc.sourceNote,/Target selection inherits the fitted five-star 500745 target rule \(odd 1 \/ even 2, fitted accuracy 0\.934\) and its slot\/Gorilla weights and buff state, and was not separately validated for lower stars/)
  assert.match(rc.sourceNote,/Not independently cross-checked against the 1\.0\.328 tables_lua archive/)
  assert.match(rc.sourceNote,/Skill-table estimate, not report-confirmed/)

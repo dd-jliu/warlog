@@ -9,9 +9,10 @@
 // inherits the fitted five-star 501345 slot/Gorilla weights and buff state
 // (rule stays null); lower-star target selection was not separately validated
 // and neither the source front priority nor the Fury 501330 marker is modeled.
-// The donor's own V4 opening clock (first cast 1000 ms) is not inherited: the
-// unmeasured rows take their declared source clock, 1350 ms first and 1350 ms
-// repeat, which is also the measured 501345 firstCastMs. No child skill, buff
+// The donor's own V4 opening clock is its fitted intervalMs, 1350 ms since the
+// counter refit (it was 1000 ms), which is the declared source clock the
+// unmeasured rows take: 1350 ms first and 1350 ms repeat, also the measured
+// 501345 firstCastMs. No child skill, buff
 // or marker is projected. Five-star 501345, V4 and Fit are unchanged.
 import {heroSkills} from './dict/heroskills.js'
 import {heroes} from './dict/heroes.js'
@@ -21,7 +22,7 @@ import {loadoutOf} from './sim4.js'
 import {lowStarActorOK,lowStarCarryRows,lowStarParentRow,exactFactor,exactRatio,fixedReferenceDisclosure} from './sim41-low-star-guards.js'
 
 const HERO=50013,KIND='mcgregor-low-star-normal',STAR_GROUP=501340,FIVE=501345,FIVE_DR=3.7
-const FIVE_RATIO=0.8812374683918379
+const FIVE_RATIO=0.6519884180315648
 const LOW_STARS={
  501340:{star:0,nr:1,ml:1,dr:1},
  501341:{star:1,nr:6,ml:1,dr:1.3},
@@ -29,7 +30,7 @@ const LOW_STARS={
  501343:{star:3,nr:16,ml:10,dr:2.2},
  501344:{star:4,nr:21,ml:20,dr:2.85},
 }
-const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted 5-star 501345 ratio 0.8812374683918379 * (declared dr / 5-star dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 501340-501344, 1350 ms source clock. Star tiers replace, never add. Target selection inherits the fitted five-star 501345 slot/Gorilla weights and buff state (rule null) and was not separately validated for lower stars; the source front priority and the Fury 501330 marker on the hit enemy are not modeled. The donor 501345 V4 opening clock (first cast 1000 ms) is not inherited: the unmeasured rows use their declared source clock, 1350 ms first and 1350 ms repeat, which equals the measured 501345 firstCastMs. Carried 501340-501344 implies EW1..EW29: EW1 replaces base 501300 with the 501340 family and EW30 replaces 501340 with the 501370 family. No child skill, buff or marker is projected. Not independently cross-checked against the 1.0.328 tables_lua archive. Skill-table estimate, not report-confirmed.'
+const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted 5-star 501345 ratio 0.6519884180315648 * (declared dr / 5-star dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 501340-501344, 1350 ms source clock. Star tiers replace, never add. Target selection inherits the fitted five-star 501345 slot/Gorilla weights and buff state (rule null) and was not separately validated for lower stars; the source front priority and the Fury 501330 marker on the hit enemy are not modeled. The donor 501345 V4 opening clock (first cast 1350 ms, its fitted intervalMs) equals the declared source clock the unmeasured rows use, 1350 ms first and 1350 ms repeat, which is also the measured 501345 firstCastMs. Carried 501340-501344 implies EW1..EW29: EW1 replaces base 501300 with the 501340 family and EW30 replaces 501340 with the 501370 family. No child skill, buff or marker is projected. Not independently cross-checked against the 1.0.328 tables_lua archive. Skill-table estimate, not report-confirmed.'
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 const source=()=>heroSkills[HERO]?.skills??[]
 const def=id=>source().find(s=>s.id===id)
@@ -87,7 +88,7 @@ export function projectV41McGregorLowStar(rawHero,unit,index){
  if(donor?.id!==FIVE||donor.ratio!==FIVE_RATIO||donor.enemyCount!==1||donor.rule!==null||
     donor.shield!==null||donor.buffs?.length!==0||!Object.values(donor.slots??{}).some(v=>v>0)||
     !(donor.state?.dealt>0)||!(donor.state?.taken>0)||!(donor.state?.staticDealt>0)||
-    !(donor.state?.countered>=0)||donor.at!==1000||donor.every!==1350)
+    !(donor.state?.countered>=0)||donor.at!==1350||donor.every!==1350)
   return unchangedMcGregor(unit,'unverified-mcgregor-low-star-donor')
  const factor=mcgregorLowStarFactor(parentRow.skillId)
  const ratio=factor===null?NaN:donor.ratio*factor

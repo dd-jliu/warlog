@@ -41,7 +41,7 @@ test('each exact base Cannon Fire rank is unscheduled in V4 and projected table-
     assert.deepEqual([receipt.skillId, receipt.star, receipt.skillLv, receipt.weapon, receipt.clockMs,
       receipt.evidence, receipt.reportVerified, receipt.sourceVersion],
       [id, star, cap, 0, 1600, 'skill-table-estimate', false, '1.0.328'])
-    assert.equal(receipt.damageRatio, 1.2207 * (row.dr / 3.7))
+    assert.equal(receipt.damageRatio, 0.9628 * (row.dr / 3.7))
     // Buffs-off keeps the stock forecast.
     assert.deepEqual(simulate4WithEngine(a, defend, { ...model, buffs: 0 }, 1, { engineVersion: 'v4.1', trace: true })
       .engineExperiment.applied.filter(isMurphyBaseNormalLowStarReceipt), [])

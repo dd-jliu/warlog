@@ -37,7 +37,7 @@ test('result separates simulated duration, model ID, estimate caveat and experim
 
 test('only known opening attack receipts are described as opening rules',()=>{
   const base={side:0,slot:1,heroId:50017,skillId:501755,stockFirstMs:675,firstMs:1650,repeatMs:1350}
-  const mc={...base,side:1,slot:5,heroId:50013,skillId:501345,stockFirstMs:1000,firstMs:1350}
+  const mc={...base,side:1,slot:5,heroId:50013,skillId:501345,stockFirstMs:1350,firstMs:1350}
   for(const row of [base,mc,{...base,basis:'assumed-no-opening-75650'},{...mc,evidence:'opening-speed-assumption'}])
     assert.equal(isSimulatorOpeningClock(row),true)
   for(const row of [null,{},'unknown',{...base,kind:'future-stack'},{...base,side:2},{...base,slot:0},{...mc,skillId:501755},{...base,stockFirstMs:1650},{...base,firstMs:1000},{...base,repeatMs:null}])

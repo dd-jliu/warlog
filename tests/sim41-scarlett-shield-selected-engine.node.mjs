@@ -28,7 +28,7 @@ test('the real selected-lineup path expires the shield independently of report I
  assert.deepEqual(view(next),old)
  assert.deepEqual(next.trace.map(timing),old.trace.map(timing))
  assert.deepEqual(next.trace.filter(e=>e.heroId===50026).map(e=>e.t),[9090])
- assert.equal(old.trace.find(e=>e.hp[0][0]===0).t,13050)
+ assert.equal(old.trace.find(e=>e.hp[0][0]===0).t,17400)
  const noShield={...model,shields:0}
  const off=simulate4WithEngine(a,b,noShield,1,opt)
  assert.deepEqual(off.engineExperiment.applied,[])

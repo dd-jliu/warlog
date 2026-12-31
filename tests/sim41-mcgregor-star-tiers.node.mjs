@@ -13,7 +13,7 @@ import {skillName} from '../src/dict/skillnames.js'
 import {hasMcGregorFittedDamageModel,isMcGregorLowStarReceipt,mcgregorLowStarNotes,mcgregorLowStarFactor,projectV41McGregorLowStar} from '../src/sim41-mcgregor-low-star.js'
 import {simulationScheduleStatus,v41McGregorLowStarNotes} from '../src/sim41-basic-star-output.js'
 
-const HERO=50013,FIVE=501345,FIVE_DR=3.7,FIVE_RATIO=0.8812374683918379
+const HERO=50013,FIVE=501345,FIVE_DR=3.7,FIVE_RATIO=0.6519884180315648
 const ids=[50009,50022,50021,50014,50010,50016,50017,50014,50012,50008]
 const model={...builtinModel4,buffs:1,shields:0,counter:0,defScale:0,scale:0,spread:0,seed:11,cap:78}
 // Tier table comes from the real dictionary rows, not from memory: declared
@@ -73,13 +73,13 @@ test('declared dictionary rows give real tiers; 501345 is the fitted donor; no l
  assert.equal(skillName(501342,'zh'),'陷阵之志')
  const measured=skillOf(FIVE)
  assert.deepEqual(measured.heroes,[HERO])
- assert.equal(measured.intervalMs,1000)
+ assert.equal(measured.intervalMs,1350)
  assert.equal(measured.firstCastMs,1350)
- assert.equal(measured.damageOverAttack.n,100)
- assert.equal(measured.damageOverAttack.median,0.9414)
+ assert.equal(measured.damageOverAttack.n,754)
+ assert.equal(measured.damageOverAttack.median,0.6965)
  const donor=loadoutOf({id:HERO,skills:[{skillId:FIVE,skillLv:30}]})[0]
  assert.equal(donor.id,FIVE);assert.equal(donor.ratio,FIVE_RATIO)
- assert.equal(donor.at,1000);assert.equal(donor.every,1350);assert.equal(donor.enemyCount,1)
+ assert.equal(donor.at,1350);assert.equal(donor.every,1350);assert.equal(donor.enemyCount,1)
  assert.equal(donor.rule,null)
  assert.equal(donor.shield,null);assert.deepEqual(donor.buffs,[])
  assert.deepEqual(donor.slots,{1:36,2:32,3:16,4:25,5:5});assert.equal(donor.gorilla,33)
@@ -130,7 +130,7 @@ test('every lower-star tier projects on both sides, casts with damage at the dec
   assert.equal(isMcGregorLowStarReceipt({...rc,side}),true)
   const ev=events(res,t.parent,side)
   assert.ok(ev.some(e=>e.hits.some(h=>h.damage>0)),[t.parent,side].join(':'))
-  assert.equal(ev[0].t,1350,'declared source clock, not the donor 1000 ms opening')
+  assert.equal(ev[0].t,1350,'declared source clock, which is also the donor 1350 ms opening')
   const stock=simulate4WithEngine(...f.p,model,1,{engineVersion:'v4',trace:true})
   assert.equal(events(stock,t.parent,side).length,0)
   assert.ok(!stock.engineExperiment?.applied?.some(x=>x.kind==='mcgregor-low-star-normal'))

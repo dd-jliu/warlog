@@ -20,7 +20,7 @@ import {projectV41MarshallBaseNormalLowStar,isMarshallBaseNormalLowStarReceipt,
 import {v41MarshallBaseNormalLowStarNotes,simulationScheduleStatus} from '../src/sim41-basic-star-output.js'
 import {simulationRulePresentation} from '../src/simulator-rule-notes.js'
 
-const HERO=50008,DONOR=500845,FIVE=500805,FIVE_DR=3.7,FIVE_RATIO=1.1726,CLOCK_MS=1250
+const HERO=50008,DONOR=500845,FIVE=500805,FIVE_DR=3.7,FIVE_RATIO=1.255,CLOCK_MS=1250
 const rowOf=id=>heroSkills[HERO].skills.find(s=>s.id===id)
 const TIERS=[500800,500801,500802,500803,500804].map(id=>rowOf(id))
 const hero=(skills=[],fields={})=>({id:HERO,unitType:1,hp:100_000_000,soldiers:100,gear:[],level:150,
@@ -59,8 +59,8 @@ test('the declared dictionary rows match the pinned source for 500800-500805; 50
   assert.equal(skillLevels[DONOR],undefined,'the donor ratio is level-invariant by source')
   const donor=skillOf(DONOR)
   assert.deepEqual(donor.heroes,[HERO]);assert.equal(donor.intervalMs,CLOCK_MS);assert.equal(donor.firstCastMs,CLOCK_MS)
-  assert.equal(donor.burst,1);assert.equal(donor.castsWithDamage,927)
-  assert.equal(donor.damageOverAttack.median,FIVE_RATIO);assert.equal(donor.damageOverAttack.n,679)
+  assert.equal(donor.burst,1);assert.equal(donor.castsWithDamage,1826)
+  assert.equal(donor.damageOverAttack.median,FIVE_RATIO);assert.equal(donor.damageOverAttack.n,1295)
   assert.deepEqual(donor.targetRule,{name:'own slot',accuracy:0.825,n:1017})
   assert.deepEqual(donor.buffs,{})
   assert.deepEqual(donor.enemySlots,{1:103,2:164,3:194,4:213,5:343,gorilla:27})
@@ -308,9 +308,9 @@ test('receipt validation rejects tampered math; the trilingual notes disclose th
     const [note]=marshallBaseNormalLowStarNotes([rc,{...rc,side:3},{...rc,skillId:FIVE}],lang)
     assert.ok(note.startsWith('A '+(heroes[HERO][lang]??heroes[HERO].name)+' · '),lang)
     assert.match(note,{en:/77\.03% of the donor damage ratio/,de:/77\.03 % des Donor-Schadensverhältnisses/,zh:/donor 伤害系数的77\.03%/}[lang])
-    assert.match(note,{en:/fitted EW five-star 500845 ratio 1\.1726 scaled by declared dr \/ 3\.7 on the declared 1250 ms source clock/,
-      de:/angepasste EW-5-Sterne-Verhältnis 1\.1726 von 500845, skaliert mit deklariertem dr \/ 3\.7 auf dem deklarierten Quell-Takt von 1250 ms/,
-      zh:/EW 五星 500845 的拟合值 1\.1726，按声明 dr \/ 3\.7 缩放，使用声明的 1250 ms 源表时钟/}[lang])
+    assert.match(note,{en:/fitted EW five-star 500845 ratio 1\.255 scaled by declared dr \/ 3\.7 on the declared 1250 ms source clock/,
+      de:/angepasste EW-5-Sterne-Verhältnis 1\.255 von 500845, skaliert mit deklariertem dr \/ 3\.7 auf dem deklarierten Quell-Takt von 1250 ms/,
+      zh:/EW 五星 500845 的拟合值 1\.255，按声明 dr \/ 3\.7 缩放，使用声明的 1250 ms 源表时钟/}[lang])
     assert.match(note,{en:/inherited from the EW donor and was not validated for the base rows/,
       de:/stammt vom Donor und wurde für die Basiszeilen nicht validiert/,
       zh:/取自 EW donor，未针对基础行验证/}[lang])

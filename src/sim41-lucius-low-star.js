@@ -16,7 +16,7 @@ import {loadoutOf} from './sim4.js'
 import {lowStarActorOK,lowStarCarryRows,lowStarParentRow,exactFactor,exactRatio,fixedReferenceDisclosure} from './sim41-low-star-guards.js'
 
 const HERO=50021,KIND='lucius-low-star-normal',STAR_GROUP=502140,FIVE=502145,FIVE_DR=3.7
-const FIVE_RATIO=0.5401745763361471
+const FIVE_RATIO=0.437130153305385
 const LOW_STARS={
  502140:{star:0,nr:1,ml:1,dr:1},
  502141:{star:1,nr:6,ml:1,dr:1.3},
@@ -24,7 +24,7 @@ const LOW_STARS={
  502143:{star:3,nr:16,ml:10,dr:2.2},
  502144:{star:4,nr:21,ml:20,dr:2.85},
 }
-const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted 5-star 502145 ratio 0.5401745763361471 * (declared dr / 5-star dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 502140-502144, 1000 ms source clock. Star tiers replace, never add. Target selection inherits the fitted five-star 502145 slot/Gorilla weights and buff state (rule null: fitted target-rule accuracy 0.593 is below the 0.9 threshold) and was not separately validated for lower stars. Carried 502140-502144 implies EW1 or higher: EW1 replaces base 502100 with the 502140 family, and all 30 reverse lw_hero_unique_weapon rows for hero 50021 list 502140 from EW1. No child skill, buff or marker is projected; the 502180/502190 aid shield is not extended to low-star parents. Not independently cross-checked against the 1.0.328 tables_lua archive. Skill-table estimate, not report-confirmed.'
+const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted 5-star 502145 ratio 0.437130153305385 * (declared dr / 5-star dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 502140-502144, 1000 ms source clock. Star tiers replace, never add. Target selection inherits the fitted five-star 502145 slot/Gorilla weights and buff state (rule null: fitted target-rule accuracy 0.593 is below the 0.9 threshold) and was not separately validated for lower stars. Carried 502140-502144 implies EW1 or higher: EW1 replaces base 502100 with the 502140 family, and all 30 reverse lw_hero_unique_weapon rows for hero 50021 list 502140 from EW1. No child skill, buff or marker is projected; the 502180/502190 aid shield is not extended to low-star parents. Not independently cross-checked against the 1.0.328 tables_lua archive. Skill-table estimate, not report-confirmed.'
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 const source=()=>heroSkills[HERO]?.skills??[]
 const def=id=>source().find(s=>s.id===id)

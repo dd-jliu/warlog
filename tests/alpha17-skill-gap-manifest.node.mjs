@@ -70,7 +70,7 @@ test('manifest facts match the reviewed exact variant assessments',()=>{
    variants:g.variants.map(({names,...variant})=>variant),
    assessment:g.assessment.map(({scope,reason,next,...entry})=>entry)}))}
  assert.equal(createHash('sha256').update(JSON.stringify(facts)).digest('hex'),
-   'bfe9451ff65710ca037c41c586f4f4721c5f2663890e2b2a79235138a18337f7')
+   '4df1c9b0c1c753169dc17c21e3272b3bc7dc0119e682e57a1b705321514d2e70')
 })
 
 test('generated documents use English display names and no Han-script prose',()=>{

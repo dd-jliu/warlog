@@ -23,7 +23,7 @@ const LOW_STARS={
  500904:{star:4,nr:21,ml:20,dr:2.85},
  500905:{star:5,nr:26,ml:30,dr:3.7},
 }
-const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted EW five-star 500945 ratio 1.0887 * (declared dr / donor dr 3.7); declared dr 1/1.3/1.7/2.2/2.85/3.7 for 500900-500905, 1550 ms source clock. Star tiers replace, never add. Target selection inherits the fitted EW five-star 500945 slot/Gorilla weights and buff state (rule null: fitted target-rule accuracy below the 0.9 threshold) and was not separately validated for base or lower stars. Base 500900 family is the original normal; EW 500940 replaces it when equipped. No child skill, buff or marker is projected. Not independently cross-checked against the 1.0.328 tables_lua archive. Skill-table estimate, not report-confirmed.'
+const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted EW five-star 500945 ratio 1.1058 * (declared dr / donor dr 3.7); declared dr 1/1.3/1.7/2.2/2.85/3.7 for 500900-500905, 1550 ms source clock. Star tiers replace, never add. Target selection inherits the fitted EW five-star 500945 slot/Gorilla weights and buff state (rule null: fitted target-rule accuracy below the 0.9 threshold) and was not separately validated for base or lower stars. Base 500900 family is the original normal; EW 500940 replaces it when equipped. No child skill, buff or marker is projected. Not independently cross-checked against the 1.0.328 tables_lua archive. Skill-table estimate, not report-confirmed.'
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 const source=()=>heroSkills[HERO]?.skills??[]
 const def=id=>source().find(s=>s.id===id)
@@ -77,7 +77,7 @@ export function projectV41KimberlyLowStar(rawHero,unit,index){
   const k=known.get(s?.id);return s?.id===DONOR||(k&&k.g===STAR_GROUP)
  }))return unchangedKimberly(unit,'kimberly-low-star-parent-already-scheduled')
  const donor=loadoutOf({id:HERO,skills:[{skillId:DONOR,skillLv:30}]})[0]
- const DONOR_RATIO=1.0887
+ const DONOR_RATIO=1.1058
  if(donor?.id!==DONOR||donor.ratio!==DONOR_RATIO||donor.enemyCount!==1||donor.rule!==null||
     donor.shield!==null||donor.buffs?.length!==0||!Object.values(donor.slots??{}).some(v=>v>0)||
     !(donor.state?.dealt>0)||!(donor.state?.taken>0)||!(donor.state?.staticDealt>0)||
@@ -102,8 +102,8 @@ export const isKimberlyLowStarReceipt=x=>x?.kind===KIND&&x.heroId===HERO&&
  Number.isInteger(x.skillLv)&&x.skillLv>=1&&x.skillLv<=LOW_STARS[x.skillId].ml&&
  Number.isInteger(x.weapon)&&x.weapon>=1&&x.weapon<=30&&
  exactFactor(x.damageRatioFactor,LOW_STARS[x.skillId].dr/DONOR_DR)&&
- exactRatio(x.damageRatio,1.0887,x.damageRatioFactor)&&
- x.donorRatio===1.0887&&x.clockMs===1550&&
+ exactRatio(x.damageRatio,1.1058,x.damageRatioFactor)&&
+ x.donorRatio===1.1058&&x.clockMs===1550&&
  x.parentScheduled===true&&x.evidence==='skill-table-estimate'&&x.reportVerified===false&&
  x.sourceVersion==='1.0.328'&&x.sourceNote===SOURCE_NOTE
 export function kimberlyLowStarNotes(xs,lang){

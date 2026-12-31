@@ -48,7 +48,7 @@ test('saved lineup only admits explicitly labelled, positive typed EW1–29 for 
   assert.equal(sides[0].heroes[3].wp, 650000)
   assert.deepEqual(prepare(sides), [])
   assert.deepEqual(prepare(sides, saved), [{
-    side: 0, slot: 4, heroId: 50013, skillId: 501345, stockFirstMs: 1000, firstMs: 1350,
+    side: 0, slot: 4, heroId: 50013, skillId: 501345, stockFirstMs: 1350, firstMs: 1350,
     repeatMs: 1350, weaponLevel: 20, evidence: 'saved-opening-assumption'
   }])
   for (const weapon of [undefined, 0, 30, 31, 1.5, '20']) {
@@ -74,7 +74,7 @@ test('verified original parser stage binds across simulation sides without readi
   const swapped = [sides[1], sides[0]]
   const opened = { openedReports: [r, null], allowOpeningSpeedAssumption: true }
   assert.deepEqual(prepare(swapped, opened), [{
-    side: 0, slot: 3, heroId: 50013, skillId: 501345, stockFirstMs: 1000, firstMs: 1350,
+    side: 0, slot: 3, heroId: 50013, skillId: 501345, stockFirstMs: 1350, firstMs: 1350,
     repeatMs: 1350, weaponLevel: 19, evidence: 'opening-speed-assumption', mode: 8
   }])
   assert.deepEqual(prepare(swapped, { ...opened, allowOpeningSpeedAssumption: false }), [])
@@ -109,9 +109,9 @@ test('keeps competing carries, missing/explicit speed fields, nonregular and cha
   }
   const baseline = sides.map(lineUp4)
   const exact = baseline[0][3].skills.find(s => s.id === 501345)
-  assert.deepEqual([exact.at, exact.every], [1000, 1350])
+  assert.deepEqual([exact.at, exact.every], [1350, 1350])
   assert.equal(mcgregorV41ClockChanges(sides, baseline, saved).length, 1)
-  assert.deepEqual([exact.at, exact.every], [1000, 1350])
+  assert.deepEqual([exact.at, exact.every], [1350, 1350])
   exact.at = 1300
   assert.deepEqual(mcgregorV41ClockChanges(sides, baseline, saved), [])
 })

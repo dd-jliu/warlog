@@ -59,7 +59,7 @@ const clocks=r=>(r.trace??[]).filter(e=>e.skillId===SKILL).map(e=>[e.slot,e.t])
 const approved=r=>r.engineExperiment.applied.filter(isMcgregorEw30FirstNormal)
 const run=(pair,extra={},params=model)=>simulate4WithEngine(...pair,params,1,{...opts,...extra})
 
-test('verified formation slot 3 and skill slot 1: actual 1000/2350/3700 becomes 1350/2700/4050, 1350 remains the interval',async()=>{
+test('verified formation slot 3 and skill slot 1: actual 1800/3150/4500 becomes 1350/2700/4050, 1350 remains the interval',async()=>{
  for(const side of [0,1])for(const selectedSide of [0,1])for(const seed of [1397,2137]){
   const {pair,plain,bytes}=scenario({side})
   if(selectedSide===1)pair.reverse()
@@ -76,7 +76,7 @@ test('verified formation slot 3 and skill slot 1: actual 1000/2350/3700 becomes 
   const current={...opts,openedReports:normalReports,mcgregorEw30OpenedReports:dedicated}
   const baseline=run(pair,{openedReports:normalReports},params)
   const after=run(pair,current,params)
-  assert.deepEqual(clocks(baseline),[[3,1000],[3,2350],[3,3700]])
+  assert.deepEqual(clocks(baseline),[[3,1800],[3,3150],[3,4500]])
   assert.deepEqual(clocks(after),[[3,1350],[3,2700],[3,4050]])
   const [detail]=approved(after)
   assert.deepEqual([detail.side,detail.slot,detail.repeatMs,detail.rank],[selectedSide,3,1350,26])
@@ -187,7 +187,7 @@ test('a modeled attack-speed writer on either side or support vetoes only the EW
  deny((s,b,normal,p)=>{p[0][0].skills.push({...s,buffs:[{...b,effects:new Map([[75750,.25]])}]})})
  deny((s,b,normal,p)=>{p[1][0].skills.push({...s})})
  deny((s,b,normal,p)=>{p[0][2].skills.push({...s})})
- assert.equal(l[0][2].skills.find(s=>s.id===SKILL).at,1000,'observing changes does not mutate native input')
+ assert.equal(l[0][2].skills.find(s=>s.id===SKILL).at,1800,'observing changes does not mutate native input')
 })
 
 test('full selected output matches independently prepared only-at change in a fixed living-roster prefix',()=>{
@@ -201,6 +201,6 @@ test('full selected output matches independently prepared only-at change in a fi
  const {engineExperiment,...actual}=after
  assert.deepEqual(actual,exact)
  const native=mc.skills.find(s=>s.id===SKILL), next=expected.skills.find(s=>s.id===SKILL)
- assert.deepEqual({...next,at:1000},native)
+ assert.deepEqual({...next,at:1800},native)
  for(const key of ['slots','state','buffs'])assert.equal(native[key],next[key])
 })

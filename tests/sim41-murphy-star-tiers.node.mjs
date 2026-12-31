@@ -27,7 +27,7 @@ for(const id of [500640,500641,500642,500643,500644,500645]){
  const r=rowOf(id)
  TIERS[r.s??0]={rank:r.nr,parent:id,lv:r.ml,ml:r.ml,dr:r.dr}
 }
-const FIVE_DR=rowOf(FIVE).dr,FIVE_RATIO=1.2207
+const FIVE_DR=rowOf(FIVE).dr,FIVE_RATIO=0.9628
 const near=(a,b)=>Math.abs(a-b)<=1e-12
 function fixture({side=0,star=0,level=null,rank=null,rows=null,slot=3,ew=1,heroLevel=150}={}){
  const t=TIERS[star]
@@ -77,8 +77,8 @@ test('declared dictionary rows give real tiers; 500645 is the fitted donor; 5006
  const measured=skillOf(FIVE)
  assert.deepEqual(measured.heroes,[HERO])
  assert.equal(measured.intervalMs,1600)
- assert.equal(measured.damageOverAttack.n,729)
- assert.equal(measured.damageOverAttack.median,1.2207)
+ assert.equal(measured.damageOverAttack.n,1581)
+ assert.equal(measured.damageOverAttack.median,0.9628)
  assert.deepEqual(measured.targetRule,{name:'left 3 -> 1, right 2 -> 2',accuracy:0.67,n:698})
  const donor=loadoutOf({id:HERO,skills:[{skillId:FIVE,skillLv:30}]})[0]
  assert.equal(donor.id,FIVE);assert.equal(donor.ratio,FIVE_RATIO)
@@ -169,7 +169,7 @@ for(const star of [0,1,2,3,4]) test('tier '+star+': real rank, declared 1600 ms 
  assert.equal(rc.parentScheduled,true)
  assert.equal(rc.evidence,'skill-table-estimate');assert.equal(rc.reportVerified,false)
  assert.equal(rc.sourceVersion,'1.0.328')
- assert.match(rc.sourceNote,/fitted 5-star 500645 ratio 1\.2207/)
+ assert.match(rc.sourceNote,/fitted 5-star 500645 ratio 0\.9628/)
  assert.match(rc.sourceNote,/Target selection inherits the fitted five-star 500645 slot\/Gorilla weights and buff state \(rule null: fitted target-rule accuracy 0\.67 is below the 0\.9 threshold\) and was not separately validated for lower stars/)
  assert.match(rc.sourceNote,/EW1 replaces base 500600 with the 500640 family, and all 30 reverse lw_hero_unique_weapon rows for hero 50006 list 500640 from EW1/)
  assert.match(rc.sourceNote,/500640 buff key in the 500660\/500661 skill-model buff maps has no damageOverAttack and is not a fitted model/)

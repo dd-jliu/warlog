@@ -27,7 +27,7 @@ for(const id of [502140,502141,502142,502143,502144,502145]){
  const r=rowOf(id)
  TIERS[r.s??0]={rank:r.nr,parent:id,lv:r.ml,ml:r.ml,dr:r.dr}
 }
-const FIVE_DR=rowOf(FIVE).dr,FIVE_RATIO=0.5401745763361471
+const FIVE_DR=rowOf(FIVE).dr,FIVE_RATIO=0.437130153305385
 const near=(a,b)=>Math.abs(a-b)<=1e-12
 function fixture({side=0,star=2,level=null,rank=null,rows=null,slot=3,ew=1,heroLevel=150}={}){
  const t=TIERS[star]
@@ -76,8 +76,8 @@ test('declared dictionary rows give real tiers; 502145 is the fitted donor',()=>
  const measured=skillOf(FIVE)
  assert.deepEqual(measured.heroes,[HERO])
  assert.equal(measured.intervalMs,1000)
- assert.equal(measured.damageOverAttack.n,1826)
- assert.equal(measured.damageOverAttack.median,0.7014)
+ assert.equal(measured.damageOverAttack.n,4547)
+ assert.equal(measured.damageOverAttack.median,0.5676)
  assert.deepEqual(measured.targetRule,{name:'odd 1 / even 2',accuracy:0.593,n:1884})
  const donor=loadoutOf({id:HERO,skills:[{skillId:FIVE,skillLv:30}]})[0]
  assert.equal(donor.id,FIVE);assert.equal(donor.ratio,FIVE_RATIO)
@@ -128,7 +128,7 @@ for(const star of [0,1,2,3,4]) test('tier '+star+': real rank, declared 1000 ms 
  assert.equal(rc.parentScheduled,true)
  assert.equal(rc.evidence,'skill-table-estimate');assert.equal(rc.reportVerified,false)
  assert.equal(rc.sourceVersion,'1.0.328')
- assert.match(rc.sourceNote,/fitted 5-star 502145 ratio 0\.5401745763361471/)
+ assert.match(rc.sourceNote,/fitted 5-star 502145 ratio 0\.437130153305385/)
  assert.match(rc.sourceNote,/Target selection inherits the fitted five-star 502145 slot\/Gorilla weights and buff state \(rule null: fitted target-rule accuracy 0\.593 is below the 0\.9 threshold\) and was not separately validated for lower stars/)
  assert.match(rc.sourceNote,/EW1 replaces base 502100 with the 502140 family, and all 30 reverse lw_hero_unique_weapon rows for hero 50021 list 502140 from EW1/)
  assert.match(rc.sourceNote,/No child skill, buff or marker is projected; the 502180\/502190 aid shield is not extended to low-star parents/)
@@ -581,5 +581,5 @@ test('low-star guard: four-star estimate is disclosed as a fixed reference, not 
   }
  }
  assert.equal(new Set(ratios).size,1)
- assert.ok(Math.abs(ratios[0]-0.41608042)<1e-7,ratios[0])
+ assert.ok(Math.abs(ratios[0]-0.33670836)<1e-7,ratios[0])
 })

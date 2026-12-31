@@ -107,7 +107,7 @@ test('native hits isolate exact aid expiry, HP debit and a separate surviving sh
 })
 
 test('public Alpha applies the aid-only rule and V4, disabled shields and async selection keep their boundaries',async()=>{
-  const a={heroes:[lucius({hp:9400,effects:[{effectId:50015,value:8630}]}),hero(50007)]}
+  const a={heroes:[lucius({hp:9600,effects:[{effectId:50015,value:8630}]}),hero(50007)]}
   const b={heroes:[hero(50015,[sk(501545,1,30)],{hp:1e9,weapon:30})]}
   const plainAlpha=nativeAlpha(a,b,model,1,{trace:true})
   const [la,lb]=[a,b].map(lineUp4)

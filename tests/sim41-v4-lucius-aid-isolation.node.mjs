@@ -18,7 +18,7 @@ const cases=[
   {id:502190, marker:502123, horizon:3000, weapon:30, attack:8630, level:40},
 ]
 const fixture=({id,weapon,attack,level})=>[
-  {heroes:[hero(50021,[sk(502145,1,level),sk(id,2,1)],{weapon,hp:9400,effects:[{effectId:50015,value:attack}]}),hero(50007)]},
+  {heroes:[hero(50021,[sk(502145,1,level),sk(id,2,1)],{weapon,hp:9600,effects:[{effectId:50015,value:attack}]}),hero(50007)]},
   {heroes:[hero(50015,[sk(501545,1,30)],{hp:1e9,weapon:30})]},
 ]
 const model={...builtinModel4,buffs:0,counter:0,defScale:0,scale:0,spread:0,cap:5.5,seed:6,shields:1}
@@ -42,7 +42,7 @@ for(const cfg of cases) test('V4 and Alpha share the fitted 3s aid horizon: '+cf
   assert.deepEqual(stock.trace.filter(e=>e.skillId===cfg.id).map(e=>e.t),[2000])
   assert.deepEqual(alpha.trace.filter(e=>e.skillId===cfg.id).map(e=>e.t),[2000])
   const p=hit(stock,5400,2), q=hit(alpha,5400,2)
-  close(p.damage,9215.41790769484)
+  close(p.damage,9438.817509745528)
   assert.equal(p.damage,q.damage)
   // The shield is gone by 5400 ms in both engines, so neither absorbs anything.
   assert.equal(p.absorbed,0)

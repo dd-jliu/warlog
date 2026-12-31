@@ -7,7 +7,7 @@ import { skillOf } from './skillmodel.js'
 import { openedClockCandidates } from './sim41-opened-report.js'
 
 const HERO = 50013, SKILL = 501345
-const CLOCK = Object.freeze({ heroId: HERO, skillId: SKILL, stockFirstMs: 1000, firstMs: 1350, repeatMs: 1350 })
+const CLOCK = Object.freeze({ heroId: HERO, skillId: SKILL, stockFirstMs: 1350, firstMs: 1350, repeatMs: 1350 })
 const integer = n => Number.isSafeInteger(n)
 const catalog = heroSkills[HERO]?.skills ?? []
 const normals = catalog.filter(s => s.na === 1 && (s.tt == null || s.tt === 0) &&

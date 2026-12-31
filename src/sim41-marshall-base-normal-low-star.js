@@ -25,7 +25,7 @@ import {lowStarActorOK,lowStarCarryRows,lowStarParentRow,exactFactor,exactRatio,
 
 const HERO=50008,KIND='marshall-base-normal-low-star',STAR_GROUP=500800,FIVE=500805,DONOR=500845,FIVE_DR=3.7
 const REPLACED_GROUP=500840
-const FIVE_RATIO=1.1726
+const FIVE_RATIO=1.255
 const CLOCK_MS=1250
 // The compiled donor buff state the projected row copies verbatim. loadoutOf
 // builds it from the donor fit's buffState (dealt, taken) and from the static
@@ -41,7 +41,7 @@ const LOW_STARS={
   500803:{star:3,nr:16,ml:10,dr:2.2},
   500804:{star:4,nr:21,ml:20,dr:2.85},
 }
-const SOURCE_NOTE='V4.1 table projection of Marshall base Triad Harmony rows 500800-500804: lower-star ratio = fitted EW 5-star donor 500845 ratio 1.1726 * (declared dr / donor dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 500800-500804, 1250 ms source clock for the first cast and every repeat. Star tiers replace, never add. Target selection inherits the fitted donor 500845 slot/Gorilla weights and buff state (rule null: fitted target-rule accuracy 0.825 is below the 0.9 threshold); that recipient distribution is inherited from the EW donor and was not validated for the base rows, and no base native positive cohort exists. The donor row declares dt 1 and dp [[1.9277,0.0629]] while the base rows declare dt 2 and no dp; the donor compact fields are never copied into the projected row. The donor ratio is level-invariant by source: src/dict/skilllevels.js carries no entry for 500845, 500800-500804 or 500805. Carried 500800-500804 implies weapon 0 only: EW1 replaces base 500800 with the 500840 family, so a positive or unknown weapon value abstains. No child skill, buff, shield or marker is projected. The donor 500845 and the EW rows 500840-500845 are unchanged. Skill-table estimate, not report-confirmed.'
+const SOURCE_NOTE='V4.1 table projection of Marshall base Triad Harmony rows 500800-500804: lower-star ratio = fitted EW 5-star donor 500845 ratio 1.255 * (declared dr / donor dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 500800-500804, 1250 ms source clock for the first cast and every repeat. Star tiers replace, never add. Target selection inherits the fitted donor 500845 slot/Gorilla weights and buff state (rule null: fitted target-rule accuracy 0.825 is below the 0.9 threshold); that recipient distribution is inherited from the EW donor and was not validated for the base rows, and no base native positive cohort exists. The donor row declares dt 1 and dp [[1.9277,0.0629]] while the base rows declare dt 2 and no dp; the donor compact fields are never copied into the projected row. The donor ratio is level-invariant by source: src/dict/skilllevels.js carries no entry for 500845, 500800-500804 or 500805. Carried 500800-500804 implies weapon 0 only: EW1 replaces base 500800 with the 500840 family, so a positive or unknown weapon value abstains. No child skill, buff, shield or marker is projected. The donor 500845 and the EW rows 500840-500845 are unchanged. Skill-table estimate, not report-confirmed.'
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 const source=()=>heroSkills[HERO]?.skills??[]
 const def=id=>source().find(s=>s.id===id)
@@ -69,8 +69,8 @@ const donorFitAgrees=()=>{
  if(!m||typeof m!=='object')return false
  return Array.isArray(m.heroes)&&m.heroes.length===1&&m.heroes[0]===HERO&&
   m.intervalMs===CLOCK_MS&&m.firstCastMs===CLOCK_MS&&m.burst===1&&
-  m.casts===1065&&m.casters===53&&m.castsWithDamage===927&&m.hits===927&&m.critHits===248&&
-  m.damageOverAttack?.median===FIVE_RATIO&&m.damageOverAttack?.n===679&&
+  m.casts===2079&&m.casters===53&&m.castsWithDamage===1826&&m.hits===927&&m.critHits===248&&
+  m.damageOverAttack?.median===FIVE_RATIO&&m.damageOverAttack?.n===1295&&
   m.targetRule?.name==='own slot'&&m.targetRule?.accuracy===0.825&&m.targetRule?.n===1017&&
   !!m.buffs&&typeof m.buffs==='object'&&Object.keys(m.buffs).length===0&&
   m.enemySlots?.['1']===103&&m.enemySlots?.['2']===164&&m.enemySlots?.['3']===194&&
@@ -159,9 +159,9 @@ export function marshallBaseNormalLowStarNotes(xs,lang){
    de:'Basis-Standardangriff mit '+x.star+' Sternen (Skill-Stufe '+x.skillLv+'): '+pct+' % des Donor-Schadensverhältnisses; Sternstufen ersetzen, addieren nie (Schätzung aus der Skilltabelle).',
    zh:x.star+'星基础普攻（技能等级'+x.skillLv+'）：donor 伤害系数的'+pct+'%；星级层级替换而不累加（技能表估算）。'}[l]
   const limits={
-   en:' The ratio is the fitted EW five-star 500845 ratio 1.1726 scaled by declared dr / 3.7 on the declared 1250 ms source clock. The donor ratio is level-invariant by source: src/dict/skilllevels.js carries no entry for 500845 or for the base rows. Target selection inherits the donor slot/Gorilla weights and buff state (rule null: fitted target-rule accuracy 0.825 is below the 0.9 threshold); that recipient distribution is inherited from the EW donor and was not validated for the base rows, and no base native positive cohort exists. The donor row declares dt 1 and a dp pair that the base rows do not carry; neither is copied. Weapon 0 only: EW1 replaces the base family with 500840. Not report-confirmed.',
-   de:' Das Verhältnis ist das angepasste EW-5-Sterne-Verhältnis 1.1726 von 500845, skaliert mit deklariertem dr / 3.7 auf dem deklarierten Quell-Takt von 1250 ms. Das Donor-Verhältnis ist quellenbedingt stufeninvariant: src/dict/skilllevels.js enthält weder für 500845 noch für die Basiszeilen einen Eintrag. Die Zielauswahl erbt die Platz-/Gorilla-Gewichte und den Bonusstatus des Donors (Regel null: angepasste Zielregel-Genauigkeit 0.825 liegt unter dem Schwellenwert 0.9); dieser Empfängerumfang stammt vom Donor und wurde für die Basiszeilen nicht validiert, und eine native positive Basis-Kohorte existiert nicht. Die Donor-Zeile deklariert dt 1 und ein dp-Paar, das die Basiszeilen nicht tragen; beides wird nicht übernommen. Nur Waffe 0: EW1 ersetzt die Basisfamilie durch 500840. Nicht durch Kampfberichte bestätigt.',
-   zh:' 伤害系数取 EW 五星 500845 的拟合值 1.1726，按声明 dr / 3.7 缩放，使用声明的 1250 ms 源表时钟。donor 系数按源表与技能等级无关：src/dict/skilllevels.js 对 500845 及各基础行均无条目。目标选择继承 donor 的位置/Gorilla 权重与增益状态（规则为 null：拟合目标规则精度 0.825 低于 0.9 阈值）；该受体分布取自 EW donor，未针对基础行验证，且不存在基础原生正样本。donor 行声明 dt 1 与一组 dp 参数，基础行并不携带，二者均不复制。仅限专武 0 级：EW1 起基础系列被 500840 替换。未经战报确认。'}[l]
+   en:' The ratio is the fitted EW five-star 500845 ratio 1.255 scaled by declared dr / 3.7 on the declared 1250 ms source clock. The donor ratio is level-invariant by source: src/dict/skilllevels.js carries no entry for 500845 or for the base rows. Target selection inherits the donor slot/Gorilla weights and buff state (rule null: fitted target-rule accuracy 0.825 is below the 0.9 threshold); that recipient distribution is inherited from the EW donor and was not validated for the base rows, and no base native positive cohort exists. The donor row declares dt 1 and a dp pair that the base rows do not carry; neither is copied. Weapon 0 only: EW1 replaces the base family with 500840. Not report-confirmed.',
+   de:' Das Verhältnis ist das angepasste EW-5-Sterne-Verhältnis 1.255 von 500845, skaliert mit deklariertem dr / 3.7 auf dem deklarierten Quell-Takt von 1250 ms. Das Donor-Verhältnis ist quellenbedingt stufeninvariant: src/dict/skilllevels.js enthält weder für 500845 noch für die Basiszeilen einen Eintrag. Die Zielauswahl erbt die Platz-/Gorilla-Gewichte und den Bonusstatus des Donors (Regel null: angepasste Zielregel-Genauigkeit 0.825 liegt unter dem Schwellenwert 0.9); dieser Empfängerumfang stammt vom Donor und wurde für die Basiszeilen nicht validiert, und eine native positive Basis-Kohorte existiert nicht. Die Donor-Zeile deklariert dt 1 und ein dp-Paar, das die Basiszeilen nicht tragen; beides wird nicht übernommen. Nur Waffe 0: EW1 ersetzt die Basisfamilie durch 500840. Nicht durch Kampfberichte bestätigt.',
+   zh:' 伤害系数取 EW 五星 500845 的拟合值 1.255，按声明 dr / 3.7 缩放，使用声明的 1250 ms 源表时钟。donor 系数按源表与技能等级无关：src/dict/skilllevels.js 对 500845 及各基础行均无条目。目标选择继承 donor 的位置/Gorilla 权重与增益状态（规则为 null：拟合目标规则精度 0.825 低于 0.9 阈值）；该受体分布取自 EW donor，未针对基础行验证，且不存在基础原生正样本。donor 行声明 dt 1 与一组 dp 参数，基础行并不携带，二者均不复制。仅限专武 0 级：EW1 起基础系列被 500840 替换。未经战报确认。'}[l]
   return 'AB'[x.side]+' '+(heroes[HERO][l]??heroes[HERO].name)+' · '+label+': '+head+limits+fixedReferenceDisclosure(l,true)
  })
 }

@@ -18,7 +18,7 @@ import {loadoutOf} from './sim4.js'
 import {lowStarActorOK,lowStarCarryRows,lowStarParentRow,exactFactor,exactRatio,fixedReferenceDisclosure} from './sim41-low-star-guards.js'
 
 const HERO=50006,KIND='murphy-low-star-normal',STAR_GROUP=500640,FIVE=500645,FIVE_DR=3.7
-const FIVE_RATIO=1.2207
+const FIVE_RATIO=0.9628
 const LOW_STARS={
  500640:{star:0,nr:1,ml:1,dr:1},
  500641:{star:1,nr:6,ml:1,dr:1.3},
@@ -26,7 +26,7 @@ const LOW_STARS={
  500643:{star:3,nr:16,ml:10,dr:2.2},
  500644:{star:4,nr:21,ml:20,dr:2.85},
 }
-const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted 5-star 500645 ratio 1.2207 * (declared dr / 5-star dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 500640-500644, 1600 ms source clock. Star tiers replace, never add. Target selection inherits the fitted five-star 500645 slot/Gorilla weights and buff state (rule null: fitted target-rule accuracy 0.67 is below the 0.9 threshold) and was not separately validated for lower stars. Carried 500640-500644 implies EW1 or higher: EW1 replaces base 500600 with the 500640 family, and all 30 reverse lw_hero_unique_weapon rows for hero 50006 list 500640 from EW1. The 500640 buff key in the 500660/500661 skill-model buff maps has no damageOverAttack and is not a fitted model. No child skill, buff or marker is projected; 500660/500661/500662/500663 keep their existing inert timers, and the 500641 id shared by the 1-star skill and the 500662/500663 marker is not aliased. Not independently cross-checked against the 1.0.328 tables_lua archive. Skill-table estimate, not report-confirmed.'
+const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted 5-star 500645 ratio 0.9628 * (declared dr / 5-star dr 3.7); declared dr 1/1.3/1.7/2.2/2.85 for 500640-500644, 1600 ms source clock. Star tiers replace, never add. Target selection inherits the fitted five-star 500645 slot/Gorilla weights and buff state (rule null: fitted target-rule accuracy 0.67 is below the 0.9 threshold) and was not separately validated for lower stars. Carried 500640-500644 implies EW1 or higher: EW1 replaces base 500600 with the 500640 family, and all 30 reverse lw_hero_unique_weapon rows for hero 50006 list 500640 from EW1. The 500640 buff key in the 500660/500661 skill-model buff maps has no damageOverAttack and is not a fitted model. No child skill, buff or marker is projected; 500660/500661/500662/500663 keep their existing inert timers, and the 500641 id shared by the 1-star skill and the 500662/500663 marker is not aliased. Not independently cross-checked against the 1.0.328 tables_lua archive. Skill-table estimate, not report-confirmed.'
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 const source=()=>heroSkills[HERO]?.skills??[]
 const def=id=>source().find(s=>s.id===id)

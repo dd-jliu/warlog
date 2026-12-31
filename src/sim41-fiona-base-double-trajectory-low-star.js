@@ -31,7 +31,7 @@ import {loadoutOf} from './sim4.js'
 import {lowStarActorOK,lowStarCarryRows,lowStarParentRow,exactFactor,exactRatio,fixedReferenceDisclosure} from './sim41-low-star-guards.js'
 
 const HERO=50014,KIND='fiona-base-double-trajectory-low-star-normal',STAR_GROUP=501400,FIVE=501405
-const FIVE_DR=3.7,FIVE_RATIO=0.6785,CLOCK_MS=1350
+const FIVE_DR=3.7,FIVE_RATIO=0.8685,CLOCK_MS=1350
 const FIVE_SLOTS={1:32,2:54,3:2,4:5,5:1}
 const FIVE_RULE='left 3 -> 1, right 2 -> 2',FIVE_RULE_ACCURACY=0.734
 const REPLACED=[501440]
@@ -41,7 +41,7 @@ const LOW_STARS={
  501402:{star:2,nr:11,ml:5,dr:1.7},
  501403:{star:3,nr:16,ml:10,dr:2.2},
 }
-const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted five-star 501405 ratio 0.6785 * (declared dr / five-star dr 3.7); declared dr 1/1.3/1.7/2.2 for 501400-501403, 1350 ms source clock. Star tiers replace, never add. Target selection inherits the fitted 501405 slot weights and buff state; its fitted target rule scored 0.734, below the 0.9 threshold, so rule stays null and the learned pool is used. That lower-star target selection is adopted from the donor and was not independently validated, and the pool has no observed Gorilla weight. The 501401 -> death_rattle 25621 projectile link is NOT modeled: primary direct-hit projection only. The four-star 501404, the fitted five-star 501405 and the 501440 exclusive-weapon family are unchanged. Skill-table / fixed-description estimate, not report-confirmed.'
+const SOURCE_NOTE='V4.1 table projection: lower-star ratio = fitted five-star 501405 ratio 0.8685 * (declared dr / five-star dr 3.7); declared dr 1/1.3/1.7/2.2 for 501400-501403, 1350 ms source clock. Star tiers replace, never add. Target selection inherits the fitted 501405 slot weights and buff state; its fitted target rule scored 0.734, below the 0.9 threshold, so rule stays null and the learned pool is used. That lower-star target selection is adopted from the donor and was not independently validated, and the pool has no observed Gorilla weight. The 501401 -> death_rattle 25621 projectile link is NOT modeled: primary direct-hit projection only. The four-star 501404, the fitted five-star 501405 and the 501440 exclusive-weapon family are unchanged. Skill-table / fixed-description estimate, not report-confirmed.'
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 const source=()=>heroSkills[HERO]?.skills??[]
 const def=id=>source().find(s=>s.id===id)

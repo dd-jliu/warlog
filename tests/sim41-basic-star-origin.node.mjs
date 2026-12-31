@@ -87,7 +87,7 @@ function checkAll(kind,veto) {
     assert.deepEqual(f.run('v4'),f.run('v4',false))
     total+=base.cast.length
   }
-  assert.equal(total,kind==='stock'?304:264)
+  assert.equal(total,kind==='stock'?314:264)
 }
 for(const kind of ['zero','coherentLevel','allAlternate','gear','reorder','canonicalIds'])
   test('positive immutable contradiction vetoes only the extra projection: '+kind,()=>checkAll(kind,true))

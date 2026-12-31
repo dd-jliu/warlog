@@ -17,7 +17,7 @@ import {isMurphyLowStarReceipt} from '../src/sim41-murphy-low-star.js'
 import {v41MurphyBaseNormalLowStarNotes,simulationScheduleStatus} from '../src/sim41-basic-star-output.js'
 import {simulationRulePresentation} from '../src/simulator-rule-notes.js'
 
-const HERO=50006,DONOR=500645,FIVE=500605,FIVE_DR=3.7,FIVE_RATIO=1.2207
+const HERO=50006,DONOR=500645,FIVE=500605,FIVE_DR=3.7,FIVE_RATIO=0.9628
 const rowOf=id=>heroSkills[HERO].skills.find(s=>s.id===id)
 const TIERS=[500600,500601,500602,500603,500604].map(id=>rowOf(id))
 const hero=(skills=[],fields={})=>({id:HERO,unitType:1,hp:100_000_000,soldiers:100,gear:[],level:150,

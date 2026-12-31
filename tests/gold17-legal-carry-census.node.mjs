@@ -24,7 +24,7 @@ test('the hash-pinned source inventory is conserved: 718 unique exact source IDs
  assert.equal(census.schema,'warlog/gold17-legal-carry-census-v1')
  assert.equal(census.source.sourceVersion,'1.0.328')
  assert.equal(census.source.catalogSnapshot,'8a79c161a9d1b8ed9271cb9a094271d0acc0a932')
- assert.equal(census.source.catalogSha256,'369d9263022d215987f10e1773a2bb2689dc7e149e7c18de66102608b088c050')
+ assert.equal(census.source.catalogSha256,'058581d3500f7fb9d4a3ce0ecced477976351dc97a216b4b0d463e5578c00508')
  assert.equal(sha(read('../docs/v41-alpha17/skill-gaps.json')),census.source.catalogSha256)
  assert.equal(sha(read('../scripts/gold17-ew-carry-audit.py')),census.source.auditHelperSha256)
  assert.equal(census.source.archiveSha256,'f53659712df444fcf97f50e13ab9a6426bb3618ee258b37871f10e3a89e4486f')
