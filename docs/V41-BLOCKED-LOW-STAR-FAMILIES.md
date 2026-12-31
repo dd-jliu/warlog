@@ -105,8 +105,10 @@ corroborated by the enhancement strings `1000016` "Additional 2% Boost to Attack
 `1000017` "Fire attraction target +1" [verified for the strings; their binding to stars 1/3/5 and
 2/4 is report §A-5].
 
-**Disclosed fitted-vs-table divergence** [report §A.2] — *not re-derived here, and any future
-projection must disclose it*: the fitted 5★ marker durations are 16 082 ms (`501315`) and
+**Disclosed fitted-vs-table divergence** [report §A.2] — *not re-derived here; it was the
+pre-correction fit, and the 2026-12-31 fitted-clock correction re-fit these durations to the
+table's 6 000 / 8 000 ms; any future projection must still disclose the historical divergence*:
+the fitted 5★ marker durations were 16 082 ms (`501315`) and
 17 853 ms (`501325`) against the table's 6 000 / 8 000, and the compiled 5★ recipient width is a
 weighted 3 targets, not the source width 4. `missiles.md:16` records the width part: "501314/15
 write a weighted enemy attack marker on three targets, not a behavioral target lock or the source
@@ -222,10 +224,11 @@ is not routed through `stateScale`.
    markers act, and every expectation that moved because of it is listed with its justification
    in `WL-MCGREGOR-FINISH-20261230-REPORT.md` (an internal report held outside the repository).
    The projection abstains whenever any `g501310` row is already compiled, so it never doubles a fitted row.
-7. **Fitted-vs-table durations.** The projection uses the archive's declared `buff_time`
-   (6 000 ms / 8 000 ms), not the fitted durations (15 688–24 190 ms for 75200, 17 853–26 190 ms
-   for the taunt marker). Both the description's "8s" claim and the fitted durations remain
-   discrepancies.
+7. **Fitted-vs-table durations.** Before the fitted-clock correction the fitted
+   durations were 15 688–24 190 ms for 75200 and 17 853–26 190 ms for the taunt
+   marker; the correction (2026-12-31) fits them to the archive's declared
+   `buff_time` (6 000 ms / 8 000 ms), so the durations no longer diverge. Only
+   the description's "8s" claim for 75200 remains a disclosed discrepancy.
 8. **Evidence level.** Skill-table estimate, `reportVerified: false`, not independently
    cross-checked against the 1.0.328 `tables_lua` archive. The projection admits weapon 0–9
    only, because group `501310` is replaced by `501350` at EW10.

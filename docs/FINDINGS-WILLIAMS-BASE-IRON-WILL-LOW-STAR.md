@@ -30,7 +30,7 @@ A V4.1-only table projection of a carried `500713` / `500714` row:
   of FINDINGS §22.5 (base + growth × level). The donor's fitted 0.50 is not
   used.
 - **Duration** = `lw_buff.buff_time` 8000 ms for both tiers. The donor's fitted
-  19390 ms is not inherited.
+  10000 ms is not inherited.
 - **Clock** = the declared source clock, 10000 ms for the first cast and every
   repeat. The donor's fitted 9090 ms first cast stays scoped to `500715`.
 - **Marker id** = the carried skill id (`500713` / `500714`), effect `75251`.

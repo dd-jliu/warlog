@@ -37,7 +37,8 @@ Each damage estimate scales the fitted median of the exact five-star
 native donor (`502605`, 278 ratio samples) by that rank's source
 ratio divided by 3.7. The single-enemy weights, including Gorilla,
 are inherited estimates, not a lane rule. The donor itself retains
-1,058/4,000 ms and its existing fitted behavior. Unknown rank,
+1,000/4,000 ms and its existing fitted behavior (1,058 ms until the
+counter-isolated refit). Unknown rank,
 missing/positive weapon, competing carry, or source clock/structure drift
 leaves the existing schedule untouched. V4, Fit and the underlying
 dictionary remain unchanged; this does not add a report-confirmed rank.

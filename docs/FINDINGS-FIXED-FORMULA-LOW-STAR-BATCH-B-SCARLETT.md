@@ -59,7 +59,8 @@ once:
 
 - one cast at `264 ms`, `every: Infinity` (no repeat) — the fitted top's own
   first-cast offset and once-only pattern;
-- marker lifetime `100000263 ms` (the fitted sentinel value, ≈27.8 h);
+- marker lifetime `99999999 ms` (the fitted sentinel value, ≈27.8 h; the
+  pre-correction fit stored the raw expiry `100000263`);
 - `count: 1`, `selfWeight: 0`, ally slot weights `{4:24, 5:6}`, stat `75251` at
   the star's ally amount;
 - marker id = the carried skill id (`502620`…`502624`). The compact `bf` entry
@@ -71,7 +72,7 @@ The donor template is re-derived from `loadoutOf()` and compared exactly before
 it is copied, and the fitted model row (`skillOf(502625)`) is checked against
 the reviewed shape: 30 casts / 30 casters, `intervalMs: null`, `firstCastMs:
 264`, 0 hits, ally targets `{1:30}`, marker `n 30`, `removes 0`, duration
-`100000263`, `on {self 0, ally 30, enemy 0, other 0}`, ally slots `{4:24, 5:6}`,
+`99999999`, `on {self 0, ally 30, enemy 0, other 0}`, ally slots `{4:24, 5:6}`,
 effect `75251` at `0.375`. Any drift fails closed to
 `unverified-scarlett-armor-low-star-source`.
 
@@ -116,7 +117,7 @@ effect `75251` at `0.375`. Any drift fails closed to
 - The ally slot weights `4:24` and `5:6` are learned positions of the fitted top
   donor, not adjacency proof. Adjacency, tie-breaking, depletion fallback and
   self-exclusion are unmodeled, as is stacking and the sentinel expiry of
-  `100000263 ms`.
+  `99999999 ms`.
 - Whether the lower rows share the top's marker shape is assumed by the donor
   template and not proven; no lower-star battle report was opened.
 - The `dp[0]` self branch and the `pc/pn/oc` position-code pair are disclosed

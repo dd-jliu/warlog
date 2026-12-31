@@ -1,6 +1,6 @@
 // V4.1 Alpha candidate: nominal lifetime of the Marshall Full Assault
 // attack marker only. Exact chain 50008 / cast 500855 / effect 5008550 /
-// marker 500815 / ATK stat 75151. Stock dictionary duration is 25148 ms;
+// marker 500815 / ATK stat 75151. Stock dictionary duration is 8000 ms;
 // 42 qualifying regular-ally rows span four owner lineups and ten observed
 // cast packets (four first, four second, one third and one fourth). Every
 // recorded nominal expiry stamp is grant + 8000 ms. The 22 same-owner,

@@ -55,7 +55,9 @@ Stock compiles one support cast at 264 ms; thirty fitted samples yield a pooled 
 
 ## V4.1 Alpha — Gold Scarlett Inferno Strike
 
-Local commit `6046271` preserves the fitted five-star clock (1,058/4,000 ms)
+Local commit `6046271` preserves the fitted five-star clock (1,058/4,000 ms at
+the time; the counter-isolated refit of 2026-12-31 fits 1,000/4,000 ms, and the
+re-signed alpha17 carries the refit)
 and adds five lower-rank estimates at 1,000/4,000 ms in Alpha only, for legal
 Gold Scarlett slot-1 carries at explicit EW0. Payout and target weights are
 projected from the fitted same-family donor, not confirmed in battle reports.
@@ -1252,7 +1254,8 @@ and its description says "CD: 9 s". 502130 Super Sensing is `triggerType` 2, 502
 `attack_interval` is not the whole cadence. For basic attacks the measured gap between two
 casts equals it exactly (502145 1000, 800004 1500, 500645 1600, 500845 1250, 500945 1550,
 501545 1350, 501005 1450), but for other skills the log disagrees: 700105 measures 7000 against
-a declared 9000, 502605 measures 1730 against 4000, 501755 measures 675 against 1350. The
+a declared 9000, 502605 measures 1730 against 4000 (measured before the
+counter-isolated refit, which fits the declared 1,000/4,000), 501755 measures 675 against 1350. The
 log stays authoritative, which is what `src/dict/skillmodel.js` and `src/dict/castinterval.js`
 already do.
 
@@ -2108,7 +2111,7 @@ and [ordered feature contract](V41-ORDERED-TRAINING-FEATURES.md).
 
 ### 30.2 Lucius pre-EW30 aid shield expires three seconds after application
 
-The existing Lucius Lv.1 aid proxy `502180` (exclusive weapon 1–29) used a fitted lifetime of 21.200 s. The exact `5021451 → 502121` grant evidence summarized in [the Aircraft skill audit](V41-AIRCRAFT-ALL-SKILL-TARGETS.md) supports a 3 s nominal window for this branch. This is separate from the EW30 `502190` aid and both tactical team shields.
+The existing Lucius Lv.1 aid proxy `502180` (exclusive weapon 1–29) used a fitted lifetime of 21.200 s (the raw expiry stamp before the fitted-clock correction of 2026-12-31; the fit now stores the nominal 3 s). The exact `5021451 → 502121` grant evidence summarized in [the Aircraft skill audit](V41-AIRCRAFT-ALL-SKILL-TARGETS.md) supports a 3 s nominal window for this branch. This is separate from the EW30 `502190` aid and both tactical team shields.
 
 In the V4.1 candidate, the existing simulated grant still arrives at the same time and gives the same amount to the same modeled recipient. One controlled trace ended Lucius after his first grant to prevent refreshing the shield: the ally still absorbed damage at 4.999 s, but not at 5.000 s (a 2.000 s grant). This does not establish the real trigger, recipient priority, or amount. V4 and fitted data are unchanged.
 
@@ -2283,12 +2286,12 @@ In the version 1.0.328 PvP table, base Counter Defense (502215 → 5022150) writ
 
 This correction only changes an already-retained base grant to Adam or a verified regular Missile ally, in V4.1 Alpha. It requires the already-verified original ordinary v8 PvP lineup and the **two original skills at level 30**: base 502215 in slot 2 and passive 502225 in slot 3. Whichever supplies the marker's level, the value is the same. Absent or unequal levels do not establish which level controls that grant. Regression controls retain the original five-star rank, explicit zero exclusive weapon/awakening, unobserved tactic-speed and model-shape restrictions. No other marker with the same ID is rewritten; an absent grant, earlier opening resistance, a later owner's overwrite, or a disallowed recipient gets no extra modifier.
 
-The first cast remains at 9.090 s, repeat at 10 s and fitted grant duration at 16.954 s. No new cast, recipient, RNG draw, stacking rule, opening resistance, change to default V4 or Fit. In synthetic before/after trials a 10,000 control hit on a selected Missile hero became 9,886.45 with the fitted value versus 9,864.45 with the table value; this uses the existing calibrated exponent, **not** a flat 13% cut. A later same-ID 0.40 grant retains its own amount and expiry. No raw battle report was opened. Which skill level controls the marker when the two differ and the actual per-level PvP observations remain unresolved. Reproduce with `node --test tests/sim41-adam-base-affinity.node.mjs`.
+The first cast remains at 9.090 s, repeat at 10 s and fitted grant duration at 16.954 s (the pre-correction expiry stamp; the fit now stores the nominal 7.6 s). No new cast, recipient, RNG draw, stacking rule, opening resistance, change to default V4 or Fit. In synthetic before/after trials a 10,000 control hit on a selected Missile hero became 9,886.45 with the fitted value versus 9,864.45 with the table value; this uses the existing calibrated exponent, **not** a flat 13% cut. A later same-ID 0.40 grant retains its own amount and expiry. No raw battle report was opened. Which skill level controls the marker when the two differ and the actual per-level PvP observations remain unresolved. Reproduce with `node --test tests/sim41-adam-base-affinity.node.mjs`.
 
 
 ## Adam: base Counter Defense's existing numerical mitigation expires before the next cast
 
-In the version 1.0.328 PvP tables, the self/Missile 502225 write from 5022150 declares **7,000 + 60 × level ms**. At the only newly admitted level (30 for both original source skills), that is **8,800 ms**. Base Adam still casts first at 9.090 s and repeats every 10 s; a grant at 9.090 s expires at **17.890 s**, leaving a **1.200 s gap** before the 19.090 s cast, even if Adam remains alive. That cast protects only its actual selected recipients. If Adam falls, the living ally gets no renewal. A 10,000 synthetic incoming hit on a previously selected living Missile changes from 9,864.45 just before expiry to 10,000 at expiry when no other reduction is present. The prior 16.954 s fit would still yield 9,864.45 at that instant.
+In the version 1.0.328 PvP tables, the self/Missile 502225 write from 5022150 declares **7,000 + 60 × level ms**. At the only newly admitted level (30 for both original source skills), that is **8,800 ms**. Base Adam still casts first at 9.090 s and repeats every 10 s; a grant at 9.090 s expires at **17.890 s** (the durations in this section are the pre-correction fits; after the 2026-12-31 fitted-clock correction the 502215 row's grants are 8,800 ms for 502215/502235 and 7,600 ms for 502225), leaving a **1.200 s gap** before the 19.090 s cast, even if Adam remains alive. That cast protects only its actual selected recipients. If Adam falls, the living ally gets no renewal. A 10,000 synthetic incoming hit on a previously selected living Missile changes from 9,864.45 just before expiry to 10,000 at expiry when no other reduction is present. The prior 16.954 s fit would still yield 9,864.45 at that instant.
 
 This is an **estimated expiry of a previously implemented grant**, not a new skill, a flat damage cut, or a verified battle clock. No change to its 0.13 amount, the fitted .11 template, static resistance, other owners, cast schedule, RNG target draw, V4 or Fit. Unknown skill levels or other variants retain their previous behavior. [Exact source lines, gate and reproducible checks](V41-ADAM-BASE-SPIKE-ARMOR-AFFINITY.md#twin-level-30-numerical-grant-when-mitigation-ends).
 

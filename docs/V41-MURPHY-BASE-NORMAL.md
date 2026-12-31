@@ -11,7 +11,7 @@ On a synthetic regular Murphy with only the exact carried skill, stock
 `loadoutOf` and the Alpha basic-star helper leave `500605` unscheduled.
 The helper has no measured same-group donor. The separate `500645`
 control schedules 1,600/1,600 ms with a measured damage-to-attack ratio
-of 1.2207 (729 samples in the bundled model). The unmeasured weapon
+of 0.9628 (1,581 samples in the bundled model). The unmeasured weapon
 rank `500644` remains unscheduled too.
 
 There is no timing-only forecast entry in the existing basic-star
@@ -49,7 +49,7 @@ Base Cannon Fire `500600`–`500604` is now a V4.1-only table projection
 (`src/sim41-murphy-base-normal-low-star.js`, weapon 0 only, since EW1 replaces
 `500600` with `500640`). It is compiled from its declared star tier on the
 declared 1600 / 1600 ms source clock, with ratio
-`1.2207 × (declared dr / 3.7)` taken from the fitted EW donor `500645`, whose
+`0.9628 × (declared dr / 3.7)` taken from the fitted EW donor `500645`, whose
 slot / Gorilla weights and buff state are inherited (`rule: null`). No buff,
 shield, child or marker is projected. The donor `500645` and the EW rows
 `500640`–`500645` are unchanged, and the projection abstains when any of them
