@@ -21,9 +21,11 @@ One deliberate deviation from that README: `patch_header.py` plus `dump.lua` **e
 
 A chip-shaped skill id is six digits:
 
-    7 · family (1-4) · 4 · variant (0-1) · branch (2-7) · star digit (0-9)
+    7 · family (1-4) · quality − 1 (4 here) · variant (0-1) · branch (2-7) · star digit (0-9)
 
-`lw_drone_skillchip` has 32 rows; 12 of them carry chip ids, one per cfgId above. Each holds 11 ids in `skill_id`, and six of those (the two series that have variant 1) hold 11 more in `additional_skill_id`: 12 × 11 + 6 × 11 = 198 distinct ids, and they are perfectly regular — six (family, variant) groups, each with three branch bases and eleven rows.
+The third digit is the row's quality minus one: quality 2 → 1, 3 → 2, 4 → 3, 5 → 4, over all 338 six-digit ids in the table with no exception. So the `4` above is "quality 5", not a fixed part of the shape, and `src/chip-skills.js:12`'s `^7[1-4]4\d\d\d$` is a quality-5 filter rather than a chip-id test.
+
+`lw_drone_skillchip` has 32 rows; the 12 quality-5 ones are the rows this module reads, one per cfgId above. Each holds 11 ids in `skill_id`, and six of those (the two series that have variant 1) hold 11 more in `additional_skill_id`: 12 × 11 + 6 × 11 = 198 distinct ids, and they are perfectly regular — six (family, variant) groups, each with three branch bases and eleven rows.
 
 | cfgId | quality | maxStar | family digit | `skill_id` (variant 0) | `additional_skill_id` (variant 1) |
 |---|---|---|---|---|---|
@@ -45,7 +47,7 @@ Two things follow directly, and both hold in the sample:
 - The id's **family digit is not the cfgId's leading digit**. The mapping is 1→1, 2→4, 3→2, 4→3, and it is not arithmetic in the cfgId: the row's own `skill_type` (1, 2, 3, 4) and `chipSeries` (101, 201, 301, 401) both track the cfgId's leading digit, so the id follows a slot ordering that none of the row's columns states.
 - The **variant comes from the field the id sits in**: `skill_id` is variant 0, `additional_skill_id` is variant 1, and only two of the four series have variant-1 rows at all. Sample: family+variant id counts are `10:289 11:289 20:290 30:289 40:290 41:290` — variant 1 appears for family digits 1 and 4 and never for 2 and 3, exactly the table's split.
 
-Rows below quality 5 carry no chip ids: the quality-4 rows (1401, 1402, 1403 …) have `maxStar` 10 and an empty `skill_id`, and the quality 2/3 rows have `maxStar` 0. In the sample every side that wears chips carries at least one id (290 sides) and no side wears chips without carrying one, so the table's low-quality rows are not what produces an empty id list; what an empty list means is still open (see Open items).
+Chips below quality 5 carry ids too, and this module simply does not read them. All 12 quality-4 rows (1401, 1402, 1403 …) have `maxStar` 10 and 11 ids each — 132 ids in the `7·family·3·…` families, none of them with an `additional_skill_id` set — and the quality 2/3 rows have `maxStar` 0 with one id each (4 + 4). The table's six-digit ids are 198 at quality 5, 132 at quality 4, 4 at quality 3 and 4 at quality 2. Two sides in the sample wear a quality-4 chip whose id that shape excludes, so it reaches neither `skillIds`, `orphans` nor the receipt (see What the code uses). In the sample every side that wears chips carries at least one id (290 sides) and no side wears chips without carrying one, so the table's low-quality rows are not what produces an empty id list; what an empty list means is still open (see Open items).
 
 ## The branch digit histogram `{1:6, 2:4, 3:2}`
 
@@ -59,7 +61,7 @@ Rows below quality 5 carry no chip ids: the quality-4 rows (1401, 1402, 1403 …
       3 → 2 ×456, 3 ×12
 
   1701 bindings sit on the base digit, 36 sit one above it, and all 36 have a 0 in the last place. Those are the star-10 rows below, so the base mapping has no exception in 1737 ids.
-- A side never mixes branches: over 290 sides that carry chip ids, 0 sides wear chips whose `cfgId % 10` takes two values, and 288 sides show a single branch digit across all their carried ids. The two that show two digits wear a star-10 chip alongside star-9 chips on the same side (reports ending 600369 and 530235, both side 0), which is the displacement, not a second branch.
+- A side never mixes branches: over 290 sides that carry chip ids, 0 sides wear chips whose `cfgId % 10` takes two values, and 288 sides show a single branch digit across all their carried ids. The two that show two digits wear a star-10 chip alongside star-9 chips on the same side (reports ending 600369 and 530207, both side 0, both on the `cfgId % 10 = 3` branch), which is the displacement, not a second branch. The near-identical tail 530235 is not one of them: all four of its chips are star 10, so its six ids sit on a single rolled digit.
 
 The row also carries `heroType`, whose three values order the same branches as 1, 3, 2. A rule keyed on `cfgId % 10` must not be swapped for `heroType`.
 
@@ -70,7 +72,7 @@ Each group's eleventh id is the `maxStar` row: a star of 10 is not written as br
     star 0-9   → digit = base,      last digit = star
     star 10    → digit = base + 1,  last digit = 0
 
-So `714050` is the Aircraft-branch chip 1502 at star 10, and `714070` is the Tank-branch chip 1501 at star 10. In the sample, 36 ids bind only through this roll (12 per branch), on 8 sides that reach it; `714050` itself appears on two sides (reports ending 141147 and 530235, cfgIds 1502/2502/3502/4502, stars `[10,10,10,10]`).
+So `714050` is the Aircraft-branch chip 1502 at star 10, and `714070` is the Tank-branch chip 1501 at star 10. Two counts, two questions: 36 ids bind only through this roll (12 per rolled digit, on 7 sides), and 8 sides wear a star-10 chip at all. The side that wears one without contributing a rolled id is report ending 049786, side 0 — its only star-10 chip is cfgId 1401, a quality-4 row, so the id it carries (`713070`) is one this module does not treat as a chip. `714050` itself appears on two sides (reports ending 141147 and 530235, cfgIds 1502/2502/3502/4502, stars `[10,10,10,10]`).
 
 That is why `chipSkillsOf` reports such a side as **branch-only**. The worn list does say which branch the drone is on, but the ids no longer sit on the base digit that `CHIP_BRANCH_DIGIT` gives for it, so the module's `verified` claim ("the ids and the worn chips agree on the branch digit") cannot be made from the base alone. Both sides above are `branchOnly: true, verified: false`, and the branch is still reported.
 
@@ -88,14 +90,14 @@ For the same reason the **family ratio was retracted** as acceptance evidence. I
 
 `chipSkillsOf(unit, chips)` registers the ids as they stand and returns:
 
-- `skillIds` — the distinct chip-shaped ids the drone carries, `7[1-4]4\d\d\d`.
+- `skillIds` — the distinct chip-shaped ids the drone carries, `7[1-4]4\d\d\d`, i.e. the quality-5 ones.
 - `cfgIds`, `lv`, `stars` — the worn list, read through. A chip row with no `star` field is `null` in `stars`.
 - `branch` — `cfgId % 10` when the side is single-branch, else `null`.
 - `verified` — not branch-only, at least one id, and every id's digit equals `CHIP_BRANCH_DIGIT[branch]`.
 - `branchOnly` — no single branch, or some worn star is 10 or more.
-- `orphans` — ids no worn chip accounts for: for each id, some chip of a known `cfgId` must show the id's branch digit under the roll rule and `star % 10` equal to the id's last digit. A missing `star` reads as 0 here, which is the table's own first row.
+- `orphans` — ids no worn chip accounts for **on the branch digit and the star**: for each id, some chip of a known `cfgId` must show the id's branch digit under the roll rule and `star % 10` equal to the id's last digit. Those two digits are the whole test; the family digit is never compared, even though the mapping is in hand (§The id shape), so an id from a family the side does not wear would still pass. A missing `star` reads as 0 here, which is the table's own first row.
 
-Over the sample: 292 drone sides, 1737 carried ids over 290 sides, all 1737 present among the table's 198 ids and 0 outside it; 282 verified, 10 branch-only, 0 unverified; **ORPHAN 0 / 1737**, of which 36 bind only through the star-10 roll. The one id that binds only because a worn row omits its star is `734060` on the side ending 896240 (cfgId 4501, `lv` 590, no `star`) — the sample's single malformed chip row. It is counted, not diagnosed; see Open items.
+Over the sample: 292 drone sides, 1737 carried ids over 290 sides (quality-5 shape), all 1737 present among the table's 198 quality-5 ids and 0 outside it; 282 verified, 10 branch-only, 0 unverified; **ORPHAN 0 / 1737**, of which 36 bind only through the star-10 roll. Widening the filter to `^7[1-4][1-4]\d\d\d$` (quality 4 and 5) counts 1739 carried ids instead of 1737 — the two the shipped shape drops are `713070` (report ending 049786, side 0, worn cfgId 1401 at star 10) and `733066` (ending 894863, side 1, cfgId 4401 at star 6) — and nothing else moves: ORPHAN is still 0 and the classification is still 282 / 10 / 0. Requiring the family digit to match as well is also 0 orphans over these 1737 ids, so the shipped orphan test is narrow rather than wrong on this sample. The one id that binds only because a worn row omits its star is `734060` on the side ending 896240 (cfgId 4501, `lv` 590, no `star`) — the sample's single malformed chip row. It is counted, not diagnosed; see Open items.
 
 `withDamage` is 0 over 1668 kept ids: no chip id in the pool has a damage ratio, so this module cannot turn a chip into a hit, and none of it is on the fight path.
 
@@ -104,7 +106,7 @@ Over the sample: 292 drone sides, 1737 carried ids over 290 sides, all 1737 pres
 Recorded here so the next batch does not re-derive them; none is implemented.
 
 - Two sides have no worn-chip field at all, and they also carry no chip ids (0 sides show the opposite pairing: worn chips with no carried id). Those two reach `branchOnly` through `branch === null`, which lumps "nothing worn" together with "branch not derivable". The empty case needs its own classification rather than a zero count, and it is a Step 3 question about what the receipt should say.
-- The malformed worn row above: missing `star`, and whether a missing `lv` behaves the same way is unknown (1 row in 1160).
+- The malformed worn row above: of the sample's 1160 worn chip rows, 1 is missing `star` and 0 are missing `lv`, so whether a missing `lv` behaves the same way is untested rather than rare.
 - Whether Step 3 should give chip skills a damage channel at all is a modelling decision (reserved by the coordinator), and it needs the attribute table (`effects`, `power`, `number`, `index`, `data`), which was parsed but not interpreted.
 - The receipt's inputs are validated by their consumers, not before the work is done; and `chipNote` is not in the option whitelist that `src/ui.js` passes through, so the three-language line the receipt feeds is currently unreachable.
 
