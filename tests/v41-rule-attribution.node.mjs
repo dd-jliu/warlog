@@ -45,14 +45,18 @@ const arms = () => [
     toggle: ['0.heroes.0.effects'] }
 ]
 const env = (list = arms()) => ({ runs: 5, seed: 1397, cap: 40, arms: list })
+// The fitted lifetimes of these three windows are already the nominal ones, so the rules admit
+// nothing and cannot be attributed.
+const ALREADY_EXACT = ['scarlett-shield-window', 'sarah-aircraft-buff-window', 'mcgregor-self-marker-window']
+const attributable = () => arms().filter(a => !ALREADY_EXACT.includes(a.ruleId))
 
-test('each released rule is attributed alone against the same fixed-seed V4 baseline', () => {
-  const out = attributeRules(env())
+test('each released rule that still applies is attributed alone against the same fixed-seed V4 baseline', () => {
+  const out = attributeRules(env(attributable()))
   assert.equal(out.status, 'changed')
   assert.equal(out.reason, null)
   assert.deepEqual(out.effective, { runs: 5, seed: 1397, cap: 40 })
   assert.deepEqual(out.notCompared, ['opening-hp'])
-  assert.equal(out.arms.length, 6)
+  assert.equal(out.arms.length, 3)
   for (const arm of out.arms) {
     assert.equal(arm.status, 'attributed', arm.ruleId + ': ' + arm.reason)
     assert.deepEqual(arm.admitted, [arm.ruleId])
@@ -63,11 +67,15 @@ test('each released rule is attributed alone against the same fixed-seed V4 base
     assert.ok(arm.control.changedPaths.length > 0)
     assert.ok(arm.delta)
   }
-  // Two rules move the whole battle on these synthetic pairs; the other four do not.
+  // Two rules move the whole battle on these synthetic pairs; the Adam window does not.
   assert.equal(out.arms.find(a => a.ruleId === 'fiona-tactic-recurrence').changed, true)
   assert.equal(out.arms.find(a => a.ruleId === 'dva-first-normal').changed, true)
-  for (const id of ['scarlett-shield-window', 'sarah-aircraft-buff-window', 'adam-team-defense-window', 'mcgregor-self-marker-window']) {
-    assert.equal(out.arms.find(a => a.ruleId === id).changed, false, id)
+  assert.equal(out.arms.find(a => a.ruleId === 'adam-team-defense-window').changed, false)
+  // The already-exact window rules admit nothing at all.
+  for (const id of ALREADY_EXACT) {
+    const refused = attributeRules(env([arms().find(a => a.ruleId === id)]))
+    assert.equal(refused.status, 'incomplete', id)
+    assert.equal(refused.arms[0].reason, 'no-rule-admitted', id)
   }
 })
 
@@ -78,7 +86,7 @@ test('a bundled admission is refused instead of being attributed to one rule', (
   assert.equal(out.reason, 'arm-not-attributed')
   assert.equal(out.arms[0].status, 'not-isolable')
   assert.equal(out.arms[0].reason, 'not-single-declared-rule')
-  assert.deepEqual(out.arms[0].admitted.sort(), ['lucius-aid-shield-window', 'lucius-team-marker-window', 'lucius-team-shield-window'])
+  assert.deepEqual(out.arms[0].admitted.sort(), ['lucius-aid-shield-window'])
   assert.equal(out.arms[0].delta, null)
 })
 
@@ -92,8 +100,7 @@ test('mixed Lucius and Scarlett admissions are not attributed to either hero', (
   assert.equal(out.arms[0].status,'not-isolable')
   assert.equal(out.arms[0].reason,'not-single-declared-rule')
   assert.deepEqual(out.arms[0].admitted.sort(),
-    ['lucius-aid-shield-window','lucius-team-marker-window','lucius-team-shield-window',
-      'scarlett-self-shield-share-excluded','scarlett-shield-window'])
+    ['lucius-aid-shield-window','scarlett-self-shield-share-excluded'])
   assert.equal(out.arms[0].delta,null)
 })
 
@@ -165,11 +172,11 @@ test('the CLI prints one JSON object and uses the documented exit codes', () => 
       return { code: error.status, out: error.stdout ?? '', err: error.stderr ?? '' }
     }
   }
-  const ok = run(JSON.stringify(env()))
+  const ok = run(JSON.stringify(env(attributable())))
   assert.equal(ok.code, 3)
   const parsed = JSON.parse(ok.out)
   assert.equal(parsed.status, 'changed')
-  assert.equal(parsed.arms.length, 6)
+  assert.equal(parsed.arms.length, 3)
   assert.equal(run('not json').code, 2)
   assert.equal(run('', []).code, 2)
   const refused = run(JSON.stringify(env([{ ruleId: 'fiona-tactic-recurrence', pair: plainPair(),

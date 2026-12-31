@@ -16,7 +16,7 @@ const tableMatches = def?.g === 502710 && def.s === 5 && def.ml === 30 && def.nr
   def.dp?.[1]?.length === 2 && def.dp[1][0] === .12 && def.dp[1][1] === .001 &&
   fit?.heroes?.length === 1 && fit.heroes[0] === HERO && fit.firstCastMs === 9090 && fit.intervalMs === 9090 &&
   cadence?.ms === 9090 && cadence.from === 'log' && fit.damageOverAttack?.median === 1.402 &&
-  Object.keys(fit.buffs ?? {}).length === 1 && stock?.durationMs === 28444 && stock.removes === 0 &&
+  Object.keys(fit.buffs ?? {}).length === 1 && stock?.durationMs === 10000 && stock.removes === 0 &&
   stock.perCast === 5 && Object.keys(stock.effects ?? {}).length === 1 && stock.effects[STAT]?.value === .15
 
 export function isSarahSubmaxCarry(hero) {

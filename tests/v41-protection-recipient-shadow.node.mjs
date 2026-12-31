@@ -9,10 +9,10 @@ import { damageTypeOf } from '../src/scalemodel.js'
 const MURPHY = 50006, WILLIAMS = 50007, KIM = 50009
 const G = 6, FRONT = [1, 2], KIM_LANE = 2
 const cases = {
-  murphy: { hero: MURPHY, skill: 500655, ew: 10, mark: 500615, effect: 76051, value: .311, lifetime: 26280 },
-  base: { hero: WILLIAMS, skill: 500715, ew: 0, mark: 500715, effect: 75251, value: .5, lifetime: 19390 },
-  ew10: { hero: WILLIAMS, skill: 500755, ew: 10, mark: 500710, effect: 75251, value: .315, lifetime: 24480 },
-  ew30: { hero: WILLIAMS, skill: 500775, ew: 30, mark: 500750, effect: 75251, value: .55, lifetime: 37470 }
+  murphy: { hero: MURPHY, skill: 500655, ew: 10, mark: 500615, effect: 76051, value: .311, lifetime: 8000 },
+  base: { hero: WILLIAMS, skill: 500715, ew: 0, mark: 500715, effect: 75251, value: .5, lifetime: 10000 },
+  ew10: { hero: WILLIAMS, skill: 500755, ew: 10, mark: 500710, effect: 75251, value: .315, lifetime: 6000 },
+  ew30: { hero: WILLIAMS, skill: 500775, ew: 30, mark: 500750, effect: 75251, value: .55, lifetime: 10000 }
 }
 const model = { ...builtinModel4, counter: 0, buffs: 1, defScale: 0, scale: 0, shields: 0, drone: 0 }
 const opts = { trace: true, taken: true }
@@ -217,7 +217,10 @@ test('target-only transfer leaves schedule, amounts, lifetimes and RNG unchanged
         const [p, q] = [x[j], y[j]]
         assert.deepEqual([p.at, p.skill, p.crit, p.absorbed], [q.at, q.skill, q.crit, q.absorbed])
         assert.notEqual(p.at, 9090)
-        const expected = p.at < 9090 || kHasNew === kHasOld ? 1 : kHasNew ? ratio : 1 / ratio
+        // The fitted marker is granted at 9090 and lasts c.lifetime; a hit outside that window
+        // carries no marker in either run.
+        const live = p.at >= 9090 && p.at < 9090 + c.lifetime
+        const expected = !live || kHasNew === kHasOld ? 1 : kHasNew ? ratio : 1 / ratio
         assert(Math.abs(q.damage / p.damage - expected) < 1e-12)
         if (expected !== 1) { changed++; types.add(p.skill) } else same++
       }

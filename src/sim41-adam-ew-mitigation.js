@@ -5,14 +5,16 @@ import {heroes} from './dict/heroes.js'
 import {skillName} from './dict/skillnames.js'
 import {weaponSkillCaps} from './dict/weaponcaps.js'
 import {castIntervalOf} from './castinterval.js'
-import {skillOf} from './skillmodel.js'
+import {skillOf,durationFamilyFits,durationFamilyHas} from './skillmodel.js'
 import {heroArmy} from './lookup.js'
 import {supportOf} from './sim4.js'
 import {originalOpeningWire} from './opening-wire.js'
 import {makeEwActorOrigin} from './sim41-ew-actor-origin.js'
 
 const HERO=50022, CAST=502255, PASSIVE=502265, MARKER=502225, STAT=76050
-const STOCK_BPS=1370, STOCK_MS=27604, AMOUNT='adam-ew-mitigation-amount', WINDOW='adam-ew-mitigation-window'
+// STOCK_MS is the fitted 502225 lifetime: the median of the 7000 + 60 x level family the pool
+// shows (8980 / 9040 / 9160 / 9220 / 9400), which is the 37-level value the fitted 13.7% names.
+const STOCK_BPS=1370, STOCK_MS=9220, AMOUNT='adam-ew-mitigation-amount', WINDOW='adam-ew-mitigation-window'
 const levels=new Set([26,33,36,37,40]), nominalBps=l=>1000+10*l, nominalMs=l=>7000+60*l
 const def=id=>heroSkills[HERO]?.skills?.find(r=>r.id===id)
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
@@ -31,9 +33,15 @@ function sourceShared(){
   d.cd===10000&&d.iv===10000&&d.bf==='502255|502225'&&d.pc==='0|0'&&d.pn==='5|5'&&d.tc==='0|2'&&
   p?.g===502260&&p.s===5&&p.nr===26&&p.ml===30&&p.at===3&&p.tt===3&&p.apt===1&&heroArmy(HERO)==='missile'&&
   fit?.heroes?.length===1&&fit.heroes[0]===HERO&&fit.firstCastMs===9090&&fit.intervalMs===9090&&tick?.from==='log'&&tick.ms===9090&&
-  n?.n===52&&n.removes===0&&n.durationMs===STOCK_MS&&n.perCast===2&&n.on?.self===10&&n.on.ally===42&&n.on.enemy===0&&n.on.other===0&&
+  n?.n===52&&n.removes===0&&n.perCast===2&&n.on?.self===10&&n.on.ally===42&&n.on.enemy===0&&n.on.other===0&&
   n.allySlots?.[1]===16&&n.allySlots?.[2]===26&&Object.keys(n.allySlots).length===2&&
-  n.effects?.[STAT]?.n===52&&n.effects[STAT].value===STOCK_BPS/10000&&Object.keys(n.effects).length===1
+  n.effects?.[STAT]?.n===52&&n.effects[STAT].value===STOCK_BPS/10000&&Object.keys(n.effects).length===1&&
+  // The row is the 7000 + 60 x level family: every member fits the formula, the median is a
+  // member, and the level the median names is the level the fitted amount names
+  // (9220 ms <-> 1000 + 10 x 37 bps). The pool shows this marker at levels 33, 34, 36, 37 and
+  // 40 only; the level 26 window the module can also write comes from the source row, not the fit.
+  durationFamilyFits(n,7000,60)&&durationFamilyHas(n,n.durationMs)&&n.durationMs===STOCK_MS&&
+  nominalBps((n.durationMs-7000)/60)===STOCK_BPS
 }
 function amountSource(){
  const p=def(PASSIVE),base=def(MARKER)
@@ -103,15 +111,18 @@ function corroboratesRoster(r,view,index,_browser,players){
 const origin=makeEwActorOrigin({heroId:HERO,sourceOK:sourceShared(),candidate:isAdamEwMitigationCarry,allowed,additionalWitness:corroboratesRoster})
 export const adamEwMitigationReport=origin.attestPositive
 const admitted=new WeakMap()
+// A compiled marker of this family: every member fits 7000 + 60 x level and the lifetime it
+// carries is one of the members. The compiled stock is the fitted median.
+const familyMember=b=>durationFamilyFits(b,7000,60)&&durationFamilyHas(b,b?.every)
 const scopeStock=(u,lv)=>{
  const family=u?.skills?.filter(s=>[502210,502250].includes(def(s?.id)?.g)),c=family?.[0]
  if(u?.id!==HERO||u.army!=='missile'||u.gorilla!==false||u.target===false||family?.length!==1||c.id!==CAST||
   c.at!==9090||c.every!==9090||c.ratio!==0||c.enemyCount!==0||c.gorilla!==0||c.rule!==null||c.shield!==null||
   !Array.isArray(c.buffs)||c.buffs.length!==2)return null
  const [b,t]=c.buffs
- if(b?.id!==MARKER||b.onEnemy!==false||b.count!==2||b.selfWeight!==10||b.every!==STOCK_MS||
+ if(b?.id!==MARKER||b.onEnemy!==false||b.count!==2||b.selfWeight!==10||b.every!==STOCK_MS||!familyMember(b)||
   !exactMap(b.slots,[[1,16],[2,26]])||!exactMap(b.effects,[[STAT,STOCK_BPS/10000]])||
-  t?.id!==502272||t.onEnemy!==false||t.count!==5||t.selfWeight!==67||![18754,nominalMs(lv)].includes(t.every)||
+  t?.id!==502272||t.onEnemy!==false||t.count!==5||t.selfWeight!==67||!(familyMember(t)||t.every===nominalMs(lv))||
   !exactMap(t.slots,[[1,62],[2,69],[3,55],[4,26],[5,47]])||!exactMap(t.effects,[[75251,.1]]))return null
  return c
 }
@@ -132,7 +143,8 @@ export function adamEwMitigationScopes(players,reports,compiled){
    const caster=team[proof.slot-1],raw=roster[proof.slot-1],lv=own(raw,'skills').find(r=>own(r,'skillId')===CAST).skillLv
    const cast=scopeStock(caster,lv),marker=cast?.buffs[0]
    if(!cast||competes(teams,side,caster,cast,marker))return null
-   const amount=amountSource()&&nominalBps(lv)!==STOCK_BPS,window=windowSource()
+   // A level whose nominal window is the fitted stock (37) has no window to correct.
+   const amount=amountSource()&&nominalBps(lv)!==STOCK_BPS,window=windowSource()&&nominalMs(lv)!==STOCK_MS
    if(!amount&&!window)return null
    const scope=Object.freeze({side,slot:proof.slot,weaponLevel:proof.ew,skillLevel:lv})
    admitted.set(scope,{caster,cast,marker,team:[...team],ids:team.map(u=>u.id),amount,window,grants:new WeakMap()})
@@ -241,9 +253,9 @@ const ownerCopy={
  de:r=>`Aufstellungsplatz ${r.slot}, Spezialwaffe Stufe ${r.weaponLevel}, Fertigkeitsstufe ${r.skillLevel}`
 }
 const scopeCopy={
- en:' Source-table estimate, not battle-report-verified. Only the exact original ordinary PvP five-star unawakened Adam Lv. 31+, EW Lv. 10–30, matching Counter Defense II and Spike Armor II in skill slots 2/3 at Lv. 26, 33, 36, 37 or 40 within the weapon cap (30 + 1 per complete 3 weapon levels; optional original normal and Super Sensing Lv. 1 only). All five original allied regular slots must match and be living at opening; the enemy lineup may differ. Only already-retained grants to regular front-row Missile allies, same-owner refresh, no competing mitigation writer. Unknown or conflicting source, extra carries or unsupported levels retain stock. No new cast, recipient, clock, direct damage reduction or counter trigger. Lv. 37 changes only the window.',
- zh:' 技能表估算，非实战战报验证。仅限原始普通PvP、未觉醒且等级至少31的五星亚当，专武10–30级；技能槽2/3的防守反击Ⅱ型与尖刺装甲Ⅱ型等级相同，为26、33、36、37或40级且不超过专武上限（30＋专武等级每满3级加1；仅可选携带原普攻与1级超级感应）。本方5名原始常规英雄开场存活且各位置记录一致；对方阵容可不同。仅调整已有、向前排常规导弹友军保留的减伤标记，同一施法者刷新、无竞争减伤来源。来源未知或冲突、额外携带技能和不适用等级仍沿用原模拟。不新增施放、目标、时钟、直接减伤或反击触发。37级仅调整持续时间。',
- de:' Schätzung aus der Fähigkeitstabelle, nicht durch Kampfberichte bestätigt. Nur ursprüngliches reguläres PvP mit nicht erwecktem Fünf-Sterne-Adam ab Stufe 31, Spezialwaffe Stufe 10–30, Defensiver Konter II und Stachelpanzer II in Fertigkeitsplätzen 2/3 auf gleicher Stufe 26, 33, 36, 37 oder 40 innerhalb des Waffenlimits (30 plus 1 je volle 3 Waffenstufen; nur optional ursprünglicher Standardangriff und Supersinn Stufe 1). Alle fünf ursprünglichen regulären eigenen Plätze bei Kampfbeginn lebend und übereinstimmend; gegnerische Aufstellung darf abweichen. Nur bereits beibehaltene Gewährungen an reguläre Raketenverbündete in der ersten Reihe, Erneuerung durch denselben Besitzer, keine konkurrierende Minderungsquelle. Unbekannte oder widersprüchliche Quelle, zusätzliche Fertigkeiten und nicht unterstützte Stufen behalten die bisherige Simulation bei. Kein neuer Einsatz, Empfänger, Timer, direkter Schadensabzug oder Konterauslöser. Stufe 37 ändert nur die Dauer.'
+ en:' Source-table estimate, not battle-report-verified. Only the exact original ordinary PvP five-star unawakened Adam Lv. 31+, EW Lv. 10–30, matching Counter Defense II and Spike Armor II in skill slots 2/3 at Lv. 26, 33, 36, 37 or 40 within the weapon cap (30 + 1 per complete 3 weapon levels; optional original normal and Super Sensing Lv. 1 only). All five original allied regular slots must match and be living at opening; the enemy lineup may differ. Only already-retained grants to regular front-row Missile allies, same-owner refresh, no competing mitigation writer. Unknown or conflicting source, extra carries or unsupported levels retain stock. No new cast, recipient, clock, direct damage reduction or counter trigger. Lv. 37 needs no correction: its fitted window and amount already equal the nominal ones.',
+ zh:' 技能表估算，非实战战报验证。仅限原始普通PvP、未觉醒且等级至少31的五星亚当，专武10–30级；技能槽2/3的防守反击Ⅱ型与尖刺装甲Ⅱ型等级相同，为26、33、36、37或40级且不超过专武上限（30＋专武等级每满3级加1；仅可选携带原普攻与1级超级感应）。本方5名原始常规英雄开场存活且各位置记录一致；对方阵容可不同。仅调整已有、向前排常规导弹友军保留的减伤标记，同一施法者刷新、无竞争减伤来源。来源未知或冲突、额外携带技能和不适用等级仍沿用原模拟。不新增施放、目标、时钟、直接减伤或反击触发。37级无需调整：其拟合窗口与数值已等于技能表名义值。',
+ de:' Schätzung aus der Fähigkeitstabelle, nicht durch Kampfberichte bestätigt. Nur ursprüngliches reguläres PvP mit nicht erwecktem Fünf-Sterne-Adam ab Stufe 31, Spezialwaffe Stufe 10–30, Defensiver Konter II und Stachelpanzer II in Fertigkeitsplätzen 2/3 auf gleicher Stufe 26, 33, 36, 37 oder 40 innerhalb des Waffenlimits (30 plus 1 je volle 3 Waffenstufen; nur optional ursprünglicher Standardangriff und Supersinn Stufe 1). Alle fünf ursprünglichen regulären eigenen Plätze bei Kampfbeginn lebend und übereinstimmend; gegnerische Aufstellung darf abweichen. Nur bereits beibehaltene Gewährungen an reguläre Raketenverbündete in der ersten Reihe, Erneuerung durch denselben Besitzer, keine konkurrierende Minderungsquelle. Unbekannte oder widersprüchliche Quelle, zusätzliche Fertigkeiten und nicht unterstützte Stufen behalten die bisherige Simulation bei. Kein neuer Einsatz, Empfänger, Timer, direkter Schadensabzug oder Konterauslöser. Stufe 37 braucht keine Korrektur: ihre angepasste Dauer und ihr Wert entsprechen bereits den Sollwerten.'
 }
 export function adamEwMitigationNotes(rows,language,batch=undefined){
  const lang=['zh','de','en'].includes(language)?language:'en',n=new Intl.NumberFormat(lang,{maximumFractionDigits:3})

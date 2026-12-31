@@ -38,49 +38,50 @@ function saved(h){
   .map(x=>restoreSimulationInputs(x,null))
 }
 
-test('existing 501362 keeps exact 501334 self target and values; only its nominal lifetime changes',()=>{
+test('existing 501362 keeps exact 501334 self target and values; its nominal lifetime is already exact',()=>{
  const h=mcg(), before=lineUp4([h])[0], initial=structuredClone(before)
- const output=ready(h,before), expected=row(before,501362), updated=row(output.unit,501362)
- assert.equal(isV41McGregorSelfWindow({...output.applied,side:0,slot:1}),true)
- assert.deepEqual(output.applied,{kind:'mcgregor-self-marker-window',basis:'observed-nominal-mcgregor-self-marker-window',
-  heroId:50013,skillId:501362,effectId:5013620,markerId:501334,weaponLevel:30,fromMs:24544,toMs:8000})
+ const output=ready(h,before), expected=row(before,501362)
+ // The fitted 501334 lifetime is 8000 ms, the nominal window itself, so the compiled marker is
+ // already exact and the rule rewrites nothing.
+ assert.equal(output.unit,before)
+ assert.equal(output.applied,null)
+ assert.equal(output.reason,'mcgregor-self-window-already-exact')
+ assert.equal(isV41McGregorSelfWindow({kind:'mcgregor-self-marker-window',basis:'observed-nominal-mcgregor-self-marker-window',
+  heroId:50013,skillId:501362,effectId:5013620,markerId:501334,weaponLevel:30,fromMs:8000,toMs:8000,side:0,slot:1}),true)
+ assert.equal(isV41McGregorSelfWindow({kind:'mcgregor-self-marker-window',basis:'observed-nominal-mcgregor-self-marker-window',
+  heroId:50013,skillId:501362,effectId:5013620,markerId:501334,weaponLevel:30,fromMs:24544,toMs:8000,side:0,slot:1}),false)
  assert.deepEqual(before,initial)
- assert.deepEqual(updated,{...expected,buffs:[{...expected.buffs[0],every:8000}]})
- assert.equal(updated.buffs[0].selfWeight,expected.buffs[0].selfWeight)
- assert.equal(updated.buffs[0].slots.size,0)
- assert.equal(updated.buffs[0].effects,expected.buffs[0].effects)
- assert.equal(row(output.unit,501361),row(before,501361))
- assert.equal(row(output.unit,501375),row(before,501375))
- assert.equal(ready(h,output.unit).reason,'mcgregor-self-window-already-exact')
+ assert.equal(expected.buffs[0].every,8000)
+ assert.equal(expected.buffs[0].selfWeight>0,true)
+ assert.equal(expected.buffs[0].slots.size,0)
+ assert.equal(expected.buffs[0].effects.get(76050),.05)
 })
 
 test('the real native scheduler keeps the marker at +7999 ms, expires it at +8000 ms, and re-arms normally',()=>{
+ // The compiled marker already carries the 8000 ms window the rule used to write.
  const {stock,candidate}=fixture()
+ assert.deepEqual(candidate,stock)
  assert.deepEqual(ownWrites(stock),[8272])
- assert.deepEqual(ownWrites(candidate),[8272])
- assert.deepEqual(foeHits(stock)[0],foeHits(candidate)[0])
- const [[,k,prior],[t,k2,after]]=foeHits(candidate)
+ const [[,k,prior],[t,k2,after]]=foeHits(stock)
  assert.deepEqual([k,t,k2],[1,16272,1])
- assert.equal(foeHits(stock)[1][2],prior)
  assert.ok(Math.abs(after/prior-1/Math.pow(.95,.098))<1e-12)
  const next=fixture({at:16545,every:100,cap:16.545})
- assert.deepEqual(ownWrites(next.candidate),[8272,16544])
- assert.deepEqual(foeHits(next.stock),foeHits(next.candidate))
+ assert.deepEqual(ownWrites(next.stock),[8272,16544])
 })
 
 test('same-clock self regrant preserves one active marker in the modeled scheduler',()=>{
  const {stock,candidate}=fixture({at:16543,every:1,cap:16.545})
+ assert.deepEqual(candidate,stock)
  assert.deepEqual(ownWrites(stock),[8272,16544])
- assert.deepEqual(ownWrites(candidate),[8272,16544])
- const prior=foeHits(stock)
- const shadow=foeHits(candidate)
- assert.deepEqual(shadow.map(([t,slot])=>[t,slot]),[[16543,1],[16544,1],[16545,1]])
- assert.equal(prior[0][2],prior[1][2])
- assert.ok(shadow[0][2]>prior[0][2])
+ const hits=foeHits(stock)
+ assert.deepEqual(hits.map(([t,slot])=>[t,slot]),[[16543,1],[16544,1],[16545,1]])
+ // The first marker expired at 16272, so the 16543 hit lands unmitigated; the same-clock
+ // regrant at 16544 covers the two hits from then on.
+ assert.ok(hits[0][2]>hits[1][2])
+ assert.equal(hits[1][2],hits[2][2])
  // At the tie the existing scheduler dispatches the side-0 self grant first.
  // This is a simulator regression, not evidence about real-server tie priority.
- assert.deepEqual(shadow.slice(1),prior.slice(1))
- const tie=candidate.trace.filter(e=>e.t===16544).map(e=>[e.side,e.skillId])
+ const tie=stock.trace.filter(e=>e.t===16544).map(e=>[e.side,e.skillId])
  assert.deepEqual(tie,[[0,501362],[1,501845]])
 })
 
@@ -122,9 +123,8 @@ test('ordinary saved EW30 reaches the trial and unchanged V4 remains byte-identi
  const optIn={engineVersion:'v4.1',...opts}
  const after=simulate4WithEngine(...x,f,2,optIn)
  assert.deepEqual(ownWrites(after),[8272,16544,24816,33088])
- const [window]=after.engineExperiment.applied.filter(isV41McGregorSelfWindow)
- assert.equal(window.slot,1)
- assert.equal(window.fromMs,24544)
+ // Already exact: the ordinary saved path reaches the engine without a window receipt.
+ assert.equal(after.engineExperiment.applied.filter(isV41McGregorSelfWindow).length,0)
  assert.ok(after.engineExperiment.applied.some(r=>r.heroId===50014&&r.skillId===501415&&r.kind==='fiona-tactic-recurrence'))
  assert.ok(after.engineExperiment.applied.every(r=>r.heroId!==50014||r.skillId!==501362))
  assert.deepEqual(await simulate4AsyncWithEngine(...x,f,2,optIn,{pause:()=>Promise.resolve()}),after)

@@ -70,7 +70,7 @@ const readCount=(r,id)=>r.observedMarkerReads[id]
 
 test('the exact EW30 carry compiles team crit, EW child crit, and no direct support payout',()=>{
   const roster=loadoutOf(marshall())
-  for(const [id,attack,crit,period] of [[TACTIC,TEAM_ATTACK,TEAM_CRIT,25164],[EW_CHILD,EW_ATTACK,EW_CRIT,28614]]){
+  for(const [id,attack,crit,period] of [[TACTIC,TEAM_ATTACK,TEAM_CRIT,8000],[EW_CHILD,EW_ATTACK,EW_CRIT,3000]]){
     const row=focus(roster,id)
     assert.equal(row.ratio,0)
     assert.equal(row.enemyCount,0)
@@ -122,7 +122,7 @@ test('the same pipeline consumes each 75151 sibling, opening 50011 and target re
   same(team,off,7750); same(ew,off,24800)
   assert(gross(team,9300)>gross(off,9300),'the attack sibling must be consumed after Full Assault')
   assert(gross(ew,26350)>gross(off,26350),'the EW child attack sibling is consumed even when its crit sibling is inert')
-  assert(gross(ew,29450)>gross(off,29450),'the synthetic audit observes the current overly long model window')
+  assert(gross(ew,27900)>gross(off,27900),'the synthetic audit observes the fitted 3000 ms window')
   let baseCrits=0,raisedCrits=0,resistedCrits=0
   for(let seed=4461;seed<4525;seed++){
     const a=dryRun({baseCrit:.26,seed}).run()
@@ -137,33 +137,32 @@ test('the same pipeline consumes each 75151 sibling, opening 50011 and target re
   t.diagnostic('Synthetic crit hits over 64 fixed seeds: opening .26 → '+baseCrits+', opening .36 → '+raisedCrits+', added target resistance 0.5 → '+resistedCrits)
 })
 
-test('shortening only EW crit expiry is trajectory-neutral; the distinct attack sibling is not',()=>{
-  let originalReads=0, shortReads=0
+test('the fitted EW crit expiry is already 3000; a longer attack-sibling override is the control that moves damage',()=>{
+  let originalReads=0, sameReads=0
   for(let seed=1397;seed<1437;seed++){
     const current=dryRun({seed}).run()
-    const shortened=dryRun({seed,durationOverrides:{[EW_CRIT]:3000}}).run()
+    const same=dryRun({seed,durationOverrides:{[EW_CRIT]:3000}}).run()
     originalReads+=readCount(current,EW_CRIT)
-    shortReads+=readCount(shortened,EW_CRIT)
-    assert.deepEqual(shortened.skills,current.skills)
-    assert.deepEqual(shortened.ally,current.ally)
-    assert.deepEqual(
-      {...shortened.observedMarkerReads,[EW_CRIT]:readCount(current,EW_CRIT)},
-      current.observedMarkerReads
-    )
+    sameReads+=readCount(same,EW_CRIT)
+    // The fitted EW crit lifetime is 3000 ms, so the override is a no-op.
+    assert.deepEqual(same,current)
   }
-  assert(shortReads>0 && shortReads<originalReads)
-  // Same nominal duration on the separate attack marker changes damage only
-  // once the original-toy attack would already have expired.
+  assert(originalReads>0 && sameReads===originalReads)
+  // The fitted EW attack marker is 3000 ms too (25350 → 28350). A deliberately long override on
+  // that separate marker is the control: it changes damage only once the fitted one has expired.
   const isolated={baseCrit:0,markerOverrides:{[TEAM_ATTACK]:0}}
   const unedited=dryRun(isolated).run()
-  const shortAttack=dryRun({...isolated,durationOverrides:{[EW_ATTACK]:3000}}).run()
-  assert.equal(gross(unedited,27900),gross(shortAttack,27900))
-  assert(gross(unedited,29450)>gross(shortAttack,29450))
-  // In the default overlap, dropping the +.10 EW marker reveals the
-  // stronger +.1755 team marker already written under the same effect ID.
+  const sameDuration=dryRun({...isolated,durationOverrides:{[EW_ATTACK]:3000}}).run()
+  assert.deepEqual(sameDuration,unedited)
+  const longAttack=dryRun({...isolated,durationOverrides:{[EW_ATTACK]:30000}}).run()
+  assert.equal(gross(unedited,27900),gross(longAttack,27900))
+  assert(gross(longAttack,29450)>gross(unedited,29450))
+  // In the default overlap, a live +.10 EW marker masks the stronger +.1755 team marker
+  // already written under the same effect ID; the fitted marker has expired by 29450 and
+  // reveals it, a long override keeps it masked.
   const overlap=dryRun({baseCrit:0}).run()
-  const shortOverlap=dryRun({baseCrit:0,durationOverrides:{[EW_ATTACK]:3000}}).run()
-  assert(gross(shortOverlap,29450)>gross(overlap,29450))
+  const longOverlap=dryRun({baseCrit:0,durationOverrides:{[EW_ATTACK]:30000}}).run()
+  assert(gross(overlap,29450)>gross(longOverlap,29450))
   const ineligible=dryRun({recipientHp:0}).run()
   assert.deepEqual(ineligible.ally,[])
   assert.deepEqual(ineligible.observedMarkerReads,{})
@@ -204,18 +203,20 @@ test('Full Assault team crit clock changes live marker duty but not the native h
   // Pin only the first cast: the fixture's ally attacks miss the short gaps
   // between natural regrants, so the repeating case has no expiry witness.
   const firstTeamCastOnly=true
-  let originalReads=0, shortReads=0
+  let originalReads=0, longReads=0
   for(let seed=1397;seed<1437;seed++){
     const current=dryRun({seed,firstTeamCastOnly}).run()
-    const shortened=dryRun({seed,firstTeamCastOnly,durationOverrides:{[TEAM_CRIT]:8000}}).run()
+    // The fitted team crit lifetime is already 8000 ms; a longer override is the control that
+    // keeps the marker live longer and is read more often.
+    const longer=dryRun({seed,firstTeamCastOnly,durationOverrides:{[TEAM_CRIT]:30000}}).run()
     originalReads+=readCount(current,TEAM_CRIT)
-    shortReads+=readCount(shortened,TEAM_CRIT)
-    assert.deepEqual(shortened.skills,current.skills)
-    assert.deepEqual(shortened.ally,current.ally)
-    assert.deepEqual({...shortened.observedMarkerReads,[TEAM_CRIT]:readCount(current,TEAM_CRIT)},current.observedMarkerReads)
+    longReads+=readCount(longer,TEAM_CRIT)
+    assert.deepEqual(longer.skills,current.skills)
+    assert.deepEqual(longer.ally,current.ally)
+    assert.deepEqual({...longer.observedMarkerReads,[TEAM_CRIT]:readCount(current,TEAM_CRIT)},current.observedMarkerReads)
   }
-  assert(shortReads>0 && shortReads<originalReads)
+  assert(originalReads>0 && longReads>originalReads)
   const current=dryRun({baseCrit:0,firstTeamCastOnly}).run()
-  const wrongSibling=dryRun({baseCrit:0,firstTeamCastOnly,durationOverrides:{[TEAM_ATTACK]:8000}}).run()
+  const wrongSibling=dryRun({baseCrit:0,firstTeamCastOnly,durationOverrides:{[TEAM_ATTACK]:30000}}).run()
   assert.notDeepEqual(wrongSibling.ally,current.ally,'the attack sibling must remain a separate control')
 })

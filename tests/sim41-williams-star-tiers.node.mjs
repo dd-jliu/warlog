@@ -74,7 +74,7 @@ test('declared dictionary rows give real tiers; 500745 is the fitted donor',()=>
  assert.equal(typeof donor.rule,'function');assert.equal(donor.rule.name,'odd 1 / even 2')
  assert.equal(donor.shield,null);assert.deepEqual(donor.buffs,[])
  assert.deepEqual(donor.slots,{1:231,2:248,3:12,4:19,5:9});assert.equal(donor.gorilla,32)
- assert.deepEqual(donor.state,{dealt:1.1523,taken:0.428,staticDealt:1.3103,countered:0.4842})
+ assert.deepEqual(donor.state,{dealt:1.1278,taken:0.4485,staticDealt:1.3103,countered:0.4842})
  assert.equal(williamsLowStarFactor(FIVE),null)
  assert.equal(williamsLowStarFactor(500700),null)
  assert.equal(williamsLowStarFactor(undefined),null)

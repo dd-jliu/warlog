@@ -85,7 +85,8 @@ test('declared dictionary rows give real tiers; 502145 is the fitted donor',()=>
  assert.equal(donor.rule,null)
  assert.equal(donor.shield,null);assert.deepEqual(donor.buffs,[])
  assert.deepEqual(donor.slots,{1:873,2:845,3:60,4:69,5:37});assert.equal(donor.gorilla,455)
- assert.deepEqual(donor.state,{dealt:1.1201,taken:0.3794,staticDealt:1.2357,countered:0.0745})
+ // dealt/taken are the refitted buffState (147-report pool); staticDealt/countered are unchanged.
+ assert.deepEqual(donor.state,{dealt:1.0704,taken:0.4054,staticDealt:1.2357,countered:0.0745})
  assert.equal(luciusLowStarFactor(FIVE),null)
  assert.equal(luciusLowStarFactor(502100),null)
  assert.equal(luciusLowStarFactor(502180),null)
@@ -264,7 +265,7 @@ test('low-star parent never triggers the aid shield window; 502180/502190 keep e
  assert.equal(child.ratio,0);assert.equal(child.enemyCount,0)
  assert.deepEqual(child.buffs,[])
  assert.ok(child.shield&&child.shield.perCast>0&&child.shield.perAttack>0)
- assert.equal(child.shield.every,21200)
+ assert.equal(child.shield.every,3000)
  assert.equal(lineUp41(f.p[0])[2].skills.find(s=>s.id===502180).shield.every,3000)
  assert.ok(child.shield.slots instanceof Map&&child.shield.slots.size>0)
  assert.ok(child.shield.total>0)
@@ -286,7 +287,7 @@ test('low-star parent never triggers the aid shield window; 502180/502190 keep e
  assert.equal(directG.unit,gunit);assert.equal(directG.applied,null)
  assert.equal(directG.reason,'unverified-lucius-aid-carry')
  const gchild=gunit.skills.find(s=>s.id===502190)
- assert.ok(gchild&&gchild.shield&&gchild.shield.every===18715)
+ assert.ok(gchild&&gchild.shield&&gchild.shield.every===3000)
  assert.equal(lineUp41(g.p[0])[2].skills.find(s=>s.id===502190).shield.every,3000)
  const gres=run(g)
  assert.equal(gres.engineExperiment.applied.some(x=>x.kind==='lucius-aid-shield-window'),false)
@@ -333,8 +334,10 @@ test('other Lucius rules are unchanged on low-star carries',()=>{
  // A 5-star team tactic keeps its own team window receipt when paired with a low-star normal.
  const g=fixture({star:2,ew:10,rows:[[502142,5,1],[502155,30,2]]})
  const gres=run(g)
- assert.equal(gres.engineExperiment.applied.some(x=>x.kind==='lucius-team-shield-window'),true)
- assert.equal(gres.engineExperiment.applied.some(x=>x.basis==='observed-nominal-lucius-team-marker-window'),true)
+ // The fitted team shield and markers are already the nominal 8000 ms, so neither team rule
+ // applies on any carry.
+ assert.equal(gres.engineExperiment.applied.some(x=>x.kind==='lucius-team-shield-window'),false)
+ assert.equal(gres.engineExperiment.applied.some(x=>x.basis==='observed-nominal-lucius-team-marker-window'),false)
  assert.equal(receipt(gres,0)?.skillId,502142)
  // The same team tactic with the five-star normal gives the same team receipts.
  const h=fixture({star:5,ew:10,rows:[[502145,30,1],[502155,30,2]]})
@@ -506,7 +509,7 @@ test('five-star Lucius aid and team routes still emit their existing receipts',(
  assert.equal(run(ew30).engineExperiment.applied.some(x=>x.kind==='lucius-aid-shield-window'),true)
  const team=fixture({star:5,ew:10,rows:[[502145,30,1],[502155,30,2]]})
  const teamRes=run(team)
- assert.equal(teamRes.engineExperiment.applied.some(x=>x.kind==='lucius-team-shield-window'),true)
+ assert.equal(teamRes.engineExperiment.applied.some(x=>x.kind==='lucius-team-shield-window'),false)
  assert.equal(teamRes.engineExperiment.applied.some(isLuciusLowStarReceipt),false)
 })
 

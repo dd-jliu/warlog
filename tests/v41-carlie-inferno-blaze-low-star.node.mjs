@@ -89,7 +89,7 @@ test('five-star 501915 is a small fitted sample with no measured repeat interval
  assert.equal(donor.enemyCount,6);assert.equal(donor.gorilla,3);assert.equal(donor.rule,null)
  assert.equal(donor.shield,null);assert.deepEqual(donor.buffs,[])
  assert.deepEqual(donor.slots,{1:3,2:3,3:3,4:3,5:2})
- assert.deepEqual(donor.state,{dealt:1.0923,taken:0.5842,staticDealt:1.1527,countered:0})
+ assert.deepEqual(donor.state,{dealt:1.089,taken:0.5741,staticDealt:1.1527,countered:0})
  for(const id of [501910,501911,501912,501913,501914,501915])assert.equal(carlieInfernoBlazeLowStarFactor(id),id===FIVE?null:factor(TIERS[Object.keys(TIERS).find(k=>TIERS[k].parent===id)].dr))
 })
 

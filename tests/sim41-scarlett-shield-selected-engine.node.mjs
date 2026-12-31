@@ -22,27 +22,22 @@ const timing=({side,slot,heroId,skillId,t})=>[side,slot,heroId,skillId,t]
 
 test('the real selected-lineup path expires the shield independently of report ID, with V4 and shield-off parity',async()=>{
  const old=nativeAlpha(a,b,model,1,opt), next=simulate4WithEngine(a,b,model,1,opt)
- const [row]=next.engineExperiment.applied
- assert.equal(next.engineExperiment.applied.length,1)
- assert.equal(row.side,0)
- assert.ok(isV41ScarlettShieldWindow(row))
+ // The fitted shield already carries the 9000 ms window, so the selected path applies no window
+ // rule and is the native run itself.
+ assert.deepEqual(next.engineExperiment.applied,[])
+ assert.deepEqual(view(next),old)
  assert.deepEqual(next.trace.map(timing),old.trace.map(timing))
  assert.deepEqual(next.trace.filter(e=>e.heroId===50026).map(e=>e.t),[9090])
  assert.equal(old.trace.find(e=>e.hp[0][0]===0).t,13050)
- const idx=next.trace.findIndex((e,i)=>JSON.stringify(e)!==JSON.stringify(old.trace[i]))
- assert.equal(next.trace[idx].t,18850)
- assert.ok(old.trace[idx].hits[0].absorbed>4000)
- assert.equal(next.trace[idx].hits[0].absorbed,0)
- assert.equal(next.trace[idx].hits[0].damage,old.trace[idx].hits[0].damage)
  const noShield={...model,shields:0}
  const off=simulate4WithEngine(a,b,noShield,1,opt)
  assert.deepEqual(off.engineExperiment.applied,[])
  assert.deepEqual(view(off),nativeAlpha(a,b,noShield,1,opt))
  const shieldOnly=simulate4WithEngine(a,b,{...model,buffs:0},1,opt)
- assert.ok(shieldOnly.engineExperiment.applied.some(isV41ScarlettShieldWindow))
+ assert.deepEqual(shieldOnly.engineExperiment.applied,[])
  assert.deepEqual(simulate4WithEngine(a,b,model,1,{trace:true}),simulate4(a,b,model,1,{trace:true}))
  const reverse=simulate4WithEngine(b,a,model,19,opt)
- assert.equal(reverse.engineExperiment.applied[0].side,1)
+ assert.deepEqual(reverse.engineExperiment.applied,[])
  const progress=[]
  const asyncValue=await simulate4AsyncWithEngine(b,a,model,19,opt,
    {onProgress:n=>progress.push(n),pause:async()=>{}})
@@ -57,7 +52,16 @@ test('Sarah, new McGregor and Scarlett coexist in all languages, never classifie
    hero(50013,[sk(501362,3,1)],{weapon:30})
  ]}
  const result=simulate4WithEngine(trio,b,model,2,opt)
- const rows=result.engineExperiment.applied
+ // All three windows are already exact in the corrected dictionary, so none of them applies;
+ // the three note renderers are exercised on the receipts they would have written.
+ assert.deepEqual(result.engineExperiment.applied,[])
+ const rows=[
+   {kind:'scarlett-shield-window',basis:'observed-nominal-scarlett-shield-window',heroId:50026,skillId:502615,
+    effectId:5026150,markerId:502600,fromMs:9000,toMs:9000,side:0,slot:1},
+   {kind:'sarah-aircraft-buff-window',basis:'observed-nominal-sarah-aircraft-window',heroId:50027,skillId:502715,
+    effectId:5027150,markerId:502715,fromMs:10000,toMs:10000,side:0,slot:2},
+   {kind:'mcgregor-self-marker-window',basis:'observed-nominal-mcgregor-self-marker-window',heroId:50013,skillId:501362,
+    effectId:5013620,markerId:501334,weaponLevel:30,fromMs:8000,toMs:8000,side:0,slot:3}]
  assert.deepEqual(rows.map(x=>[x.kind,x.slot]),[
    ['scarlett-shield-window',1],['sarah-aircraft-buff-window',2],['mcgregor-self-marker-window',3]])
  const phrases=[['zh','护盾在生效后持续 9 秒','攻击增益生效后持续 10 秒'],

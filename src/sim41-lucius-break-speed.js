@@ -122,7 +122,7 @@ const hasSourceWriter=(h,allow)=>h.skills.some(row=>{
 const teamShield=(s)=> {
  const model=skillOf(TEAM),sh=model?.shields,marker=model?.buffs?.[502122]
  return s?.id===TEAM&&s.at===9090&&s.every===9090&&s.ratio===0&&s.enemyCount===0&&
-  sh?.durationMs===26184&&marker?.durationMs===26184&&marker.n>0&&Object.keys(marker.effects??{}).length===0&&
+  sh?.durationMs===8000&&marker?.durationMs===8000&&marker.n>0&&Object.keys(marker.effects??{}).length===0&&
   s.shield?.every===8000&&Number.isFinite(s.shield.perAttack)&&s.shield.perAttack>0&&s.shield.perAttack===sh.perAttack&&
   s.shield.perCast===sh.perCast&&s.shield.slots instanceof Map&&s.shield.slots.size===6&&
   [...s.shield.slots].every(([k,v])=>v>0&&v===sh.slots?.[k===6?'gorilla':k])&&

@@ -5,7 +5,7 @@ import { skillOf } from './skillmodel.js'
 import { castIntervalOf } from './castinterval.js'
 
 const HERO=50006, SKILL=500655, EFFECT=5006550, MARKER=500615, STAT=76051
-const BEFORE=26280, AFTER=8000, VALUE=.311
+const BEFORE=8000, AFTER=8000, VALUE=.311
 // The pinned source row and prior same-owner grants agree at these two
 // discrete stages only. These are marker values, not flat final damage cuts.
 const EW15=Object.freeze({toValue:.305,amountBasis:'frozen-original-ew15-lv35'})

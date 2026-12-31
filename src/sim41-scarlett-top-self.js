@@ -5,8 +5,8 @@ import { openedScarlettTopSelf } from './sim41-scarlett-opening-evidence.js'
 import { heroes } from './dict/heroes.js'
 import { skillName } from './dict/skillnames.js'
 
-const HERO=50026, SKILL=502615, ALLY=502635, STAT=76050, STOCK=27180
-const KIND='scarlett-top-self-window', VERSION='1.0.328'
+const HERO=50026, SKILL=502615, ALLY=502635, STAT=76050, STOCK=9000
+const ALLY_STOCK=9090, KIND='scarlett-top-self-window', VERSION='1.0.328'
 export const SCARLETT_TOP_WINDOW=9000
 const admitted=new WeakMap()
 const def=heroSkills[HERO]?.skills.find(row=>row.id===SKILL), fit=skillOf(SKILL)
@@ -26,7 +26,7 @@ function stockCast(unit) {
   const cast=casts[0], b=cast.buffs?.[1]
   return cast.id===SKILL && cast.at===9090 && cast.every===9090 && cast.ratio===0 && cast.enemyCount===0 &&
     cast.gorilla===0 && cast.rule===null && cast.buffs?.length===2 && ownMarker(cast.buffs[0]) &&
-    b?.id===ALLY && b.every===18444 && b.count===1 && b.onEnemy===false && b.selfWeight===0 &&
+    b?.id===ALLY && b.every===ALLY_STOCK && b.count===1 && b.onEnemy===false && b.selfWeight===0 &&
     exactMap(b.slots,allySlots) && exactMap(b.effects,[[STAT,.30]]) ? cast : null
 }
 export function scarlettTopScopes(sides,reports,compiled) {

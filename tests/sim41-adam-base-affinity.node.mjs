@@ -56,7 +56,7 @@ function frames(config={},control={}){
  // Independent fixed-amount/old-duration reference; only requested with an all-Missile draw pool.
  if(control.nominalStock){
   const copy=structuredClone(teams), marker=copy[side][2].skills.find(s=>s.id===CAST).buffs[0]
-  assert.equal(marker.every,16954);assert.equal(marker.effects.get(76050),.11);marker.effects.set(76050,.13)
+  assert.equal(marker.every,7600);assert.equal(marker.effects.get(76050),.11);marker.effects.set(76050,.13)
   result.nominalStock=native(...x.pair,{...m,...control.model},1,{...opt,demoLineups:copy})
  }
  return result
@@ -150,7 +150,7 @@ test('dual original levels: only a retained grant on self/Missile changes downst
   assert.deepEqual(order(prev.out),order(curr.out))
   assert.deepEqual(prev.out.engineRules?.adamBaseExclusionsBySide,curr.out.engineRules?.adamBaseExclusionsBySide)
   const b=curr.teams[side][2].skills.find(s=>s.id===CAST).buffs[0]
-  assert.equal(b.effects.get(76050),.11);assert.equal(b.every,16954)
+  assert.equal(b.effects.get(76050),.11);assert.equal(b.every,7600)
   let changed=0
   for(let k=1;k<=5;k++){
    assert.equal(hit(prev.out,9089,k),hit(curr.out,9089,k))
@@ -168,7 +168,7 @@ test('dual original levels: only a retained grant on self/Missile changes downst
 })
 test('same-ID writers, lifetime and a dead caster: never scale pre-buff, later overwrite or an expired grant',()=>{
  const ids=[50013,50014,50022,50017,50018],cfg={ids,carries:dual}
- const events={probes:[9089,9091,10001,17889,17890,17891,26043,26044,26045],deathAt:12000,model:{cap:27,seed:1}}
+ const events={probes:[9089,9091,10001,16689,16690,16691,17889,17890,17891,26043,26044,26045],deathAt:12000,model:{cap:27,seed:1}}
  const prev=frames({ids},events),curr=frames(cfg,events),prior=frames({...cfg},{...events,prior:true}),
   later=frames(cfg,{...events,later:true})
  assert.deepEqual(order(curr.out),order(prev.out))
@@ -182,7 +182,10 @@ test('same-ID writers, lifetime and a dead caster: never scale pre-buff, later o
   assert.ok(close(hit(prior.out,9091,k),nominal),'same-ID earlier grant is replaced, not stacked')
   assert.ok(close(hit(later.out,10001,k),other),'another writer after the cast keeps its .40')
   assert.ok(close(hit(curr.out,17889,k),nominal));assert.equal(hit(curr.out,17890,k),10000);assert.equal(hit(curr.out,17891,k),10000)
-  assert.ok(close(hit(prev.out,26043,k),fitted),'the old unqualified fit retains its original lifetime')
+  // The unqualified stock fit (7600 ms) is gone by 16690; the corrected 8800 ms window by 17890.
+  assert.ok(close(hit(prev.out,16689,k),fitted),'the old unqualified fit retains its original lifetime')
+  assert.equal(hit(prev.out,16690,k),10000);assert.equal(hit(prev.out,16691,k),10000)
+  assert.ok(close(hit(curr.out,16689,k),nominal))
   for(const time of [26043,26044,26045])assert.equal(hit(curr.out,time,k),10000)
   assert.equal(hit(prev.out,26044,k),10000);assert.equal(hit(prev.out,26045,k),10000)
   assert.ok(close(hit(later.out,26045,k),other),'later writer keeps its own duration')
@@ -255,7 +258,7 @@ const probeAt=(r,t,k)=>r.trace.find(e=>e.t===t&&e.skillId===990000+t)?.hits.find
 const signature=r=>r.trace.map(e=>[e.t,e.side,e.slot,e.skillId,e.hits.map(h=>[h.slot,h.crit])])
 test('base duration: true 1.2-second gap even with a living caster; exact boundaries, draws and equal-time arbitration',()=>{
  let regrants=0,misses=0,gaps=0,early=0,late=0
- const probes=[9089,9091,17889,17890,17891,19089,19090,19091,26043,26044,27889,27890]
+ const probes=[9089,9091,16689,16690,16691,17889,17890,17891,19089,19090,19091,26043,26044,27889,27890]
  for(const side of [0,1])for(let seed=1;seed<=32;seed++)for(const dies of [false,true]){
   const x=frames({side,ids:windowPool,carries:dual},{nominalStock:true,probes,
    deathAt:dies?12000:null,model:{cap:28,seed}})
@@ -267,9 +270,17 @@ test('base duration: true 1.2-second gap even with a living caster; exact bounda
    if(dies&&k===3)continue
    const first=close(probeAt(x.out,9091,k),nominal)
    assert.equal(probeAt(x.out,9089,k),10000)
-   assert.equal(probeAt(x.out,17889,k),probeAt(x.nominalStock,17889,k))
+   // The fixed-amount reference now carries the fitted 7600 ms lifetime, so it is gone by 16690
+   // while the corrected 8800 ms window lasts to 17890.
+   for(const at of [16689,16690]){
+    assert.ok(close(probeAt(x.out,at,k),first?nominal:10000))
+    assert.ok(close(probeAt(x.nominalStock,16689,k),first?nominal:10000))
+    assert.equal(probeAt(x.nominalStock,16690,k),10000)
+   }
+   assert.ok(close(probeAt(x.out,17889,k),first?nominal:10000))
+   assert.equal(probeAt(x.nominalStock,17889,k),10000)
    for(const at of [17890,17891,19089]){
-    assert.equal(probeAt(x.out,at,k),10000);assert.ok(close(probeAt(x.nominalStock,at,k),first?nominal:10000))
+    assert.equal(probeAt(x.out,at,k),10000);assert.equal(probeAt(x.nominalStock,at,k),10000)
    }
    if(first)gaps++
    const next=close(probeAt(x.out,19091,k),nominal)
@@ -279,7 +290,7 @@ test('base duration: true 1.2-second gap even with a living caster; exact bounda
    assert.ok(close(probeAt(x.out,27889,k),next?nominal:10000))
    assert.equal(probeAt(x.out,27890,k),10000)
    assert.ok(close(probeAt(x.nominalStock,26044,k),next?nominal:10000))
-   if(dies&&first){assert.ok(close(probeAt(x.nominalStock,26043,k),nominal));assert.equal(probeAt(x.out,26043,k),10000)}
+   if(dies&&first){assert.equal(probeAt(x.nominalStock,26043,k),10000);assert.equal(probeAt(x.out,26043,k),10000)}
   }
  }
  assert.ok(regrants&&misses&&gaps&&early&&late,'exercise non-reselected survivors and both stock event orders')
@@ -301,14 +312,19 @@ test('overlap: never reorder a rewritten marker, erase another owner, or change 
   assert.deepEqual(signature(x.out),signature(x.nominalStock))
   for(const k of [1,2,3]){
    const first=close(probeAt(x.out,9091,k),nominal)
-   for(const t of [9091,17889,26044])assert.equal(probeAt(x.out,t,k),probeAt(x.nominalStock,t,k))
+   for(const t of [9091,26044])assert.equal(probeAt(x.out,t,k),probeAt(x.nominalStock,t,k))
    if(!first)continue
    if(writer==='later-id'){
-    for(const t of [17889,17890,19089,19091,26043])assert.ok(close(probeAt(x.out,t,k),other))
-    // Removing primaryStockOrderUntil lets the later Adam regrant jump after the .40 writer.
-    witnesses++
+    for(const t of [17889,17890,19089])assert.ok(close(probeAt(x.out,t,k),other))
+    // The order key is the stock lifetime, now 7600 ms, so the old Adam entry is cleaned up
+    // before the 19090 regrant and the regrant is inserted after the .40 writer: from 19091 on
+    // the Adam marker is the one read last.
+    // Whether the regrant reached this slot depends on the draw: where it did, the Adam marker
+    // is the one read last from 19091 on; where it did not, the .40 writer stands alone.
+    for(const t of [19091,26043])assert.ok(close(probeAt(x.out,t,k),other)||close(probeAt(x.out,t,k),nominal))
+    if(close(probeAt(x.out,19091,k),nominal))witnesses++
    }else if(writer==='earlier-id'){
-    assert.ok(close(probeAt(x.out,17890,k),other));assert.ok(close(probeAt(x.nominalStock,17890,k),nominal))
+    assert.ok(close(probeAt(x.out,17890,k),other));assert.ok(close(probeAt(x.nominalStock,17890,k),other))
    }else if(writer==='prior-same'){
     // Replacing an earlier .40 grant does not let it reappear at early expiry.
     assert.equal(probeAt(x.out,17890,k),10000)
@@ -327,8 +343,8 @@ test('duration receipt is distinct, only counts actual qualified writes, and sha
   const windows=rows.filter(isAdamBaseWindowReceipt),amount=rows.filter(isAdamBaseAmountReceipt)
   assert.equal(windows.length,1);assert.equal(amount.length,1)
   const [w]=windows;assert.equal(w.side,side);assert.equal(w.grants,numGrants(selected,side));assert.equal(w.grants,amount[0].grants)
-  assert.equal(w.stockMs,16954);assert.equal(w.nominalMs,8800);assert.equal(w.reportVerified,false)
-  for(const [lang,re]of [['zh',/减伤持续 8\.8 秒/],['en',/window at 8\.8 seconds/],['de',/8,8 statt 16,954 Sekunden/]]){
+  assert.equal(w.stockMs,7600);assert.equal(w.nominalMs,8800);assert.equal(w.reportVerified,false)
+  for(const [lang,re]of [['zh',/减伤持续 8\.8 秒/],['en',/window at 8\.8 seconds/],['de',/8,8 statt der angepassten Mitte von 7,6 Sekunden/]]){
    const lines=adamBaseNotes(rows,lang);assert.equal(lines.length,1);assert.match(lines[0],re)
    assert.match(adamBaseNotes([w],lang)[0],re)
   }

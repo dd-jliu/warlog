@@ -9,8 +9,8 @@ import { originalOpeningWire } from './opening-wire.js'
 import { hasNoncombinedOpening } from './read.js'
 
 const HERO=50021, CARRY=502115, EFFECT=5021150, EXTRA=502119, STAT=76052
-const RANK=26, LEVEL=30, FIRST=9090, REPEAT=10000, STOCK=17490
-const KIND='lucius-base-primary-window'
+const RANK=26, LEVEL=30, FIRST=9090, REPEAT=10000, STOCK=8000
+const EXTRA_STOCK=8000, KIND='lucius-base-primary-window'
 export const LUCIUS_BASE_PRIMARY_MS=8000
 const catalog=new Map((heroSkills[HERO]?.skills??[]).map(row=>[row.id,row]))
 const alliedSlots=[[1,4],[2,3],[3,5],[4,3],[5,2]]
@@ -40,7 +40,7 @@ const sourceMatches=source?.g===502110&&source.s===5&&source.nr===RANK&&source.m
   learned?.heroes?.length===1&&learned.heroes[0]===HERO&&learned.firstCastMs===FIRST&&
   learned.intervalMs===FIRST&&cadence?.ms===REPEAT&&cadence.from==='table'&&
   Object.keys(fittedBuffs??{}).length===2&&exactFittedMarker(CARRY,STOCK,.1561)&&
-  exactFittedMarker(EXTRA,17477,.15)
+  exactFittedMarker(EXTRA,EXTRA_STOCK,.15)
 
 export function isLuciusBasePrimaryCarry(hero) {
   if(!sourceMatches||hero?.id!==HERO||hero.star!==RANK||hero.weapon!==0||
@@ -96,7 +96,7 @@ export function openedLuciusBasePrimary(input,report) {
 
 const isStockPrimary=b=>b?.id===CARRY&&b.every===STOCK&&b.onEnemy===false&&b.count===5&&b.selfWeight===5&&
   exactMap(b.slots,alliedSlots)&&exactMap(b.effects,[[STAT,.1561]])
-const isStockExtra=b=>b?.id===EXTRA&&b.every===17477&&b.onEnemy===false&&b.count===2&&b.selfWeight===5&&
+const isStockExtra=b=>b?.id===EXTRA&&b.every===EXTRA_STOCK&&b.onEnemy===false&&b.count===2&&b.selfWeight===5&&
   exactMap(b.slots,extraSlots)&&exactMap(b.effects,[[STAT,.15]])
 function carriesExactStockTactic(unit,slot) {
   if(unit?.id!==HERO||unit.slot!==slot||unit.target===false||unit.gorilla!==false)return false

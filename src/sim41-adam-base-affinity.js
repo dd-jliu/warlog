@@ -6,11 +6,15 @@ import { heroSkills } from './dict/heroskills.js'
 import { heroes } from './dict/heroes.js'
 import { skillName } from './dict/skillnames.js'
 import { heroArmy } from './lookup.js'
-import { skillOf } from './skillmodel.js'
+import { skillOf, durationFamilyFits, durationFamilyHas } from './skillmodel.js'
 import { castIntervalOf } from './castinterval.js'
 import { matchBaseOpening } from './sim41-base-marker-opening.js'
 
 const HERO=50022, CAST=502215, MARKER=502225, STAT=76050, KIND='adam-base-missile-ally-exclusion'
+// The fitted 502225 row of the pool is the 7000 + 60 x level family (7420 and 7600 ms in the
+// frozen pool) and its median, 7600 ms, is the level-10 value its fitted 11% names
+// (0.10 + 0.001 x 10). That median is what the uncorrected engine uses for every level.
+const FITTED_BASE_MS=7000, FITTED_PER_LEVEL_MS=60, STOCK_MS=7600, STOCK_LEVEL=10
 const admitted=new WeakMap()
 const allowed=[502205,CAST,502225,502235]
 const def=heroSkills[HERO]?.skills.find(row=>row.id===CAST), fit=skillOf(CAST), cadence=castIntervalOf(CAST)
@@ -35,8 +39,14 @@ const sourceOK=def?.g===502210&&def.nr===26&&def.s===5&&def.ml===30&&def.at===2&
  def.pc==='7|7|1|1'&&def.pn==='2|2|1|1'&&def.tc==='0|2|0|0'&&heroArmy(HERO)==='missile'&&
  fit?.heroes?.length===1&&fit.heroes[0]===HERO&&fit.firstCastMs===9090&&fit.intervalMs===9090&&
  cadence?.from==='table'&&cadence.ms===10000&&numerical?.n===8&&numerical.removes===0&&
- numerical.durationMs===16954&&numerical.perCast===2&&numerical.effects?.[STAT]?.n===8&&
- numerical.effects[STAT].value===.11&&Object.keys(numerical.effects).length===1
+ numerical.perCast===2&&numerical.effects?.[STAT]?.n===8&&
+ numerical.effects[STAT].value===.11&&Object.keys(numerical.effects).length===1&&
+ // Family pin: every fitted lifetime is 7000 + 60 x level, the median is one of them, and
+ // the level the median names is the level the fitted amount names.
+ durationFamilyFits(numerical,FITTED_BASE_MS,FITTED_PER_LEVEL_MS)&&
+ durationFamilyHas(numerical,numerical.durationMs)&&numerical.durationMs===STOCK_MS&&
+ (numerical.durationMs-FITTED_BASE_MS)/FITTED_PER_LEVEL_MS===STOCK_LEVEL&&
+ Math.round((numerical.effects[STAT].value-.1)/.001)===STOCK_LEVEL
 export function isAdamBaseCarry(h){
  if(!sourceOK||h?.id!==HERO||h.star!==26||h.weapon!==0||!Array.isArray(h.skills))return false
  const slots=new Set()
@@ -58,7 +68,7 @@ function stockCast(u){
  return u?.id===HERO&&u.army==='missile'&&u.target!==false&&u.gorilla===false&&possible?.length===1&&
   c.id===CAST&&c.at===9090&&c.every===10000&&c.ratio===0&&c.enemyCount===0&&c.gorilla===0&&
   c.rule===null&&c.shield===null&&c.buffs?.length===1&&b?.id===MARKER&&b.onEnemy===false&&
-  b.count===2&&b.selfWeight===2&&b.every===16954&&exactMap(b.slots,[[1,2],[2,4]])&&
+  b.count===2&&b.selfWeight===2&&b.every===STOCK_MS&&exactMap(b.slots,[[1,2],[2,4]])&&
   exactMap(b.effects,[[STAT,.11]])?c:null
 }
 export function adamBaseScopes(players,reports,compiled){
@@ -117,17 +127,17 @@ export function isAdamBaseAmountReceipt(r){
 export function adamBaseWindowReceipt(scope,grants){
  if(ADAM_BASE_WINDOW_MS===null||admitted.get(scope)?.amount!==true||!Number.isSafeInteger(grants)||grants<=0)return null
  return {kind:WINDOW_KIND,side:scope.side,slot:scope.slot,heroId:HERO,skillId:CAST,effectId:5022150,markerId:MARKER,
-  statId:STAT,stockMs:16954,nominalMs:ADAM_BASE_WINDOW_MS,grants,sourceVersion:'1.0.328',evidence:'skill-table-estimate',reportVerified:false}
+  statId:STAT,stockMs:STOCK_MS,nominalMs:ADAM_BASE_WINDOW_MS,grants,sourceVersion:'1.0.328',evidence:'skill-table-estimate',reportVerified:false}
 }
 export function isAdamBaseWindowReceipt(r){
  return r?.kind===WINDOW_KIND&&r.heroId===HERO&&r.skillId===CAST&&r.effectId===5022150&&r.markerId===MARKER&&r.statId===STAT&&
   (r.side===0||r.side===1)&&Number.isInteger(r.slot)&&r.slot>=1&&r.slot<=5&&Number.isSafeInteger(r.grants)&&r.grants>0&&
-  r.stockMs===16954&&r.nominalMs===8800&&r.evidence==='skill-table-estimate'&&r.reportVerified===false&&r.sourceVersion==='1.0.328'
+  r.stockMs===STOCK_MS&&r.nominalMs===8800&&r.evidence==='skill-table-estimate'&&r.reportVerified===false&&r.sourceVersion==='1.0.328'
 }
 const windowNotes={
- zh:'按技能表估算，该减伤持续 8.8 秒，而非 16.954 秒。',
- en:'The skill table puts the mitigation window at 8.8 seconds instead of 16.954.',
- de:'Laut Fähigkeitstabelle wirkt die Schadensminderung 8,8 statt 16,954 Sekunden lang.'
+ zh:'按技能表估算，该减伤持续 8.8 秒，而非拟合中位数的 7.6 秒。',
+ en:'The skill table puts the mitigation window at 8.8 seconds instead of the fitted median of 7.6.',
+ de:'Laut Fähigkeitstabelle wirkt die Schadensminderung 8,8 statt der angepassten Mitte von 7,6 Sekunden lang.'
 }
 const amountNotes={
  zh:'按技能表估算，本次已授予的 30 级减伤标记取 13% 而非 11%。这不是最终承伤直接减少 13%。',

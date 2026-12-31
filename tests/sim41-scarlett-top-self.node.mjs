@@ -36,10 +36,11 @@ test('selected V4.1 uses only the actual top-rank self grant, both original and 
   const out=run(pair,m,o,9), stock=run(pair,m,{},9)
   assert.deepEqual(times(out),[9090,18180,27270]);assert.deepEqual(times(stock),times(out))
   assert.deepEqual(rows(out),[{kind:'scarlett-top-self-window',side:selectedSide,slot:3,heroId:50026,
-   skillId:C,effectId:5026150,markerId:C,statId:76050,stockMs:27180,nominalMs:9000,grants:27,
+   skillId:C,effectId:5026150,markerId:C,statId:76050,stockMs:9000,nominalMs:9000,grants:27,
    evidence:'skill-table-estimate',reportVerified:false,sourceVersion:'1.0.328'}])
   assert.deepEqual(out.engineExperiment.applied.filter(r=>!isScarlettTopReceipt(r)),stock.engineExperiment.applied)
-  assert.ok(stock.engineExperiment.applied.some(r=>r.kind==='scarlett-shield-window'&&r.toMs===9000))
+  // The fitted 502600 shield is already the 9000 ms window, so that rule applies nothing.
+  assert.equal(stock.engineExperiment.applied.some(r=>r.kind==='scarlett-shield-window'),false)
   assert.deepEqual(await simulate4AsyncWithEngine(...pair,m,9,{...opt,...o},{pause:async()=>{}}),out)
   for(const version of [undefined,'v4'])assert.deepEqual(run(pair,m,{...o,engineVersion:version}),simulate4(...pair,m,1,opt))
   for(const [lang,p] of [['zh',/9 秒.*实战时长尚未验证/],['en',/9 seconds.*unverified/],['de',/9 Sekunden.*nicht bestätigt/]]){
@@ -129,7 +130,7 @@ function nativeCase(side,{collide=false,kill=false,drift=null,seed=1397,heroLeve
 }
 const hit=(r,t,k)=>r.trace.find(e=>e.t===t)?.hits.find(h=>h.slot===k)
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-7,x+' != '+y)
-test('each 9 s nominal window changes caster hits only across the two 90 ms refresh gaps; no RNG/ally drift',()=>{
+test('the fitted 9 s self window leaves the caster unprotected only across the two 90 ms refresh gaps; no RNG/ally drift',()=>{
  for(const side of [0,1])for(const seed of [1,17,1397,8641]){
   const {stock,out,scopes}=nativeCase(side,{seed})
   assert.ok(scopes[side]);assert.deepEqual(times(out),[9090,18180,27270])
@@ -138,8 +139,10 @@ test('each 9 s nominal window changes caster hits only across the two 90 ms refr
   const normal=hit(stock,9089,1).damage,protectedHit=normal*Math.pow(.76,.098)
   near(normal,10000)
   for(const t of timeline){
-   near(hit(stock,t,1).damage,t===9089?normal:protectedHit)
-   near(hit(out,t,1).damage,[9089,18090,18179,27180,27269].includes(t)?normal:protectedHit)
+   // 9090 + 9000 = 18090 and 18180 + 9000 = 27180 are the two expiries.
+   const expected=[9089,18090,18179,27180,27269].includes(t)?normal:protectedHit
+   near(hit(stock,t,1).damage,expected)
+   near(hit(out,t,1).damage,expected)
    for(let k=2;k<=5;k++)assert.deepEqual(hit(out,t,k),hit(stock,t,k))
   }
  }
@@ -148,10 +151,13 @@ test('later competing taken-stat writer retains precedence after refresh, pre-gr
  for(const side of [0,1]){
   const {stock,out}=nativeCase(side,{collide:true})
   for(const at of timeline){near(hit(out,at,1).damage,hit(stock,at,1).damage)
-   if(at>=10000)near(hit(out,at,1).damage,10000*Math.pow(.6,.098))}
+   // The order key is the stock lifetime, now 9000 ms, so the 9090 entry is cleaned up before
+   // the 18180 and 27270 refreshes and each refresh is inserted after the .40 writer: the
+   // marker wins while it is live after a refresh, the .40 writer everywhere else.
+   if(at>=10000)near(hit(out,at,1).damage,10000*Math.pow([18181,27179,27271].includes(at)?.76:.6,.098))}
   const dead=nativeCase(side,{kill:true})
   assert.equal(hit(dead.out,1,1).hpAfter,0);assert.deepEqual(dead.out,dead.stock)
-  for(const drift of [(s)=>s.buffs[0].every=9000,(s)=>s.buffs[0].effects.set(76050,.25),(s)=>s.buffs.reverse(),
+  for(const drift of [(s)=>s.buffs[0].every=9001,(s)=>s.buffs[0].every=27180,(s)=>s.buffs[0].effects.set(76050,.25),(s)=>s.buffs.reverse(),
    (s)=>s.buffs[1].every=9000,(s)=>s.buffs[0].slots.set(1,1),(s)=>s.at=9100,(s,c)=>c.skills.push({...s})]){
    const x=nativeCase(side,{drift})
    assert.deepEqual(x.scopes,no());assert.deepEqual(x.stock,x.out)
@@ -166,6 +172,9 @@ test('unlocked-only self duration leaves stock protection intact for a locked ca
   const locked=nativeCase(side,{heroLevel:4}),valid=nativeCase(side,{heroLevel:5})
   assert.equal(locked.scopes[side],null);assert.ok(valid.scopes[side]);assert.deepEqual(locked.out,locked.stock)
   assert.deepEqual(times(locked.out),times(valid.out));near(hit(valid.out,18090,1).damage,10000)
-  near(hit(locked.out,18090,1).damage,10000*Math.pow(.76,.098))
+  // The locked caster gets no scope, and the scope only writes the lifetime the compiled marker
+  // already has, so both fights are the same fight.
+  near(hit(locked.out,18090,1).damage,10000)
+  assert.deepEqual(locked.out.trace,valid.out.trace)
  }
 })

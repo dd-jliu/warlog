@@ -7,8 +7,8 @@ import { matchBaseOpening } from './sim41-base-marker-opening.js'
 import { heroes } from './dict/heroes.js'
 import { skillName } from './dict/skillnames.js'
 
-const HERO=50008, CAST=500815, STOCK=16971, FIRST=8571, REPEAT=12000, STAT=75151
-const CRIT=5008105, KIND='marshall-base-attack-window', SOURCE='1.0.328'
+const HERO=50008, CAST=500815, STOCK=8000, FIRST=8571, REPEAT=12000, STAT=75151
+const CRIT=5008105, CRIT_STOCK=8000, KIND='marshall-base-attack-window', SOURCE='1.0.328'
 export const MARSHALL_BASE_WINDOW=8000
 const admitted=new WeakMap()
 const def=heroSkills[HERO]?.skills.find(row=>row.id===CAST), fit=skillOf(CAST), cadence=castIntervalOf(CAST)
@@ -17,7 +17,7 @@ const exactFit=(id,ms,stat,amount)=>fit?.buffs?.[id]?.durationMs===ms && fit.buf
 const tableOK=def?.g===500810&&def.s===5&&def.nr===26&&def.ml===30&&def.at===2&&!def.tt&&
  def.bf==='500815'&&def.iv===REPEAT&&def.cd===REPEAT&&fit?.heroes?.length===1&&fit.heroes[0]===HERO&&
  fit.firstCastMs===FIRST&&fit.intervalMs===FIRST&&cadence?.ms===REPEAT&&cadence.from==='table'&&
- Object.keys(fit.buffs??{}).length===2&&exactFit(CAST,STOCK,STAT,.165)&&exactFit(CRIT,16771,50011,.10)
+ Object.keys(fit.buffs??{}).length===2&&exactFit(CAST,STOCK,STAT,.165)&&exactFit(CRIT,CRIT_STOCK,50011,.10)
 const allowed=[500805,CAST,500825,500835]
 export function isMarshallBaseCarry(h){
  if(!tableOK||h?.id!==HERO||h.star!==26||h.weapon!==0||!Array.isArray(h.skills))return false
@@ -43,7 +43,7 @@ function stockCast(u){
  return u?.id===HERO&&u.army==='tank'&&u.gorilla===false&&u.target!==false&&candidates?.length===1&&
  c.id===CAST&&c.at===FIRST&&c.every===REPEAT&&c.ratio===0&&c.enemyCount===0&&c.gorilla===0&&
  c.rule===null&&c.shield===null&&c.buffs?.length===2&&exactMarker(c.buffs[0],CAST,STOCK,STAT,.165)&&
- exactMarker(c.buffs[1],CRIT,16771,50011,.10)?c:null
+ exactMarker(c.buffs[1],CRIT,CRIT_STOCK,50011,.10)?c:null
 }
 export function marshallBaseScopes(players,reports,compiled){
  if(!Array.isArray(reports)||reports.length!==2)return [null,null]

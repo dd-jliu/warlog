@@ -225,8 +225,11 @@ test('each tier projects two markers per cast on the source clock: Spike Armor i
         [id,10000,10000,0,0,0,null,null])
       assert.deepEqual(ps.slots,{})
       assert.deepEqual(ps.state,{dealt:1,taken:1,staticDealt:1,countered:0})
-      // The compiled buff shape is the donor's field for field.
-      assert.deepEqual(Object.keys(ps.buffs[0]).sort(),Object.keys(donorRow().buffs[0]).sort())
+      // The compiled buff shape is the donor's, minus the fitted-family fields the donor's own
+      // Spike Armor row carries (its lifetimes are 7420 and 7600 ms) and a table projection has
+      // no use for.
+      const donorKeys=Object.keys(donorRow().buffs[0]).filter(k=>k!=='durationMsValues'&&k!=='everyIsFamilyMedian').sort()
+      assert.deepEqual(Object.keys(ps.buffs[0]).sort(),donorKeys)
       if(star<4){
         assert.deepEqual(ps.buffs,[{id:id+10,every:durationMs,count:1,onEnemy:false,slots:new Map(),
           selfWeight:1,effects:new Map([[STAT,amount]])}])
@@ -272,7 +275,7 @@ test('each tier projects two markers per cast on the source clock: Spike Armor i
         rc.evidence,rc.reportVerified,rc.sourceVersion],
         ['adam-counter-defense-low-star-tactic','table-projected-adam-counter-defense',3,HERO,id,star,lv,0,
           true,id*10,STAT,amount,durationMs,[SPEC[id][5],1000],true,false,10000,10000,10000,DONOR,0.11,30,9090,
-          16954,'DERIVED','owner-ruling-2026-12-30',star<4?'caster':'caster-plus-front-row',star<4,
+          7600,'DERIVED','owner-ruling-2026-12-30',star<4?'caster':'caster-plus-front-row',star<4,
           1000,'hit',true,true,false,
           'earliest-attacker-in-window-then-own-last-target-then-any-attacker',1500,'dedicated',
           'skill-table-estimate',false,'1.0.328'])
@@ -499,7 +502,7 @@ test('source and donor drift fail closed, and the projection returns to normal o
     ['buff state',{...fit,buffState:{n:1,dealt:1,taken:0.9}}],['target rule',{...fit,targetRule:{name:'x',accuracy:1}}],
     ['state duration',withBuff(DONOR,{durationMs:7000})],['state grants',withBuff(DONOR,{n:5})],
     ['state branch',withBuff(DONOR,{on:{...state.on,self:3}})],
-    ['spike duration',withBuff(DONOR+10,{durationMs:7600})],['spike perCast',withBuff(DONOR+10,{perCast:1})],
+    ['spike duration',withBuff(DONOR+10,{durationMs:16954})],['spike perCast',withBuff(DONOR+10,{perCast:1})],
     ['spike effect value',withBuff(DONOR+10,{effects:{[STAT]:{n:8,value:0.12}}})],
     ['spike effect stat',withBuff(DONOR+10,{effects:{76051:{n:8,value:0.11}}})],
     ['spike ally slots',withBuff(DONOR+10,{allySlots:{1:2}})],
@@ -551,7 +554,7 @@ test('receipt validation rejects every tampered field',()=>{
       {...rc,counterScheduled:false},{...rc,counterMarkersInBuffs:true},
       {...rc,selfWeight:0},{...rc,frontRowSlotWeights:'1:1'},{...rc,frontRowFilterGuard:!rc.frontRowFilterGuard},
       {...rc,donorSkillId:502255},{...rc,donorSpikeAmount:0.1},{...rc,donorLevel:10},
-      {...rc,donorFirstMs:10000},{...rc,donorSpikeDurationMs:7600},
+      {...rc,donorFirstMs:10000},{...rc,donorSpikeDurationMs:16954},
       {...rc,firstMs:9090},{...rc,repeatMs:9090},{...rc,compactIvMs:90000},
       {...rc,positionReading:'VERIFIED'},{...rc,responderRule:'source'},{...rc,counterWindowMs:999},
       {...rc,sourceResponderScope:rc.sourceResponderScope==='caster'?'caster-plus-front-row':'caster'},
@@ -576,7 +579,7 @@ test('receipt validation rejects every tampered field',()=>{
 test('the trilingual notes disclose every assumption with its label and its alternative',()=>{
   const required={
     en:['DERIVED','ASSUMPTION','RULING','502234','3|3|1|1','dp[0][0]','pp[0]','one-second window','wired in src/sim41-core.js','no cooldown gate','1500 ms','dedicated random stream',
-      'counterMarkers','76050','exclusive weapon 10','Alternative reading','lw_hero_skill_B','16954','9090',
+      'counterMarkers','76050','exclusive weapon 10','Alternative reading','lw_hero_skill_B','7600','9090',
       'after battle starts','per unit keyed by effect id','Not report-confirmed',
       'never from the scope helper\'s enumeration','starting-marker inventory is empty','ADAM_COUNTER_DEFENSE_COUNTER_MARKERS_FIELD',
       'ruled out on 2026-12-30','502215|502225|502214|502224',
@@ -586,7 +589,7 @@ test('the trilingual notes disclose every assumption with its label and its alte
       'EVIDENCE (coordinator, 2026-12-30, 147-report corpus), not a ruling','631','1000000',
       'adam-counter-defense-responder-without-normal-attack','hasNormalAttack'],
     de:['DERIVED','ASSUMPTION','RULING','502234','3|3|1|1','dp[0][0]','pp[0]','Ein-Sekunden-Fenster','in src/sim41-core.js verdrahtet','keine Zeitschranke','1500-ms-Fensters','eigenen Zufallsstrom',
-      'counterMarkers','76050','Spezialwaffe 10','Alternative Lesart','lw_hero_skill_B','16954','9090',
+      'counterMarkers','76050','Spezialwaffe 10','Alternative Lesart','lw_hero_skill_B','7600','9090',
       'nach Kampfbeginn','pro Einheit mit der Effekt-ID als Schlüssel','Nicht durch Kampfberichte bestätigt',
       'nie aus der Aufzählung des Scope-Helfers','Anfangsinventar der Marker ist leer','ADAM_COUNTER_DEFENSE_COUNTER_MARKERS_FIELD',
       'am 2026-12-30 verworfen','502215|502225|502214|502224',
@@ -596,7 +599,7 @@ test('the trilingual notes disclose every assumption with its label and its alte
       'EVIDENCE (Koordinator, 2026-12-30, Korpus aus 147 Berichten), kein Ruling','631','1000000',
       'adam-counter-defense-responder-without-normal-attack','hasNormalAttack'],
     zh:['DERIVED','ASSUMPTION','RULING','502234','3|3|1|1','dp[0][0]','pp[0]','一秒窗口','已在 src/sim41-core.js 中接线','不设时间门控','1500 ms','独立随机流',
-      'counterMarkers','76050','专武 10','替代读法','lw_hero_skill_B','16954','9090',
+      'counterMarkers','76050','专武 10','替代读法','lw_hero_skill_B','7600','9090',
       '战斗开始后','每单位一张映射','未经战报确认',
       '绝不取自范围辅助函数的枚举','开场标记清单为空','ADAM_COUNTER_DEFENSE_COUNTER_MARKERS_FIELD',
       '已于 2026-12-30 排除','502215|502225|502214|502224',

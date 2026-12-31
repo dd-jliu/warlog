@@ -6,7 +6,7 @@ import { matchBaseOpening } from './sim41-base-marker-opening.js'
 import { heroes } from './dict/heroes.js'
 import { skillName } from './dict/skillnames.js'
 
-const HERO=50007, CAST=500715, STOCK=19390, FIRST=9090, REPEAT=10000, STAT=75251
+const HERO=50007, CAST=500715, STOCK=10000, FIRST=9090, REPEAT=10000, STAT=75251
 const KIND='williams-top-defense-window', SOURCE='1.0.328'
 export const WILLIAMS_TOP_WINDOW=10000
 const admitted=new WeakMap()

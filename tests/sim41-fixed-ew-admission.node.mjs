@@ -12,6 +12,9 @@ import {browserFixedEwAdmission,admitsFixedEwRule} from '../src/sim41-fixed-ew-a
 const goldens=JSON.parse(readFileSync(new URL('./fixtures/wl464-goldens.json',import.meta.url)))
 const canonicalHeld=JSON.parse(readFileSync(new URL('./fixtures/wl495-canonical-lucius-held-goldens.json',import.meta.url)))
 const heldLucius=c=>c[0]===50021&&[502155,502165].includes(c[1])
+// The fitted lifetime of each of these skills' window markers is already the nominal one, so
+// their window rules admit nothing and emit no receipt.
+const alreadyExact=c=>[501362,502255,502155,502165].includes(c[1])
 const hex=v=>createHash('sha256').update(v).digest('hex')
 const M={...builtinModel4,buffs:1,shields:1,cap:25,seed:322,scale:0,spread:0,counter:0}
 const cases=[[50009,500955,10,30,2],[50013,501362,30,1,7],[50017,501755,1,30,1],[50022,502255,20,36,2],[50021,502155,10,30,2],[50021,502165,30,30,2]]
@@ -47,7 +50,7 @@ for(const c of cases)for(const side of [0,1])for(const state of ['low','unknown'
    const model={...M,seed},raw=structuredClone(pair)
    const actual=simulate4WithEngine(...pair,model,1,opts),expected=goldens.canonical[n++]
    assert.equal(dig(actual),heldLucius(c)?expected.on:expected.expected,JSON.stringify({skill:c[1],side,state,shape,seed,receipt:receipt(actual,c,side)}))
-   assert.equal(receipt(actual,c,side).length>0,heldLucius(c)||keep); assert.deepEqual(pair,raw)
+   assert.equal(receipt(actual,c,side).length>0,keep&&!alreadyExact(c)); assert.deepEqual(pair,raw)
    assert.deepEqual(simulate4WithEngine(...pair,model,1,{...opts,engineVersion:'v4'}),simulate4(...pair,model,1,{trace:true}))
    if(seed===322){
     assert.deepEqual(await simulate4AsyncWithEngine(...pair,model,1,opts,{}),actual)
@@ -75,8 +78,8 @@ for(const side of [0,1])for(const c of cases){
  const preserved=heldLucius(c)?canonicalHeld.mirror.find(x=>x.skill===c[1]&&x.lowSide===side):null
  if(heldLucius(c))assert.ok(preserved)
  assert.equal(dig(actual),heldLucius(c)?preserved.expected:expected.expected)
- assert.equal(receipt(actual,c,side).length>0,heldLucius(c))
- assert.ok(receipt(actual,c,1-side).length>0)
+ assert.equal(receipt(actual,c,side).length>0,false)
+ assert.equal(receipt(actual,c,1-side).length>0,!alreadyExact(c))
  mirrorFixtures.push(actual)
 }
 const demoPair=makeV41DemoPair({hero:'dva',side:0})
@@ -117,7 +120,7 @@ for(const c of cases)test('typed own rank, exact source and opaque-cache boundar
   const select=row=>[0,1].map(s=>s===side?row:null)
   const proves=(h,p,source)=>admitsFixedEwRule(p,h,{fixedEwAdmissionReports:select(source)},side,c[1])
   const clean=browserFixedEwAdmission(p[side],v,bytes)
-  assert.ok(proves(h,p[side],clean));assert.ok(receipt(trial(p,{openedReports:[v,v],fixedEwAdmissionReports:select(clean)}),c,side).length)
+  assert.ok(proves(h,p[side],clean));assert.equal(receipt(trial(p,{openedReports:[v,v],fixedEwAdmissionReports:select(clean)}),c,side).length>0,!alreadyExact(c))
   // Reorder only, modify unrelated gear, maintain original address.
   ;[p[side].heroes[0],p[side].heroes[4]]=[h,p[side].heroes[0]]
   h.gear.push({equipId:999,equipLv:1,promote:0})
@@ -128,7 +131,7 @@ for(const c of cases)test('typed own rank, exact source and opaque-cache boundar
   for(const [name,value] of [['absent',undefined],['numeric-low',21],['string','26'],['null',null],['outside',27],['NaN',NaN]]){
    if(name==='absent')delete h.star;else h.star=value
    assert.equal(proves(h,p[side],null),false,name)
-   assert.equal(receipt(trial(p),c,side).length>0,heldLucius(c),name)
+   assert.equal(receipt(trial(p),c,side).length,0,name)
   }
   let reads=0;delete h.star;Object.defineProperty(h,'star',{get(){reads++;return 26},configurable:true})
   assert.equal(proves(h,p[side],null),false);assert.equal(reads,0)
@@ -173,7 +176,7 @@ test('Held Lucius team switches preserve canonical forecast; the source classifi
  for(const c of cases.slice(4))for(const side of [0,1])for(const rank of [21,26])for(const buffs of [0,1])for(const shields of [0,1]){
   const r=read(packet(c,side,{rank:[rank]})),p=selected(r),x=trial(p,{openedReports:[r,r]},{...M,buffs,shields})
   assert.equal(admitsFixedEwRule(p[side],p[side].heroes[2],{openedReports:[r,r]},side,c[1]),rank===26)
-   assert.equal(receipt(x,c,side).length,buffs+shields) // WL496: source proof does not yet govern these two modeled windows
+   assert.equal(receipt(x,c,side).length,0) // WL496: both modeled windows are already exact in the fitted dictionary
  }
  for(const side of [0,1])for(const ew of [1,30])for(const rank of [1,21,26]){
   const aid=ew===1?502180:502190,c=[50021,502145,ew,30,1]

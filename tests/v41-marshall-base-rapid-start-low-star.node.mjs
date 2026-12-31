@@ -71,7 +71,7 @@ test('the declared compact rows match the pinned source; bf is the row own id an
   assert.deepEqual(fit.buffs['500825'].allySlots,{1:7,2:33,3:1,4:8,5:4})
   assert.deepEqual(fit.buffs['500825'].effects,{76050:{n:53,value:0.126}})
   assert.deepEqual(fit.buffs['500825'].on,{self:0,ally:53,enemy:0,other:0})
-  assert.equal(fit.buffs['500825'].durationMs,100000263)
+  assert.equal(fit.buffs['500825'].durationMs,99999999)
   // The table formula does NOT reproduce the fitted top amount: this is the
   // disclosed assumption, not a derived equality.
   assert.notEqual(0.09+0.001*30,0.126)
@@ -111,7 +111,7 @@ test('each tier schedules one ally-only marker at the fitted donor offset with t
       assert.deepEqual([ps.id,ps.at,ps.every,ps.ratio,ps.enemyCount,ps.shield,ps.gorilla,ps.rule],
         [row.id,264,Infinity,0,0,null,0,null])
       assert.deepEqual(ps.slots,{});assert.deepEqual(ps.state,{dealt:1,taken:1,staticDealt:1,countered:0})
-      assert.deepEqual(ps.buffs,[{id:row.id,every:100000263,count:1,onEnemy:false,
+      assert.deepEqual(ps.buffs,[{id:row.id,every:99999999,count:1,onEnemy:false,
         slots:new Map([[1,7],[2,33],[3,1],[4,8],[5,4]]),selfWeight:0,effects:new Map([[STAT,ally]])}])
       // The marker amount is the dp[1] value, never the dp[0] value.
       assert.notEqual(ps.buffs[0].effects.get(STAT),first)
@@ -123,7 +123,7 @@ test('each tier schedules one ally-only marker at the fitted donor offset with t
         rc.selfWeight,rc.allySlotWeights,rc.compactIvMs,rc.parentScheduled,rc.evidence,rc.reportVerified,
         rc.sourceVersion],
         ['marshall-base-rapid-start-low-star-tactic','table-projected-marshall-rapid-start',row.id,star,lv,0,
-          row.id*10,row.id,row.id,STAT,ally,first,false,ob,DONOR,0.126,30,264,false,100000263,1,0,
+          row.id*10,row.id,row.id,STAT,ally,first,false,ob,DONOR,0.126,30,264,false,99999999,1,0,
           '1:7,2:33,3:1,4:8,5:4',90000,true,'skill-table-estimate',false,'1.0.328'])
       for(const side of [0,1]){
         const pair=side===0?[roster(h),foe]:[foe,roster(h)]
@@ -707,7 +707,7 @@ test('a 76050 writer at a support position is judged by the indices it can reach
 // fails CI.
 const donorSkill=loadoutOf({id:HERO,skills:[{skillId:DONOR,skillLv:30}]})[0]
 const grantSkill=(id,buffs)=>({...donorSkill,id,slots:{...donorSkill.slots},state:{...donorSkill.state},buffs})
-const grantBuff=(id,amount,extra={})=>({id,every:100000263,count:1,onEnemy:false,slots:new Map(),
+const grantBuff=(id,amount,extra={})=>({id,every:99999999,count:1,onEnemy:false,slots:new Map(),
   selfWeight:0,effects:new Map([[STAT,amount]]),...extra})
 const coreRun=(sideA,sideB)=>runCore(grantSide(grantMarshall(TIERS[2],null)),grantFoe(),GRANT_MODEL,1,
   {demoLineups:[sideA,sideB],trace:true})

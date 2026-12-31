@@ -95,7 +95,7 @@ test('the two exact stage pairs admit from true bytes and the compiled marker ke
     // The compiled buff is never edited: the engine shortens the opening grant only.
     const caster = lineups[0][2], sk = caster.skills.find(s => s.id === 500855)
     const marker = buffOf(lineups, 0, 3, 500815)
-    assert.equal(marker.every, 25148, 'the compiled lifetime stays stock')
+    assert.equal(marker.every, 8000, 'the compiled lifetime is the fitted one, which is the window itself')
     assert.equal(JSON.stringify(lineups), snapshot, 'admission must not mutate the lineups')
     assert.equal(usesMarshallTeamAttackWindow(scopes[0], caster, sk, marker, sk.at), true)
     assert.equal(usesMarshallTeamAttackWindow(scopes[0], caster, sk, marker, sk.at + sk.every), false,
@@ -193,7 +193,7 @@ test('both sides are admitted independently and neither compiled marker is edite
   for (const side of [0, 1]) {
     const caster = lineups[side][2], sk = caster.skills.find(s => s.id === 500855)
     const marker = buffOf(lineups, side, 3, 500815)
-    assert.equal(marker.every, 25148)
+    assert.equal(marker.every, 8000)
     assert.equal(usesMarshallTeamAttackWindow(scopes[side], caster, sk, marker, sk.at), true)
     assert.equal(usesMarshallTeamAttackWindow(scopes[side], caster, sk, marker, sk.at + sk.every), false)
   }
@@ -201,7 +201,7 @@ test('both sides are admitted independently and neither compiled marker is edite
   assert.deepEqual(onlySecond.map(x => x && x.stage), [null, '20:36'])
 })
 
-test('same seed: nothing moves through the first grant, and the shortened opening window changes the fight', () => {
+test('same seed: nothing moves through the first grant, and the fitted opening window needs no shortening', () => {
   const { report, players } = gapFixture()
   const long = { ...model, cap: 120, seed: 328 }
   const withRule = simulate4WithEngine(players[0], players[1], long, 4, { ...alpha, marshallOpenedReports: [report, null] })
@@ -212,7 +212,8 @@ test('same seed: nothing moves through the first grant, and the shortened openin
   assert.equal(grant?.side, 0)
   assert.equal(grant?.slot, 3)
   assert.equal(grant?.heroId, MARSHALL)
-  assert.notDeepEqual(withRule.damage, without.damage)
+  // The fitted 500815 lifetime is 8000 ms, the nominal window, so the estimate changes nothing.
+  assert.deepEqual(withRule.damage, without.damage)
 })
 
 test('the default V4 path stays byte identical and the async engine matches the sync engine', async () => {
@@ -270,17 +271,15 @@ test('only the opening cast is shortened; a later cast of the same skill keeps t
   assert.equal(casts[0].t, FIRST_CAST)
   assert.ok(casts.length >= 2, `a regrant must be observed, saw ${casts.length} cast(s)`)
   assert.equal(withRule.engineRules?.marshallTeamAttackWindowsShortened, 5,
-    'only the five allied grants of the opening cast are shortened')
+    'only the five allied grants of the opening cast take the estimate')
   assert.equal(without.engineRules?.marshallTeamAttackWindowsShortened, undefined)
 
-  // The whole fight differs in exactly one hit, and that hit is inside the gap the shortened
-  // opening grant leaves before the regrant. Every later application is stock again.
+  // The fitted marker is the 8000 ms window itself: the opening grant expires at FIRST_CAST +
+  // 8000 with or without the estimate, so no hit differs and every later application is the
+  // same stock write.
   const diff = differingHits(withRule.trace ?? [], without.trace ?? [])
-  assert.equal(diff.length, 1)
-  assert.ok(diff[0] > FIRST_CAST + MARSHALL_TEAM_ATTACK_WINDOW_MS && diff[0] < casts[1].t,
-    `the only differing hit must fall inside the gap, got ${diff[0]}`)
-  assert.equal(diff[0], 16500, 'the reviewed fixture gap hit')
-  assert.notDeepEqual(withRule.damage, without.damage)
+  assert.equal(diff.length, 0)
+  assert.deepEqual(withRule.damage, without.damage)
 })
 
 test('a view that disagrees with the frozen receipt closes admission, and the caster slot is checked', () => {
@@ -348,7 +347,8 @@ test('the original noncombined envelope is required at cache and simulation boun
       assert.equal(scopesOf(players, [r, null])[0]?.stage ?? null, allowed ? '30:40' : null, label)
       const off = simulate4WithEngine(...players, model, 1, alpha)
       const result = simulate4WithEngine(...players, model, 1, { ...alpha, marshallOpenedReports: [r, null] })
-      if (allowed) assert.notDeepEqual(result.damage, off.damage, label)
+      // The fitted window is already the nominal one, so an admitted estimate changes no damage.
+      if (allowed) assert.deepEqual(result.damage, off.damage, label)
       else assert.deepEqual(result, off, label)
     }
   }
@@ -477,7 +477,9 @@ test('the existing first team-window grant includes the selected caster himself,
  const trial=scope=>nativeAlpha(...players,{...model,cap:16.5,seed:1397},1,{...alpha,demoLineups:compiled,marshallTeamAttackScopes:scope})
  const active=trial(scopes),stock=trial([null,null]);assert.deepEqual(active.engineRules.marshallTeamGrantsBySide,[5,5])
  const attack=(out,side,at)=>out.trace.find(e=>e.side===side&&e.slot===3&&e.skillId===900000+at).hits[0].damage
- for(const side of [0,1]){assert.equal(attack(active,side,16473),attack(stock,side,16473));assert.ok(attack(active,side,16474)<attack(stock,side,16474))}
+ // The fitted marker expires at 16474 in both runs: the estimate writes the lifetime the
+ // compiled marker already has.
+ for(const side of [0,1]){assert.equal(attack(active,side,16473),attack(stock,side,16473));assert.equal(attack(active,side,16474),attack(stock,side,16474))}
  const notes=simulate4WithEngine(...players,{...model,cap:10},1,{...alpha,marshallOpenedReports:[report,report]}).engineExperiment.applied
  for(const [lang,clause] of [['zh','包括被选中的马歇尔自己'],['en','including Marshall himself if selected'],['de','einschließlich Marshall selbst, falls ausgewählt']]){
   const rendered=marshallTeamAttackWindowNotes(notes,lang);assert.equal(rendered.length,2);assert.ok(rendered.every(note=>note.includes(clause)))

@@ -30,7 +30,7 @@ test('actual grants only; both original sides and battle orientations, localized
   const o=opts(verified,side), stock=run(pair,model,{},8),out=run(pair,model,o,8)
   assert.deepEqual(times(out),[9090,19090,29090]);assert.deepEqual(times(stock),times(out))
   assert.deepEqual(grants(out),[{kind:'williams-top-defense-window',side,slot:j%5+1,heroId:50007,skillId:cast,
-   effectId:5007150,markerId:cast,statId:75251,stockMs:19390,nominalMs:10000,grants:120,
+   effectId:5007150,markerId:cast,statId:75251,stockMs:10000,nominalMs:10000,grants:120,
    evidence:'skill-table-estimate',reportVerified:false,sourceVersion:'1.0.328'}])
   assert.deepEqual(out.engineExperiment.applied.filter(r=>!isWilliamsTopReceipt(r)),stock.engineExperiment.applied)
   assert.deepEqual(await simulate4AsyncWithEngine(...pair,model,8,{...opt,...o},{pause:async()=>{}}),out)
@@ -83,12 +83,14 @@ test('caster dies before refresh: a living ally loses native defense precisely a
   const {stock,out,scopes}=nativeCase({seed,dead:true});assert.ok(scopes[0])
   assert.deepEqual(times(out),[9090]); assert.equal(hit(stock,12000).hpAfter,0);assert.deepEqual(hit(out,12000),hit(stock,12000))
   assert.deepEqual(order(out),order(stock));assert.deepEqual(out.engineRules.williamsTopGrantsBySide,[5,0])
+  // The fitted marker is the 10000 ms window itself, so the stock run expires at 19090 too.
   const active=hit(out,18000).damage;assert.ok(active>0&&active<1000)
-  for(const t of [18000,19089])assert.equal(hit(stock,t).damage,hit(out,t).damage)
+  for(const t of [18000,19089,28480,29091])assert.equal(hit(stock,t).damage,hit(out,t).damage)
+  assert.equal(hit(out,19089).damage,active)
   for(const t of [19090,19091,21000,28479]){
-   assert.equal(hit(out,t).slot,2);assert.ok(hit(out,t).hpAfter>0);assert.equal(hit(stock,t).damage,active);assert.equal(hit(out,t).damage,1000)
+   assert.equal(hit(out,t).slot,2);assert.ok(hit(out,t).hpAfter>0)
+   assert.equal(hit(stock,t).damage,1000);assert.equal(hit(out,t).damage,1000)
   }
-  for(const t of [28480,29091])assert.equal(hit(stock,t).damage,hit(out,t).damage)
  }
 })
 test('surviving caster refreshes without a new target or clock; competing same-stat grant keeps original insertion priority',()=>{
@@ -100,7 +102,15 @@ test('surviving caster refreshes without a new target or clock; competing same-s
   const sameTime=out.trace.filter(e=>e.t===19090)
   if(sameTime[0].skillId===cast){after=true;assert.equal(hit(out,19090).damage,hit(stock,19090).damage)}
   else{before=true;assert.equal(hit(out,19090).damage,compete?hit(stock,19090).damage:1000)}
-  if(compete){assert.equal(hit(out,19089).damage,hit(out,19091).damage);assert.ok(hit(out,19089).damage<hit(nativeCase({seed}).out,19089).damage)}
+  if(compete){
+   // At 19089 the older competing writer still wins. The order key is the stock expiry, which
+   // is now the real 19090, so the 19090 regrant is a fresh insertion and wins from 19091 on.
+   const alone=nativeCase({seed}).out
+   assert.ok(hit(out,19089).damage<hit(alone,19089).damage)
+   assert.equal(hit(out,19090).damage,hit(out,19089).damage)
+   if(sameTime[0].skillId===cast)assert.equal(hit(out,19091).damage,hit(out,19089).damage)
+   else assert.equal(hit(out,19091).damage,hit(alone,19091).damage)
+  }
  }
  assert.ok(before&&after,'exercise stock tie arbitration both ways')
 })
@@ -115,6 +125,8 @@ test('locked source slot cannot shorten an existing grant after its caster dies;
  const locked=nativeCase({seed:19,dead:true,heroLevel:4}),valid=nativeCase({seed:19,dead:true,heroLevel:5})
  assert.equal(locked.scopes[0],null);assert.ok(valid.scopes[0]);assert.deepEqual(locked.out,locked.stock)
  assert.deepEqual(times(locked.out),times(valid.out));assert.equal(hit(locked.out,12000).hpAfter,0)
- assert.equal(hit(locked.out,21000).damage,hit(valid.stock,21000).damage)
- assert.ok(hit(locked.out,21000).damage<1000);assert.equal(hit(valid.out,21000).damage,1000)
+ // The locked slot gets no scope; the eligible one gets a scope that writes the lifetime the
+ // compiled marker already has, so the two fights are the same fight.
+ assert.equal(hit(locked.out,21000).damage,1000);assert.equal(hit(valid.out,21000).damage,1000)
+ assert.deepEqual(locked.out.trace,valid.out.trace)
 })

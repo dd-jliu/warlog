@@ -6,8 +6,8 @@ import { applyV41LuciusTeamMarkerWindows } from './sim41-lucius-team-window.js'
 const HERO = 50021, END = 8000, KIND = 'lucius-team-shield-window'
 const BASIS = 'observed-nominal-lucius-team-shield-window'
 const teamShields = new Map([
-  [502155,{effectId:5021550,markerId:502120,fromMs:26186,min:10,max:29}],
-  [502165,{effectId:5021650,markerId:502122,fromMs:26184,min:30,max:30}]
+  [502155,{effectId:5021550,markerId:502120,fromMs:8000,min:10,max:29}],
+  [502165,{effectId:5021650,markerId:502122,fromMs:8000,min:30,max:30}]
 ])
 const slotOK = n => Number.isSafeInteger(n) && n >= 1 && n <= 5
 const hpOK = n => Number.isFinite(n) && n > 0

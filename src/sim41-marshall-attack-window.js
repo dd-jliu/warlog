@@ -9,7 +9,7 @@ import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
 
 const HERO = 50008, SKILL = 500862, MARKER = 500832, STAT = 75151
-const FIRST = 25350, REPEAT = 90000, STOCK = 28614
+const FIRST = 25350, REPEAT = 90000, STOCK = 3000
 export const MARSHALL_ATTACK_WINDOW_MS = 3000
 const defs = new Map((heroSkills[HERO]?.skills ?? []).map(s => [s.id, s]))
 const def = defs.get(SKILL), learned = skillOf(SKILL), interval = castIntervalOf(SKILL)

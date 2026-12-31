@@ -57,7 +57,7 @@ test('five-star 501905 is the fitted donor; 501904 noise is never a donor or pro
  assert.equal(donor.at,1000);assert.equal(donor.every,1000);assert.equal(donor.enemyCount,1)
  assert.equal(donor.rule,null);assert.equal(donor.shield,null);assert.deepEqual(donor.buffs,[])
  assert.deepEqual(donor.slots,{1:831,2:535,3:42,4:29,5:33});assert.equal(donor.gorilla,35)
- assert.equal(donor.state.dealt,1.1235);assert.equal(donor.state.taken,0.3708)
+ assert.equal(donor.state.dealt,1.0847);assert.equal(donor.state.taken,0.3951)
  assert.equal(donor.state.staticDealt,1.2685);assert.equal(donor.state.countered,0.0692)
  assert.equal(carlieLowStarFactor(FIVE),null)
  assert.equal(carlieLowStarFactor(FOUR),null)

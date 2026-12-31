@@ -100,7 +100,7 @@ const hit=(o,hero,slot)=>shots(o).find(x=>x.heroId===hero).hits.find(x=>x.slot==
 test('500655 compiles mitigation only; no native Murphy HP shield author exists on the four EW children',()=>{
   const [s]=loadoutOf(unit(MURPHY,103,SKILL,EFFECT))
   assert.equal(s.shield,null)
-  assert.deepEqual(s.buffs.map(b=>[b.id,b.every,[...b.effects]]),[[MARKER,26280,[[STAT,.311]]]])
+  assert.deepEqual(s.buffs.map(b=>[b.id,b.every,[...b.effects]]),[[MARKER,8000,[[STAT,.311]]]])
   for(const id of [500660,500661,500662,500663]){
     const [sk]=loadoutOf(unit(MURPHY,103,id))
     assert(sk.at>0)
@@ -111,7 +111,7 @@ test('500655 compiles mitigation only; no native Murphy HP shield author exists 
     const a=run(f), b=run(f,{weighted:true})
     assert.deepEqual(a,b) // the five-regular numerical scope never visits slot 6
     assert.deepEqual(a.writes.map(x=>x.target).sort(),[1,2,3,4,5])
-    assert(a.writes.every(x=>x.marker===MARKER&&x.until===AT+26280))
+    assert(a.writes.every(x=>x.marker===MARKER&&x.until===AT+8000))
     assert(shots(a).every(x=>x.hits.every(h=>h.absorbed===0)))
   }
 })

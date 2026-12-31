@@ -72,7 +72,7 @@ test('declared dictionary rows give real base tactic tiers; 501415 is the fitted
  assert.equal(donor.at,9090);assert.equal(donor.every,CLOCK);assert.equal(donor.enemyCount,6)
  assert.equal(donor.rule,null);assert.equal(donor.shield,null);assert.deepEqual(donor.buffs,[])
  assert.deepEqual(donor.slots,{1:9,2:9,3:10,4:9,5:8});assert.equal(donor.gorilla,8)
- assert.deepEqual(donor.state,{dealt:1.3054,taken:0.4895,staticDealt:1.2463,countered:0.5484})
+ assert.deepEqual(donor.state,{dealt:1.3865,taken:0.5021,staticDealt:1.2463,countered:0.5484})
  assert.equal(fionaLowStarFactor(FIVE),null)
  assert.equal(fionaLowStarFactor(501405),null)
  assert.equal(fionaLowStarFactor(501455),null)

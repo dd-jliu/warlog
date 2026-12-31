@@ -59,7 +59,7 @@ test('Murphy parent writes to the five living regular allies, not Gorilla; child
     assert.deepEqual(candidates(parent[0]), [1, 2, 3, 4, 5])
     assert.deepEqual(selfCandidates(parent[0]), [3])
     assert(parent.some(w => w.selectedSelf && w.target === 3))
-    assert(parent.every(w => w.marker === 500615 && w.until - w.at === 26280))
+    assert(parent.every(w => w.marker === 500615 && w.until - w.at === 8000))
     for (const [skill, cap] of [[500660, 3200], [500661, 9090], [500662, 3200], [500663, 9090]]) {
       const [row] = loadoutOf(unit(50006, skill))
       assert.equal(row.shield, null)
@@ -96,7 +96,7 @@ test('Marshall EW30 markers draw separately and static slot weights can select t
     for (const seed of seeds) {
       const writes = run({ id: 50008, skill: 500862, slot, cap: 25350, seed })
       assert.deepEqual(writes.map(w => w.marker), [500832, 5008320])
-      assert(writes.every(w => w.until - w.at === 28614))
+      assert(writes.every(w => w.until - w.at === 3000))
       for (const w of writes) {
         assert.deepEqual(candidates(w), [1, 2, 4, 5])
         assert.deepEqual(selfCandidates(w), slot === 2 ? [2] : [])

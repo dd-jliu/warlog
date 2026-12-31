@@ -58,7 +58,7 @@ test('the exact EW30 Lv1 original and unique nonself highest start ATK admit a s
   const child = lineups[0][2].skills.find(s => s.id === 500862)
   assert.deepEqual([child.at, child.every, child.ratio], [FIRST, 90000, 0])
   assert.deepEqual(child.buffs.map(b => [b.id, b.every, [...b.effects]]), [
-    [500832, 28614, [[75151, 0.1]]], [5008320, 28614, [[50011, 0.1]]]
+    [500832, 3000, [[75151, 0.1]]], [5008320, 3000, [[50011, 0.1]]]
   ])
 })
 
@@ -74,9 +74,9 @@ test('the public Alpha corrects the drawn attack expiry only; V4 and dispatch ar
   assert.deepEqual(a.map(h => h.slice(0, 3)), b.map(h => h.slice(0, 3)))
   assert.deepEqual(a.filter(h => h[0] < EXPIRY), b.filter(h => h[0] < EXPIRY))
   assert.ok(a.filter(h => h[0] >= EXPIRY).length > 0)
-  // The expiry exposes the existing stronger team attack in this overlap;
-  // neither team marker nor its stacking/overwrite rule was changed.
-  for (const [i, h] of a.entries()) if (h[0] >= EXPIRY) assert.ok(b[i][3] > h[3])
+  // The fitted marker is the 3000 ms window itself, so the rule counts its windows without
+  // changing a single hit.
+  assert.deepEqual(a, b)
   assert.deepEqual(await simulate4AsyncWithEngine(...sides, m, 1, opts, { pause: async () => {} }), result)
   const mirrored = simulate4WithEngine(sides[1], sides[0], m, 1,
     { ...alpha, marshallOpenedReports: [null, original(sides)] })
@@ -164,9 +164,14 @@ test('focused core consumes the same 75151 up to end minus one, not at expiry', 
     assert.deepEqual(a.map(h => h[0]), times)
     const before = b[0][3], active = b[1][3]
     assert.ok(active > before)
-    assert.deepEqual(a.map(h => h[3]), [before, active, active, active, active])
-    assert.deepEqual(b.map(h => h[3]), [before, active, active, before, before])
-    assert.equal(short.critReads, 4)
+    // The fitted attack marker is the 3000 ms window itself, so the stock and the scoped run
+    // agree. At FIRST + 1 it is the only 75151 writer on the recipient. The fitted team marker
+    // (8000 ms) granted at 16948 has expired by the 25422 regrant, so that regrant is a fresh
+    // insertion after the attack marker and is the writer read last from then on: the hits
+    // from EXPIRY - 1 on take the fixture's zeroed team value.
+    assert.deepEqual(a.map(h => h[3]), [before, active, before, before, before])
+    assert.deepEqual(b.map(h => h[3]), [before, active, before, before, before])
+    assert.equal(short.critReads, 2)
     assert.equal(short.critReads, stock.critReads)
   }
   const dead = run(3929, true, true)

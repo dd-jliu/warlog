@@ -24,10 +24,12 @@ const rawResult = ({ engineExperiment, ...result }) => result
 // token. This makes the selected-engine comparison a one-field contrast.
 function oldAlpha(pair, side, slot, m) {
   const lineups = pair.map(lineUp4), caster = pair[side].heroes[slot - 1]
-  const { unit, applied } = applyV41ScarlettShieldWindow(caster, lineups[side][slot - 1])
+  const { unit, applied, reason } = applyV41ScarlettShieldWindow(caster, lineups[side][slot - 1])
   if (m.shields !== 0) {
-    assert.ok(applied)
-    lineups[side][slot - 1] = unit
+    // The fitted shield already carries the 9000 ms window, so this baseline is the unit itself.
+    assert.equal(applied, null)
+    assert.equal(reason, 'scarlett-shield-window-already-exact')
+    assert.equal(unit, lineups[side][slot - 1])
   }
   return nativeAlpha(...pair, m, 1, { trace: true, demoLineups: lineups })
 }

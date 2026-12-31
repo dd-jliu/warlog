@@ -20,7 +20,10 @@ function fixture({side=0,caster=1,ally=4,adjacent=[ally],deplete,tie=false}={}) 
   foil.heroes[0].skills=[{skillId:501645,skillLv:30,slot:1}]
   const pair=side===0?[home,foil]:[foil,home], lineups=pair.map(lineUp4)
   const start=lineups[side][caster-1], alpha=applyV41ScarlettShieldWindow(owner,start)
-  assert.ok(alpha.applied)
+  // The fitted shield already carries the 9000 ms window.
+  assert.equal(alpha.applied,null)
+  assert.equal(alpha.reason,'scarlett-shield-window-already-exact')
+  assert.equal(alpha.unit,start)
   lineups[side][caster-1]=alpha.unit
   const hitter=lineups[1-side][0], basic=hitter.skills[0]
   const hit=(slot,at,ratio)=>({...basic,id:501645,at,every:Infinity,ratio,rule:null,enemyCount:1,
@@ -54,7 +57,7 @@ test('native parity and exact shared live original, with the same draw count and
     assert.deepEqual(test.shield,[old.shield.find(s=>s.slot===ally)])
     assert.deepEqual(reduction(test,502615),reduction(old,502615)); assert.equal(reduction(test,502615).slot,caster)
     const m=reduction(test,502635)
-    assert.equal(m.slot,ally); assert.equal(m.stat,0.3); assert.equal(m.every,18444)
+    assert.equal(m.slot,ally); assert.equal(m.stat,0.3); assert.equal(m.every,9090)
     assert.equal(test.shield[0].every,9000)
     const oldHits=hitRows(control.result), newHits=hitRows(shadow.result)
     assert.deepEqual(oldHits.map(({t,slot,crit})=>[t,slot,crit]),newHits.map(({t,slot,crit})=>[t,slot,crit]))

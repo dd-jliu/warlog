@@ -6,7 +6,7 @@ import { skillOf } from './skillmodel.js'
 import { isSarahAircraftAllyWrite } from './sim41-sarah-scope.js'
 
 const HERO = 50027, SKILL = 502715, EFFECT = 5027150, GROUP = 502710, STAT = 75151
-const BEFORE = 28444, AFTER = 10000, TICK = 9090
+const BEFORE = 10000, AFTER = 10000, TICK = 9090
 const KIND = 'sarah-aircraft-buff-window'
 const BASIS = 'observed-nominal-sarah-aircraft-window'
 const catalog = new Map((heroSkills[HERO]?.skills ?? []).map(row => [row.id, row]))
@@ -21,6 +21,11 @@ export function isV41SarahAllyWindow(row) {
     row.fromMs === BEFORE && row.toMs === AFTER && (row.side === 0 || row.side === 1) &&
     pos(row.slot) && row.slot <= 5
 }
+
+// The receipt of a window that needed no rewrite: the fitted marker already carries the nominal
+// window, so fromMs and toMs are the same value. The level-amount projection still rides on it.
+export const sarahAllyWindowReceipt = () => Object.freeze({kind:KIND,basis:BASIS,heroId:HERO,skillId:SKILL,
+  effectId:EFFECT,markerId:SKILL,fromMs:BEFORE,toMs:AFTER})
 
 export function applyV41SarahAllyWindow(raw,unit) {
   const hp = own(raw,'hp'), type = own(raw,'unitType')

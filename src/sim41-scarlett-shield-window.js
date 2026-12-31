@@ -5,7 +5,7 @@ import { castIntervalOf } from './castinterval.js'
 import { skillOf } from './skillmodel.js'
 
 const HERO = 50026, SKILL = 502615, EFFECT = 5026150, GROUP = 502610, SHIELD = 502600
-const BEFORE = 27444, AFTER = 9000, TICK = 9090
+const BEFORE = 9000, AFTER = 9000, TICK = 9090
 const KIND = 'scarlett-shield-window', BASIS = 'observed-nominal-scarlett-shield-window'
 const catalog = new Map((heroSkills[HERO]?.skills ?? []).map(row => [row.id,row]))
 const own = (o,k) => o && typeof o === 'object' ? Object.getOwnPropertyDescriptor(o,k)?.value : undefined

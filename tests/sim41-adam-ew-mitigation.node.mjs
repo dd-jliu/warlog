@@ -40,9 +40,14 @@ test('WL497 exact legal matrix: only 66 of 105 EW/level pairs per side can corre
   const f=fixture(side,ew,lv),out=run(f),stock=old(f),allowed=lv<=30+Math.floor(ew/3),r=receipts(out)
   if(!allowed){negatives++;assert.deepEqual(out,stock,`${side}/${ew}/${lv}`);continue}
   positives++
+  if(lv===37){
+   // The fitted stock is already the level-37 nominal window (9220 ms) and amount (13.7%), so
+   // there is nothing to correct and the module abstains.
+   assert.deepEqual(r,[],`${side}/${ew}/${lv}`);assert.deepEqual(out,stock,`${side}/${ew}/${lv}`);continue
+  }
   const a=r.find(x=>x.kind==='adam-ew-mitigation-amount'),w=r.find(x=>x.kind==='adam-ew-mitigation-window')
-  assert.ok(w?.grants>0,`${side}/${ew}/${lv}`);assert.equal(w.nominalMs,7000+60*lv);assert.equal(w.stockMs,27604)
-  if(lv===37)assert.equal(a,undefined);else{assert.equal(a.grants,w.grants);assert.equal(a.stockBps,1370);assert.equal(a.nominalBps,1000+10*lv)}
+  assert.ok(w?.grants>0,`${side}/${ew}/${lv}`);assert.equal(w.nominalMs,7000+60*lv);assert.equal(w.stockMs,9220)
+  assert.equal(a.grants,w.grants);assert.equal(a.stockBps,1370);assert.equal(a.nominalBps,1000+10*lv)
   assert.deepEqual(out.engineExperiment.applied.filter(x=>x.kind==='adam-team-defense-window'),stock.engineExperiment.applied.filter(x=>x.kind==='adam-team-defense-window'))
   assert.deepEqual(out.trace,stock.trace,'fixture has no damage; the native declarations and draws must stay unchanged')
   assert.equal(out.engineRules.adamExcludedRecipients,stock.engineRules.adamExcludedRecipients)
@@ -53,10 +58,11 @@ test('WL497 exact legal matrix: only 66 of 105 EW/level pairs per side can corre
 test('WL497 actual grant objects keep stock map, expiry/order, existing reader, and same-owner refresh',()=>{
  for(const [ew,lv] of [[10,26],[10,33],[18,36],[21,37],[30,40]]){
   const x=maker(fixture(0,ew,lv)),live=new Map(),g=grant(x,live)
+  if(lv===37){assert.equal(x.scope,null);assert.equal(g,null);assert.equal(x.marker.every,9220);continue}
   assert.ok(g);assert.equal(g.entry.effects.get(76050),(1000+10*lv)/10000)
-  assert.equal(g.entry.until,9090+7000+60*lv);assert.equal(g.entry.primaryStockOrderUntil,9090+27604)
-  assert.equal(g.amount,lv!==37);assert.equal(g.window,true);assert.equal(x.marker.effects.get(76050),.137);assert.equal(x.marker.every,27604)
-  if(lv!==37){assert.notEqual(g.entry.effects,x.marker.effects);assert.notEqual(takenModifier(g.entry.effects),takenModifier(x.marker.effects))}
+  assert.equal(g.entry.until,9090+7000+60*lv);assert.equal(g.entry.primaryStockOrderUntil,9090+9220)
+  assert.equal(g.amount,true);assert.equal(g.window,true);assert.equal(x.marker.effects.get(76050),.137);assert.equal(x.marker.every,9220)
+  assert.notEqual(g.entry.effects,x.marker.effects);assert.notEqual(takenModifier(g.entry.effects),takenModifier(x.marker.effects))
   live.set(502225,g.entry);const refreshed=grant(x,live,18180)
   assert.ok(refreshed);assert.equal(refreshed.entry.until,18180+7000+60*lv)
   assert.equal(g.entry.until,9090+7000+60*lv,'no mutation of earlier grant')
@@ -72,7 +78,7 @@ test('WL497 independent amount and expiry source fields; unknown overlap falls b
    const x=maker(fixture(0,10,26)),g=grant(x)
    if(!a&&!w){assert.equal(g,null);continue}
    assert.deepEqual([g.amount,g.window],[a,w]);assert.equal(g.entry.effects.get(76050),a?.126:.137)
-   assert.equal(g.entry.until,9090+(w?8560:27604));assert.equal(g.entry.primaryStockOrderUntil,w?9090+27604:undefined)
+   assert.equal(g.entry.until,9090+(w?8560:9220));assert.equal(g.entry.primaryStockOrderUntil,w?9090+9220:undefined)
   }
  }finally{passive.pp[0][1]=amt;cast.dp[0][0]=win}
  const f=fixture(0,10,26),x=maker(f)
@@ -184,20 +190,27 @@ for(const side of [0,1])for(const [ew,lv] of [[10,26],[10,33],[20,36],[21,37],[3
  const o=opts(f),p=f.p,runModel={...m,cap:18.18},sim=simulate4WithEngine(...p,runModel,3,o),stock=simulate4WithEngine(...p,runModel,3,{...o,adamEwMitigationReports:[null,null]})
  assert.deepEqual(await simulate4AsyncWithEngine(...p,runModel,3,o,{pause:async()=>{}}),sim)
  const v4=simulate4WithEngine(...p,runModel,3,{...o,engineVersion:'v4'});assert.deepEqual(v4,simulate4(...p,runModel,3,{...o,engineVersion:'v4'}))
- const rr=receipts(sim);assert.equal(rr.length,lv===37?1:2)
- const last=snapshot(sim,simulationScheduleStatus(p,sim.engineExperiment));assert.ok(bindAdamEwPresentation(last,sim))
+ const rr=receipts(sim);assert.equal(rr.length,lv===37?0:2)
+ const last=snapshot(sim,simulationScheduleStatus(p,sim.engineExperiment))
+ if(lv===37){
+  // Nothing to correct at level 37: no receipt, no presentation, and the schedule is the stock one.
+  assert.equal(bindAdamEwPresentation(last,sim),false)
+  assert.deepEqual(simulationScheduleStatus(p,sim.engineExperiment),simulationScheduleStatus(p,stock.engineExperiment))
+  assert.deepEqual(sim.trace,stock.trace)
+  return
+ }
+ assert.ok(bindAdamEwPresentation(last,sim))
  const batch=adamEwPresentationBatch(last);assert.equal(batch.capMs,18180);assert.equal(batch.completed,3);assert.equal(batch.limit,12)
  for(const r of rr){
   assert.ok(validAdamEwMitigationReceipt(r,batch)&&r.grants>0&&r.grants<=12);assert.equal(r.side,side);assert.equal(r.slot,3);assert.equal(r.weaponLevel,ew);assert.equal(r.skillLevel,lv)
   assert.equal('stockBps' in r,r.kind===amountKind);assert.equal('stockMs' in r,r.kind===windowKind)
  }
- if(lv===37)assert.equal(rr[0].kind,windowKind)
  const a=last.schedule,b=simulationScheduleStatus(p,stock.engineExperiment)
  assert.deepEqual(a,b);assert.deepEqual(a[side][2].omitted,[502235]);assert.ok(!simulationOmissionDetails(a)[side].some(r=>r.unit.id===50022&&r.omitted.length))
  const dom=stub();let first
  for(const lang of ['zh','en','de','zh']){
   const view=onlyAdam(last,rr,()=>simulationRulePresentation(last,lang)),notes=view.sides[side];assert.equal(notes.length,rr.length);assert.equal(view.sides[1-side].length,0);assert.equal(view.hasUnlisted,false)
-  const terms={en:[`EW Lv. ${ew}`,`skill Lv. ${lv}`,'lineup slot 3','not battle-report-verified','front-row Missile allies','enemy lineup may differ','Lv. 37 changes only the window','No new cast'],zh:[`专武 ${ew} 级`,`技能 ${lv} 级`,'阵容位置 3','非实战战报验证','前排常规导弹友军','对方阵容可不同','37级仅调整持续时间','不新增施放'],de:[`Spezialwaffe Stufe ${ew}`,`Fertigkeitsstufe ${lv}`,'Aufstellungsplatz 3','nicht durch Kampfberichte bestätigt','Raketenverbündete in der ersten Reihe','gegnerische Aufstellung darf abweichen','Stufe 37 ändert nur die Dauer','Kein neuer Einsatz']}[lang]
+  const terms={en:[`EW Lv. ${ew}`,`skill Lv. ${lv}`,'lineup slot 3','not battle-report-verified','front-row Missile allies','enemy lineup may differ','Lv. 37 needs no correction','No new cast'],zh:[`专武 ${ew} 级`,`技能 ${lv} 级`,'阵容位置 3','非实战战报验证','前排常规导弹友军','对方阵容可不同','37级无需调整','不新增施放'],de:[`Spezialwaffe Stufe ${ew}`,`Fertigkeitsstufe ${lv}`,'Aufstellungsplatz 3','nicht durch Kampfberichte bestätigt','Raketenverbündete in der ersten Reihe','gegnerische Aufstellung darf abweichen','Stufe 37 braucht keine Korrektur','Kein neuer Einsatz']}[lang]
   for(const text of notes){assert.ok(text.includes(skillName(502255,lang)));assert.ok(text.includes(skillName(502265,lang)));for(const term of terms)assert.ok(text.includes(term),lang+' '+term)}
   onlyAdam(last,rr,()=>renderSimulatorEngineResult(dom.root,last,lang));assert.equal(dom.note.hidden,false);assert.equal(dom.warn.hidden,true)
   const rendered=dom.ul[side].innerHTML;assert.ok(rendered.includes(skillName(502255,lang)));assert.equal(dom.ul[1-side].innerHTML,'')

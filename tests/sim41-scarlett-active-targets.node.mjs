@@ -23,8 +23,10 @@ function fixture({skill=502615,caster=1,side=0,dead=[],shields=0,buffs=0,seed=13
   const pair=side===0?[home,foe]:[foe,home], lineups=pair.map(lineUp4)
   const base=lineups[side][caster-1], proof=applyV41ScarlettShieldWindow(lord,base)
   if(skill===502615){
-    assert.ok(proof.applied)
-    lineups[side][caster-1]=proof.unit
+    // The fitted shield already carries the 9000 ms window.
+    assert.equal(proof.applied,null)
+    assert.equal(proof.reason,'scarlett-shield-window-already-exact')
+    assert.equal(proof.unit,base)
   }
   const actor=lineups[side][caster-1], carry=actor.skills.find(s=>s.id===skill)
   if(neutral!=null){

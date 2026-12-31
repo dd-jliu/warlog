@@ -8,8 +8,8 @@ const HERO = 50021, STAT = 76052, END = 8000
 const BASIS = 'observed-nominal-lucius-team-marker-window'
 const TARGET_MARKERS = [502115,502119]
 const TEAM = new Map([
-  [502155,{group:502150,effect:5021550,weapon:[10,29],shieldMarker:502120,legacy:[26186,26186]}],
-  [502165,{group:502160,effect:5021650,weapon:[30,30],shieldMarker:502122,legacy:[26186,26184]}],
+  [502155,{group:502150,effect:5021550,weapon:[10,29],shieldMarker:502120,legacy:[8000,8000]}],
+  [502165,{group:502160,effect:5021650,weapon:[30,30],shieldMarker:502122,legacy:[8000,8000]}],
 ])
 const catalog = new Map((heroSkills[HERO]?.skills ?? []).map(row=>[row.id,row]))
 const isTeamFamily = id=>[502110,502150,502160].includes(catalog.get(id)?.g)

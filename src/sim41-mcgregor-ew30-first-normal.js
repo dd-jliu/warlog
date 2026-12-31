@@ -9,7 +9,7 @@ import { originalOpeningWire } from './opening-wire.js'
 
 const HERO=50013, SKILL=501375, EFFECT=5013750, RATE=75650, TACTIC_RATE=75750
 const RANK=26, EW=30, LEVEL=40, FORMATION=3, POOLED=1000, FIRST=1350, REPEAT=1350
-const LATE_SKILL=501361, LATE_MARKER=501332, LATE_MS=8272, LATE_WINDOW_MS=24544
+const LATE_SKILL=501361, LATE_MARKER=501332, LATE_MS=8272, LATE_WINDOW_MS=8000
 const KIND='mcgregor-ew30-first-normal'
 const catalog=new Map((heroSkills[HERO]?.skills??[]).map(row=>[row.id,row]))
 const source=catalog.get(SKILL), fitted=skillOf(SKILL), interval=castIntervalOf(SKILL)

@@ -3,13 +3,20 @@
 import { heroSkills } from './dict/heroskills.js'
 import { weaponSkillCaps } from './dict/weaponcaps.js'
 import { castIntervalOf } from './castinterval.js'
-import { skillOf } from './skillmodel.js'
+import { skillOf, durationFamilyFits, durationFamilyHas } from './skillmodel.js'
 
 const HERO=50022, SKILL=502255, EFFECT=5022550, GROUP=502250, MARKER=502272, STAT=75251
-const OLD=18754, TICK=9090, KIND='adam-team-defense-window'
+// The fitted 502272 row is the 7000 + 60 x level family; the compiled stock is its median.
+const TICK=9090, KIND='adam-team-defense-window'
 const BASIS='observed-nominal-adam-team-defense-window'
 const levels=new Set([26,33,36,37,40])
 const windowOf=lv=>levels.has(lv)?7000+60*lv:null
+const fitted=skillOf(SKILL)?.buffs?.[MARKER]
+// The fitted row is the family (every member is 7000 + 60 x level), every level this module
+// supports has its lifetime in it, and `ms` is one of its members.
+const familyMember=ms=>durationFamilyFits(fitted,7000,60)&&[...levels].every(lv=>durationFamilyHas(fitted,7000+60*lv))&&
+  durationFamilyHas(fitted,ms)
+const compiledMember=b=>durationFamilyFits(b,7000,60)&&durationFamilyHas(b,b?.every)
 const catalog=new Map((heroSkills[HERO]?.skills??[]).map(s=>[s.id,s]))
 const counterFamily=id=>[502210,GROUP].includes(catalog.get(id)?.g)
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
@@ -26,7 +33,7 @@ const skip=(unit,reason)=>({unit,applied:null,reason})
 
 export function isV41AdamTeamDefenseWindow(row) {
   return row?.kind===KIND&&row.basis===BASIS&&row.heroId===HERO&&row.skillId===SKILL&&row.effectId===EFFECT&&
-    row.markerId===MARKER&&supportedPair(row.weaponLevel,row.skillLevel)&&row.fromMs===OLD&&
+    row.markerId===MARKER&&supportedPair(row.weaponLevel,row.skillLevel)&&familyMember(row.fromMs)&&
     row.toMs===windowOf(row.skillLevel)&&(row.side===0||row.side===1)&&regularSlot(row.slot)
 }
 
@@ -50,7 +57,7 @@ export function applyV41AdamTeamDefenseWindow(raw,unit) {
   if(def?.g!==GROUP||def.s!==5||def.at!==2||def.bf!=='502255|502225'||def.cd!==10000||def.iv!==10000||
       def.tt||def.pv||def.tp||learned?.heroes?.length!==1||learned.heroes[0]!==HERO||
       learned.firstCastMs!==TICK||learned.intervalMs!==TICK||cadence?.ms!==TICK||
-      ref?.durationMs!==OLD||ref.on?.enemy!==0||ref.effects?.[STAT]?.value!==.1||
+      !familyMember(ref?.durationMs)||ref.on?.enemy!==0||ref.effects?.[STAT]?.value!==.1||
       Object.keys(ref.effects).length!==1) return skip(unit,'adam-team-defense-source-drift')
   const compiled=Array.isArray(unit.skills)?unit.skills.filter(s=>counterFamily(s?.id)):[]
   const tactic=compiled[0]
@@ -64,9 +71,11 @@ export function applyV41AdamTeamDefenseWindow(raw,unit) {
       [1,2,3,4,5].some(s=>!validWeight(marker.slots.get(s))))
     return skip(unit,'unverified-existing-adam-team-defense')
   if(marker.every===toMs)return skip(unit,'adam-team-defense-already-exact')
-  if(marker.every!==OLD)return skip(unit,'adam-team-defense-window-drift')
+  // The compiled marker carries one of the family's lifetimes (the fitted median); anything
+  // else is drift.
+  if(!compiledMember(marker))return skip(unit,'adam-team-defense-window-drift')
   const updated={...tactic,buffs:tactic.buffs.map(b=>b===marker?{...b,every:toMs}:b)}
   return {unit:{...unit,skills:unit.skills.map(s=>s===tactic?updated:s)},
     applied:{kind:KIND,basis:BASIS,heroId:HERO,skillId:SKILL,effectId:EFFECT,markerId:MARKER,
-      weaponLevel,skillLevel,fromMs:OLD,toMs},reason:null}
+      weaponLevel,skillLevel,fromMs:marker.every,toMs},reason:null}
 }

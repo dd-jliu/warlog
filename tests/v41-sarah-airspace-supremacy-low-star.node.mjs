@@ -83,7 +83,7 @@ test('declared dictionary rows match the pinned source for 502710-502715',()=>{
   assert.equal(measured.damageOverAttack.n,281)
   assert.equal(measured.damageOverAttack.median,DONOR_RATIO)
   assert.equal(measured.targetRule,null)
-  assert.equal(measured.buffs[FIVE].durationMs,28444)
+  assert.equal(measured.buffs[FIVE].durationMs,10000)
   assert.equal(measured.buffs[FIVE].effects[75151].value,0.15)
   for(const id of ids.slice(0,5)) assert.equal(skillOf(id),null,String(id))
   // Pinned 1.0.328 has no Sarah exclusive-weapon family: only the four base
@@ -362,9 +362,11 @@ test('the disclosure reaches the rendered simulator rule lists, not only the sto
   }
 })
 
-test('a five-star carry keeps its own 10-second ally window receipt and gains no low-star receipt',()=>{
+test('a five-star carry gains no low-star receipt, and a window receipt only with an amount report',()=>{
   const res=simulate4WithEngine(projected(5),foe(),model,1,{engineVersion:'v4.1',trace:true})
   assert.equal(res.engineExperiment.applied.some(isSarahAirspaceLowStarReceipt),false)
-  assert.equal(res.engineExperiment.applied.some(r=>r.kind==='sarah-aircraft-buff-window'),true)
+  // The fitted marker already carries the 10 s window and no opened amount report is given, so
+  // there is nothing to write and nothing to disclose.
+  assert.equal(res.engineExperiment.applied.some(r=>r.kind==='sarah-aircraft-buff-window'),false)
   assert.equal(res.trace.some(e=>e.side===0&&e.heroId===SARAH&&e.skillId===FIVE),true)
 })

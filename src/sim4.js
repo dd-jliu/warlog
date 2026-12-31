@@ -111,10 +111,20 @@ function buffsOf(skill) {
     // A buff on the caster's own side also reaches the caster itself.
     const selfWeight = onEnemy ? 0 : num(b.on?.self)
     const count = Math.max(1, Math.round(num(b.perCast) * hero / b.n))
-    out.push({ id: Number(buffId), every: b.durationMs, count, onEnemy, slots, selfWeight, effects })
+    // A buff whose lifetime is a family (it depends on the caster's skill level or the game
+    // version) carries its members and says that `every` is only their median, so no consumer
+    // reads that median as the lifetime without seeing the family.
+    const family = familyOf(b)
+    out.push({
+      id: Number(buffId), every: b.durationMs, count, onEnemy, slots, selfWeight, effects,
+      ...(family ? { durationMsValues: family, everyIsFamilyMedian: true } : {})
+    })
   }
   return out
 }
+
+// The distinct lifetimes of a fitted row whose lifetime is not one constant, or null.
+const familyOf = row => (row?.durationMsValues && typeof row.durationMsValues === 'object' ? row.durationMsValues : null)
 
 // The shield a skill hands to its own side: what one cast gives in total, what that is per
 // point of the caster's attack when the caster has an attack, the slots it lands on and how long
@@ -131,7 +141,12 @@ function shieldOfSkill(s) {
     total += amount
   }
   if (!slots.size || !(total > 0)) return null
-  return { perCast: sh.perCast, perAttack: sh.perAttack > 0 ? sh.perAttack : null, every: sh.durationMs > 0 ? sh.durationMs : Infinity, slots, total }
+  const family = familyOf(sh)
+  return {
+    perCast: sh.perCast, perAttack: sh.perAttack > 0 ? sh.perAttack : null,
+    every: sh.durationMs > 0 ? sh.durationMs : Infinity, slots, total,
+    ...(family ? { durationMsValues: family, everyIsFamilyMedian: true } : {})
+  }
 }
 
 // The measured entry a carried skill is read from. A skill the pool has seen is its own entry, as

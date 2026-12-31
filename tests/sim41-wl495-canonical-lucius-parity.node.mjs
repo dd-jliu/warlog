@@ -24,7 +24,8 @@ test('WL496 held Lucius team gates: nine exact canonical full outputs, mixed/dup
   assert.equal(hash(v4),q.v4,q.name+' V4');assert.equal(hash(alpha),q.alpha,q.name+' canonical Alpha');assert.equal(hash(p),input)
   const receipts=alpha.engineExperiment.applied.filter(x=>x.side===q.side&&x.heroId===50021)
   assert.equal(receipts.filter(x=>x.kind==='lucius-low-star-normal').length,Number(q.rank<26))
-  assert.equal(receipts.filter(x=>x.kind==='lucius-team-shield-window').length,1)
-  assert.equal(receipts.filter(x=>x.basis==='observed-nominal-lucius-team-marker-window').length,1)
+  // Both Lucius windows are already exact in the corrected dictionary.
+  assert.equal(receipts.filter(x=>x.kind==='lucius-team-shield-window').length,0)
+  assert.equal(receipts.filter(x=>x.basis==='observed-nominal-lucius-team-marker-window').length,0)
  }
 })

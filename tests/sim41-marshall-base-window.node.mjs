@@ -32,7 +32,7 @@ test('ordinary five-star base carries use an estimate only for real grants; both
   const o=opts(verified,side), stock=run(pair,model,{},8),out=run(pair,model,o,8)
   assert.deepEqual(times(out),[8571,20571]);assert.deepEqual(times(stock),times(out))
   assert.deepEqual(grants(out),[{kind:'marshall-base-attack-window',side,slot:3,heroId:50008,skillId:CAST,
-   effectId:5008150,markerId:CAST,statId:75151,stockMs:16971,nominalMs:8000,grants:32,
+   effectId:5008150,markerId:CAST,statId:75151,stockMs:8000,nominalMs:8000,grants:32,
    evidence:'skill-table-estimate',reportVerified:false,sourceVersion:'1.0.328'}])
   assert.deepEqual(out.engineExperiment.applied.filter(r=>!isMarshallBaseReceipt(r)),stock.engineExperiment.applied)
   assert.deepEqual(await simulate4AsyncWithEngine(...pair,model,8,{...opt,...o},{pause:async()=>{}}),out)
@@ -123,12 +123,18 @@ test('self/ally actual 16,570/16,571 and 28,570/28,571 boundaries, regrant, comp
    for(const t of [16571,20570,20572,28570])assert.deepEqual(dmg(out,side,t),dmg(stock,side,t))
    const competing=dmg(out,side,16570)
    assert.ok(competing.every((v,k)=>v>first[k]))
+   // The order key is the stock lifetime, now 8000 ms, so the 8571 entry is cleaned up before
+   // the 20571 regrant: the regrant is a fresh insertion after the competing writer and wins
+   // while it is live (20572, 28570); the competing writer wins again once it has expired.
+   // Where the regrant lands it is a fresh insertion and displaces the competing writer; where
+   // it does not, the competing writer still stands.
    const renewed=dmg(out,side,20572)
-   for(const k of recipients)assert.equal(renewed[k],competing[k],'earlier insertion cannot displace the competing writer on regrant')
+   const regranted=recipients.filter(k=>renewed[k]===first[k])
+   for(const k of recipients)assert.ok(renewed[k]===first[k]||renewed[k]===competing[k],k)
+   assert.ok(regranted.length>=1)
+   assert.deepEqual(dmg(out,side,28570),renewed)
    assert.deepEqual(dmg(out,side,28571),competing)
-   // If at most one new recipient began at the repeat, at least one original
-   // recipient was renewed under the existing later writer.
-   sawOrderedRegrant||=renewed.filter((v,k)=>v!==competing[k]).length<2
+   sawOrderedRegrant||=regranted.length>=1
   }else if(compete===CAST){
    const competing=dmg(out,side,16570)
    assert.ok(competing.every((v,k)=>v>first[k]))
@@ -140,7 +146,8 @@ test('self/ally actual 16,570/16,571 and 28,570/28,571 boundaries, regrant, comp
   }else{
    assert.deepEqual(dmg(out,side,16570),first)
    for(const t of [16571,20570,28571])assert.deepEqual(dmg(out,side,t),initial)
-   assert.deepEqual(dmg(stock,side,16571),first)
+   // The fitted marker is the 8000 ms window itself, so the stock run expires at 16571 too.
+   assert.deepEqual(dmg(stock,side,16571),initial)
    const renewed=dmg(out,side,20572);assert.equal(renewed.filter((v,k)=>v>initial[k]).length,2)
    assert.deepEqual(dmg(out,side,28570),renewed)
   }
@@ -151,14 +158,16 @@ test('dead caster, forged scopes and stock shape drift do not take the estimate'
  for(const side of [0,1]){
   const dead=nativeCase(side,{kill:true});assert.deepEqual(dead.stock,dead.out);assert.deepEqual(times(dead.out),[])
   const x=nativeCase(side);assert.ok(x.scopes[side]);assert.deepEqual(x.trial(x.scopes.map(s=>s&&{...s})),x.stock)
-  for(const drift of [(u,c)=>c.buffs.reverse(),(u,c)=>c.buffs[0].every=8000,(u,c)=>c.buffs[0].effects.set(75151,.1755),
-    (u,c)=>c.buffs[1].every=8000,(u,c)=>c.buffs[0].slots.set(1,2),(u,c)=>c.at=8572,
+  // 8000 ms is the fitted lifetime of both markers, so a different lifetime is drift.
+  for(const drift of [(u,c)=>c.buffs.reverse(),(u,c)=>c.buffs[0].every=8001,(u,c)=>c.buffs[0].every=16971,
+    (u,c)=>c.buffs[0].effects.set(75151,.1755),
+    (u,c)=>c.buffs[1].every=8001,(u,c)=>c.buffs[1].every=16771,(u,c)=>c.buffs[0].slots.set(1,2),(u,c)=>c.at=8572,
     (u,c)=>u.skills.push({...c}),(u,c)=>u.skills.push({...c,id:500855})]){
    const y=nativeCase(side,{drift});assert.deepEqual(y.scopes,[null,null]);assert.deepEqual(y.out,y.stock)
   }
  }
 })
-test('inspect actual booked sibling grants: same draw, amount, 16771 ms crit lifetime, independent of attack scope',async()=>{
+test('inspect actual booked sibling grants: same draw, amount, 8000 ms crit lifetime, independent of attack scope',async()=>{
  const {readFile}=await import('node:fs/promises')
  const url=new URL('../src/sim41-core.js',import.meta.url), source=await readFile(url,'utf8')
  const anchor='            pool.splice(i, 1)\n          }\n        }\n      }\n      if (useShields'
@@ -179,8 +188,8 @@ test('inspect actual booked sibling grants: same draw, amount, 16771 ms crit lif
   for(const [k,row] of observed.entries()){
    const [at,s,slot,marker,ms,effects]=row;assert.ok([8571,20571].includes(at)&&s===side&&slot>=0&&slot<5)
    assert.deepEqual(effects,marker===CAST?[[75151,.165]]:[[50011,.10]])
-   assert.equal(ms,marker===CAST?8000:16771)
-   assert.deepEqual(stock[k],[at,side,slot,marker,marker===CAST?16971:16771,effects])
+   assert.equal(ms,8000)
+   assert.deepEqual(stock[k],[at,side,slot,marker,8000,effects])
   }
  }
 })

@@ -86,7 +86,7 @@ test('declared dictionary rows give real tiers; 500645 is the fitted donor; 5006
  assert.equal(donor.rule,null)
  assert.equal(donor.shield,null);assert.deepEqual(donor.buffs,[])
  assert.deepEqual(donor.slots,{1:383,2:236,3:39,4:31,5:9});assert.equal(donor.gorilla,294)
- assert.deepEqual(donor.state,{dealt:1.1569,taken:0.4085,staticDealt:1.281,countered:0.3032})
+ assert.deepEqual(donor.state,{dealt:1.0964,taken:0.46,staticDealt:1.281,countered:0.3032})
  assert.equal(murphyLowStarFactor(FIVE),null)
  assert.equal(murphyLowStarFactor(500600),null)
  assert.equal(murphyLowStarFactor(500660),null)
@@ -103,11 +103,11 @@ test('declared dictionary rows give real tiers; 500645 is the fitted donor; 5006
  const marker640=skillOf(500660).buffs?.['500640']
  assert.ok(marker640)
  assert.equal(Object.hasOwn(marker640,'damageOverAttack'),false)
- assert.equal(marker640.n,255);assert.equal(marker640.removes,0);assert.equal(marker640.durationMs,100013286)
+ assert.equal(marker640.n,255);assert.equal(marker640.removes,0);assert.equal(marker640.durationMs,99999999)
  assert.deepEqual(marker640.effects,{});assert.deepEqual(marker640.enemySlots,{})
  const marker641=skillOf(500661).buffs?.['500640']
  assert.ok(marker641);assert.equal(Object.hasOwn(marker641,'damageOverAttack'),false)
- assert.equal(marker641.n,269);assert.equal(marker641.durationMs,100018666)
+ assert.equal(marker641.n,269);assert.equal(marker641.durationMs,99999999)
  for(const id of [500662,500663]){
   const m=skillOf(id).buffs?.['500641']
   assert.ok(m,id);assert.equal(Object.hasOwn(m,'damageOverAttack'),false)
@@ -121,7 +121,7 @@ test('a 500640 pseudo entry without damageOverAttack is not a model and does not
  assert.ok(projectV41MurphyLowStar(raw,unit,2).receipt)
  const had=Object.hasOwn(skillModel,'500640'),saved=skillModel['500640']
  try{
-  skillModel['500640']={heroes:[HERO],n:255,removes:0,durationMs:100013286,enemyTargets:{}}
+  skillModel['500640']={heroes:[HERO],n:255,removes:0,durationMs:99999999,enemyTargets:{}}
   assert.equal(hasMurphyFittedDamageModel(500640),false)
   assert.ok(projectV41MurphyLowStar(raw,unit,2).receipt,'pseudo entry must not block projection')
   const res=run(f),rc=receipt(res,0)

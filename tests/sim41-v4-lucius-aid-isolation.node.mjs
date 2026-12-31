@@ -13,8 +13,9 @@ const sk=(skillId,slot,skillLv)=>({skillId,slot,skillLv})
 const hero=(id,skills=[],fields={})=>({id,skills,hp:100000000,soldiers:100,gear:[],
   effects:[{effectId:50015,value:10000}],...fields})
 const cases=[
-  {id:502180, marker:502121, horizon:21200, weapon:20, attack:7000, level:30, absorb:780.708385549764},
-  {id:502190, marker:502123, horizon:18715, weapon:30, attack:8630, level:40, absorb:514.0795770999102},
+  // The fitted aid shield is the table's own 3000 ms: V4 and Alpha compile the same horizon.
+  {id:502180, marker:502121, horizon:3000, weapon:20, attack:7000, level:30},
+  {id:502190, marker:502123, horizon:3000, weapon:30, attack:8630, level:40},
 ]
 const fixture=({id,weapon,attack,level})=>[
   {heroes:[hero(50021,[sk(502145,1,level),sk(id,2,1)],{weapon,hp:9400,effects:[{effectId:50015,value:attack}]}),hero(50007)]},
@@ -26,7 +27,7 @@ const strip=({engineExperiment,...value})=>value
 const receipt=x=>x.engineExperiment.applied.find(y=>y.kind==='lucius-aid-shield-window')
 const hit=(result,ms,slot)=>result.trace.find(x=>x.side===1&&x.t===ms)?.hits.find(y=>y.slot===slot)
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' !== '+b)
-for(const cfg of cases) test('V4 keeps pinned shared aid horizon, Alpha retains its shipped 3s forecast: '+cfg.id,async()=>{
+for(const cfg of cases) test('V4 and Alpha share the fitted 3s aid horizon: '+cfg.id,async()=>{
   const sides=fixture(cfg), [a,b]=sides
   assert.equal(skillOf(cfg.id).shields.durationMs,cfg.horizon)
   assert.equal(skillOf(cfg.id).buffs[cfg.marker].durationMs,cfg.horizon)
@@ -43,9 +44,10 @@ for(const cfg of cases) test('V4 keeps pinned shared aid horizon, Alpha retains 
   const p=hit(stock,5400,2), q=hit(alpha,5400,2)
   close(p.damage,9215.41790769484)
   assert.equal(p.damage,q.damage)
-  close(p.absorbed,cfg.absorb)
+  // The shield is gone by 5400 ms in both engines, so neither absorbs anything.
+  assert.equal(p.absorbed,0)
   assert.equal(q.absorbed,0)
-  close(p.hpAfter-q.hpAfter,cfg.absorb)
+  assert.equal(p.hpAfter,q.hpAfter)
   const off={...model,shields:0}
   const alphaOff=simulate4WithEngine(a,b,off,1,selected)
   assert.equal(receipt(alphaOff),undefined)
@@ -73,7 +75,11 @@ test('Alpha stock compiler leaves unproved early exact copies and source drift u
   const [a]=fixture(cases[0]), raw=a.heroes[0]
   const actual=lineUp41(a)[0]
   assert.ok(applyV41LuciusAidShieldWindow(raw,actual).applied)
-  assert.equal(applyV41LuciusAidShieldWindow(raw,structuredClone(actual)).reason,'lucius-aid-already-exact')
+  // The dictionary itself carries the corrected lifetime, so an exact copy has nothing left to
+  // prove: the rule reports provenance for it too and cannot tell it from a compiled unit.
+  const copy=applyV41LuciusAidShieldWindow(raw,structuredClone(actual))
+  assert.ok(copy.applied)
+  assert.equal(copy.reason,null)
   const row=skillOf(cases[0].id), marker=row.buffs[cases[0].marker]
   const original=marker.durationMs
   try {

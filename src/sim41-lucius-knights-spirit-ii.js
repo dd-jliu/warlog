@@ -19,7 +19,7 @@ import {loadoutOf} from './sim4.js'
 import {lowStarActorOK,lowStarCarryRows,lowStarParentRow,fixedReferenceDisclosure} from './sim41-low-star-guards.js'
 
 const HERO=50021,KIND='lucius-base-low-star-tactic',STAR_GROUP=502110,FIVE=502115,STAT=76052
-const CLOCK_MS=10000,FIRST_CAST_MS=9090,PRIMARY_MS=17490,EXTRA_MS=17477
+const CLOCK_MS=10000,FIRST_CAST_MS=9090,PRIMARY_MS=8000,EXTRA_MS=8000
 const PRIMARY_VALUE=0.1561,EXTRA_VALUE=0.15
 const LOW_STARS={
  502110:{star:0,nr:1,ml:1,markers:[502110]},

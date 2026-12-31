@@ -8,8 +8,8 @@ import { lineUp4 } from './sim4.js'
 
 const HERO = 50021, PARENT = 502145
 const AFTER = 3000, FIRST = 2000, REPEAT = 1000
-const EW_PRE30 = { skill: 502180, effect: 5021451, marker: 502121, before: 21200 }
-const EW30 = { skill: 502190, effect: 5021452, marker: 502123, before: 18715 }
+const EW_PRE30 = { skill: 502180, effect: 5021451, marker: 502121, before: 3000 }
+const EW30 = { skill: 502190, effect: 5021452, marker: 502123, before: 3000 }
 const ruleFor = weapon => !Number.isSafeInteger(weapon) || weapon < 1 || weapon > 30
   ? null : weapon === 30 ? EW30 : EW_PRE30
 const KIND = 'lucius-aid-shield-window', BASIS = 'observed-nominal-lucius-aid-shield-window'

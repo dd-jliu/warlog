@@ -85,7 +85,7 @@ test('declared dictionary rows match the pinned source for 500713-500715',()=>{
   assert.equal(measured.firstCastMs,9090)
   assert.equal(measured.intervalMs,9090)
   assert.equal(measured.damageOverAttack.n,0)
-  assert.equal(measured.buffs[FIVE].durationMs,19390)
+  assert.equal(measured.buffs[FIVE].durationMs,10000)
   assert.equal(measured.buffs[FIVE].perCast,6)
   assert.equal(measured.buffs[FIVE].effects[75251].value,0.5)
   for(const id of ids.slice(0,2)) assert.equal(skillOf(id),null,String(id))
@@ -222,7 +222,7 @@ test('500714 is the four-star tier: rank 21-25, cap Lv.20, declared base 0.35',(
   assert.equal(receipt.buffDurationMs,8000)
   assert.equal(receipt.clockMs,10000)
   assert.equal(receipt.donorBuffAmount,0.5)
-  assert.equal(receipt.donorBuffDurationMs,19390)
+  assert.equal(receipt.donorBuffDurationMs,10000)
   for(const [overrides,reason] of [
     [{star:20},'unverified-williams-base-iron-will-low-star-rank'],
     [{star:26},'unverified-williams-base-iron-will-low-star-rank'],
@@ -350,7 +350,7 @@ test('isWilliamsBaseIronWillLowStarReceipt validates receipt shape and rejects t
   assert.equal(isWilliamsBaseIronWillLowStarReceipt({...valid,clockMs:9090}),false)
   assert.equal(isWilliamsBaseIronWillLowStarReceipt({...valid,recipientCount:2}),false)
   assert.equal(isWilliamsBaseIronWillLowStarReceipt({...valid,donorBuffAmount:0.35}),false)
-  assert.equal(isWilliamsBaseIronWillLowStarReceipt({...valid,donorBuffDurationMs:10000}),false)
+  assert.equal(isWilliamsBaseIronWillLowStarReceipt({...valid,donorBuffDurationMs:10001}),false)
   assert.equal(isWilliamsBaseIronWillLowStarReceipt({...valid,weapon:10}),false)
   assert.equal(isWilliamsBaseIronWillLowStarReceipt({...valid,skillLv:11}),false)
   assert.equal(isWilliamsBaseIronWillLowStarReceipt({...valid,evidence:'report-verified'}),false)

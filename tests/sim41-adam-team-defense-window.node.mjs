@@ -25,8 +25,16 @@ test('only exact existing 502272 lifetime varies by carried skill level; no leve
   const u=unit(h), snapshot=unit(h), old=u.skills.find(s=>s.id===502255)
   const out=applyV41AdamTeamDefenseWindow(h,u), changed=out.unit.skills.find(s=>s.id===502255)
   assert.deepEqual(u,snapshot)
+  // The compiled marker carries the fitted family's median, 9160 ms. Level 36's window is that
+  // median, so it is already exact; every other level is rewritten from 9160 to its window.
+  if(toMs===9160){
+   assert.equal(out.unit,u)
+   assert.equal(out.applied,null)
+   assert.equal(out.reason,'adam-team-defense-already-exact')
+   continue
+  }
   assert.deepEqual(out.applied,{kind:'adam-team-defense-window',basis:'observed-nominal-adam-team-defense-window',
-    heroId:50022,skillId:502255,effectId:5022550,markerId:502272,weaponLevel:weapon,skillLevel:lv,fromMs:18754,toMs})
+    heroId:50022,skillId:502255,effectId:5022550,markerId:502272,weaponLevel:weapon,skillLevel:lv,fromMs:9160,toMs})
   assert.deepEqual(changed,{...old,buffs:old.buffs.map(b=>b.id===502272?{...b,every:toMs}:b)})
   assert.equal(changed.buffs.find(b=>b.id===502225),old.buffs.find(b=>b.id===502225))
   assert.equal(changed.buffs.find(b=>b.id===502272).effects,old.buffs.find(b=>b.id===502272).effects)
@@ -51,7 +59,7 @@ test('fails closed outside exact weapon range, reported skill levels, known owne
  for(const change of [
   (_,b,u)=>{u.gorilla=true},(_,b,u)=>{u.slot=6},(_,b,u)=>{u.army='air'},s=>{s.every=1000},s=>{s.ratio=1},
   s=>{s.shield={}},s=>{s.buffs.splice(0,1)},(s,b)=>{b.id=502255},(s,b)=>{b.onEnemy=true},
-  (s,b)=>{b.effects=new Map([[75251,.11]])},(s,b)=>{b.effects.set(76050,.137)},(s,b)=>{b.every=18753},
+  (s,b)=>{b.effects=new Map([[75251,.11]])},(s,b)=>{b.effects.set(76050,.137)},(s,b)=>{b.every=18754},
   (s,b)=>{b.slots.delete(1)}
  ]) {
   const h=adam(),u=unit(h),s=u.skills[0],b=s.buffs.find(q=>q.id===502272)
@@ -77,6 +85,13 @@ test('the 502272 override and note must agree with the cap for the actual exclus
   if(toMs===null){
    assert.equal(patched.unit,u,label)
    assert.equal(patched.applied,null,label)
+   assert.deepEqual(publicRun.engineExperiment.applied,[],label)
+   assert.deepEqual(view(publicRun),nativeAlpha(a,b,baseline,1,options),label)
+  }else if(toMs===9160){
+   // Level 36's window is the fitted median the compiled marker already carries.
+   assert.equal(patched.unit,u,label)
+   assert.equal(patched.applied,null,label)
+   assert.equal(patched.reason,'adam-team-defense-already-exact',label)
    assert.deepEqual(publicRun.engineExperiment.applied,[],label)
    assert.deepEqual(view(publicRun),nativeAlpha(a,b,baseline,1,options),label)
   }else{
@@ -115,10 +130,13 @@ test('real scheduler reads only the new nominal marker cutoff, not a new offense
    for(const i of [1,2])assert.ok(Math.abs(after[i][2]/before[i][2]-Math.pow(.9,-.098))<1e-12)
    const level37=pair(37,18.31,[18309,18310],{kill:true,seed})
    assert.deepEqual(level37.trial.trace.filter(e=>e.heroId===50022).map(e=>e.t),[9090])
+   // Level 37: the fitted median (9160 ms) expires at 18250, the nominal window (9220 ms) at
+   // 18310, so the rewrite now keeps the marker alive one hit longer instead of shortening it.
    const [first,cut]=hits(level37.trial).slice(1)
    const [pre,post]=hits(level37.stock).slice(1)
-   assert.deepEqual(first,pre)
-   assert.ok(Math.abs(cut[2]/post[2]-Math.pow(.9,-.098))<1e-12)
+   assert.ok(Math.abs(first[2]/pre[2]-Math.pow(.9,.098))<1e-12)
+   assert.deepEqual(cut,post)
+   // Without the kill the 18180 regrant covers both hits in either run, so the two agree.
    const refreshed=pair(37,18.31,[18309,18310],{seed})
    assert.deepEqual(refreshed.trial,refreshed.stock)
  }
@@ -134,8 +152,10 @@ test('ordinary real selected-lineup path engages without report ID; same seed, f
   assert.equal(next.engineExperiment.applied.length,1)
   assert.ok(isV41AdamTeamDefenseWindow(next.engineExperiment.applied[0]))
   assert.deepEqual(next.trace.map(clock),old.trace.map(clock))
+  // Level 26: the window moves from the fitted 9160 ms (expires 18250) to 8560 ms (expires
+  // 17650), so the first changed hit is the first one landing in between.
   const i=next.trace.findIndex((e,i)=>JSON.stringify(e)!==JSON.stringify(old.trace[i]))
-  assert.equal(next.trace[i].t,18000)
+  assert.ok(next.trace[i].t>=17650&&next.trace[i].t<18250,next.trace[i].t)
   assert.ok(next.trace[i].hits[0].damage>old.trace[i].hits[0].damage)
   const high=simulate4WithEngine(a(37),b,m,1,options)
   assert.deepEqual(view(high),nativeAlpha(a(37),b,m,1,options))
@@ -155,9 +175,10 @@ test('new result note coexists with Sarah, McGregor and Scarlett and renders the
  const a={heroes:[adam(),hero(50027,[sk(502715)]),hero(50013,[sk(501362,3,1)],{weapon:30}),hero(50026,[sk(502615)])]}
  const b={heroes:[hero(50020,[sk(502005)])]}
  const r=simulate4WithEngine(a,b,{...baseline,shields:1},1,options)
+ // The Sarah, McGregor and Scarlett windows are already exact in the corrected dictionary; only
+ // the Adam window (level 37: 9160 -> 9220) and the Scarlett self-shield share still apply.
  assert.deepEqual(r.engineExperiment.applied.map(row=>row.kind),[
-   'adam-team-defense-window','sarah-aircraft-buff-window','mcgregor-self-marker-window','scarlett-shield-window',
-   'scarlett-self-shield-share-excluded'])
+   'adam-team-defense-window','scarlett-self-shield-share-excluded'])
  const rows=r.engineExperiment.applied
  for(const [lang,re] of [['zh',/团队防御增益在生效后持续 9\.22 秒/],['en',/team defense buff lasts 9\.22 seconds/],['de',/Team-Verteidigungsbonus gewährt, hält er 9,22 Sekunden/]]){
   const notes=v41AdamTeamDefenseWindowNotes(rows,lang)
@@ -168,26 +189,36 @@ test('new result note coexists with Sarah, McGregor and Scarlett and renders the
  assert.deepEqual(v41AdamTeamDefenseWindowNotes([{...rows[0],markerId:502255}], 'en'),[])
 })
 
-test('a unit compiled against the historical dictionary is repaired to the level window',()=>{
+test('a compiled marker carrying another family lifetime is repaired to the level window; a non-member is refused',()=>{
  for(const [lv,toMs] of matches){
   // The exclusive-weapon cap decides which skill levels are legal: EW29 tops
   // out at level 39, so level 40 needs EW30.
   const weapon=lv===40?30:29
   const h=adam(lv,{weapon,skills:[sk(502245,1,lv),sk(502255,2,lv),sk(502265,3,lv),sk(502235,4,1)]})
   const u=unit(h)
+  // Another member of the fitted family (the level-26 or level-33 lifetime), not the carried
+  // level's, and still a value the fitted row shows.
+  const other=lv===26?8980:8560
   const legacy={...u,skills:u.skills.map(s=>s.id===502255
-    ?{...s,buffs:s.buffs.map(b=>b.id===502272?{...b,every:18754}:b)}:s)}
+    ?{...s,buffs:s.buffs.map(b=>b.id===502272?{...b,every:other}:b)}:s)}
   const snapshot=structuredClone(legacy)
   const out=applyV41AdamTeamDefenseWindow(h,legacy)
   const fixed=out.unit.skills.find(s=>s.id===502255)
   assert.deepEqual(legacy,snapshot)
   assert.deepEqual(out.applied,{kind:'adam-team-defense-window',basis:'observed-nominal-adam-team-defense-window',
-    heroId:50022,skillId:502255,effectId:5022550,markerId:502272,weaponLevel:weapon,skillLevel:lv,fromMs:18754,toMs})
+    heroId:50022,skillId:502255,effectId:5022550,markerId:502272,weaponLevel:weapon,skillLevel:lv,fromMs:other,toMs})
   assert.equal(out.reason,null)
   assert.equal(fixed.buffs.find(b=>b.id===502272).every,toMs)
-  // Compare every unchanged field against the historical input.
+  // Compare every unchanged field against the input.
   const legacySkill=legacy.skills.find(s=>s.id===502255)
   assert.deepEqual(fixed,{...legacySkill,buffs:legacySkill.buffs.map(b=>b.id===502272?{...b,every:toMs}:b)})
+  // A lifetime the fitted family does not contain (the old expiry artefact 18754) is drift.
+  const drifted={...u,skills:u.skills.map(s=>s.id===502255
+    ?{...s,buffs:s.buffs.map(b=>b.id===502272?{...b,every:18754}:b)}:s)}
+  const refused=applyV41AdamTeamDefenseWindow(h,drifted)
+  assert.equal(refused.unit,drifted)
+  assert.equal(refused.applied,null)
+  assert.equal(refused.reason,'adam-team-defense-window-drift')
  }
  // The historical-dictionary path must fail closed on a contradictory pair:
  // EW29 tops out at skill level 39, so a level-40 carry is never rewritten.

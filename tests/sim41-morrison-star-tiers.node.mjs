@@ -77,7 +77,7 @@ test('declared dictionary rows give real base tactic tiers; 502015 is the fitted
  assert.equal(donor.at,DONOR_CLOCK);assert.equal(donor.every,DONOR_CLOCK);assert.equal(donor.enemyCount,1)
  assert.equal(donor.rule,null);assert.equal(donor.shield,null);assert.deepEqual(donor.buffs,[])
  assert.deepEqual(donor.slots,{1:4,2:10,3:2,4:3,5:4});assert.equal(donor.gorilla,8)
- assert.deepEqual(donor.state,{dealt:1.3105,taken:0.3939,staticDealt:1.2505,countered:0.0329})
+ assert.deepEqual(donor.state,{dealt:1.299,taken:0.4349,staticDealt:1.2505,countered:0.0329})
  // The five-star is never a low-star tier: no factor, no receipt.
  assert.equal(morrisonLowStarFactor(FIVE),null)
  assert.equal(morrisonLowStarFactor(502050),null)

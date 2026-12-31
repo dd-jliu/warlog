@@ -28,8 +28,13 @@ const eventShape=r=>r.trace.map(e=>[e.t,e.side,e.slot,e.skillId,e.hits.map(h=>[h
 test('only the existing 10s allied marker changes; all 29 submax source levels; max and double-application abstain',()=>{
  for(let L=1;L<=30;L++){
   const {pair,original}=sample(L), p=pair[1], raw=p.heroes[1], base=lineUp4(p)[1]
-  assert.equal(applySarahSubmax(p,original,base),null,'must not modify the 28.444s base template')
-  const {unit,applied}=applyV41SarahAllyWindow(raw,base);assert.ok(applied)
+  // The compiled base already carries the 10 s window the ally-window branch used to write, so
+  // the amount projection applies to it directly; a marker with any other lifetime is refused.
+  assert.equal(base.skills.find(s=>s.id===CAST).buffs[0].every,10000)
+  const stale={...base,skills:base.skills.map(s=>s.id===CAST?{...s,buffs:[{...s.buffs[0],every:28444}]}:s)}
+  assert.equal(applySarahSubmax(p,original,stale),null,'must not modify a marker that is not the 10s one')
+  const {unit,applied}=applyV41SarahAllyWindow(raw,base)
+  assert.equal(unit,base);assert.equal(applied,null)
   const expected=structuredClone(unit), result=applySarahSubmax(p,original,unit)
   if(L===30){assert.equal(result,null);continue}
   const before=unit.skills.find(s=>s.id===CAST), after=result.unit.skills.find(s=>s.id===CAST)

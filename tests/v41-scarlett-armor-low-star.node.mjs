@@ -93,7 +93,7 @@ test('each tier schedules one ally-only grant at the fitted donor offset with th
       assert.deepEqual(ps.slots,{});assert.deepEqual(ps.state,{dealt:1,taken:1,staticDealt:1,countered:0})
       // Ally grant only: one marker, count 1, no self weight, learned ally slots,
       // the donor sentinel lifetime, and the ally amount (never the self amount).
-      assert.deepEqual(ps.buffs,[{id:row.id,every:100000263,count:1,onEnemy:false,
+      assert.deepEqual(ps.buffs,[{id:row.id,every:99999999,count:1,onEnemy:false,
         slots:new Map([[4,24],[5,6]]),selfWeight:0,effects:new Map([[STAT,ally]])}])
       assert.notEqual(ps.buffs[0].effects.get(STAT),self)
       const rc=out.receipt
@@ -103,7 +103,7 @@ test('each tier schedules one ally-only grant at the fitted donor offset with th
         rc.donorAmount,rc.donorLevel,rc.firstMs,rc.repeats,rc.durationMs,rc.recipientCount,rc.selfWeight,
         rc.allySlotWeights,rc.compactIvMs,rc.parentScheduled,rc.evidence,rc.reportVerified,rc.sourceVersion],
         ['scarlett-armor-low-star-tactic','table-projected-scarlett-armor',row.id,star,lv,0,row.id*10,row.id,
-          502620,STAT,ally,self,false,DONOR,0.375,30,264,false,100000263,1,0,'4:24,5:6',90000,true,
+          502620,STAT,ally,self,false,DONOR,0.375,30,264,false,99999999,1,0,'4:24,5:6',90000,true,
           'skill-table-estimate',false,'1.0.328'])
       for(const side of [0,1]){
         const pair=side===0?[roster(h),foe]:[foe,roster(h)]

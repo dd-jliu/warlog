@@ -27,47 +27,50 @@ function trial(a, shots, {seed=1397,extra=null,buffs=1,shields=1}={}) {
     // Configure only clock and raw amount for this causal control.
     const lane=arms[extra.slot-1].skills[0]
     arms[extra.slot-1].skills=[{...lane,at:extra.at,every:Infinity,
-      shield:{...lane.shield,perAttack:null,perCast:extra.amount,slots:new Map([[2,1]]),total:1}}]
+      shield:{...lane.shield,every:extra.every??20000,perAttack:null,perCast:extra.amount,slots:new Map([[2,1]]),total:1}}]
   }
-  const {unit,applied}=applyV41ScarlettShieldWindow(a.heroes[0],arms[0])
-  assert.ok(applied)
+  // The fitted 502600 shield is the 9000 ms window itself, so the rule reports already-exact.
+  const {unit,applied,reason}=applyV41ScarlettShieldWindow(a.heroes[0],arms[0])
+  assert.equal(unit,arms[0])
+  assert.equal(applied,null)
+  assert.equal(reason,'scarlett-shield-window-already-exact')
   const run=left=>nativeAlpha(a,foil,{...model,seed,buffs,shields},1,{trace:true,demoLineups:[left,right]})
   return {old:run(arms),trial:run([unit,...arms.slice(1)]),oldShield:arms[0].skills[0].shield}
 }
 const shotRows = r => r.trace.filter(e=>e.side===1).map(e=>[e.t,e.hits])
 
-test('exact regular Scarlett shield alone changes 27444→9000; both mitigation timers and template stay unchanged',()=>{
+test('the exact regular Scarlett shield already carries 9000; both mitigation timers and template stay unchanged',()=>{
  const h=scarlett({skills:[sk(502615),sk(502605,2),sk(502625,3),sk(502635,4)]})
  const v=ordinary(h), snapshot=ordinary(h), exact=v.skills[0], out=applyV41ScarlettShieldWindow(h,v)
  assert.deepEqual(v,snapshot)
- assert.deepEqual(out.applied,{kind:'scarlett-shield-window',basis:'observed-nominal-scarlett-shield-window',
-   heroId:50026,skillId:502615,effectId:5026150,markerId:502600,fromMs:27444,toMs:9000})
- assert.deepEqual(out.unit.skills[0],{...exact,shield:{...exact.shield,every:9000}})
- assert.equal(out.unit.skills[0].buffs,exact.buffs)
- assert.deepEqual(exact.buffs.map(({id,every})=>[id,every]),[[502615,27180],[502635,18444]])
- assert.equal(out.unit.skills[0].shield.slots,exact.shield.slots)
- assert.deepEqual(out.unit.skills.slice(1),v.skills.slice(1))
- assert.equal(applyV41ScarlettShieldWindow(h,out.unit).reason,'scarlett-shield-window-already-exact')
- assert.ok(isV41ScarlettShieldWindow({...out.applied,side:1,slot:3}))
- assert.ok(!isV41ScarlettShieldWindow({...out.applied,side:1,slot:3,markerId:502635}))
+ assert.equal(out.unit,v)
+ assert.equal(out.applied,null)
+ assert.equal(out.reason,'scarlett-shield-window-already-exact')
+ assert.equal(exact.shield.every,9000)
+ // The two mitigation markers are the fitted lifetimes: 9000 ms self and 9090 ms ally.
+ assert.deepEqual(exact.buffs.map(({id,every})=>[id,every]),[[502615,9000],[502635,9090]])
+ const receipt={kind:'scarlett-shield-window',basis:'observed-nominal-scarlett-shield-window',
+   heroId:50026,skillId:502615,effectId:5026150,markerId:502600,fromMs:9000,toMs:9000}
+ assert.ok(isV41ScarlettShieldWindow({...receipt,side:1,slot:3}))
+ assert.ok(!isV41ScarlettShieldWindow({...receipt,side:1,slot:3,markerId:502635}))
+ assert.ok(!isV41ScarlettShieldWindow({...receipt,fromMs:27444,side:1,slot:3}))
 })
 
-test('old and new damage are identical: only 18.090–18.179s absorption changes for multiple exact recipients',()=>{
+test('the fitted shield expires at application+9000 and re-arms on the 18180 refresh',()=>{
  const a={heroes:[scarlett(),hero(50017),hero(50014)]}
  const shots=[[18089,500,[2,3]],[18090,500,[2,3]],[18179,500,[2,3]],[18181,500,[2,3]]]
  for(const seed of [1397,2137,3929,7907]){
-  const p=trial(a,shots,{seed}), old=shotRows(p.old), next=shotRows(p.trial)
-  assert.deepEqual(p.old.trace.map(timing),p.trial.trace.map(timing))
+  const p=trial(a,shots,{seed}), rows=shotRows(p.old)
+  assert.deepEqual(p.old,p.trial)
   assert.deepEqual(p.trial.trace.filter(e=>e.heroId===50026).map(e=>e.t),[9090,18180])
-  assert.deepEqual(old[0],next[0])
-  for(const [i,[at,hits]] of next.entries()) {
+  for(const [i,[at,hits]] of rows.entries()) {
     assert.equal(at,shots[i][0])
     assert.deepEqual(hits.map(h=>h.slot).sort(),[2,3])
-    for(const [j,h] of hits.entries()){
-      near(h.damage,old[i][1][j].damage) // both independently retained mitigation markers
-      assert.ok(old[i][1][j].absorbed>0)
-      if(i===1||i===2) assert.equal(h.absorbed,0)
-      else near(h.absorbed,old[i][1][j].absorbed)
+    for(const h of hits){
+      // 9090 + 9000 = 18090: live at 18089, gone at 18090 and 18179, live again after the
+      // 18180 regrant.
+      if(i===0||i===3) assert.ok(h.absorbed>0)
+      else assert.equal(h.absorbed,0)
     }
   }
  }
@@ -80,7 +83,9 @@ test('a different older shield survives the Scarlett boundary and still absorbs 
  const extra={at:7000,amount:600,slot:3}
  const p=trial(a,[[18089,400],[18090,400],[18181,400]],{extra,buffs:0})
  const old=shotRows(p.old), next=shotRows(p.trial)
- assert.deepEqual(old.map(([,h])=>h[0].absorbed),[400,400,400])
+ // The other owner's 600 ms shield (authored here with a 20000 ms horizon) takes the first 400;
+ // at 18090 the Scarlett shield is gone and only its remaining 200 is left.
+ assert.deepEqual(old.map(([,h])=>h[0].absorbed),[400,200,400])
  assert.deepEqual(next.map(([,h])=>h[0].absorbed),[400,200,400])
  assert.deepEqual(next.map(([,h])=>h[0].damage),old.map(([,h])=>h[0].damage))
  assert.deepEqual(p.old.trace.map(timing),p.trial.trace.map(timing))
@@ -115,7 +120,7 @@ test('purple Scarlett, unrelated gold, competing carries and template drift alwa
  }
  for(const change of [
   (_,u)=>{u.slot=6},(_,u)=>{u.gorilla=true},(_,u)=>{u.army='air'},
-  s=>{s.shield=null},s=>{s.every=10000},s=>{s.shield.every=9020},s=>{s.enemyCount=1},
+  s=>{s.shield=null},s=>{s.every=10000},s=>{s.shield.every=9020},s=>{s.shield.every=27444},s=>{s.enemyCount=1},
   s=>{s.shield.perAttack*=.5},s=>{s.shield.slots.set(6,123)},s=>{s.buffs[0].effects.set(75251,.3)}
  ]) {
   const h=scarlett(),u=ordinary(h)

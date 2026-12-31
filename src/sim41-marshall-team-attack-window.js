@@ -19,7 +19,7 @@ import { hasNoncombinedOpening } from './read.js'
 import { originalOpeningWire } from './opening-wire.js'
 
 const HERO = 50008, SKILL = 500855, MARKER = 500815, STAT = 75151
-const STOCK = 25148, VALUE = 0.1755
+const STOCK = 8000, VALUE = 0.1755
 export const MARSHALL_TEAM_ATTACK_WINDOW_MS = 8000
 // Only the two exact weapon-level / skill-level pairs seen in the reviewed
 // evidence. Never an unrestricted cross product.

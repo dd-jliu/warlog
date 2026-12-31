@@ -63,9 +63,9 @@ test('verified scopes preserve every compiled field except the exact existing ma
   const base=lineUp4(f.pair[f.side])[2], result=applyV41MurphyBarrierWindow(base,scope)
   assert.ok(isV41MurphyBarrierWindow(result.applied))
   const sk=base.skills[0], b=sk.buffs[0], next=result.unit.skills[0].buffs[0]
-  assert.equal(next.every,8000);assert.equal(b.every,26280)
+  assert.equal(next.every,8000);assert.equal(b.every,8000)
   assert.equal(next.effects,b.effects);assert.equal(next.slots,b.slots)
-  assert.deepEqual({...next,every:26280},b)
+  assert.deepEqual({...next,every:8000},b)
   const restored={...result.unit,skills:[{...result.unit.skills[0],buffs:[b]},...result.unit.skills.slice(1)]}
   assert.deepEqual(restored,base)
   assert.equal(result.unit.hp,base.hp)
@@ -75,7 +75,9 @@ test('verified scopes preserve every compiled field except the exact existing ma
    assert.ok(base.skills.slice(1).every(s=>s.ratio===0&&s.buffs.length===0&&s.shield===null))
    for(let i=1;i<base.skills.length;i++)assert.equal(result.unit.skills[i],base.skills[i])
   }
-  assert.equal(applyV41MurphyBarrierWindow(result.unit,scope).applied,null)
+  // The fitted stock is the window itself, so a second application writes the same lifetime
+  // again and returns the same record.
+  assert.deepEqual(applyV41MurphyBarrierWindow(result.unit,scope).applied,result.applied)
   for(const drift of [{...b,every:9000},{...b,id:500640},{...b,onEnemy:true},
     {...b,effects:new Map([[76051,.305]])},{...b,effects:new Map([[76052,.311]])}]){
    const altered={...base,skills:[{...sk,buffs:[drift]}]}
@@ -94,7 +96,7 @@ test('synthetic parser-to-simulator path selects each exact duration without rea
   const old=run(f,{},params), next=run(f,{openedReports:f.opened},params)
   assert.deepEqual(notes(old),[])
   const [change]=notes(next)
-  assert.deepEqual([change.side,change.weaponLevel,change.skillLevel,change.fromMs,change.toMs],[f.side,build.weapon,build.level,26280,8000])
+  assert.deepEqual([change.side,change.weaponLevel,change.skillLevel,change.fromMs,change.toMs],[f.side,build.weapon,build.level,8000,8000])
   assert.deepEqual(await simulate4AsyncWithEngine(...f.pair,params,1,{...defaults,openedReports:f.opened},{pause:async()=>{}}),next)
   const shape=r=>r.trace.map(e=>[e.t,e.side,e.heroId,e.skillId,e.hits.map(h=>[h.slot,h.crit])])
   assert.deepEqual(shape(old),shape(next))
@@ -106,14 +108,15 @@ test('synthetic parser-to-simulator path selects each exact duration without rea
    assert.deepEqual([...new Set(timings(next).map(x=>x[0]))].sort(),[500662,500663])
    assert.ok(timings(next).every(x=>x[2].length===0))
   }
-  let changed=0
+  // The fitted marker is the 8000 ms window itself (9090 → 17090), so the opened-report run and
+  // the stock run are the same fight: no hit differs, and the gap after 17090 is unprotected in
+  // both.
+  let inGap=0
   next.trace.forEach((row,i)=>row.hits.forEach((hit,j)=>{
-    const was=old.trace[i].hits[j],t=row.t
-    const inGap=row.side!==f.side&&(t>=17090&&t<18180||t>=26180)
-    if(inGap){near(hit.damage/was.damage,(1-.311)**(-TAKEN_STATE_EXPONENT));changed++}
-    else assert.equal(hit.damage,was.damage)
+    assert.equal(hit.damage,old.trace[i].hits[j].damage)
+    if(row.side!==f.side&&row.t>=17090&&row.t<18180)inGap++
   }))
-  assert.ok(changed>0)
+  assert.ok(inGap>0)
  }
  const host=readFileSync(new URL('../src/ui.js',import.meta.url),'utf8')
  assert.match(host,/cache\.get\(player\.reportId\)\?\?null/)

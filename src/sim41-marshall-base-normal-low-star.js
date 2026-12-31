@@ -33,7 +33,7 @@ const CLOCK_MS=1250
 // of the four fields would silently change every projected row's damage state
 // while keeping it positive. It is pinned to the exact literals this projection
 // was reviewed against and fails closed on any drift.
-const DONOR_STATE={dealt:1.2216,taken:0.5604,staticDealt:1.2969,countered:0.458}
+const DONOR_STATE={dealt:1.1505,taken:0.5711,staticDealt:1.2969,countered:0.458}
 const LOW_STARS={
   500800:{star:0,nr:1,ml:1,dr:1},
   500801:{star:1,nr:6,ml:1,dr:1.3},

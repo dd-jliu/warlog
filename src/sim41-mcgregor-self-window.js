@@ -5,7 +5,7 @@ import { skillOf } from './skillmodel.js'
 import { castIntervalOf } from './castinterval.js'
 
 const HERO=50013, SKILL=501362, EFFECT=5013620, MARKER=501334, STAT=76050
-const WEAPON=30, OLD=24544, WINDOW=8000, DUE=8272
+const WEAPON=30, OLD=8000, WINDOW=8000, DUE=8272
 const KIND='mcgregor-self-marker-window'
 const BASIS='observed-nominal-mcgregor-self-marker-window'
 const catalog=new Map((heroSkills[HERO]?.skills??[]).map(s=>[s.id,s]))
@@ -51,7 +51,10 @@ export function applyV41McGregorSelfWindow(raw,unit) {
       !(b.slots instanceof Map)||b.slots.size!==0||!(b.effects instanceof Map)||b.effects.size!==1||
       b.effects.get(STAT)!==.05)
     return skip(unit,'unverified-existing-mcgregor-self-marker')
-  if(b.every!==OLD) return skip(unit,b.every===WINDOW?'mcgregor-self-window-already-exact':'mcgregor-self-window-drift')
+  // The fitted stock is the nominal window itself, so a compiled marker that already carries it
+  // is already exact and the rule has nothing to rewrite; any other lifetime is drift.
+  if(b.every===WINDOW) return skip(unit,'mcgregor-self-window-already-exact')
+  if(b.every!==OLD) return skip(unit,'mcgregor-self-window-drift')
   const prepared={...native,buffs:[{...b,every:WINDOW}]}
   return {unit:{...unit,skills:unit.skills.map(s=>s===native?prepared:s)},
     applied:{kind:KIND,basis:BASIS,heroId:HERO,skillId:SKILL,effectId:EFFECT,markerId:MARKER,

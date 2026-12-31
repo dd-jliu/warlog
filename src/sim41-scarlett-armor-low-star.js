@@ -11,7 +11,7 @@
 //   self write, which is what forbids the double count.
 //   Stage A2 - same-family donor template: the carried lower tactic is projected
 //   once at the fitted top donor's 264 ms first-cast offset, copied from the
-//   compiled donor shape (no repeat, duration sentinel 100000263), with marker id
+//   compiled donor shape (no repeat, duration sentinel 99999999), with marker id
 //   = the carried skill id (the compact bf "502620" is a constant across the
 //   family and is not a reliable top marker id), stat 75251 ally amount
 //   allyBase + 0.0025 * skillLv, count 1, self weight 0 and the donor's learned
@@ -37,7 +37,7 @@ const STAR_GROUP=502620,FIVE=502625,DONOR=502625,STAT=75251
 const PARENT_SLOT=3,COMPACT_BF=502620,COMPACT_IV_MS=90000
 // Donor template: one cast at 264 ms, never repeated (Infinity), with the
 // fitted sentinel-long marker lifetime.
-const DONOR_FIRST_MS=264,DONOR_REPEAT_MS=Infinity,DURATION_SENTINEL_MS=100000263
+const DONOR_FIRST_MS=264,DONOR_REPEAT_MS=Infinity,DURATION_SENTINEL_MS=99999999
 const DONOR_LEVEL=30,DONOR_TOP_AMOUNT=0.375,RECIPIENT_COUNT=1,SELF_WEIGHT=0
 const SELF_GROWTH=0.005,ALLY_GROWTH=0.0025
 // star, raw rank floor, skill-level cap, self pp base, ally dp base.
@@ -50,7 +50,7 @@ const LOW_STARS={
 }
 const TOP={star:5,nr:26,ml:30,selfBase:0.6,allyBase:0.3}
 const DONOR_SLOTS=[[4,24],[5,6]]
-const SOURCE_NOTE='V4.1 table projection of the Scarlett Armored Shell rows 502620-502624, with no opened report required. Fixed formulas: the self defense property pp[75251] is the star base 0.1/0.2/0.3/0.4/0.5 plus 0.005 per skill level, the ally grant is the star base 0.05/0.1/0.15/0.2/0.25 plus 0.0025 per skill level. The self branch is assumed to be already included in the supplied opening totals; that inclusion is not verified from a report, so it is never scheduled as a second cast and the projected row carries self weight 0 with no self write. Stage A2 projects the carried lower tactic once at the fitted top donor 502625 first-cast offset of 264 ms with no repeat and the donor sentinel lifetime of 100000263 ms; marker id = the carried skill id, because the compact bf entry "502620" is constant across the family and is not a reliable top marker id. The ally slot weights 4:24 and 5:6 are learned positions of the fitted top donor, not adjacency proof; the true lower-star trigger and clock, adjacency, tie and depletion fallback, the sentinel expiry and stacking remain unmodeled and the compact iv of 90000 ms was not adopted as a verified clock. There is no exclusive-weapon override for this family, so the row requires weapon 0. The projection abstains when any 502620-group row, including the fitted top 502625, is already compiled, so the report-gated top amount correction is never doubled. The fitted top 502625 and the Flame Barrier self table module are unchanged. Skill-table estimate, not report-confirmed.'
+const SOURCE_NOTE='V4.1 table projection of the Scarlett Armored Shell rows 502620-502624, with no opened report required. Fixed formulas: the self defense property pp[75251] is the star base 0.1/0.2/0.3/0.4/0.5 plus 0.005 per skill level, the ally grant is the star base 0.05/0.1/0.15/0.2/0.25 plus 0.0025 per skill level. The self branch is assumed to be already included in the supplied opening totals; that inclusion is not verified from a report, so it is never scheduled as a second cast and the projected row carries self weight 0 with no self write. Stage A2 projects the carried lower tactic once at the fitted top donor 502625 first-cast offset of 264 ms with no repeat and the donor sentinel lifetime of 99999999 ms; marker id = the carried skill id, because the compact bf entry "502620" is constant across the family and is not a reliable top marker id. The ally slot weights 4:24 and 5:6 are learned positions of the fitted top donor, not adjacency proof; the true lower-star trigger and clock, adjacency, tie and depletion fallback, the sentinel expiry and stacking remain unmodeled and the compact iv of 90000 ms was not adopted as a verified clock. There is no exclusive-weapon override for this family, so the row requires weapon 0. The projection abstains when any 502620-group row, including the fitted top 502625, is already compiled, so the report-gated top amount correction is never doubled. The fitted top 502625 and the Flame Barrier self table module are unchanged. Skill-table estimate, not report-confirmed.'
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 const source=()=>heroSkills[HERO]?.skills??[]
 const def=id=>source().find(s=>s.id===id)

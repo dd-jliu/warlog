@@ -240,7 +240,7 @@ test('the compiled donor buff state is pinned to exact literals: a positive refi
   const compiled=()=>loadoutOf({id:HERO,skills:[{skillId:DONOR,skillLv:30}]})[0].state
   // The reviewed template: every field positive, so a positivity-only shape
   // guard would let any of these refits through.
-  assert.deepEqual(compiled(),{dealt:1.2216,taken:0.5604,staticDealt:1.2969,countered:0.458})
+  assert.deepEqual(compiled(),{dealt:1.1505,taken:0.5711,staticDealt:1.2969,countered:0.458})
   assert.equal(project(h,u).reason,null)
   const fit=skillOf(DONOR),savedBuffState=fit.buffState
   const savedStatic=staticState[DONOR],savedCounter=counterState[DONOR]
@@ -264,7 +264,7 @@ test('the compiled donor buff state is pinned to exact literals: a positive refi
       assert.equal(out.unit,u,name)
       assert.equal(out.reason,DONOR_REASON,name)
       revert()
-      assert.deepEqual(compiled(),{dealt:1.2216,taken:0.5604,staticDealt:1.2969,countered:0.458},
+      assert.deepEqual(compiled(),{dealt:1.1505,taken:0.5711,staticDealt:1.2969,countered:0.458},
         name+' restored')
       assert.equal(projectV41MarshallBaseNormalLowStar(h,u,0).reason,null,name+' restored projects again')
     }
@@ -275,7 +275,7 @@ test('the compiled donor buff state is pinned to exact literals: a positive refi
   } finally {
     fit.buffState=savedBuffState;staticState[DONOR]=savedStatic;counterState[DONOR]=savedCounter
   }
-  assert.deepEqual(compiled(),{dealt:1.2216,taken:0.5604,staticDealt:1.2969,countered:0.458},'restored donor state')
+  assert.deepEqual(compiled(),{dealt:1.1505,taken:0.5711,staticDealt:1.2969,countered:0.458},'restored donor state')
   assert.equal(project(h,u).reason,null,'restored donor state projects')
   assert.equal(receipts(run(h)).length,1,'restored donor state schedules')
   // The new fit-level pins are exact too: a refit that moves the cast counts abstains.

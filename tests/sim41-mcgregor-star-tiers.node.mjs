@@ -83,7 +83,7 @@ test('declared dictionary rows give real tiers; 501345 is the fitted donor; no l
  assert.equal(donor.rule,null)
  assert.equal(donor.shield,null);assert.deepEqual(donor.buffs,[])
  assert.deepEqual(donor.slots,{1:36,2:32,3:16,4:25,5:5});assert.equal(donor.gorilla,33)
- assert.deepEqual(donor.state,{dealt:1.2181,taken:0.3943,staticDealt:1.2986,countered:0.28})
+ assert.deepEqual(donor.state,{dealt:1.0853,taken:0.401,staticDealt:1.2986,countered:0.28})
  assert.equal(mcgregorLowStarFactor(FIVE),null)
  assert.equal(mcgregorLowStarFactor(501300),null)
  assert.equal(mcgregorLowStarFactor(501370),null)

@@ -31,7 +31,7 @@ test('base Unyielding Heart compiles a timed numeric marker but no taunt writer'
   assert.deepEqual([base.id, base.at, base.every, base.ratio], [BASE_TACTIC, GRANT, 10000, 0])
   assert.deepEqual(skillOf(BASE_TACTIC).buffs[TAUNT].effects, {})
   assert.deepEqual(base.buffs.map(({ id, every, count, onEnemy, effects }) =>
-    [id, every, count, onEnemy, [...effects]]), [[BASE_TACTIC, 16082, 3, true, [[75200, 0.165]]]])
+    [id, every, count, onEnemy, [...effects]]), [[BASE_TACTIC, 6000, 3, true, [[75200, 0.165]]]])
 })
 
 function trial(seed, { rule, slots }, arm) {

@@ -30,7 +30,7 @@ import { marshallBaseScopes, marshallBaseReceipt } from './sim41-marshall-base-w
 import { luciusBasePrimaryScopes, luciusBasePrimaryWindowReceipt, luciusBaseRecipientReceipt } from './sim41-lucius-base-primary-window.js'
 import { applyV41LuciusTeamShieldWindow } from './sim41-lucius-team-shield-window.js'
 import { applyV41LuciusAidShieldWindow, lineUp41 } from './sim41-lucius-aid-shield-window.js'
-import { applyV41SarahAllyWindow } from './sim41-sarah-ally-window.js'
+import { applyV41SarahAllyWindow, sarahAllyWindowReceipt } from './sim41-sarah-ally-window.js'
 import { applyV41FionaTacticCadence } from './sim41-fiona-tactic-clock.js'
 import { applyV41TeslaTacticCadence } from './sim41-tesla-tactic-clock.js'
 import { heroesOf } from './sim.js'
@@ -190,6 +190,10 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     return scope ? [{ ...entry, scope }] : []
   })
   const lineups = pair.map(lineUp41), applied = []
+  // A unit can be prepared (here: the Scarlett self-shield token) without any rule writing a
+  // receipt, because the fitted lifetime it guards is already exact. Such a lineup is still the
+  // v4.1 one and must not be dropped as "nothing applied".
+  let prepared = false
   const useBuffs = typeof model?.buffs === 'number' && Number.isFinite(model.buffs) && model.buffs !== 0
   if (!isDemo) for(const [side, roster] of pair.entries()) {
     const raw = heroesOf(roster)
@@ -219,14 +223,18 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       if (fiona.applied) applied.push({ side, slot:unit.slot, ...fiona.applied })
       const window = useBuffs ? applyV41SarahAllyWindow(raw[i], fiona.unit) : null
       const amountReports = opts.sarahAmountReports ?? opts.openedReports
-      const amount = window?.applied && Array.isArray(amountReports) && amountReports.length === 2
+      // The amount projection needs the ten-second marker, whether the window rule wrote it or
+      // the fitted dictionary already carried it.
+      const amount = window && (window.applied || window.reason === 'sarah-ally-window-already-exact') &&
+        Array.isArray(amountReports) && amountReports.length === 2
         ? applySarahSubmax(roster, amountReports[side], window.unit) : null
-      const sarah = amount ? {unit:amount.unit,applied:{...window.applied,amount:amount.amount}} : window
+      const sarah = amount ? {unit:amount.unit,applied:{...(window.applied ?? sarahAllyWindowReceipt()),amount:amount.amount}} : window
       if (sarah?.applied) applied.push({ side, slot:unit.slot, ...sarah.applied })
       const pursuit = useBuffs && permitted ? applyV41McGregorSelfWindow(raw[i], sarah?.unit ?? fiona.unit) : null
       if (pursuit?.applied) applied.push({ side, slot:unit.slot, ...pursuit.applied })
       const support = pursuit?.unit ?? sarah?.unit ?? fiona.unit
       const scarlett = model?.shields !== 0 ? prepareV41ScarlettSelectedShield(raw[i], support) : null
+      if (scarlett && scarlett.unit !== support) prepared = true
       if (scarlett?.applied) applied.push({ side, slot:unit.slot, ...scarlett.applied })
       const adam = useBuffs && permitted ? applyV41AdamTeamDefenseWindow(raw[i], scarlett?.unit ?? support) : null
       if (adam?.applied) applied.push({ side, slot:unit.slot, ...adam.applied })
@@ -885,7 +893,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
       }
     }
   }
-  if (!applied.length) return unchangedClocks(candidates.length ? 'stock-clock-drift' : 'unverified-opening-provenance')
+  if (!applied.length && !prepared) return unchangedClocks(candidates.length ? 'stock-clock-drift' : 'unverified-opening-provenance')
   return { lineups, meta: { requested: 'v4.1', effective: 'v4.1', reason: null, applied } }
 }
 

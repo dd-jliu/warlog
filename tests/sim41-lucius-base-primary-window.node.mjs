@@ -84,7 +84,7 @@ test('public real-byte fixture accepts exact EW0 base only; first/repeat clocks,
   assert.deepEqual(clocks(base),[[4,9090],[4,19090]])
   assert.deepEqual(clocks(after),clocks(base))
   assert.deepEqual(approved(after),[{kind:'lucius-base-primary-window',side:selectedSide,slot:4,
-    heroId:HERO,skillId:CARRY,effectId:5021150,markerId:CARRY,statId:76052,stockMs:17490,nominalMs:8000,
+    heroId:HERO,skillId:CARRY,effectId:5021150,markerId:CARRY,statId:76052,stockMs:8000,nominalMs:8000,
     grants:30,evidence:'skill-table-estimate',reportVerified:false,sourceVersion:'1.0.328'}])
   assert.deepEqual(after.engineRules.luciusBasePrimaryGrantsBySide,selectedSide===0?[30,0]:[0,30])
   assert.ok(after.engineExperiment.applied.every(x=>isLuciusBasePrimaryWindow(x)||isLuciusBaseRecipient(x)))
@@ -180,28 +180,23 @@ test('native primary expiry and same-clock stock regrant preserve secondary over
  assert.deepEqual(trial.trace.map(x=>[x.side,x.slot,x.skillId,x.t,x.hits.map(h=>h.slot)]),
   stock.trace.map(x=>[x.side,x.slot,x.skillId,x.t,x.hits.map(h=>h.slot)]))
  const factor=v=>Math.pow(1-v,.098)
+ // The fitted markers are 8000 ms, the nominal window the scopes write, so the scoped run and
+ // the stock run are the same fight: what the test checks is the expiry itself - a grant at
+ // 9090 is live at 17089 and gone at 17090, its 19090 regrant is live at 27089 and gone at
+ // 27090 - and that the secondary marker still masks the primary on the slots it lands on.
+ const kind=(d,normal)=>Math.abs(d-normal*factor(.15))<1e-8?'masked':
+  Math.abs(d-normal*factor(.1561))<1e-8?'primary':null
  let maskedFirst=0, primaryFirst=0, maskedSecond=0, primarySecond=0
  for(let slot=1;slot<=5;slot++){
-  for(const t of [9000,9091,17089,19091,27089])
+  for(const t of [9000,9091,17089,17090,19089,19091,27089,27090,27500])
    near(slotAttack(stock,t,slot).damage,slotAttack(trial,t,slot).damage)
   const normal=slotAttack(stock,9000,slot).damage
-  const first=slotAttack(stock,17090,slot).damage
-  const second=slotAttack(stock,27090,slot).damage
-  if(Math.abs(first-normal*factor(.15))<1e-8){
-   maskedFirst++
-   for(const at of [17090,19089])near(slotAttack(trial,at,slot).damage,slotAttack(stock,at,slot).damage)
-  }else{
-   primaryFirst++;near(first,normal*factor(.1561))
-   for(const at of [17090,19089])near(slotAttack(trial,at,slot).damage,normal)
-  }
-  if(Math.abs(second-normal*factor(.15))<1e-8){
-   maskedSecond++
-   near(slotAttack(trial,27090,slot).damage,second)
-   near(slotAttack(trial,27500,slot).damage,slotAttack(stock,27500,slot).damage)
-  }else{
-   primarySecond++;near(second,normal*factor(.1561))
-   for(const at of [27090,27500])near(slotAttack(trial,at,slot).damage,normal)
-  }
+  const first=kind(slotAttack(stock,17089,slot).damage,normal)
+  const second=kind(slotAttack(stock,27089,slot).damage,normal)
+  assert.ok(first&&second)
+  if(first==='masked')maskedFirst++;else primaryFirst++
+  if(second==='masked')maskedSecond++;else primarySecond++
+  for(const t of [17090,19089,27090,27500])near(slotAttack(stock,t,slot).damage,normal)
  }
  assert.deepEqual([primaryFirst,maskedFirst,primarySecond,maskedSecond],[3,2,3,2])
  // Stock secondary remains a working writer even when the primary is removed.
@@ -212,17 +207,19 @@ test('native primary expiry and same-clock stock regrant preserve secondary over
  assert.equal(secondary.engineRules,undefined)
  let secondaryCount=0
  for(let slot=1;slot<=5;slot++){
-  const normal=slotAttack(secondary,9000,slot).damage, active=slotAttack(secondary,17090,slot).damage
+  const normal=slotAttack(secondary,9000,slot).damage, active=slotAttack(secondary,17089,slot).damage
   if(active!==normal){secondaryCount++;near(active,normal*factor(.15))}
+  near(slotAttack(secondary,17090,slot).damage,normal)
  }
  assert.equal(secondaryCount,2)
 })
 test('final compiled drift or a forged core scope cannot switch an already edited marker',()=>{
  const {pair,original}=scenario(), fresh=()=>pair.map(lineUp4)
+ // 8000 ms is the fitted lifetime of both markers, so a different lifetime is drift.
  for(const change of [
-  b=>{b.every=8000}, b=>{b.effects=new Map([[76052,.15]])},
+  b=>{b.every=8001}, b=>{b.every=17490}, b=>{b.effects=new Map([[76052,.15]])},
   b=>{b.count=4}, b=>{b.slots=new Map([[1,1],[2,1],[3,1],[4,1],[5,1]])},
-  (_b,s)=>{s.buffs[1].every=8000}, (_b,s)=>{s.buffs[1].effects=new Map([[76052,.1561]])},
+  (_b,s)=>{s.buffs[1].every=8001}, (_b,s)=>{s.buffs[1].effects=new Map([[76052,.1561]])},
   (_b,s)=>{s.buffs.reverse()}, (_b,s)=>{s.every=9090}, (_b,s)=>{s.at=10000},
   (_b,s)=>{s.shield={}}, (_b,s)=>{s.id=502155}
  ]){
@@ -234,7 +231,8 @@ test('final compiled drift or a forged core scope cannot switch an already edite
  const actual=luciusBasePrimaryScopes(pair,[original,null],compile)
  assert.ok(actual[0])
  const stock=asNative(pair,compile,[null,null])
- assert.notDeepEqual(asNative(pair,compile,actual),stock)
+ // The scope writes the lifetime the compiled marker already has: same fight, plus the tally.
+ assert.deepEqual(asNative(pair,compile,actual).trace,stock.trace)
  assert.deepEqual(asNative(pair,compile,[{...actual[0]},null]),stock)
 })
 test('unrefreshed order state is invisible after caster death and cleans up on the stock boundary',()=>{
@@ -246,10 +244,15 @@ test('unrefreshed order state is invisible after caster death and cleans up on t
  assert.deepEqual(clocks(trial),[[3,9090]])
  assert.deepEqual(trial.engineRules.luciusBasePrimaryGrantsBySide,[5,0])
  assert.equal(slotAttack(trial,12000,3).hpAfter,0)
- for(const t of [9000,17089,26580,26581])for(const slot of [1,2,4,5])
+ for(const t of [9000,...times])for(const slot of [1,2,4,5])
   near(slotAttack(stock,t,slot).damage,slotAttack(trial,t,slot).damage)
- for(const t of [26567,26579])for(const slot of [1,2,4,5])
-  assert.ok(slotAttack(stock,t,slot).damage<slotAttack(trial,t,slot).damage)
+ // The single grant at 9090 is live at 17089 and gone from 17090 on, also after the caster died.
+ for(const slot of [1,2,4,5]){
+  const normal=slotAttack(trial,9000,slot).damage
+  assert.ok(slotAttack(trial,17089,slot).damage<normal)
+  for(const t of [17090,19089,19091,26567,26579,26580,26581])
+   near(slotAttack(trial,t,slot).damage,normal)
+ }
 })
 test('independent shield amount and Gorilla intake are unchanged; absorption can follow changed primary mitigation',()=>{
  const {pair,original}=scenario(), compiled=pair.map(lineUp4), [left,right]=compiled
@@ -271,7 +274,9 @@ test('independent shield amount and Gorilla intake are unchanged; absorption can
   near(after.reduce((x,h)=>x+h.absorbed,0),600)
   if(after[0].absorbed>before[0].absorbed)greater++
  }
- assert.equal(greater,3)
+ // The stock primary marker is the 8000 ms one the scope writes, so absorption no longer
+ // differs between the two runs.
+ assert.equal(greater,0)
  for(const t of shots){
   const a=slotAttack(stock,t,6), b=slotAttack(trial,t,6)
   assert.equal(b.absorbed,0); assert.deepEqual(a,b)
@@ -283,7 +288,9 @@ const writeOrdinary=(template,{id,at,mark,value,duration,target=1})=>({...templa
  slots:new Map([[target,1]]),effects:new Map([[76052,value]]),every:duration}]})
 test('order metadata follows stock cleanup laziness: no read leaves its position; a read exactly at expiry does not',()=>{
  const factor=x=>Math.pow(1-x,.098)
- for(const lookup of [null,26579,26580,26581]){
+ // The fitted 502115 marker is granted at 9090 and expires at 17090, so the reads that probe
+ // the lazy cleanup sit on that boundary: 17089 (before), 17090 (exactly at) and 17091 (after).
+ for(const lookup of [null,17089,17090,17091]){
   const {pair,original}=scenario(), compiled=pair.map(lineUp4), [left,right]=compiled
   const shot=right[1].skills[0]
   right[1].skills=[fired(right,9000,400,[1]),fired(right,12000,500_000_000,[3]),
@@ -295,7 +302,7 @@ test('order metadata follows stock cleanup laziness: no read leaves its position
   const trial=asNative(pair,compiled,luciusBasePrimaryScopes(pair,[original,null],compiled),throughProbe)
   assert.deepEqual(clocks(trial),[[3,9090]])
   assert.equal(slotAttack(trial,12000,3).hpAfter,0)
-  const expected=slotAttack(stock,9000,1).damage*factor(lookup===null||lookup<26580?.21:.28)
+  const expected=slotAttack(stock,9000,1).damage*factor(lookup===null||lookup<17090?.21:.28)
   near(slotAttack(stock,28001,1).damage,expected)
   near(slotAttack(trial,28001,1).damage,expected)
  }
@@ -358,8 +365,10 @@ test('exact mixed roster: only proven non-Aircraft secondary draws lose residual
   for(let k=1;k<=5;k++){
    const normal=slotAttack(before,9000,k).damage
    const drew=drawn.includes(k), air=[3,5].includes(k)
-   near(slotAttack(before,17090,k).damage,normal*Math.pow(drew?.85:1,.098))
-   near(slotAttack(after,17090,k).damage,normal*Math.pow(drew&&air?.85:1,.098))
+   // Both fitted markers are 8000 ms and are gone at 17090; the exclusion shows at 9091 and
+   // 17089, where the secondary still masks the primary on a drawn slot.
+   near(slotAttack(before,17090,k).damage,normal)
+   near(slotAttack(after,17090,k).damage,normal)
    for(const at of [9091,17089])
     near(slotAttack(after,at,k).damage,normal*Math.pow(drew&&air?.85:1-.1561,.098))
   }

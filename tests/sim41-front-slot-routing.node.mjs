@@ -138,7 +138,10 @@ test('an existing live mitigation write changes gross without changing a positio
     const input=pair({shield:true}), lineups=input.map(lineUp4)
     const raw=input[0].heroes[3], u=lineups[0][3]
     const existing=applyV41LuciusTeamMarkerWindows(raw,u)
-    assert.ok(existing.applied)
+    // The fitted team markers are already the nominal 8000 ms, so the rule rewrites nothing.
+    assert.equal(existing.applied,null)
+    assert.equal(existing.reason,'lucius-team-window-already-exact')
+    assert.equal(existing.unit,u)
     lineups[0][3]=existing.unit
     const skill=existing.unit.skills.find(s=>s.id===502155)
     const mark=skill.buffs.find(m=>m.id===502115)

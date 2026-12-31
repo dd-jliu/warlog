@@ -68,9 +68,9 @@ test('declared dictionary rows give real tiers; 502115 is the fitted donor',()=>
  const measured=skillOf(FIVE)
  assert.deepEqual(measured.heroes,[HERO])
  assert.equal(measured.firstCastMs,9090)
- assert.equal(measured.buffs['502115'].durationMs,17490)
+ assert.equal(measured.buffs['502115'].durationMs,8000)
  assert.equal(measured.buffs['502115'].effects[STAT].value,0.1561)
- assert.equal(measured.buffs['502119'].durationMs,17477)
+ assert.equal(measured.buffs['502119'].durationMs,8000)
  assert.equal(measured.buffs['502119'].effects[STAT].value,0.15)
  const donor=loadoutOf({id:HERO,skills:[{skillId:FIVE,skillLv:30}]})[0]
  assert.equal(donor.id,FIVE);assert.equal(donor.at,9090);assert.equal(donor.every,10000)
@@ -128,11 +128,11 @@ test('projection adds exactly one tactic with donor cadence, recipients and decl
   assert.deepEqual(ps.buffs.map(b=>b.id),t.markers)
   assert.deepEqual(asEntries(ps.buffs[0].slots),PRIMARY_SLOTS)
   assert.deepEqual(asEntries(ps.buffs[0].effects),[[STAT,0.1561]])
-  assert.equal(ps.buffs[0].every,17490);assert.equal(ps.buffs[0].count,5)
+  assert.equal(ps.buffs[0].every,8000);assert.equal(ps.buffs[0].count,5)
   if(t.markers.length===2){
    assert.deepEqual(asEntries(ps.buffs[1].slots),EXTRA_SLOTS)
    assert.deepEqual(asEntries(ps.buffs[1].effects),[[STAT,0.15]])
-   assert.equal(ps.buffs[1].every,17477);assert.equal(ps.buffs[1].count,2)
+   assert.equal(ps.buffs[1].every,8000);assert.equal(ps.buffs[1].count,2)
   }
   const again=projectV41LuciusKnightsSpirit(rawHero,out.unit,2)
   assert.equal(again.receipt,null)

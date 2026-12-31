@@ -18,20 +18,21 @@ const normalized = ({side,slot,heroId,skillId,t}) => [side,slot,heroId,skillId,t
 const alpha = {trace:true,engineVersion:'v4.1'}
 const model = {...builtinModel4,buffs:1,scale:0,defScale:0,counter:0,shields:0,spread:0,cap:25}
 
-test('copy the existing exact ally marker with a 10s window, not the enemy hit, amount or original template',()=>{
+test('the existing exact ally marker already carries the 10s window; nothing is copied or changed',()=>{
   const h=sarah({skills:[sk(502705),sk(502715,2),sk(502725,3),sk(502735,4)]})
   const u=ordinary(h), snapshot=ordinary(h), h0=structuredClone(h)
   const old=u.skills.find(s=>s.id===502715), result=applyV41SarahAllyWindow(h,u)
-  const current=result.unit.skills.find(s=>s.id===502715)
   assert.deepEqual(u,snapshot)
   assert.deepEqual(h,h0)
-  assert.deepEqual(result.applied,{kind:'sarah-aircraft-buff-window',basis:'observed-nominal-sarah-aircraft-window',
-    heroId:50027,skillId:502715,effectId:5027150,markerId:502715,fromMs:28444,toMs:10000})
-  assert.deepEqual(current,{...old,buffs:[{...old.buffs[0],every:10000}]})
-  assert.equal(current.buffs[0].effects,old.buffs[0].effects)
-  assert.equal(current.buffs[0].slots,old.buffs[0].slots)
-  assert.equal(result.unit.skills[0],u.skills[0])
-  assert.equal(applyV41SarahAllyWindow(h,result.unit).reason,'sarah-ally-window-already-exact')
+  // The fitted 502715 lifetime is 10000 ms, the nominal window itself.
+  assert.equal(old.buffs[0].every,10000)
+  assert.equal(result.unit,u)
+  assert.equal(result.applied,null)
+  assert.equal(result.reason,'sarah-ally-window-already-exact')
+  assert.ok(isV41SarahAllyWindow({kind:'sarah-aircraft-buff-window',basis:'observed-nominal-sarah-aircraft-window',
+    heroId:50027,skillId:502715,effectId:5027150,markerId:502715,fromMs:10000,toMs:10000,side:0,slot:1}))
+  assert.ok(!isV41SarahAllyWindow({kind:'sarah-aircraft-buff-window',basis:'observed-nominal-sarah-aircraft-window',
+    heroId:50027,skillId:502715,effectId:5027150,markerId:502715,fromMs:28444,toMs:10000,side:0,slot:1}))
 })
 
 test('conflicting carried variants, owner, unit role, level, slot or compiled branch fail closed',()=>{
@@ -73,23 +74,25 @@ test('actual core expires at application+10000 ms and not one millisecond earlie
    left[1].skills=left[1].skills.map(s=>({...s,at:19089,every:1}))
    right[0].skills=right[0].skills.map(s=>({...s,at:16000,every:Infinity,ratio:1,slots:{1:1},gorilla:0,rule:null}))
    const {unit}=applyV41SarahAllyWindow(a.heroes[0],left[0])
+   assert.equal(unit,left[0])
    const run=l=>nativeAlpha(a,b,cut,1,{trace:true,demoLineups:[l,right]})
    const old=run(left), next=run([unit,left[1]])
+   assert.deepEqual(next,old)
    assert.deepEqual(next.trace.map(normalized),old.trace.map(normalized))
    const hits=r=>r.trace.filter(e=>e.heroId===50017).flatMap(e=>e.hits.map(h=>[e.t,h.damage]))
    const first=hits(old)[0]
    assert.equal(first[0],19089)
-   assert.deepEqual(hits(next)[0],first)
-   const [t,dmg]=hits(next)[1]
+   const [t,dmg]=hits(old)[1]
    assert.equal(t,19090)
-   assert.equal(hits(old)[1][1],first[1])
    if (durable) {
-     assert.deepEqual(next,old)
+     // The living caster regrants at 18180, so the 19090 hit is buffed too.
+     assert.equal(dmg,first[1])
      assert.deepEqual(next.trace.filter(e=>e.heroId===50027).map(e=>e.t),[9090,18180])
    } else {
+     // The fitted marker is the 10 s window itself: live at 19089, gone at 19090.
+     assert.ok(Math.abs(dmg/first[1]-Math.pow(1.15,-.653)) < 1e-12)
      assert.deepEqual(next.trace.filter(e=>e.heroId===50027).map(e=>e.t),[9090])
      assert.equal(next.trace.find(e=>e.t===16000).hp[0][0],0)
-     assert.ok(Math.abs(dmg/first[1]-Math.pow(1.15,-.653)) < 1e-12)
    }
  }
 })
@@ -99,21 +102,15 @@ test('ordinary selected lineups without a report ID use the narrower rule on bot
  for(const [seed,firstDiff] of [[1397,19575],[2137,19575],[3929,null],[7907,19575]]) {
    const m={...model,seed}
    const control=nativeAlpha(a,b,m,1,alpha),next=simulate4WithEngine(a,b,m,1,alpha)
-   const [row]=next.engineExperiment.applied
-   assert.equal(next.engineExperiment.applied.length,1)
-   assert.ok(isV41SarahAllyWindow(row))
-   assert.deepEqual(next.trace.map(normalized),control.trace.map(normalized))
-   const idx=next.trace.findIndex((e,i)=>JSON.stringify(e)!==JSON.stringify(control.trace[i]))
-   assert.equal(next.trace[idx]?.t??null,firstDiff)
-   if(firstDiff===null) assert.deepEqual(view(next),control)
-   else {
-     assert.equal(next.trace[idx].heroId,50017)
-     assert.ok(next.trace[idx].hits[0].damage<control.trace[idx].hits[0].damage)
-   }
+   // Already exact in the corrected dictionary: the selected engine is the native one, seed for
+   // seed, and applies no window rule.
+   assert.deepEqual(next.engineExperiment.applied,[])
+   assert.deepEqual(view(next),control)
    assert.deepEqual(simulate4WithEngine(a,b,m,1,{trace:true}),simulate4(a,b,m,1,{trace:true}))
  }
  const v=simulate4WithEngine(b,a,model,19,alpha), progress=[]
- assert.equal(v.engineExperiment.applied[0].side,1)
+ assert.deepEqual(v.engineExperiment.applied,[])
+ assert.deepEqual(view(v),nativeAlpha(b,a,model,19,alpha))
  const p=await simulate4AsyncWithEngine(b,a,model,19,alpha,{onProgress:n=>progress.push(n),pause:async()=>{}})
  assert.deepEqual(p,v)
  assert.equal(progress.at(-1),19)
@@ -132,8 +129,8 @@ test('unrelated lineups, including both Scarlett ally paths, keep exactly the pr
 })
 
 test('result notes localize the window and do not call it an opening correction',()=>{
- const h=sarah(), applied=applyV41SarahAllyWindow(h,ordinary(h)).applied
- const row={...applied,side:1,slot:2}
+ const row={kind:'sarah-aircraft-buff-window',basis:'observed-nominal-sarah-aircraft-window',
+  heroId:50027,skillId:502715,effectId:5027150,markerId:502715,fromMs:10000,toMs:10000,side:1,slot:2}
  const forged={...row,effectId:5027151}
  assert.ok(isV41SarahAllyWindow(row))
  assert.ok(!isV41SarahAllyWindow(forged))

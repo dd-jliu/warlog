@@ -11,7 +11,7 @@ import {makeEwActorOrigin} from './sim41-ew-actor-origin.js'
 import {luciusAidOpeningCandidate} from './lucius-aid-hp-proof.js'
 const HERO=50021,PARENT=502145,KIND='lucius-aid-own-second-basic'
 const ruleFor=w=>Number.isSafeInteger(w)&&w>=1&&w<=30?
-  {child:w===30?502190:502180,marker:w===30?502123:502121,history:w===30?18715:21200,
+  {child:w===30?502190:502180,marker:w===30?502123:502121,history:w===30?3000:3000,
     team:w===30?502165:w>=10?502155:502115}:null
 const own=(o,k)=>o&&typeof o==='object'?Object.getOwnPropertyDescriptor(o,k)?.value:undefined
 const good=n=>Number.isFinite(n)&&n>0

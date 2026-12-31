@@ -20,7 +20,7 @@ const sourceOK=def?.g===502620&&def.s===5&&def.nr===26&&def.ml===30&&def.at===2&
  def.pp?.length===1&&tuple(def.pp[0],[STAT,.6,.005])&&
  fit?.heroes?.length===1&&fit.heroes[0]===HERO&&fit.firstCastMs===264&&fit.intervalMs===null&&
  fit.casts===30&&fit.castsWithDamage===0&&fit.hits===0&&Object.keys(fit.buffs??{}).length===1&&
- marker?.n===30&&marker.removes===0&&marker.durationMs===100000263&&marker.perCast===1&&
+ marker?.n===30&&marker.removes===0&&marker.durationMs===99999999&&marker.perCast===1&&
  marker.on?.ally===30&&marker.on.self===0&&marker.on.enemy===0&&marker.on.other===0&&
  marker.effects?.[STAT]?.n===30&&marker.effects[STAT].value===.375&&Object.keys(marker.effects).length===1
 export function isScarlettArmorCarry(h){
@@ -52,7 +52,7 @@ function stockCast(caster){
  return caster?.id===HERO&&caster.army==='tank'&&caster.gorilla===false&&caster.target!==false&&
   family?.length===1&&c.id===SKILL&&c.at===264&&c.every===Infinity&&c.ratio===0&&c.enemyCount===0&&
   c.gorilla===0&&c.rule===null&&c.shield===null&&c.slots&&Object.keys(c.slots).length===0&&
-  Array.isArray(c.buffs)&&c.buffs.length===1&&b?.id===SKILL&&b.every===100000263&&b.count===1&&b.selfWeight===0&&b.onEnemy===false&&
+  Array.isArray(c.buffs)&&c.buffs.length===1&&b?.id===SKILL&&b.every===99999999&&b.count===1&&b.selfWeight===0&&b.onEnemy===false&&
   exactMap(b.slots,[[4,24],[5,6]])&&exactMap(b.effects,[[STAT,.375]])?c:null
 }
 export function scarlettArmorScopes(sides,reports,compiled){
