@@ -61,6 +61,11 @@ test('a star of ten or more is branch-only, and so is a mixed branch list', () =
   const bare = chipSkillsOf(side().droneUnit, [])
   assert.deepEqual(bare.skillIds, [])
   assert.equal(bare.verified, false)
+  // The sample's one malformed worn row: cfgId 4501 with a level and no star field. The table's first
+  // row of each group is a star of zero, and that reading is what binds this id.
+  const noStar = chipSkillsOf(side([{ skillId: 734060 }]).droneUnit, [{ cfgId: 4501, lv: 590 }])
+  assert.deepEqual(noStar.stars, [null], 'the worn list still shows the row as it arrived')
+  assert.deepEqual(noStar.orphans, [], 'a worn row with no star is a star of zero, which is what 734060 shows')
 })
 
 test('the worn chips travel with the projected drone unit', () => {
