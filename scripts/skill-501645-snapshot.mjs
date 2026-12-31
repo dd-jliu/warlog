@@ -5,6 +5,9 @@ import { sideOfIndex } from '../src/analyze.js'
 import { dealtModifier, takenModifier } from '../src/buffmodel.js'
 
 const SKILL = 501645
+// The drone caliber this measurement divides damage by. The CLI below pins exactly six arguments, so
+// an argv flag cannot reach this script; the environment variable is its only switch.
+const DRONE_FINAL = process.env.WARLOG_DRONE_FINAL_ATTACK === '1'
 // The only admitted historical schema here. Metadata is CSV text, payload version is an int.
 const VERSION = 8
 class Invalid extends Error {}
@@ -147,7 +150,8 @@ function collect (s, r, audit) {
     s.casts++
     const u = units.get(c.caster)
     const effect = id => { const x = (u.effects || []).find(x => (x.effectId ?? x.id) === id); return x?.value ?? x?.val ?? 0 }
-    const atk = u.unitType === 1 ? effect(50015) : u.unitType === 2 ? effect(50082) || effect(50099) : 0
+    const atk = u.unitType === 1 ? effect(50015) : u.unitType === 2
+      ? (DRONE_FINAL ? effect(50099) || effect(50082) : effect(50082) || effect(50099)) : 0
     for (const a of c.resolve) for (const t of a.targets || []) {
       if (!(t.damage > 0)) continue
       s.hits++

@@ -11,10 +11,10 @@
 // does not re-measure every ratio.
 //
 // Only the hits that went into the ratio count: a cast that declares its targets, a hit that
-// damages, not a critical one, and a caster with an attack - effect 50015 for a hero, 50082 for a
-// drone. The generator reports how many skills agree with the ratio table on the number of hits,
-// so a report set that is not the one the ratio was measured on shows up instead of passing
-// silently.
+// damages, not a critical one, and a caster with an attack - effect 50015 for a hero, and for a
+// drone 50082, or 50099 (droneFinalAttack) when the switch below is armed. The generator reports
+// how many skills agree with the ratio table on the number of hits, so a report set that is not
+// the one the ratio was measured on shows up instead of passing silently.
 //
 // --merge keeps the entries the file already has and adds only the ids it does not, which is how
 // a second report set contributes the skills the first one never cast.
@@ -53,8 +53,11 @@ function parseCsv(text) {
 }
 
 const ATTACK = 50015
-const DRONE_ATTACK = 50082
-const DRONE_ATTACK_BASE = 50099
+// src/drone-unit.js reads the same pair: 50082 is before the panel's bonus round, 50099 after it.
+const DRONE_ATTACK_BASE = 50082
+const DRONE_ATTACK_FINAL = 50099
+// The engine's switch, so a corpus pass can be re-run with the bonus included.
+const DRONE_FINAL = process.env.WARLOG_DRONE_FINAL_ATTACK === '1' || process.argv.includes('--drone-final-attack')
 const COUNTER_BOOST = 50151
 const TROOP_BOOST = { tank: 75153, missile: 75154, air: 75155 }
 
@@ -63,7 +66,8 @@ const effectOf = (unit, id) => {
   return e ? Number(e.value ?? e.val ?? 0) : 0
 }
 const hitAttackOf = unit => (unit?.unitType === 2
-  ? effectOf(unit, DRONE_ATTACK) || effectOf(unit, DRONE_ATTACK_BASE)
+  ? (DRONE_FINAL ? effectOf(unit, DRONE_ATTACK_FINAL) || effectOf(unit, DRONE_ATTACK_BASE)
+    : effectOf(unit, DRONE_ATTACK_BASE) || effectOf(unit, DRONE_ATTACK_FINAL))
   : unit?.unitType === 1 ? effectOf(unit, ATTACK) : 0)
 // The engine gives a troop type to the five heroes only: the Gorilla and the drone carry none and
 // so never meet a counter.

@@ -53,13 +53,17 @@ export function parseCsv(text) {
 
 // The attack a hit is measured against: effect 50015, the unit's final attack in the report.
 const ATTACK = 50015
-// A drone carries no 50015. Its own final attack is effect 50082, with 50099 as the value before the
-// last round of bonuses, so a hit it lands is measured against that the way a hero's is measured
-// against 50015. The Gorilla carries neither and stays unmeasured.
-const DRONE_ATTACK = 50082
-const DRONE_ATTACK_BASE = 50099
+// A drone carries no 50015. The report gives its attack twice: 50082 is the value before the last
+// round of panel bonuses and 50099 is the value after them (the side's own 50007), so a hit it
+// lands is measured against one of the two. The engine reads 50082 unless `droneFinalAttack` is on;
+// these scripts follow that switch so a fit can be re-measured either way. The Gorilla carries
+// neither and stays unmeasured.
+const DRONE_ATTACK_BASE = 50082
+const DRONE_ATTACK_FINAL = 50099
+const DRONE_FINAL = process.env.WARLOG_DRONE_FINAL_ATTACK === '1' || process.argv.includes('--drone-final-attack')
 const hitAttackOf = unit => (unit?.unitType === 2
-  ? effectOf(unit, DRONE_ATTACK) || effectOf(unit, DRONE_ATTACK_BASE)
+  ? (DRONE_FINAL ? effectOf(unit, DRONE_ATTACK_FINAL) || effectOf(unit, DRONE_ATTACK_BASE)
+    : effectOf(unit, DRONE_ATTACK_BASE) || effectOf(unit, DRONE_ATTACK_FINAL))
   : unit?.unitType === 1 ? effectOf(unit, ATTACK) : 0)
 
 const quantile = (list, p) => {
@@ -517,7 +521,8 @@ const COLUMNS_NOTE = [
   '// its own side, and the target rule that explains most of its single-target casts. intervalMs',
   '// is the gap between two moments the same caster cast at, firstCastMs is when it casts first,',
   '// and burst is how many casts one moment carries. A hit is measured against the attack its',
-  '// caster carries: effect 50015 for a hero, 50082 for a drone. durationMs is how long a buff',
+  '// caster carries: effect 50015 for a hero, ' + (DRONE_FINAL ? '50099 (droneFinalAttack) ' : '50082 ') + 'for a drone.',
+  '// durationMs is how long a buff',
   '// lasts (buffDuration is its expiry timestamp, so the lifetime is expiry minus apply time);',
   '// a row whose lifetimes are not one constant also carries durationMsValues, the distinct',
   '// lifetimes with the number of rows that evidenced each, and its durationMs is only the median',

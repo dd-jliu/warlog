@@ -161,3 +161,17 @@ test('unassigned/ambiguous positive deployments do not vanish from the side tota
   const other=setup({extraUnits:[exactDrone(1,{counts:troop(3014,15)})]})
   assert.equal(gorillaEntryOf(other.p[0],other.source),50) // positive count belongs only to the other side
 })
+test('the deployment path pins the published drone caliber, so a projection default cannot move a captured key',()=>{
+  const apart=exactDrone(0,{fin:m(6,s(1,50099),floatField(2,90000))})
+  const x=setup({extraUnits:[apart]})
+  const off=x.p[0], armed=toPlayer(x.plain,0,{droneFinalAttack:true})
+  assert.equal(off.droneUnit.attack,70000)
+  assert.equal(armed.droneUnit.attack,90000,'the authored row carries 50082 and 50099 apart')
+  // Both the record's key and the recomputed source key come from the base caliber, so the side the
+  // report projects still certifies.
+  assert.equal(gorillaEntryOf(off,x.source),50)
+  assert.ok(browserGorillaEntryReport(off,x.plain,x.bytes))
+  // Only an armed player breaks pairing, and it breaks it closed: no entry, no certified run.
+  assert.equal(gorillaEntryOf(armed,x.source),null)
+  assert.deepEqual(run([armed,x.p[1]],'v4.1',[x.source,null]),run([armed,x.p[1]],'v4.1'))
+})

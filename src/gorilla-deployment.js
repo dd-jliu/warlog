@@ -15,6 +15,10 @@ const sideKeys = ['name','server','power','tech','science','scienceEffects','buf
   'drone','droneSkin','chips','components','ape','soldiers','maxSoldierCount']
 const heroKeys = ['id','level','star','hp','weapon','wp']
 const gorillaKeys = ['id','hp','maxHp','power','level','rankLv','train','skills','effects']
+// A captured record is a published-caliber artifact: both the write side and the read side below
+// must keep projecting the drone from the pre-bonus base, or every stored key invalidates silently
+// the moment the projection default moves.
+const DEPLOYMENT_DRONE_OPTS = { droneFinalAttack: false }
 const droneKeys = ['id','level','attack','skills']
 const supportExtras = u=>[u?.gear??[],u?.effects??[]]
 const droneKey = d=>d == null ? null : [pick(d,droneKeys),supportExtras(d)]
@@ -41,7 +45,7 @@ function currentSourceKey(report,j,counts){
   const seen=new Set()
   if(!report.units.every(u=>u&&validInt(u.index)&&u.index>=1&&u.index<=14&&
     !seen.has(u.index)&&seen.add(u.index)))return null
-  return JSON.stringify([fingerprint(side,counts,droneUnitOf(report.units.find(u=>u.index===11+j))),
+  return JSON.stringify([fingerprint(side,counts,droneUnitOf(report.units.find(u=>u.index===11+j), DEPLOYMENT_DRONE_OPTS)),
     droneSource(report,j),openingRows(report,j),
     side.heroes.map(h=>[h.unitIndex,h.soldiers?.map(r=>[r.soldierId,r.total])]),side.soldierBeforeStart?.map(r=>[r.soldierId,r.total])])
 }
@@ -120,7 +124,7 @@ export function captureDeployment() {
           [...sums].some(([id,n])=>declared.get(id)!==n))return null
     }
     return {entry:slots[5],capacity:get(decoded.units.find(u=>u.index===13+j),13),
-      key:fingerprint(side,slots,droneUnitOf(report.units.find(u=>u.index===11+j))),sourceKey:currentSourceKey(report,j,slots),id:report.id,mode:report.type,side:j}
+      key:fingerprint(side,slots,droneUnitOf(report.units.find(u=>u.index===11+j), DEPLOYMENT_DRONE_OPTS)),sourceKey:currentSourceKey(report,j,slots),id:report.id,mode:report.type,side:j}
   }
   return {
     child(scope,k){const v=specs[scope]?.[k];return v?.startsWith('*')?v.slice(1):v==='count'?'count':null},

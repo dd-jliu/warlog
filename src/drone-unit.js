@@ -1,27 +1,29 @@
 // Opening-only player/simulator projection shared by player storage and private roster matching.
 const num = v => typeof v === 'number' && Number.isFinite(v) ? v : 0
-// The drone's own final attack: effect 50082, with 50099 as the value before the last round of
-// bonuses. A drone carries no hero attack effect (50015), so its hits are measured against this.
-const DRONE_ATTACK = 50082
-const DRONE_ATTACK_BASE = 50099
-const droneAttack = u => {
+// The report carries the drone's attack twice: 50082 is the value before the panel's bonus round
+// and 50099 is the value after it (byte-for-byte the side's own 50007). The engine has always
+// measured a drone hit against 50082, so `droneFinalAttack` opts into the bonus-included value;
+// with the switch off nothing here changes, and no published number moves.
+const DRONE_ATTACK_BASE = 50082
+const DRONE_ATTACK_FINAL = 50099
+const droneAttack = (unit, opts) => {
   const of = id => {
-    const e = (u?.effects || []).find(x => x.effectId === id)
+    const e = (unit?.effects || []).find(x => x.effectId === id)
     return e?.value
   }
-  const final = of(DRONE_ATTACK), base = of(DRONE_ATTACK_BASE)
-  const effective = num(final) || num(base)
+  const base = of(DRONE_ATTACK_BASE), final = of(DRONE_ATTACK_FINAL)
+  const effective = opts?.droneFinalAttack === true ? num(final) || num(base) : num(base) || num(final)
   // Preserve a recorded zero for display without changing the engine's existing positive fallback.
   return effective > 0 || (effective === 0 && (final === 0 || base === 0)) ? effective : undefined
 }
 
-export function droneUnitOf(unit) {
+export function droneUnitOf(unit, opts = {}) {
   if (!unit) return undefined
   // The worn chips travel with the drone they are worn on, so a saved record can tell a
   // chip-shaped skill from one the drone carries in its own kit.
   const projected = { id: unit.heroId, level: unit.level, skills: structuredClone(unit.skills || []),
     chips: structuredClone(unit.chips || unit.skillChipInfos || []) }
-  const attack = droneAttack(unit)
+  const attack = droneAttack(unit, opts)
   if (attack !== undefined) projected.attack = attack
   return projected
 }

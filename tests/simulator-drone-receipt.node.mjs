@@ -38,12 +38,19 @@ test('report restoration recovers positive own attack and preserves an explicitl
   const withEffects = effects => ({ id:'1000000000000000001', sides:[{ heroes:side().heroes }], units:[
     {unitType:2,index:11,heroId:1000,skills,effects}
   ] })
-  for (const [effects,expected] of [[[],undefined],[[{effectId:50082,value:0}],0],
-    [[{effectId:50082,value:0},{effectId:50099,value:5000}],5000],
-    [[{effectId:50082,value:7000},{effectId:50099,value:5000}],7000]]) {
+  const ARMED = { droneFinalAttack: true }
+  for (const [effects,expected,armed] of [[[],undefined,undefined],[[{effectId:50082,value:0}],0,0],
+    [[{effectId:50082,value:0},{effectId:50099,value:5000}],5000,5000],
+    [[{effectId:50082,value:7000},{effectId:50099,value:5000}],7000,5000],
+    [[{effectId:50082,value:5000},{effectId:50099,value:7000}],5000,7000]]) {
     const report=withEffects(effects),saved=toPlayer(report,0)
     assert.equal(saved.droneUnit.attack,expected);delete saved.droneUnit.attack
     assert.equal(restoreSimulationInputs(saved,report).droneUnit.attack,expected)
+    const armedSaved=toPlayer(report,0,ARMED)
+    assert.equal(armedSaved.droneUnit.attack,armed,'the armed projection reads 50099')
+    delete armedSaved.droneUnit.attack
+    assert.equal(restoreSimulationInputs(armedSaved,report,ARMED).droneUnit.attack,armed,
+      'the switch reaches the projection through the restore opts, not the assertion')
   }
 })
 test('receipt does not confuse unsupported or untargetable casts with zero damage, or reclassify a known zero', () => {

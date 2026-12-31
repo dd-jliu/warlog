@@ -37,9 +37,13 @@ const UNIT_KIND = { 1: 'hero', 2: 'drone', 4: 'gorilla' }
 // expand its residual per unit. `crossCheck` below proves the two agree on the corpus.
 const ULP_BAND = 4
 const ABS_TOL_FLOOR = 1e-3
-// The drone's own attack effects, as src/drone-unit.js reads them.
-const DRONE_ATTACK = 50082
-const DRONE_ATTACK_BASE = 50099
+// The drone's own attack effects, as src/drone-unit.js reads them: 50082 is the value before the
+// panel's bonus round and 50099 the value after it. `WARLOG_DRONE_FINAL_ATTACK=1` follows the
+// engine's `droneFinalAttack` switch and reads 50099 first.
+const DRONE_ATTACK_BASE = 50082
+const DRONE_ATTACK_FINAL = 50099
+const DRONE_FINAL = process.env.WARLOG_DRONE_FINAL_ATTACK === '1' || process.argv.includes('--drone-final-attack')
+const DRONE_OPTS = { droneFinalAttack: DRONE_FINAL }
 // Every LwBattleUnitStat field, so "absent" is counted against a fixed list, not against
 // whatever a given report happens to carry.
 const STAT_FIELDS = [
@@ -459,15 +463,15 @@ export function analyze(entries) {
         const v = Array.isArray(st[f]) ? st[f].length : st[f]
         if (v !== 0) cell.nonzero++
       }
-      const final = (u.effects || []).find(e => e.effectId === DRONE_ATTACK)?.value
       const base = (u.effects || []).find(e => e.effectId === DRONE_ATTACK_BASE)?.value
+      const final = (u.effects || []).find(e => e.effectId === DRONE_ATTACK_FINAL)?.value
       if (final !== undefined && base !== undefined) { drone.attack.both++; if (final !== base) drone.attack.differ++ }
       else if (final !== undefined) drone.attack.onlyFinal++
       else if (base !== undefined) drone.attack.onlyBase++
       else drone.attack.neither++
 
       // What the engine would carry for this drone, and what it would do with each skill.
-      const projected = droneUnitOf(u)
+      const projected = droneUnitOf(u, DRONE_OPTS)
       if (projected.attack === undefined) drone.attack.engineMissing++
       for (const s of projected.skills || []) bump(drone.engine.carried, s.skillId)
       const loadout = loadoutOf(projected)
@@ -614,9 +618,9 @@ export function analyze(entries) {
     for (const a of r.actions) {
       const caster = unitByIndex.get(a.casterIndex)
       if (!caster || caster.unitType !== 2) continue
-      const final = (caster.effects || []).find(e => e.effectId === DRONE_ATTACK)?.value
       const base = (caster.effects || []).find(e => e.effectId === DRONE_ATTACK_BASE)?.value
-      const attack = final > 0 ? final : base
+      const final = (caster.effects || []).find(e => e.effectId === DRONE_ATTACK_FINAL)?.value
+      const attack = DRONE_FINAL ? (final > 0 ? final : base) : (base > 0 ? base : final)
       if (!(attack > 0)) continue
       for (const t of a.targets || []) {
         if (!t || t.damage === undefined) continue
@@ -923,9 +927,9 @@ function conclusions(res) {
   out.push({ tag: 'C', text: `无人机受 buff ${d.asTarget.buffChanges} 次全部来自无人机施法（${entries(d.asTarget.byCasterKind).map(([k, v]) => `${k}×${v}`).join('，')}）；enhance/weaken 非零各 ${d.statFields.get('enhance').nonzero}/${d.statFields.get('weaken').nonzero} 单位，语义未定` })
   out.push({ tag: 'C', text: `soldierSettlement survivors 冲突 ${e.surviveConflict.length} 例${e.surviveConflict.map(c => `（${c.id} 侧 ${c.side}：entry ${c.entry} − lost ${c.lost} = ${c.fromLoss}，报告 ${c.reported}，该报告 ricochetDetail.dead ${fmt(c.ricochet)}）`).join('')}` })
   out.push({ tag: 'C', text: `adjusted 且有 soldierCount 的侧 ${e.surviveAdjustedObserved} 个，其中 ${e.surviveAdjustedObserved - e.surviveIdentityAdjustedOk} 个不满足 entry − lost + Σ woundedToRemain` })
-  out.push({ tag: 'C', text: `引擎 ratio 与本语料“命中伤害 ÷ 无人机攻击”中位数（口径不同：未除目标防御与状态因子，只记录）：${dmgSkills.map(id => `${id} 引擎 ${fmt(d.engine.damageSkills.get(id)?.ratio ?? null)} / 语料 ${fmt(quantile(d.hitRatio.get(id) || [], 0.5))}（n ${(d.hitRatio.get(id) || []).length}）`).join('；')}` })
+  out.push({ tag: 'C', text: `引擎 ratio 与本语料“命中伤害 ÷ 无人机攻击”中位数（口径不同：未除目标防御与状态因子，只记录；本轮攻击按 ${DRONE_FINAL ? '50099（>0）否则 50082' : '50082（>0）否则 50099'} 取）：${dmgSkills.map(id => `${id} 引擎 ${fmt(d.engine.damageSkills.get(id)?.ratio ?? null)} / 语料 ${fmt(quantile(d.hitRatio.get(id) || [], 0.5))}（n ${(d.hitRatio.get(id) || []).length}）`).join('；')}` })
   out.push({ tag: 'C', text: `携带技能末位数字 = 芯片 star：${tableChips.map(([id, c]) => `${id} ${c.carriedMainStar}/${c.units}`).join('、')}（例外未解释；RE 报告要求不默认数组下标即星级，此处为实测）` })
-  out.push({ tag: 'C', text: `无人机 50082 ≠ 50099 的单位 ${d.attack.differ}/${d.attack.both}；引擎取 50082（>0）否则 50099` })
+  out.push({ tag: 'C', text: `无人机 50082 ≠ 50099 的单位 ${d.attack.differ}/${d.attack.both}；引擎${DRONE_FINAL ? '开 droneFinalAttack：先取 50099（>0）否则 50082' : '默认取 50082（>0）否则 50099'}` })
   out.push({ tag: 'C', text: `引擎里无人机命中会进入目标的反击触发列表（src/sim41-core.js 的 recordAdamCounterTrigger 对每次命中调用，不区分施法者；反击目标选择排除 target:false 的无人机）；战报里无人机施法的 ${d.actions.targets} 个目标上 attackBack 从未出现（带伤害命中 ${d.actions.targetsWithDamage} 次）——引擎与战报可能不一致，仅记录，不改` })
   out.push({ tag: 'C', text: `无人机带伤害命中中伤害为负的 ${d.actions.negativeHits.length} 次${d.actions.negativeHits.map(h => `（${h.id} 单位 ${h.unit} 技能 ${h.skillId} 目标 ${h.target}：${h.damage}）`).join('')}` })
   out.push({ tag: 'C', text: `无人机暴击：战报 ${d.actions.critHits} 次命中带 crit、${d.statFields.get('critNum').nonzero} 单位 critNum 非零；引擎无人机 critRate 0` })
@@ -994,7 +998,7 @@ export function format(res) {
   push('buffIds on drone-cast targets:', list(d.actions.buffIds))
   push('skill      hits  onHero  onGorilla  onOther  damage')
   for (const [id, row] of entries(d.actions.bySkill)) push(pad(id, 10), pad(row.hits, 6), pad(row.onHero, 8), pad(row.onGorilla, 11), pad(row.onOther, 8), fmt(row.damage))
-  push('hit damage / drone attack (50082, else 50099), per skill — raw, before any target-side factor:')
+  push(`hit damage / drone attack (${DRONE_FINAL ? '50099, else 50082' : '50082, else 50099'}), per skill — raw, before any target-side factor:`)
   for (const [id, values] of entries(d.hitRatio)) push('  skill', id, quant(values), '| engine ratio', fmt(d.engine.damageSkills.get(id)?.ratio ?? null))
   push('drone as a target: hits', d.asTarget.hits, 'with damage', d.asTarget.withDamage, 'damage', d.asTarget.damage, 'buffChanges', d.asTarget.buffChanges, 'by caster kind', list(d.asTarget.byCasterKind))
   push('buffIds on drone targets:', list(d.asTarget.buffIds))

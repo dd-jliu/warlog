@@ -57,14 +57,18 @@ const median = list => {
 }
 // The attack a hit is measured against, as scripts/skillmodel.mjs measures it.
 const ATTACK = 50015
-const DRONE_ATTACK = 50082
-const DRONE_ATTACK_BASE = 50099
+// src/drone-unit.js reads the same pair: 50082 is before the panel's bonus round, 50099 after it.
+const DRONE_ATTACK_BASE = 50082
+const DRONE_ATTACK_FINAL = 50099
+// The engine's switch, so a corpus pass can be re-run with the bonus included.
+const DRONE_FINAL = process.env.WARLOG_DRONE_FINAL_ATTACK === '1' || process.argv.includes('--drone-final-attack')
 const effectOf = (unit, id) => {
   const e = (unit.effects || []).find(x => (x.effectId ?? x.id) === id)
   return e ? num(e.value ?? e.val) : 0
 }
 const hitAttackOf = unit => (unit?.unitType === 2
-  ? effectOf(unit, DRONE_ATTACK) || effectOf(unit, DRONE_ATTACK_BASE)
+  ? (DRONE_FINAL ? effectOf(unit, DRONE_ATTACK_FINAL) || effectOf(unit, DRONE_ATTACK_BASE)
+    : effectOf(unit, DRONE_ATTACK_BASE) || effectOf(unit, DRONE_ATTACK_FINAL))
   : unit?.unitType === 1 ? effectOf(unit, ATTACK) : 0)
 
 const rows = parseCsv(readFileSync(path, 'utf8'))

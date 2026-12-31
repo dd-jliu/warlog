@@ -173,7 +173,7 @@ export function playerKey(p) {
 }
 
 // The report side minus the outcome: no lost, no damage, no crit, no duration.
-export function toPlayer(report, side) {
+export function toPlayer(report, side, opts = {}) {
   const x = report.sides[side]
   const p = { v: 1, reportId: report.id, side }
   if (report.battleTime != null) p.battleTime = report.battleTime
@@ -189,7 +189,7 @@ export function toPlayer(report, side) {
   // travel with the record.
   const drone = unitOf(2)
   if (drone) {
-    p.droneUnit = droneUnitOf(drone)
+    p.droneUnit = droneUnitOf(drone, opts)
     // The skin the drone wears is read off the unit itself. A report parsed before the side
     // carried it has the skin on the unit only, and a record without it shows the level skin.
     if (drone.skinId != null) p.droneSkin = drone.skinId
@@ -219,7 +219,7 @@ export function toPlayer(report, side) {
 // equipment edits, arrangement, import metadata and known combat inputs.
 export function fillSquadFromReport(saved, original) {return fillSquadFromReportInternal(saved,original,false)}
 // Only the existing selected-player restore seam may retain a prepared anchor.
-function fillSquadFromReportInternal(saved,original,restorePrepared){
+function fillSquadFromReportInternal(saved,original,restorePrepared,opts){
   if (saved.reportId !== original.reportId || saved.side !== original.side) return saved
   const originals = new Map(original.heroes.map(hero => [hero.id, hero]))
   if (saved.heroes.length !== original.heroes.length || !saved.heroes.every(hero => originals.has(hero.id))) return saved
@@ -255,7 +255,13 @@ function fillSquadFromReportInternal(saved,original,restorePrepared){
   }
   let droneUnit = saved.droneUnit
   if (!droneUnit) droneUnit = original.droneUnit ?? droneUnit
-  else if (droneUnit.id === original.droneUnit?.id) droneUnit = fill(droneUnit, original.droneUnit, ['level', 'skills', 'attack', 'chips'])
+  else if (droneUnit.id === original.droneUnit?.id) {
+    droneUnit = fill(droneUnit, original.droneUnit, ['level', 'skills', 'attack', 'chips'])
+    // A stored record was projected with the order the engine has always used, so an armed restore
+    // has to let the report's bonus-included value win. Off, nothing here is ever overwritten.
+    if (opts?.droneFinalAttack === true && original.droneUnit?.attack != null &&
+      droneUnit.attack !== original.droneUnit.attack) droneUnit = { ...droneUnit, attack: original.droneUnit.attack }
+  }
   const withTime = fill(saved, original, ['battleTime', 'droneSkin', 'weaponStrengTotalLv'])
   if (heroes.every((hero, index) => hero === saved.heroes[index]) && gorilla === saved.gorilla && droneUnit === saved.droneUnit) {
     return withTime === saved ? saved : copyAidPlayer(keepSwiftOpeningOnCopy(withTime, saved, original), saved, original, restorePrepared)
@@ -284,9 +290,9 @@ export function fillWeaponStrengthen(saved, report) {
   return next===saved?saved:prior&&sameLuciusAidReportOrigin(prior.root.report,report)?copyAidPlayer(next,saved):invalidCopy(next,saved)
 }
 
-export function restoreSimulationInputs(player, report) {
+export function restoreSimulationInputs(player, report, opts = {}) {
   if (report?.id == null || report.id !== player.reportId || !report.sides?.[player.side]?.heroes) return player
-  return fillSquadFromReportInternal(player,toPlayer(report,player.side),true)
+  return fillSquadFromReportInternal(player,toPlayer(report,player.side,opts),true,opts)
 }
 
 // A side that entered the fight with fewer soldiers than it can field fought at a handicap: the
