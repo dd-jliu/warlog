@@ -10,8 +10,8 @@ This is about the chips a drone wears as **skill** chips, the ids the decoded re
 
 Read through the pipeline in `tools/dict/README.md`: the check-version endpoint (no credentials) returns `table_version,size,md5`, and the archive is fetched as `table_{version}_{md5}.data`.
 
-- table_version `41443`, size `20,129,355`, md5 `ce3eb2d9b5b3e1bbe0743b9917d16f0f`, 1362 entries.
-- `lw_drone_skillchip` 28,785 B, `lw_drone_skillchip_attribute` 70,803 B.
+- table_version `41443`, size `20,129,355`, md5 `ce3eb2d9b5b3e1bbe0743b9917d16f0f`, SHA-256 `885c16b7602d4c036980f7830ff2b1a5ae81263ec96d956ad4e9f25f1e19816a`, 1362 entries.
+- `lw_drone_skillchip` 28,785 B and `lw_drone_skillchip_attribute` 70,803 B were read. `lw_drone_skillchip_exp` 1,336 B was not.
 
 One deliberate deviation from that README: `patch_header.py` plus `dump.lua` **execute** the chunk in a Lua 5.3 interpreter to read the table, and no Lua interpreter was installed for this read, so the archive's bytecode was not run at all. Instead the compiled-prototype structure was parsed read-only (magic `\x1bLuaS`, format byte 1, the game's non-stock header sizes) and the row values were taken from the constant pool. The parsed rows and the archive were kept outside the repository; no table file is committed, and every number below is reproducible from the version and md5 above.
 
@@ -103,11 +103,13 @@ Over the sample: 292 drone sides, 1737 carried ids over 290 sides, all 1737 pres
 
 Recorded here so the next batch does not re-derive them; none is implemented.
 
-- A side with an empty worn list still carries ids (2 such sides in the sample). Whether that is an incomplete decode or a real state is unresolved, and the table says a below-quality-5 chip has no ids at all, so the empty case needs its own classification rather than a zero count.
+- Two sides have no worn-chip field at all, and they also carry no chip ids (0 sides show the opposite pairing: worn chips with no carried id). Those two reach `branchOnly` through `branch === null`, which lumps "nothing worn" together with "branch not derivable". The empty case needs its own classification rather than a zero count, and it is a Step 3 question about what the receipt should say.
 - The malformed worn row above: missing `star`, and whether a missing `lv` behaves the same way is unknown (1 row in 1160).
 - Whether Step 3 should give chip skills a damage channel at all is a modelling decision (reserved by the coordinator), and it needs the attribute table (`effects`, `power`, `number`, `index`, `data`), which was parsed but not interpreted.
 - The receipt's inputs are validated by their consumers, not before the work is done; and `chipNote` is not in the option whitelist that `src/ui.js` passes through, so the three-language line the receipt feeds is currently unreachable.
 
 ## Reproduction
 
-`tools/dict/README.md` steps 1-2 give the endpoint and the archive name for the version and md5 above. Reading the rows without executing them means walking the compiled prototype's constant pool: the header is the game's Lua 5.3 form (format byte 1 plus four size fields, where stock Lua 5.3 expects format 0 and five), the ids are little-endian int64 constants, and each row's field order is the one `patch_header.py` and `dump.lua` assume. Then, over the decoded sample, group each drone side's `7[1-4]4\d\d\d` ids by branch digit and each worn chip's `cfgId % 10` against the digits in the same family slot; the two histograms above are the whole result.
+`tools/dict/README.md` steps 1-2 give the endpoint and the archive name for the version and md5 above: the file is `table_41443_ce3eb2d9b5b3e1bbe0743b9917d16f0f.data`, pinned by SHA-256 `885c16b7602d4c036980f7830ff2b1a5ae81263ec96d956ad4e9f25f1e19816a`, and the claims above are members **inside** it: `lw_drone_skillchip`, `lw_drone_skillchip_attribute`. The 147 decoded reports of the V4 sample pool are an internal artifact held outside the repository, so they are not addressable from a clone; the corpus counts above are stated as counts, and the report ids appear here only as their last six digits.
+
+Reading the rows without executing them means walking the compiled prototype's constant pool: the header is the game's Lua 5.3 form (format byte 1 plus four size fields, where stock Lua 5.3 expects format 0 and five), the ids are little-endian int64 constants, and each row's field order is the one `patch_header.py` and `dump.lua` assume. Nothing from the archive was executed, and no Lua interpreter was installed for this read. Then, over the decoded sample, group each drone side's `7[1-4]4\d\d\d` ids by branch digit and each worn chip's `cfgId % 10` against the digits in the same family slot; the two histograms above are the whole result.
