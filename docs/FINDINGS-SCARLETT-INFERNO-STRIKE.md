@@ -2,10 +2,15 @@
 
 ## Stock baseline before the lower-rank Alpha projection
 
-The audited model and both selected engines dispatched only five-star
-`502605`, at 1,058 ms and every 4,000 ms thereafter in the stock synthetic
-case. The source lists 1,000 ms initial and 4,000 ms repeat. The two
-initial values describe different layers, not a proved 58 ms game delay.
+At the time of this audit (historical), the audited model and both selected
+engines dispatched only five-star `502605`, at 1,058 ms and every 4,000 ms
+thereafter in the stock synthetic case. The source lists 1,000 ms initial
+and 4,000 ms repeat. The two initial values described different layers, not
+a proved 58 ms game delay. Since the counter-isolated refit (item 31 phase
+2) the fitted row shows `firstCastMs` 1,000 ms and `intervalMs` 4,000 ms, so
+both engines now dispatch `502605` at 1,000 ms and every 4,000 ms: a skill
+with a cadence opens at its declared `cd` when `cd` differs from `iv` and
+the fit shows exactly those two numbers (`src/sim4.js`).
 The lower five exact carries are unscheduled in both engines.
 
 The fitted five-star branch draws one enemy; all regular slots and Gorilla

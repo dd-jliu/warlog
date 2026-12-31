@@ -39,9 +39,9 @@ import { dvaOpeningNotes } from './sim41-dva-overdrive.js'
 import { isSimulatorOpeningClock, simulationRulesEmptyText, normalizeSimulatorBracketSpacing } from './simulator-result.js'
 
 const engineCopy={
- zh:{label:'模拟引擎',experimental:'实验版',hint:'V4.1 可跑任意阵容。只有符合条件的英雄才使用新规则。',unchanged:'本场未触发实验规则，保留原有技能规则。',applied:'本次试用首攻调整：',adam:'Adam 的专武减伤已排除不符合条件的目标。',sarah:'Sarah 的友方增益仅给空军。',scarlett:'Scarlett 的两项友方增益不再给自己。',williams:'Williams 的钢铁之心增益已跳过非前排英雄。',marshall:'Marshall 的快速启动增益改为给开场攻击最高且无并列的英雄。',assumption:'首攻调整假定已保存的开场效果没有遗漏攻速加成。'},
- en:{label:'Simulation engine',experimental:'Experimental',hint:'V4.1 runs any lineup. New rules apply only to eligible heroes.',unchanged:'No experimental rules applied in this run. Existing skill rules were kept.',applied:'Opening attack timing adjusted:',adam:'Adam’s exclusive-weapon protection skipped ineligible recipients.',sarah:'Sarah’s ally buff was restricted to aircraft.',scarlett:'Two Scarlett ally buffs can no longer target herself.',williams:'Williams’s Iron Will skipped recipients outside the front row.',marshall:'Marshall’s Rapid Start targeted the unique highest-attack hero at the opening.',assumption:'The opening timing adjustment assumes the saved effects did not omit an attack-speed bonus.'},
- de:{label:'Simulations-Engine',experimental:'Experimentell',hint:'V4.1 simuliert jede Aufstellung. Neue Regeln gelten nur für geeignete Helden.',unchanged:'In diesem Lauf griff keine experimentelle Regel. Die bisherigen Fähigkeitsregeln blieben unverändert.',applied:'Zeitpunkt des ersten Angriffs geändert:',adam:'Adams Spezialwaffenschutz wurde nicht auf unzulässige Ziele angewendet.',sarah:'Sarahs Verbündetenbonus wurde auf Lufteinheiten beschränkt.',scarlett:'Zwei Verbündetenboni von Scarlett können nicht mehr sie selbst treffen.',williams:'Williams’ Schutzbonus wurde nicht auf Helden außerhalb der vorderen Reihe angewendet.',marshall:'Marshalls Schnellstart ging an den Helden mit dem eindeutig höchsten Angriff zu Kampfbeginn.',assumption:'Die Anpassung setzt voraus, dass in den gespeicherten Anfangseffekten kein Angriffstempobonus fehlt.'},
+ zh:{label:'模拟引擎',experimental:'实验版',hint:'V4.1 可跑任意阵容。只有符合条件的英雄才使用新规则。',unchanged:'本场未触发实验规则，保留原有技能规则。',applied:'本次试用首攻调整：',already:'首攻时机已在拟合时钟上，无需调整：',adam:'Adam 的专武减伤已排除不符合条件的目标。',sarah:'Sarah 的友方增益仅给空军。',scarlett:'Scarlett 的两项友方增益不再给自己。',williams:'Williams 的钢铁之心增益已跳过非前排英雄。',marshall:'Marshall 的快速启动增益改为给开场攻击最高且无并列的英雄。',assumption:'首攻调整假定已保存的开场效果没有遗漏攻速加成。'},
+ en:{label:'Simulation engine',experimental:'Experimental',hint:'V4.1 runs any lineup. New rules apply only to eligible heroes.',unchanged:'No experimental rules applied in this run. Existing skill rules were kept.',applied:'Opening attack timing adjusted:',already:'Opening attack timing already on the fitted clock; no adjustment:',adam:'Adam’s exclusive-weapon protection skipped ineligible recipients.',sarah:'Sarah’s ally buff was restricted to aircraft.',scarlett:'Two Scarlett ally buffs can no longer target herself.',williams:'Williams’s Iron Will skipped recipients outside the front row.',marshall:'Marshall’s Rapid Start targeted the unique highest-attack hero at the opening.',assumption:'The opening timing adjustment assumes the saved effects did not omit an attack-speed bonus.'},
+ de:{label:'Simulations-Engine',experimental:'Experimentell',hint:'V4.1 simuliert jede Aufstellung. Neue Regeln gelten nur für geeignete Helden.',unchanged:'In diesem Lauf griff keine experimentelle Regel. Die bisherigen Fähigkeitsregeln blieben unverändert.',applied:'Zeitpunkt des ersten Angriffs geändert:',already:'Zeitpunkt des ersten Angriffs liegt bereits auf dem angepassten Takt; keine Änderung:',adam:'Adams Spezialwaffenschutz wurde nicht auf unzulässige Ziele angewendet.',sarah:'Sarahs Verbündetenbonus wurde auf Lufteinheiten beschränkt.',scarlett:'Zwei Verbündetenboni von Scarlett können nicht mehr sie selbst treffen.',williams:'Williams’ Schutzbonus wurde nicht auf Helden außerhalb der vorderen Reihe angewendet.',marshall:'Marshalls Schnellstart ging an den Helden mit dem eindeutig höchsten Angriff zu Kampfbeginn.',assumption:'Die Anpassung setzt voraus, dass in den gespeicherten Anfangseffekten kein Angriffstempobonus fehlt.'},
 }
 const luciusWindowCopy={
  zh:{hero:'卢修斯',window:(level,before)=>`专武 ${level} 级，团队减伤持续时间 ${before} → 8 秒。`},
@@ -73,10 +73,16 @@ function marshallClockNotes(rows,language){
 function describeRules(rows,language,c,adamBatch){
  const lines=[]
  const timings=rows.filter(isSimulatorOpeningClock)
- if(timings.length)lines.push(c.applied+' '+timings.map(x=>{
+ // An opening tuple whose stock first cast already equals its target (from === to) changes no
+ // schedule: say that the timing is already on the fitted clock instead of claiming an adjustment.
+ const openingLine=(copy,rows)=>copy+' '+rows.map(x=>{
   const hero=x.heroId===50017?'DVA':x.heroId===50013?'McGregor':'#'+x.slot
   return 'AB'[x.side]+' '+hero
- }).join(', ')+'.')
+ }).join(', ')+'.'
+ const adjusted=timings.filter(x=>x.stockFirstMs!==x.firstMs)
+ const onFitted=timings.filter(x=>x.stockFirstMs===x.firstMs)
+ if(adjusted.length)lines.push(openingLine(c.applied,adjusted))
+ if(onFitted.length)lines.push(openingLine(c.already,onFitted))
  lines.push(...marshallClockNotes(rows,language))
  lines.push(...luciusBreakSpeedNotes(rows,language),...luciusAidParentNotes(rows,language),...murphyDeclarationNotes(rows,language),...carlieFollowupNotes(rows,language),...swiftPursuitNotes(rows,language),...swiftStageVetoNotes(rows,language),...marshallStageNotes(rows,language),...dvaOpeningNotes(rows,language),...dvaStormNotes(rows,language),...dvaSteelNotes(rows,language))
  lines.push(...adamBaseNotes(rows,language),...adamEwMitigationNotes(rows,language,adamBatch))

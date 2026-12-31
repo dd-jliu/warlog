@@ -229,7 +229,12 @@ export function fitReports(reports) {
       const s = get(c.skillId)
       const who = report.id + ':' + c.casterIndex
       // A counter resolves with a phase-2 target that carries attackBack. It is counted on its
-      // own and stays out of the ordinary cast statistics below.
+      // own and stays out of the ordinary cast statistics below. The test is strict (=== true)
+      // where scripts/warlog-events.mjs takes any truthy attackBack: the decoder hands the field
+      // over as a real boolean, so both readings agree on every decoded report (5,052 counter
+      // targets in the frozen corpus, all boolean true), and the strict form keeps a non-boolean
+      // truthy value in a hand-built or foreign payload out of the fit instead of counting it as
+      // a counter.
       const counter = c.resolve.some(a => a.phase === 2 && (a.targets || []).some(t => t.attackBack === true))
       if (counter) { s.counterCasts++; left.counterCasts++ }
       else { s.casts++; s.casters.add(who) }

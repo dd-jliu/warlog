@@ -112,6 +112,23 @@ test('unknown-only is not no-adjustment, known-only hides warning, and global co
  assert.equal(simulationRulePresentation({engineApplied:[unknown]},'constructor').message,
    simulationRulePresentation({engineApplied:[unknown]},'en').message)
 })
+test('an opening tuple whose stock equals its target is described as already on the fitted clock, not as adjusted',()=>{
+ // The McGregor tuple is 1350 -> 1350 since the counter-isolated refit. The receipt stays (the
+ // stock-clock-drift guard is real logic), but no schedule changes, so the copy must not claim one.
+ const onFitted={side:1,slot:5,heroId:50013,skillId:501345,stockFirstMs:1350,firstMs:1350,repeatMs:1350,evidence:'saved-opening-assumption'}
+ const before=structuredClone([legacy,onFitted])
+ for(const locale of locales){
+  const c=simulatorEngineCopy(locale)
+  const adjusted=simulationRulePresentation({engineApplied:[legacy],engineEffective:'v4.1'},locale)
+  assert.deepEqual(adjusted.rest,[c.applied+' A DVA.'],locale+' adjusted wording')
+  const none=simulationRulePresentation({engineApplied:[onFitted],engineEffective:'v4.1'},locale)
+  assert.deepEqual(none.rest,[c.already+' B McGregor.'],locale+' already-on-fitted wording')
+  assert.ok(!none.rest[0].includes(c.applied),locale+' a no-op row never uses the adjusted wording')
+  const both=simulationRulePresentation({engineApplied:[legacy,onFitted],engineEffective:'v4.1'},locale)
+  assert.deepEqual(both.rest,[c.applied+' A DVA.',c.already+' B McGregor.'],locale+' both wordings')
+ }
+ assert.deepEqual([legacy,onFitted],before)
+})
 
 
 // Canonical e045 restored these independently guarded estimates. Preserve both
