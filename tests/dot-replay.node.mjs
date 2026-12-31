@@ -260,6 +260,21 @@ test('fixture: a detail missing a field is counted, not assumed away', () => {
   assert.ok(r1After.text.includes('startTime 1'), r1After.text)
 })
 
+test('fixture: a stream with two casters makes streamsWithMixedCaster > 0 and drops R11', () => {
+  const { before, after } = withRewrittenFixture(report => {
+    // Same (target 7, buff 501640) stream, different caster on the second P4 action.
+    report.actions[2].casterIndex = 5
+  })
+  assert.equal(before.corpusSummary.streamsWithMixedCaster, 0)
+  assert.ok(before.conclusions.confirmed.some(c => c.id === 'R11'), 'R11 confirmed when no stream mixes casters')
+
+  assert.ok(after.corpusSummary.streamsWithMixedCaster > 0,
+    'a stream carrying two casterIndex values must be counted')
+  assert.equal(after.corpusSummary.streamsWithMixedCaster, 1)
+  assert.ok(!after.conclusions.confirmed.some(c => c.id === 'R11'), 'R11 must leave confirmed')
+  assert.ok(after.conclusions.residuals.some(c => c.id === 'R11'), 'R11 must become a residual')
+})
+
 test('CLI: a missing decoded dir is reported before the output directory is touched', () => {
   const base = mkdtempSync(join(tmpdir(), 'dot-replay-cli-'))
   try {
@@ -452,10 +467,15 @@ corpusTest('floor rule: damage === floor(detailSum − shieldChange) in 52/52 mi
 
 // ── Corpus tests: multi-detail and dotTimes ───────────────────────────────────
 
-corpusTest('multi-detail entries: 12607, max 12 details per entry', () => {
-  const s = getCorpusResult().corpusSummary
+corpusTest('multi-detail entries: 12607 across 66 reports, max 12 details per entry', () => {
+  const result = getCorpusResult()
+  const s = result.corpusSummary
   assert.equal(s.multiDetailEntries, 12607)
   assert.equal(s.maxDetailsPerEntry, 12)
+  assert.equal(s.multiDetailReports, 66)
+  const r5b = result.conclusions.confirmed.find(r => r.id === 'R5b')
+  assert.ok(r5b.text.includes('across 66 reports'), r5b.text)
+  assert.ok(r5b.evidence.includes('across 66 reports'), r5b.evidence)
 })
 
 corpusTest('dotTimes: 65583 entries with dotTimes=1, 0 with other values', () => {
@@ -492,24 +512,32 @@ corpusTest('streams with mixed caster: 0', () => {
 
 // ── Corpus tests: interval statistics ─────────────────────────────────────────
 
-corpusTest('501640: 50214 detail lines, dedup to ~44572 true ticks, mode 50ms', () => {
+// Interval counts are exact: the corpus-level frequency table is the sum of the
+// untruncated per-stream distributions (summing per-stream top-15 lists gives
+// 13,238 for 50 ms and 1,215 for 1000 ms on 501640).
+corpusTest('501640: 50214 detail lines, dedup to 44572 true ticks, mode 50ms x13243', () => {
   const bg = getCorpusResult().buffGroupSummaries[501640]
   assert.ok(bg, 'should have 501640 group')
   assert.equal(bg.totalDetailLines, 50214)
-  assert.ok(bg.totalTrueTicks >= 44000 && bg.totalTrueTicks <= 45000,
-    `trueTicks should be ~44572, got ${bg.totalTrueTicks}`)
+  assert.equal(bg.totalTrueTicks, 44572)
+  assert.equal(bg.totalIntervals, 44191)
   assert.equal(bg.modeInterval, 50)
-  assert.ok(bg.modeCount >= 13000, `mode count should be >=13000, got ${bg.modeCount}`)
+  assert.equal(bg.modeCount, 13243)
+  assert.equal(bg.zeroIntervalCount, 0)
+  const at1000 = bg.topIntervalsByFreq.find(e => e.interval === 1000)
+  assert.ok(at1000, '1000ms should be among the top 15 intervals for 501640')
+  assert.equal(at1000.count, 1297)
 })
 
-corpusTest('501520: 15369 detail lines, dedup to ~14875 true ticks, mode 1000ms', () => {
+corpusTest('501520: 15369 detail lines, dedup to 14875 true ticks, mode 1000ms x3158', () => {
   const bg = getCorpusResult().buffGroupSummaries[501520]
   assert.ok(bg, 'should have 501520 group')
   assert.equal(bg.totalDetailLines, 15369)
-  assert.ok(bg.totalTrueTicks >= 14800 && bg.totalTrueTicks <= 15000,
-    `trueTicks should be ~14875, got ${bg.totalTrueTicks}`)
+  assert.equal(bg.totalTrueTicks, 14875)
+  assert.equal(bg.totalIntervals, 14490)
   assert.equal(bg.modeInterval, 1000)
-  assert.ok(bg.modeCount >= 3000, `mode count should be >=3000, got ${bg.modeCount}`)
+  assert.equal(bg.modeCount, 3158)
+  assert.equal(bg.zeroIntervalCount, 0)
 })
 
 corpusTest('top intervals sorted by frequency (not by value)', () => {
@@ -523,10 +551,11 @@ corpusTest('top intervals sorted by frequency (not by value)', () => {
   }
 })
 
-corpusTest('zero interval count after dedup should be 0 or near-0', () => {
-  for (const [bid, bg] of Object.entries(getCorpusResult().buffGroupSummaries)) {
-    assert.ok(bg.zeroIntervalCount <= 10,
-      `buff ${bid} zero intervals after dedup should be near 0, got ${bg.zeroIntervalCount}`)
+corpusTest('zero interval count after dedup is exactly 0 for both buffs', () => {
+  const groups = getCorpusResult().buffGroupSummaries
+  assert.deepEqual(Object.keys(groups).sort(), ['501520', '501640'])
+  for (const [bid, bg] of Object.entries(groups)) {
+    assert.equal(bg.zeroIntervalCount, 0, `buff ${bid} zero intervals after dedup`)
   }
 })
 

@@ -200,6 +200,8 @@ export function analyseReport(report) {
           damage: d.damage,
           startTime: d.startTime ?? null,
           dotTimes: d.dotTimes ?? null,
+          // R11's caster-contamination check reads this field off the stream ticks.
+          casterIndex: a.casterIndex ?? null,
           order: a.order
         })
 
@@ -243,7 +245,7 @@ function tickIntervalStats(ticks) {
   if (ticks.length === 0) {
     return {
       detailCount: 0, trueTickCount: 0,
-      intervals: [], topIntervalsByFreq: [],
+      intervals: [], intervalFreq: [], topIntervalsByFreq: [],
       medianInterval: null, modeInterval: null, modeCount: 0,
       zeroIntervalCount: 0
     }
@@ -270,15 +272,19 @@ function tickIntervalStats(ticks) {
     }
   }
 
-  // Frequency-sorted top intervals.
+  // Frequency distribution of intervals for this stream.
+  // intervalFreq is the untruncated distribution: corpus-level aggregation must
+  // sum it and only then take the top N. Aggregating topIntervalsByFreq (already
+  // truncated per stream) undercounts every corpus-level frequency.
   const freqMap = new Map()
   for (const iv of intervals) {
     freqMap.set(iv, (freqMap.get(iv) || 0) + 1)
   }
-  const topIntervalsByFreq = [...freqMap.entries()]
+  const sortedFreq = [...freqMap.entries()]
     .sort((a, b) => b[1] - a[1] || a[0] - b[0])
-    .slice(0, 15)
-    .map(([interval, count]) => ({ interval, count }))
+  const intervalFreq = sortedFreq.map(([interval, count]) => ({ interval, count }))
+  // Frequency-sorted top intervals (per stream, display only).
+  const topIntervalsByFreq = intervalFreq.slice(0, 15)
 
   const sortedIntervals = [...intervals].sort((a, b) => a - b)
   const medianInterval = sortedIntervals.length > 0
@@ -290,6 +296,7 @@ function tickIntervalStats(ticks) {
     trueTickCount: deduped.length,
     intervalCount: intervals.length,
     intervals,
+    intervalFreq,
     topIntervalsByFreq,
     medianInterval,
     modeInterval: topIntervalsByFreq.length > 0 ? topIntervalsByFreq[0].interval : null,
@@ -340,6 +347,7 @@ export function processCorpus(decodedDir) {
   // Multi-detail entries.
   let multiDetailEntries = 0
   let maxDetailsPerEntry = 0
+  const multiDetailReportIds = new Set()
 
   // dotTimes verification.
   let dotTimesOne = 0
@@ -378,7 +386,7 @@ export function processCorpus(decodedDir) {
     const perBuff = {}
     for (const d of r.details) {
       const bid = d.buffId
-      if (!perBuff[bid]) perBuff[bid] = { count: 0, totalDamage: 0, shieldHits: 0, deadHits: 0 }
+      if (!perBuff[bid]) perBuff[bid] = { count: 0, totalDamage: 0, deadHits: 0 }
       perBuff[bid].count++
       perBuff[bid].totalDamage += d.damage
       globalBuffCounts[bid] = (globalBuffCounts[bid] || 0) + 1
@@ -423,6 +431,7 @@ export function processCorpus(decodedDir) {
       // Multi-detail.
       if (t.detailCount > 1) {
         multiDetailEntries++
+        multiDetailReportIds.add(r.reportId)
         if (t.detailCount > maxDetailsPerEntry) maxDetailsPerEntry = t.detailCount
       }
 
@@ -533,14 +542,15 @@ export function processCorpus(decodedDir) {
   // Build buff group summaries.
   const buffGroupSummaries = {}
   for (const [buffId, group] of globalBuffGroups) {
-    // Aggregate frequency maps across all streams.
+    // Aggregate the untruncated per-stream frequency distributions, then take the
+    // top N once at corpus level (summing per-stream top-15 lists undercounts).
     const globalFreqMap = new Map()
     let totalIntervals = 0
     let totalZero = 0
     for (const s of group.streams) {
       totalIntervals += s.intervalCount || 0
       totalZero += s.zeroIntervalCount || 0
-      for (const entry of (s.topIntervalsByFreq || [])) {
+      for (const entry of (s.intervalFreq || [])) {
         globalFreqMap.set(entry.interval, (globalFreqMap.get(entry.interval) || 0) + entry.count)
       }
     }
@@ -580,7 +590,7 @@ export function processCorpus(decodedDir) {
     mixedReports: mixedReportIds.size,
     strictViolationReports: strictViolationReportIds.size,
     floorMatchCount, floorMismatchCount,
-    multiDetailEntries, maxDetailsPerEntry,
+    multiDetailEntries, maxDetailsPerEntry, multiDetailReports: multiDetailReportIds.size,
     dotTimesOne, dotTimesOther,
     globalShieldHits,
     shieldHitsMissingShieldTotal, shieldTotalBelowChangeCount,
@@ -610,6 +620,7 @@ export function processCorpus(decodedDir) {
       floorMatchCount,
       floorMismatchCount,
       multiDetailEntries,
+      multiDetailReports: multiDetailReportIds.size,
       maxDetailsPerEntry,
       dotTimesOne,
       dotTimesOther,
@@ -763,8 +774,8 @@ function classifyConclusions(data) {
   if (data.multiDetailEntries > 0) {
     confirmed.push({
       id: 'R5b',
-      text: `A single P4 target entry can carry multiple detail items (batch). ${data.multiDetailEntries}/${data.totalTargetEntries} entries (${(data.multiDetailEntries / data.totalTargetEntries * 100).toFixed(1)}%) have 2–${data.maxDetailsPerEntry} details. "Each P4 action = one tick" is FALSE at the target-entry level.`,
-      evidence: `${data.multiDetailEntries} multi-detail entries, max ${data.maxDetailsPerEntry} details per entry.`
+      text: `A single P4 target entry can carry multiple detail items (batch). ${data.multiDetailEntries}/${data.totalTargetEntries} entries (${(data.multiDetailEntries / data.totalTargetEntries * 100).toFixed(1)}%) have 2–${data.maxDetailsPerEntry} details, across ${data.multiDetailReports} reports. "Each P4 action = one tick" is FALSE at the target-entry level.`,
+      evidence: `${data.multiDetailEntries} multi-detail entries across ${data.multiDetailReports} reports, max ${data.maxDetailsPerEntry} details per entry.`
     })
   } else {
     confirmed.push({
@@ -919,7 +930,7 @@ if (isMain) {
   console.log('strict equal:', s.strictEqualCount, 'violations:', s.strictViolationCount, 'nan:', s.nanDiffCount)
   console.log('mixed reports:', s.mixedReports, 'strict violation reports:', s.strictViolationReports)
   console.log('floor rule:', s.floorMatchCount, 'match /', s.floorMismatchCount, 'mismatch')
-  console.log('multi-detail entries:', s.multiDetailEntries, 'max:', s.maxDetailsPerEntry)
+  console.log('multi-detail entries:', s.multiDetailEntries, 'max:', s.maxDetailsPerEntry, 'reports:', s.multiDetailReports)
   console.log('dotTimes:', s.dotTimesOne, '=1 /', s.dotTimesOther, 'other')
   console.log('shield hits:', s.shieldHitCount, '(no numeric shieldTotal:', s.shieldHitsMissingShieldTotal + ',',
     'shieldTotal < shieldChange:', s.shieldTotalBelowChangeCount + ')')
