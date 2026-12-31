@@ -255,6 +255,37 @@ test('an unbuffed cast is 15 launch rows and 16 main hits; the count follows the
   assert.equal(r.casts.stackLow.casts, 2)
   assert.equal(r.casts.stackResidual.length, 0)
   assert.equal(finding(r, 'count-base-16').cls, 'consistent')
+
+  // Where the stacks come from: a 500942 application coincides with a 500945 critical hit of
+  // the same unit; below the cap every critical hit carries one; at or above the cap none may.
+  const hit = (time, caster, id, { crit = true, apply = true } = {}) => [
+    row(time, caster, 2, { id, skillId: 500945, effectId: 5009450, targets: [{ index: caster === 2 ? 6 : 1, damage: 100, crit: crit ? 1 : 0 }] }),
+    ...(apply ? [row(time, caster, 3, { id: id + 1, skillId: 500945, effectId: 5009450, targets: [{ index: caster, buffChanges: [{ buffId: 500942 }] }] })] : [])
+  ]
+  const seven = [1000, 2000, 3000, 4000, 5000, 6000, 7000]
+  const six = [1000, 2000, 3000, 4000, 5000, 6000]
+  const mech = analyze([report('M', [
+    // Caster 2: two grants, a non-critical hit, a critical hit without a grant, a grant without a hit.
+    ...hit(1000, 2, 11), ...hit(2000, 2, 13), ...hit(3000, 2, 15, { crit: false, apply: false }),
+    ...hit(4000, 2, 17, { apply: false }),
+    row(5000, 2, 3, { id: 19, skillId: 500945, effectId: 5009450, targets: [{ index: 2, buffChanges: [{ buffId: 500942 }] }] }),
+    // Caster 7: seven critical hits, five grants: the cap.
+    ...seven.flatMap((time, i) => hit(time, 7, 31 + 2 * i, { apply: i < 5 })),
+    // Caster 8: six critical hits, six grants: one grant above the cap.
+    ...six.flatMap((time, i) => hit(time, 8, 51 + 2 * i))
+  ])])
+  const ms = mech.mechanism.stack
+  assert.equal(ms.units, 3)
+  assert.equal(ms.applications, 14)
+  assert.equal(ms.withCritHit, 13)
+  assert.equal(ms.withoutCritHit, 1, 'the grant at 5000 ms has no critical hit')
+  assert.deepEqual([...ms.sources], [['500945 P3', 14]])
+  assert.equal(ms.critHits, 16, 'the non-critical hit is not counted')
+  assert.equal(ms.critsWithoutAppBelowCap, 1, 'the critical hit at 4000 ms carries no grant')
+  assert.equal(ms.appsAboveCap, 1, 'the sixth grant of caster 8 is above the cap')
+  assert.equal(ms.unitsCountEqualsMin5Crits, 2, 'casters 2 and 7 hold exactly min(5, critical hits)')
+  assert.equal(ms.unitsAtCap, 2)
+  assert.equal(ms.maxPerUnit, 6)
 })
 
 test('a settled splash cast pairs every bullet row with one splash row 20 ms later', () => {
@@ -319,6 +350,34 @@ test('a bullet row appears only after the same caster cast 500960', () => {
   const r3 = analyze([reportA({ stateTime: 30000 })])
   assert.deepEqual(r3.gate.withState, { p6: 0, noP6: 0 })
   assert.deepEqual(r3.gate.withoutState, { p6: 20, noP6: 16 })
+
+  // Where the 500960 casts come from: each one coincides with a 500945 critical hit of the same
+  // caster, and its 500941 lands on that caster.
+  const critHit = (time, caster, id) => [
+    row(time, caster, 2, { id, skillId: 500945, effectId: 5009450, targets: [{ index: caster === 2 ? 6 : 1, damage: 100, crit: 1 }] })
+  ]
+  const state = (time, caster, id) => [
+    ...stateCast(time, caster, id),
+    row(time, caster, 3, { id: id + 1, skillId: 500960, effectId: 5009600, targets: [{ index: caster, buffChanges: [{ buffId: 500941 }] }] })
+  ]
+  const mech = analyze([report('S', [
+    ...critHit(1000, 2, 21), ...state(1000, 2, 23),
+    ...state(2000, 2, 25),
+    ...critHit(3000, 7, 27), ...state(3000, 7, 29),
+    ...barrageCast({ id: 7, caster: 2, time: 9090 })
+  ])])
+  const mt = mech.mechanism.state
+  assert.equal(mt.casts, 3)
+  assert.equal(mt.withCritHit, 2)
+  assert.equal(mt.withoutCritHit, 1, 'the cast at 2000 ms has no critical hit')
+  assert.equal(mt.instances, 2)
+  assert.deepEqual([...mt.castsPerInstance], [[1, 1], [2, 1]])
+  assert.equal(mt.firstCastMin, 1000)
+  assert.equal(mt.firstCastMax, 3000)
+  assert.equal(mt.castsWithoutTime, 0)
+  assert.equal(mt.buffApplications, 3)
+  assert.equal(mt.buffOnSelf, 3)
+  assert.deepEqual([...mt.buffSources], [['500960 P3', 3]])
 })
 
 test('damage is measured against the caster attack and split by branch', () => {
@@ -645,6 +704,18 @@ corpusTest('per-trigger counts: settled casts, the 16 rule and the stack-driven 
   assert.equal(c.stackResidual.length, 2)
   assert.equal(c.stackPlateau.casts, 69)
   assert.deepEqual([...c.stackPlateau.launches], [[24, 63], [25, 6]])
+  // Every 500942 application coincides with a 500945 critical hit, and the cap holds.
+  const ms = res.mechanism.stack
+  assert.equal(ms.applications, 435)
+  assert.equal(ms.withCritHit, 435)
+  assert.equal(ms.withoutCritHit, 0)
+  assert.deepEqual([...ms.sources], [['500945 P3', 435]])
+  assert.equal(ms.critsWithoutAppBelowCap, 0)
+  assert.equal(ms.appsAboveCap, 0)
+  assert.equal(ms.units, 98)
+  assert.equal(ms.unitsCountEqualsMin5Crits, 98)
+  assert.equal(ms.unitsAtCap, 72)
+  assert.equal(ms.maxPerUnit, 5)
 })
 
 corpusTest('splash branch, pairing and the 500960 gate', () => {
@@ -677,6 +748,19 @@ corpusTest('splash branch, pairing and the 500960 gate', () => {
   assert.deepEqual(res.gate.withState, { p6: 3069, noP6: 100 })
   assert.deepEqual(res.gate.withoutState, { p6: 0, noP6: 2337 })
   assert.equal(res.gate.exceptions.total, 100)
+  // Every 500960 cast coincides with a 500945 critical hit of the same caster.
+  const mt = res.mechanism.state
+  assert.equal(mt.casts, 76)
+  assert.equal(mt.withCritHit, 76)
+  assert.equal(mt.withoutCritHit, 0)
+  assert.equal(mt.instances, 67)
+  assert.deepEqual([...mt.castsPerInstance], [[1, 58], [2, 9]])
+  assert.equal(mt.firstCastMin, 8646)
+  assert.equal(mt.firstCastMax, 41683)
+  assert.equal(mt.castsWithoutTime, 0)
+  assert.equal(mt.buffApplications, 76)
+  assert.equal(mt.buffOnSelf, 76)
+  assert.deepEqual([...mt.buffSources], [['500960 P3', 76]])
 })
 
 corpusTest('timing, targets and damage against the rule', () => {

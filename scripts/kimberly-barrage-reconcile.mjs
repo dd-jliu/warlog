@@ -39,6 +39,10 @@
 //   splash gate are CORPUS OBSERVATIONS, not source-table declarations. The source table
 //   (src/dict/heroskills.js, 500955) declares a fixed 16 projectile entries, dp
 //   [[16, 0], [1.3508, 0.0506]], and that count does not grow with level.
+// * Section [5] corroborates where those two observations come from: every 500942 application
+//   and every 500960 cast is checked against the 500945 critical hits of the same unit. That
+//   too is a corpus observation; the source tables declare no such rule. It is reported
+//   outside the three finding classes, which keep their own counts.
 
 import { writeFileSync } from 'node:fs'
 import { decodeCorpus } from './report-evidence.mjs'
@@ -50,7 +54,10 @@ const BARRAGE = RULE.skillId
 const EFFECT = RULE.effectId
 const ATTACK_EFFECT = 50015
 const STACK_BUFF = 500942   // applied on the caster by 500945
+const STACK_SOURCE_SKILL = 500945
+const STACK_CAP = 5         // most 500942 applications the log shows on one unit
 const STATE_SKILL = 500960  // whose phase-1 cast gates the splash rows
+const STATE_BUFF = 500941
 // The single-report figures of the gap-analysis Codex report: per caster, main hit rows,
 // splash target hits (the rows times their targets) and phase-6 rows. 63 + 99 = 162,
 // 135 + 206 = 341, 45 + 77 = 122.
@@ -175,6 +182,18 @@ export function analyze (reports) {
   }
   const gate = { withState: { p6: 0, noP6: 0 }, withoutState: { p6: 0, noP6: 0 }, skippedNoTime: 0, stateEvidence: evidence(), noStateEvidence: evidence() }
   const gateExceptions = { total: 0, laterActive: new Map(), reports: new Set(), instances: new Set() }
+  const mechanism = {
+    stack: {
+      applications: 0, withCritHit: 0, withoutCritHit: 0, sources: new Map(), critHits: 0,
+      critsWithoutAppBelowCap: 0, appsAboveCap: 0, units: 0, unitsWithApplications: 0,
+      unitsCountEqualsMin5Crits: 0, unitsAtCap: 0, maxPerUnit: 0, evidence: evidence()
+    },
+    state: {
+      casts: 0, castsWithoutTime: 0, withCritHit: 0, withoutCritHit: 0, instances: 0,
+      castsPerInstance: new Map(), firstCastMin: null, firstCastMax: null,
+      buffApplications: 0, buffOnSelf: 0, buffSources: new Map(), evidence: evidence()
+    }
+  }
 
   for (const report of reports) {
     const reportId = String(report.id)
@@ -219,10 +238,17 @@ export function analyze (reports) {
       }
       for (const t of a.targets || []) {
         for (const b of t.buffChanges || []) {
-          if (b.buffId !== STACK_BUFF || b.remove) continue
+          if (b.remove) continue
+          if (b.buffId === STATE_BUFF) {
+            mechanism.state.buffApplications++
+            if (t.index === a.casterIndex) mechanism.state.buffOnSelf++
+            bump(mechanism.state.buffSources, `${a.skillId ?? 'none'} P${a.phase}`)
+          }
+          if (b.buffId !== STACK_BUFF) continue
           if (a.time == null) { castAnomalies.stackRowsWithoutTime++; continue }
           if (!stackTimes.has(t.index)) stackTimes.set(t.index, [])
           stackTimes.get(t.index).push(a.time)
+          bump(mechanism.stack.sources, `${a.skillId ?? 'none'} P${a.phase}`)
         }
       }
     }
@@ -230,6 +256,59 @@ export function analyze (reports) {
     for (const list of stackTimes.values()) list.sort((x, y) => x - y)
     const stateBefore = (caster, time) => (stateCasts.get(caster) || []).some(x => x <= time)
     const stacksAt = (caster, time) => (stackTimes.get(caster) || []).filter(x => x <= time).length
+
+    // ── mechanism corroboration: 500945 critical hits against 500942 stacks and 500960 casts ──
+    // The critical hits of 500945, per caster, as the moments its phase-2 rows carry a crit.
+    const critTimes = new Map()
+    for (const a of actions) {
+      if (a.skillId !== STACK_SOURCE_SKILL || a.phase !== 2 || a.time == null) continue
+      if (!(a.targets || []).some(t => t.crit)) continue
+      if (!critTimes.has(a.casterIndex)) critTimes.set(a.casterIndex, [])
+      critTimes.get(a.casterIndex).push(a.time)
+      mechanism.stack.critHits++
+    }
+    for (const list of critTimes.values()) list.sort((x, y) => x - y)
+    const critAt = (unit, time) => (critTimes.get(unit) || []).includes(time)
+    const ms = mechanism.stack
+    for (const unit of new Set([...stackTimes.keys(), ...critTimes.keys()])) {
+      const apps = stackTimes.get(unit) || []
+      const crits = critTimes.get(unit) || []
+      ms.units++
+      ms.applications += apps.length
+      if (apps.length) { ms.unitsWithApplications++; witness(ms.evidence, reportId, unit) }
+      ms.maxPerUnit = Math.max(ms.maxPerUnit, apps.length)
+      if (apps.length >= STACK_CAP) ms.unitsAtCap++
+      if (apps.length === Math.min(STACK_CAP, crits.length)) ms.unitsCountEqualsMin5Crits++
+      for (const tm of apps) {
+        if (critAt(unit, tm)) ms.withCritHit++
+        else ms.withoutCritHit++
+      }
+      // Walk the critical hits in order: below the cap each one must carry an application,
+      // at or above the cap none may.
+      let granted = 0
+      for (const tm of crits) {
+        const has = apps.includes(tm)
+        if (granted < STACK_CAP) {
+          if (has) granted++
+          else ms.critsWithoutAppBelowCap++
+        } else if (has) ms.appsAboveCap++
+      }
+    }
+    const mt = mechanism.state
+    for (const [caster, times] of stateCasts) {
+      mt.instances++
+      bump(mt.castsPerInstance, times.length)
+      witness(mt.evidence, reportId, caster)
+      const first = times[0]
+      mt.firstCastMin = mt.firstCastMin == null ? first : Math.min(mt.firstCastMin, first)
+      mt.firstCastMax = mt.firstCastMax == null ? first : Math.max(mt.firstCastMax, first)
+      for (const tm of times) {
+        mt.casts++
+        if (critAt(caster, tm)) mt.withCritHit++
+        else mt.withoutCritHit++
+      }
+    }
+    mt.castsWithoutTime += actions.filter(a => a.skillId === STATE_SKILL && a.phase === 1 && a.time == null).length
 
     // ── last time each unit appears (caster or target), for the later-activity proxy ──
     const lastSeen = new Map()
@@ -505,7 +584,7 @@ export function analyze (reports) {
   return summarize({
     reports, matrix, otherSkills, casts, groupsWithoutP1, p11, castAnomalies, ratios,
     slotHist, unitTypes, codexMatches, codexRows, gapHist, gapEvidence, firstRelease,
-    bullet, pairing, gate, gateExceptions, afterExtra, otherBulletEvidence
+    bullet, pairing, gate, gateExceptions, afterExtra, otherBulletEvidence, mechanism
   })
 }
 
@@ -742,6 +821,10 @@ function summarize (d) {
     otherP5P6,
     otherBulletRows: otherBulletRows.map(s => ({ skillId: s.skillId, rows: s.bullet, reports: s.reports.size })),
     otherBulletEvidence: evCount(d.otherBulletEvidence),
+    mechanism: {
+      stack: { ...d.mechanism.stack, evidence: undefined, ...evCount(d.mechanism.stack.evidence) },
+      state: { ...d.mechanism.state, evidence: undefined, ...evCount(d.mechanism.state.evidence) }
+    },
     casts: castSummary,
     damage,
     slots: {
@@ -1096,6 +1179,13 @@ export function format (res) {
 
   push(`[4] findings: confirmed ${res.findingCounts.confirmed}, insufficient ${res.findingCounts.insufficient}, consistent ${res.findingCounts.consistent}`)
   for (const f of res.findings) push(`  ${f.cls} | ${f.id} | ${f.dimension} | reports ${f.reports === null ? 'n/a' : f.reports} instances ${f.instances === null ? 'n/a' : f.instances} | ${f.reason} | ${f.text}`)
+  push('')
+  push('[5] mechanism corroboration (corpus observation; the source tables declare none of it; not counted in [4])')
+  const ms = res.mechanism.stack, mt = res.mechanism.state
+  push(`500942 applications: ${ms.applications} [${ms.reports} reports, ${ms.instances} units] from rows ${hist(ms.sources)}; coinciding with a ${STACK_SOURCE_SKILL} critical hit by the same unit at the same time ${ms.withCritHit}, not coinciding ${ms.withoutCritHit}`)
+  push(`500942 cap: ${STACK_SOURCE_SKILL} critical hit rows ${ms.critHits}; critical hits without an application below ${STACK_CAP} ${ms.critsWithoutAppBelowCap}; applications at or above the ${STACK_CAP}th critical hit ${ms.appsAboveCap}; units whose applications equal min(${STACK_CAP}, critical hits) ${ms.unitsCountEqualsMin5Crits} of ${ms.units}; units at the cap ${ms.unitsAtCap}; most applications on one unit ${ms.maxPerUnit}`)
+  push(`500960 casts: ${mt.casts} [${mt.reports} reports, ${mt.instances} caster instances]; coinciding with a ${STACK_SOURCE_SKILL} critical hit by the same caster at the same time ${mt.withCritHit}, not coinciding ${mt.withoutCritHit}; casts per caster instance ${hist(mt.castsPerInstance)}; first cast min ${int(mt.firstCastMin)} max ${int(mt.firstCastMax)} ms; casts without time ${mt.castsWithoutTime}`)
+  push(`500941 applications: ${mt.buffApplications}, on the caster ${mt.buffOnSelf}, from rows ${hist(mt.buffSources)}`)
   push('')
   push('Phase 1 is read-only. No engine change and no count change is proposed here: an undecided branch keeps the existing rule, and the 16-entry count is not widened on this evidence.')
   return L.join('\n') + '\n'
