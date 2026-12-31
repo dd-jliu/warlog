@@ -42,10 +42,10 @@ A chip-shaped skill id is six digits:
 
 Two things follow directly, and both hold in the sample:
 
-- The id's **family digit is not the cfgId's leading digit**. The mapping is 1→1, 2→4, 3→2, 4→3, and it is not arithmetic in the cfgId: the row's own `skill_type` (1, 2, 3, 4) and `chipSeries` (101, 201, 301, 401) both track the cfgId's leading digit, so the id uses a fourth ordering that no column of the row names.
+- The id's **family digit is not the cfgId's leading digit**. The mapping is 1→1, 2→4, 3→2, 4→3, and it is not arithmetic in the cfgId: the row's own `skill_type` (1, 2, 3, 4) and `chipSeries` (101, 201, 301, 401) both track the cfgId's leading digit, so the id follows a slot ordering that none of the row's columns states.
 - The **variant comes from the field the id sits in**: `skill_id` is variant 0, `additional_skill_id` is variant 1, and only two of the four series have variant-1 rows at all. Sample: family+variant id counts are `10:289 11:289 20:290 30:289 40:290 41:290` — variant 1 appears for family digits 1 and 4 and never for 2 and 3, exactly the table's split.
 
-Rows below quality 5 carry no chip ids: the quality-4 rows (1401, 1402, 1403 …) have `maxStar` 10 and an empty `skill_id`, and the quality 2/3 rows have `maxStar` 0. So an empty chip list on a decoded unit is not evidence about ids it "should" have; the classification for that case is still open (see Open items).
+Rows below quality 5 carry no chip ids: the quality-4 rows (1401, 1402, 1403 …) have `maxStar` 10 and an empty `skill_id`, and the quality 2/3 rows have `maxStar` 0. In the sample every side that wears chips carries at least one id (290 sides) and no side wears chips without carrying one, so the table's low-quality rows are not what produces an empty id list; what an empty list means is still open (see Open items).
 
 ## The branch digit histogram `{1:6, 2:4, 3:2}`
 
