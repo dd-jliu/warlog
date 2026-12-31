@@ -126,7 +126,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const base = opts.demoLineups ?? [lineUp41(a), lineUp41(b)]
   // Everything on the field, heroes first: the Gorilla can be hit, the drone only casts.
   const heroes = [base[0].length, base[1].length]
-  const units = [supportOf(a), supportOf(b)].map((sup, j) => [...base[j], ...sup])
+  const units = [supportOf(a, opts), supportOf(b, opts)].map((sup, j) => [...base[j], ...sup])
   const dvaOpen=opts.dvaOpeningScopes?.some(isDvaOpeningScope)?opts.dvaOpeningScopes.map(x=>isDvaOpeningScope(x)?x:null):null
   const dvaCounts=[0,0];let openingCasts
   const stormGrants=[0,0],stormShortened=[0,0]

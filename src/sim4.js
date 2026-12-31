@@ -357,7 +357,25 @@ export function gorillaHp(gorilla) {
   const hp = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value
   return Math.max(0, num(hp))
 }
-export function supportOf(side) {
+// The Gorilla's own rows, compiled the way every other unit's rows are. Two fields come from the
+// log rather than from the fit: the row goes off at the moment the pool shows the first cast,
+// because a fitted interval is a gap and not an opening, and it repeats on the cadence the skill
+// table declares. A row the pool has no ratio for is dropped, which is the whole reason the unit
+// stays as it was until a projection registers one: the Gorilla's fitted rows carry no damage
+// ratio, so without a registration nothing here survives the filter and no candidate is added.
+function gorillaRowsOf(gorilla, opts) {
+  const ratios = opts?.gorillaRatios
+  return loadoutOf(gorilla)
+    .map(row => ({ ...row, ratio: Number(ratios?.[row.id]) || row.ratio }))
+    .filter(row => row.ratio > 0)
+    .map(row => {
+      const s = skillOf(row.id)
+      return { ...row, at: s.firstCastMs ?? row.at, every: castIntervalOf(row.id)?.ms ?? row.every }
+    })
+}
+export function supportOf(side, opts = {}) {
+  // Off unless a caller asks for it: with the flag off the Gorilla is the unit it has always been.
+  const gorillaCast = opts?.gorillaCast === true
   const out = []
   const gorilla = side?.gorilla
   const hp = gorillaHp(gorilla)
@@ -375,7 +393,9 @@ export function supportOf(side) {
       soldiers: num(gorilla.soldiers),
       ...scaleFields(gorilla, true),
       ...staticFields(gorilla, null),
-      skills: []
+      // A row makes the Gorilla a cast candidate; it deals nothing while attack stays 0, because the
+      // damage branch of the gate reads the attack the log fits against.
+      skills: gorillaCast ? gorillaRowsOf(gorilla, opts) : []
     })
   }
   const drone = side?.droneUnit
@@ -420,7 +440,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const base = [lineUp4(a), lineUp4(b)]
   // Everything on the field, heroes first: the Gorilla can be hit, the drone only casts.
   const heroes = [base[0].length, base[1].length]
-  const units = [supportOf(a), supportOf(b)].map((sup, j) => [...base[j], ...sup])
+  const units = [supportOf(a, opts), supportOf(b, opts)].map((sup, j) => [...base[j], ...sup])
   const n = Math.max(base[0].length, base[1].length)
   const slots = Array.from({ length: n }, (_, k) => k)
   const rate = m.rate > 0 ? m.rate : 1

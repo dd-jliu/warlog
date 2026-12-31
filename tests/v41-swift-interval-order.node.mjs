@@ -130,8 +130,18 @@ function checkedNativeCore(source) {
   // 85b741aa66d31d5fb67cafb1c6e4112e270c1b1b3c408e3eb7bd3522dbb32670 to the core with the
   // default. The pin only proves the source; the behaviour is proved by
   // tests/sim41-removal-event-gate.node.mjs and tests/sim41-removal-declarations.node.mjs.
+  // WL-GORILLA-STEP1 threads `opts` into the support units this core builds: line 129 becomes
+  // [supportOf(a, opts), supportOf(b, opts)]. supportOf compiles Gorilla rows only behind
+  // opts.gorillaCast === true AND a registered ratio, and this fixture carries no Gorilla at all,
+  // so the call returns exactly what it returned before: its clock, payments, shield ledger, draws
+  // and transform anchors are unchanged, and the pin moves from
+  // d41eba04c7ec614ac7d2189e6a1d75482795a588d669e799dea3f54368824d82 (the core as WL-DISPEL-2A
+  // pushed it) to the core with the argument. The pin only proves the source; the behaviour is
+  // proved by tests/sim41-gorilla-riot-cast-step1.node.mjs, which pins the whole result of both
+  // engines by hash against the engine as it is at 7761696 with the seam absent, so a core that
+  // matches a hash but changed what it pays would fail there rather than pass on the hash.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'd41eba04c7ec614ac7d2189e6a1d75482795a588d669e799dea3f54368824d82','native core drift; review fixture transform before running')
+    '772a5c874de168939b5dda557f836348fa796ede34f4d4f5dc0a7f1e61ce6d40','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)
