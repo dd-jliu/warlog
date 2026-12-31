@@ -32,6 +32,10 @@ const run = (pair, engineVersion, extra) =>
 // The result keys a report reads, so a new option cannot slip a field into the shape.
 const KEYS_V4 = 'wins,runs,seconds,damage,damageSupport,taken,takenSupport,troops,troopsStart,trace,series'
 const KEYS_V41 = KEYS_V4 + ',engineExperiment'
+// The on arm, since WL-GORILLA-DISPLAY: the same result with `damageGorilla` after `damageSupport`.
+const KEYS_ON_V4 = KEYS_V4.replace('damageSupport,', 'damageSupport,damageGorilla,')
+const KEYS_ON_V41 = KEYS_ON_V4 + ',engineExperiment'
+const withoutGorillaDamage = (k, v) => (k === 'damageGorilla' ? undefined : v)
 
 // The whole result of every arm, as it came out of the engine at 7761696 (src/sim4.js
 // f0fe2c8a0b8290eca3264e78a4c7a91b9776ee413adf3e55a3956d697d0768c8, src/sim41-core.js
@@ -52,13 +56,22 @@ const PRE_TRACE = {
   'gorilla-attacks/v4': 'f77a011b164a6a615cf7ffa0591bb5dfd468df3f199ade8a2ac52765278cfb08',
   'gorilla-attacks/v4.1': 'f77a011b164a6a615cf7ffa0591bb5dfd468df3f199ade8a2ac52765278cfb08',
 }
-// The same arms with the flag on and the projection registered. The trace is the same in both
+// The same arms with the flag on and the projection registered, as Step 1 pinned them: the result
+// without `damageGorilla`, which did not exist then. WL-GORILLA-DISPLAY adds that one key to the
+// on arm and changes no other field, so this stays the golden for everything else, and PROJ_NOW
+// below is the whole result with it. The trace is the same in both
 // engines, which is the claim that the two schedulers were wired the same way.
 const PROJ = {
   'gorilla-defends/v4': '00718b5842c727de18ce9f5e8a845c71933b10f43160445280ff0d9996c19f3a',
   'gorilla-defends/v4.1': 'c524cdfbf0bc02742f8d47b85d7257c8157d3b24bbe5e5d54bf06001364e9a72',
   'gorilla-attacks/v4': '085ec8b38673f0f3b23ec872036daa8e0fffac4c101620e4959ef7f615a70d68',
   'gorilla-attacks/v4.1': 'cf043b5fa8f8983f81eaf7445f469c3388d7b3a8426b8d62ce8d4cb7bd388323',
+}
+const PROJ_NOW = {
+  'gorilla-defends/v4': '287cd6eec47964080b3b77b8359dc17502581c39725446375aa5f6345f87d1a7',
+  'gorilla-defends/v4.1': '0c7e2769a2cb2b052d2843aeca0ba463d18726f7a4609c1ea0391db1dcfe5834',
+  'gorilla-attacks/v4': '4649929976be2a9a753b7e6a6663518fffe668289e74fc812ca542dc829365bf',
+  'gorilla-attacks/v4.1': '07c61f7132dc1105c3c2b46cd87028ae4a7c4c3cff04d7711156f86a0a2a4c04',
 }
 const PROJ_TRACE = {
   'gorilla-defends/v4': 'd5b7703f04feba3c6c9e9a200a22bb9deeeeb8b05930ef9518c53eb8c836b9f1',
@@ -153,9 +166,10 @@ test('the flag with a projection puts slot-6 casts on the trace, opening at exac
     const perEngine = engines.map(engine => {
       const r = run(pair, engine, { gorillaCast: true, gorillaRatios: map })
       const key = `${pair.name}/${engine}`
-      assert.equal(sha256(JSON.stringify(r)), PROJ[key], key)
+      assert.equal(sha256(JSON.stringify(r)), PROJ_NOW[key], key)
+      assert.equal(sha256(JSON.stringify(r, withoutGorillaDamage)), PROJ[key], key + ' without damageGorilla')
       assert.equal(sha256(JSON.stringify(r.trace)), PROJ_TRACE[key], key)
-      assert.equal(Object.keys(r).join(','), engine === 'v4' ? KEYS_V4 : KEYS_V41, 'no new result field')
+      assert.equal(Object.keys(r).join(','), engine === 'v4' ? KEYS_ON_V4 : KEYS_ON_V41, 'on-arm result fields')
       const before = PRE_OUTCOME[pair.name]
       assert.deepEqual(r.wins, before.wins, 'the cast does not move the outcome of this fixture')
       assert.equal(r.seconds, before.seconds)
@@ -172,7 +186,9 @@ test('the flag with a projection puts slot-6 casts on the trace, opening at exac
       // Step 1 wires the cast and nothing else: no Gorilla hit, no support damage, same fields.
       assert.deepEqual(events.map(e => e.hits.length), events.map(() => 0))
       assert.deepEqual(r.damageSupport, [0, 0])
-      assert.equal(Object.keys(r).join(','), engine === 'v4' ? KEYS_V4 : KEYS_V41, 'no new result field')
+      // The rows are on the field, so the Gorilla's own (zero) damage is reported rather than unknown.
+      assert.deepEqual(r.damageGorilla, [0, 0])
+      assert.equal(Object.keys(r).join(','), engine === 'v4' ? KEYS_ON_V4 : KEYS_ON_V41, 'on-arm result fields')
       assertShapeAndConservation(r, key + ' with a registration')
       return sha256(JSON.stringify(r.trace))
     })

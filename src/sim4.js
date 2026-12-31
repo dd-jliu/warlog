@@ -352,6 +352,10 @@ export function lineUp4(side) {
 // measured while those buffs were on the field, so leaving them out would make the engine divide a
 // measured state out and multiply nothing back in.
 export const GORILLA_SLOT = 6
+// Whether a call puts the Gorilla's own rows on the field: the flag, and a registration behind
+// it. Only such a call reports what the Gorilla dealt, so every other call keeps the result shape
+// it returned before.
+export const gorillaCastRegistered = opts => opts?.gorillaCast === true && !!gorillaRatioRegistrationIds(opts?.gorillaRatios)
 // Older player snapshots stored this protobuf int64 as a decimal string.
 export function gorillaHp(gorilla) {
   const value = gorilla?.hp ?? gorilla?.maxHp
@@ -489,6 +493,10 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   // What the drone of each side dealt, kept apart from the hero rows: a report counts a hero's
   // share of its side's damage over the heroes alone.
   const dealtSupport = [0, 0]
+  // What the Gorilla of each side dealt, kept apart from the drone's share of dealtSupport so the
+  // damage table can show it. Counted only for a call that put its rows on the field, and
+  // otherwise absent from the result rather than zero.
+  const dealtGorilla = gorillaCastRegistered(opts) ? [0, 0] : null
   // What every hero took, including the part of a hit that goes past its last hit point. Off
   // unless it is asked for, so a plain call keeps the shape it returned before.
   const wantTaken = !!opts.taken
@@ -688,7 +696,10 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           const absorbed = useShields ? absorb(foeSide, k, Math.min(shieldOf(foeSide, k, at), dmg)) : 0
           hp[foeSide][k] -= dmg - absorbed
           if (ak < heroes[aj]) dealt[aj][ak] += dmg
-          else dealtSupport[aj] += dmg
+          else {
+            dealtSupport[aj] += dmg
+            if (dealtGorilla && me.slot === GORILLA_SLOT) dealtGorilla[aj] += dmg
+          }
           if (wantTaken) { if (k < heroes[foeSide]) taken[foeSide][k] += dmg; else takenSupport[foeSide] += dmg }
           if (bucketMs) dmgSum[aj][bucket] += dmg
           hits.push({ slot: foe.slot, damage: dmg, crit: crit > 1, absorbed, hpAfter: Math.max(0, hp[foeSide][k]) })
@@ -757,6 +768,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
   if (droneNote?.skipped.some(Boolean)) result.droneDirectDamageSkipped = droneNote.skipped
   if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
+  if (dealtGorilla) result.damageGorilla = dealtGorilla.map(v => v / runs)
   if (wantTaken) {
     result.taken = taken.map(s => s.map(v => v / runs))
     result.takenSupport = takenSupport.map(v => v / runs)

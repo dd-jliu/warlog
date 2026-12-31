@@ -140,8 +140,21 @@ function checkedNativeCore(source) {
   // proved by tests/sim41-gorilla-riot-cast-step1.node.mjs, which pins the whole result of both
   // engines by hash against the engine as it is at 7761696 with the seam absent, so a core that
   // matches a hash but changed what it pays would fail there rather than pass on the hash.
+  // WL-GORILLA-DISPLAY adds the additive `result.damageGorilla` accumulator: one imported
+  // predicate, one tally that is null unless `opts.gorillaCast === true` with a registered ratio,
+  // one branch beside the support tally in the ordinary hit path, and one conditional result key.
+  // This fixture carries no Gorilla and passes neither option, so the tally stays null, the branch
+  // and the key never run, and its clock, payments, shield ledger, draws and transform anchors
+  // are unchanged: the pin moves from
+  // 772a5c874de168939b5dda557f836348fa796ede34f4d4f5dc0a7f1e61ce6d40 to the core with the
+  // accumulator. The pin only proves the source; the behaviour is proved by
+  // tests/sim41-gorilla-riot-cast-step1.node.mjs and
+  // tests/sim41-gorilla-riot-cast-step2.node.mjs, which pin the whole result of both engines by
+  // hash for every off arm against the engine as it was before the Gorilla seam existed, and by
+  // tests/simulator-gorilla-cast-display.node.mjs, which pins the on arm's Gorilla damage against
+  // the slot-6 hits on the trace.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '772a5c874de168939b5dda557f836348fa796ede34f4d4f5dc0a7f1e61ce6d40','native core drift; review fixture transform before running')
+    '6a2df32100fd1f42a696bec69b940a7e627e53ba738d78018d13f8ec443c2585','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

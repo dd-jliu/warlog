@@ -40,6 +40,10 @@ const run = (pair, engineVersion, extra, runsN = runs) =>
 // The result keys a report reads, so a new option cannot slip a field into the shape.
 const KEYS_V4 = 'wins,runs,seconds,damage,damageSupport,taken,takenSupport,troops,troopsStart,trace,series'
 const KEYS_V41 = KEYS_V4 + ',engineExperiment'
+// The on arm, since WL-GORILLA-DISPLAY: the same result with `damageGorilla` after `damageSupport`.
+const KEYS_ON_V4 = KEYS_V4.replace('damageSupport,', 'damageSupport,damageGorilla,')
+const KEYS_ON_V41 = KEYS_ON_V4 + ',engineExperiment'
+const withoutGorillaDamage = (k, v) => (k === 'damageGorilla' ? undefined : v)
 
 // The whole result of every off arm, as it came out of b7def0b (src/sim4.js 779f5bb5…, src/sim41-core.js
 // 772a5c87…, the pinned hash) with this fixture and trace, taken, support, troops and bucketMs all
@@ -58,7 +62,10 @@ const PRE_TRACE = {
   'gorilla-attacks/v4': 'f77a011b164a6a615cf7ffa0591bb5dfd468df3f199ade8a2ac52765278cfb08',
   'gorilla-attacks/v4.1': 'f77a011b164a6a615cf7ffa0591bb5dfd468df3f199ade8a2ac52765278cfb08',
 }
-// The same arms with the flag on and the measured table registered. The trace is the same in both
+// The same arms with the flag on and the measured table registered, as Step 2 pinned them: the
+// result without `damageGorilla`, which did not exist then. WL-GORILLA-DISPLAY adds that one key
+// to the on arm and changes no other field, so this stays the golden for everything else, and
+// PROJ_NOW below is the whole result with it. The trace is the same in both
 // engines, which is the claim that the two schedulers were wired the same way. The level of these
 // hits is not what the fixture is for: its synthetic units carry no resistance package or gear, so
 // the damage-taken scale sits at the floor of its range and a hit is far below what the same
@@ -68,6 +75,12 @@ const PROJ = {
   'gorilla-defends/v4.1': '6d344ffab88208add4944891a2169af319574b291d899ce65e099061983306e4',
   'gorilla-attacks/v4': '243e892889b00430d95b267bcb9127b6fb1164a934aefe4a8c773ee97542a2a5',
   'gorilla-attacks/v4.1': 'd03d5700fecbd54412761855138bae7e28667c19734dd0fb75b7470d01a3deda',
+}
+const PROJ_NOW = {
+  'gorilla-defends/v4': '494c6c6ac4e1b479997b4fc3a8bbc6cddfd9bb9e9e2c286f1981322609fb2ba6',
+  'gorilla-defends/v4.1': 'e7289b5f23b5f9bd342c138c91e5f9fe54025510ef2a4c270e720d01ac859f66',
+  'gorilla-attacks/v4': 'f66418682be84ee20fc4a1b611f82a9efac5980d34120a018b5cd995f145d37a',
+  'gorilla-attacks/v4.1': '2ba092aaa1a0a333ec4539815379d7bae99c9637a33080ab75f65a37111d02e2',
 }
 const PROJ_TRACE = {
   'gorilla-defends/v4': '8eb0ac75cba17d42842a3471f0596066f458ac5d7d42c250f03242f3d3940a53',
@@ -134,9 +147,10 @@ test('the flag with a registration deals the Gorilla damage into the support acc
     for (const engine of engines) {
       const key = `${pair.name}/${engine}`
       const r = run(pair, engine, { gorillaCast: true, gorillaRatios: map })
-      assert.equal(sha256(JSON.stringify(r)), PROJ[key], key)
+      assert.equal(sha256(JSON.stringify(r)), PROJ_NOW[key], key)
+      assert.equal(sha256(JSON.stringify(r, withoutGorillaDamage)), PROJ[key], key + ' without damageGorilla')
       assert.equal(sha256(JSON.stringify(r.trace)), PROJ_TRACE[key], key)
-      assert.equal(Object.keys(r).join(','), engine === 'v4' ? KEYS_V4 : KEYS_V41, 'no new result field: ' + key)
+      assert.equal(Object.keys(r).join(','), engine === 'v4' ? KEYS_ON_V4 : KEYS_ON_V41, 'on-arm result fields: ' + key)
       assertShapeAndConservation(r, key + ' with a registration')
       const events = castEvents(r)
       assert.equal(events.length, 16, 'four rows on a 1,500 ms cadence over a six second fight')
