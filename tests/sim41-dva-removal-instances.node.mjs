@@ -20,23 +20,18 @@ test('under dispelInstances, 75952 decays by 0.03 per 501755 cast and reaches ze
   assert.deepStrictEqual(base, baseline.dva)
   const result = run(pair, { dispelInstances: true })
   const events = result.trace.filter(e => e.modeledTrigger === 'removal-instances' && e.removalSkillId === 501755)
-  // The battle casts 501755 fifteen times; the first ten find a live stack.
-  assert.equal(events.length, 15)
-  const withStack = events.filter(e => e.removed.length > 0)
-  assert.equal(withStack.length, 10)
-  withStack.forEach((e, n) => {
+  // The battle casts 501755 fifteen times; the first ten find a live stack and each emits one
+  // event, the last five find nothing and emit none (tests/sim41-removal-event-gate.node.mjs).
+  assert.equal(result.trace.filter(e => e.skillId === 501755).length, 15)
+  assert.equal(events.length, 10)
+  assert.ok(events.every(e => e.removed.length > 0))
+  events.forEach((e, n) => {
     assert.deepStrictEqual(e.removed, [501740, 501741], `cast ${n + 1}`)
     // Ten instances granted, one removed per cast: 9, 8, ... 0 left.
     assert.equal(e.instancesAfter[501740], 9 - n, `cast ${n + 1} 501740 instances`)
     assert.equal(e.instancesAfter[501741], 9 - n, `cast ${n + 1} 501741 instances`)
     near(e.effectsAfter[75952] ?? 0, 0.03 * (9 - n), `cast ${n + 1} live 75952`)
   })
-  // After the tenth cast the stack is gone and the remaining casts remove nothing.
-  for (const e of events.slice(10)) {
-    assert.deepStrictEqual(e.removed, [])
-    assert.equal(e.instancesAfter[501740], 0)
-    assert.equal(e.effectsAfter[75952] ?? 0, 0)
-  }
   // The removal counter is the number of casts with a live stack, over every run.
   assert.equal(result.removalObservation.castsWithRemoval, 10 * RUNS)
   assert.equal(result.removalObservation.instances, 20 * RUNS)

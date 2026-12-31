@@ -915,7 +915,9 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           if (removed) { removalTally.casts++; removalTally.instances += removed }
           // The diagnostic event names the casting skill in its own field, never in `skillId`:
           // a reader that counts a trace's casts by skill id must not count this event as one.
-          if (removalInstances && events) events.push({
+          // It is emitted only when the cast removed something: a cast that finds nothing live
+          // changes nothing, counts nothing and leaves no event in the trace.
+          if (removalInstances && events && removed) events.push({
             t: at, side: aj, slot: me.slot, heroId: me.id, removalSkillId: sk.id,
             modeledTrigger: 'removal-instances', removed: removedIds,
             instancesAfter: Object.fromEntries(clause.self.map(id => [id, liveInstancesOf(carried[aj][ak].get(id), at).length])),
