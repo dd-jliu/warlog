@@ -48,6 +48,7 @@ import { castIntervalOf } from './castinterval.js'
 import { gorillaRatioRegistrationAttackEffect, gorillaRatioRegistrationIds } from './sim41-gorilla-riot-cast.js'
 import { targetRules, pickTarget } from './targetrules.js'
 import { droneReceipt } from './sim-drone-receipt.js'
+import { chipReceipt } from './sim-chip-receipt.js'
 import { DEALT_STATE_EXPONENT, TAKEN_STATE_EXPONENT, dealtModifier, stateScale, takenModifier } from './buffmodel.js'
 import { CRIT_CHANCE_TAKEN, CRIT_DAMAGE_TAKEN, critChanceCut, critDamageShare } from './critmodel.js'
 import { counterStateOf, counterOver } from './counterstate.js'
@@ -467,6 +468,10 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const useShields = m.shields !== 0
   const useDrone = m.drone !== 0
   const droneNote = droneReceipt([a, b], opts.droneInputNote && useDrone)
+  // What the model does with the chips: carried, kept, dropped, and how many of the kept
+  // ones the skill table gives a damage ratio. Display evidence only, taken before any fight runs.
+  const chipNote = chipReceipt([a, b], opts.chipInputNote === true,
+    units.map(s => s.filter(u => u.slot === 7).flatMap(u => (u.skills || []).map(x => x.id))))
   // The scale turns on the power of both sides, so a record that carries none is left unscaled.
   const power = [num(a?.power), num(b?.power)]
   const useScale = m.scale !== 0 && power[0] > 0 && power[1] > 0
@@ -756,6 +761,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
 
   const result = { wins, runs, seconds: seconds / runs, damage: dealt.map(s => s.map(v => v / runs)) }
   if (droneNote?.skipped.some(Boolean)) result.droneDirectDamageSkipped = droneNote.skipped
+  if (chipNote) result.chipNote = chipNote
   if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
   if (wantTaken) {
     result.taken = taken.map(s => s.map(v => v / runs))

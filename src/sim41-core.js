@@ -19,6 +19,7 @@ import { lineUp41 } from './sim41-lucius-aid-shield-window.js'
 import { murphyTraceObserver } from './sim41-murphy-barrier-trace.js'
 import { pickTarget } from './targetrules.js'
 import { droneReceipt } from './sim-drone-receipt.js'
+import { chipReceipt } from './sim-chip-receipt.js'
 import { marshallRapidStartRecipient } from './v41-marshall-rapid-start.js'
 import { MARSHALL_ATTACK_WINDOW_MS, usesMarshallAttackWindow } from './sim41-marshall-attack-window.js'
 import { MARSHALL_TEAM_ATTACK_WINDOW_MS, usesMarshallTeamAttackWindow } from './sim41-marshall-team-attack-window.js'
@@ -147,6 +148,9 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const useShields = m.shields !== 0
   const useDrone = m.drone !== 0
   const droneNote = droneReceipt([a, b], opts.droneInputNote && useDrone)
+  // The same chip receipt as the V4 core: display evidence, read before any fight runs.
+  const chipNote = chipReceipt([a, b], opts.chipInputNote === true,
+    units.map(s => s.filter(u => u.slot === 7).flatMap(u => (u.skills || []).map(x => x.id))))
   // The scale turns on the power of both sides, so a record that carries none is left unscaled.
   const power = [num(a?.power), num(b?.power)]
   const useScale = m.scale !== 0 && power[0] > 0 && power[1] > 0
@@ -1168,6 +1172,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     armingOwnCasts: GORILLA_COUNTER_ARMING_OWN_CASTS, targetRule: GORILLA_COUNTER_TARGET_RULE,
     cooldownGate: false, evidence: 'wire-measured-arming-and-target-rule', reportVerified: false } }
   if (droneNote?.skipped.some(Boolean)) result.droneDirectDamageSkipped = droneNote.skipped
+  if (chipNote) result.chipNote = chipNote
   if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
   if (wantTaken) {
     result.taken = taken.map(s => s.map(v => v / runs))
