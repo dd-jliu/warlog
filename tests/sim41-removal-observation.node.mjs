@@ -1,7 +1,8 @@
 // Buff removal (dispel), increment one: the generated evidence table, the hand-written gate and
-// the opt-in observation mode. No battle result may move here: with both options off the whole
-// result object is the object the engine returned before this increment, and with
-// `dispelObservation` on everything except the `removalObservation` key is identical.
+// the observation mode. `dispelInstances` is on by default since the owner's ruling of
+// 2026-12-31, so a battle with a declared clause does move; the explicit-off path is still the
+// object the engine returned before this increment, key for key, and with `dispelObservation`
+// on top of it everything except the `removalObservation` key is identical.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -34,31 +35,45 @@ test('a battle with no removal-capable skill returns the pre-increment result ob
   assert.ok(!('removalObservation' in run(pair, { dispelObservation: true })))
 })
 
-test('a DVA EW30 intake with dispelObservation counts what a removal would take and moves nothing', () => {
+test('a DVA EW30 intake performs the declared removals by default, and observation moves nothing', () => {
   const pair = dvaBattle()
+  // The default performs the removals: one 501740 and one 501741 per cast with a live stack.
   const base = run(pair)
-  assert.deepStrictEqual(base, baseline.dva)
-  const observed = run(pair, { dispelObservation: true })
-  const counters = observed.removalObservation
+  const counters = base.removalObservation
   assert.ok(counters, 'the removal counter must be emitted')
   assert.ok(counters.castsWithRemoval > 0 && counters.instances > 0)
-  // One 501740 per cast with a live entry. 501741 is not carried by the engine and the enemy
-  // half (500640/500641) is never carried, so neither can be counted: both halves are inert.
-  assert.equal(counters.instances, counters.castsWithRemoval)
-  assert.deepStrictEqual(counters.instancesById, { 501740: counters.castsWithRemoval })
-  for (const key of ['wins', 'damage', 'seconds', 'series']) assert.deepStrictEqual(observed[key], base[key], key)
-  // The whole rest of the object, the trace included, is the baseline object.
-  assert.deepStrictEqual(without(observed, 'removalObservation'), base)
-  assert.deepStrictEqual(Object.keys(observed).filter(k => !(k in base)), ['removalObservation'])
+  assert.equal(counters.instances, 2 * counters.castsWithRemoval)
+  assert.deepStrictEqual(counters.instancesById, { 501740: counters.castsWithRemoval, 501741: counters.castsWithRemoval })
+  // Observation on top of the default adds nothing at all.
+  assert.deepStrictEqual(run(pair, { dispelObservation: true }), base)
+  // Explicit off: the result the engine returned before this increment, key for key.
+  const off = run(pair, { dispelInstances: false })
+  assert.deepStrictEqual(off, baseline.dva)
+  assert.ok(!('removalObservation' in off))
+  // Observation alone, over the explicit-off path, counts what a removal would take and moves
+  // nothing: one 501740 per cast with a live entry. 501741 is not carried by the engine and the
+  // enemy half (500640/500641) is never carried, so neither can be counted: both halves are inert.
+  const observed = run(pair, { dispelInstances: false, dispelObservation: true })
+  const observedCounters = observed.removalObservation
+  assert.ok(observedCounters.castsWithRemoval > 0 && observedCounters.instances > 0)
+  assert.equal(observedCounters.instances, observedCounters.castsWithRemoval)
+  assert.deepStrictEqual(observedCounters.instancesById, { 501740: observedCounters.castsWithRemoval })
+  for (const key of ['wins', 'damage', 'seconds', 'series']) assert.deepStrictEqual(observed[key], off[key], key)
+  // The whole rest of the object, the trace included, is the explicit-off object.
+  assert.deepStrictEqual(without(observed, 'removalObservation'), off)
+  assert.deepStrictEqual(Object.keys(observed).filter(k => !(k in off)), ['removalObservation'])
 })
 
-test('the same seed with the flag on and off gives identical wins, damage, seconds and series', () => {
+test('the same seed gives one result for the default and for an explicit dispelInstances, and observation moves nothing', () => {
   // A model that actually consumes the shared random stream (spread and counter on), so an extra
   // draw anywhere in the removal path would diverge every later hit.
   for (const [name, pair] of [['plain', plainBattle()], ['dva', dvaBattle()]]) {
     for (const seed of [1, 7, 233, 1397, 90210]) {
       const model = { ...REMOVAL_MODEL, spread: 0.2, counter: 0.2, seed }
-      const off = run(pair, {}, model), on = run(pair, { dispelObservation: true }, model)
+      // The default is the instances path: naming it changes nothing.
+      assert.deepStrictEqual(run(pair, { dispelInstances: true }, model), run(pair, {}, model), `${name} seed ${seed}`)
+      // Over the explicit-off path, observation counts and moves nothing.
+      const off = run(pair, { dispelInstances: false }, model), on = run(pair, { dispelInstances: false, dispelObservation: true }, model)
       for (const key of ['wins', 'damage', 'seconds', 'series']) assert.deepStrictEqual(on[key], off[key], `${name} seed ${seed} ${key}`)
       assert.deepStrictEqual(without(on, 'removalObservation'), off, `${name} seed ${seed}`)
     }

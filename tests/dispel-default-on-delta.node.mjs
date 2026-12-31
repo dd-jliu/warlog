@@ -1,39 +1,52 @@
-// The default-on delta table of the removal (dispel) switches: scripts/dispel-default-on-delta.mjs
-// reports, per battle, how `wins`, `damage` and `seconds` would move if `dispelObservation` or
-// `dispelInstances` were on by default, and lists the existing tests that go red when both are
-// forced on. This file pins the table's shape and headline, and the TAP reader the forced-on run
-// is reported through. It starts no child process and reads no corpus.
+// The delta table of the removal (dispel) switches: scripts/dispel-default-on-delta.mjs reports,
+// per battle, how `wins`, `damage` and `seconds` move against the explicit-off path, and lists
+// the existing tests that go red when both switches are forced on. `dispelInstances` is on by
+// default since the owner's ruling of 2026-12-31, so the default row is the instances row. This
+// file pins the table's shape and headline, and the TAP reader the forced-on run is reported
+// through. It starts no child process and reads no corpus.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BATTLES, MODES, deltaOf, deltaTable, parseTap } from '../scripts/dispel-default-on-delta.mjs'
 
-test('the table covers every battle in every mode and reports direction and magnitude', () => {
+test('the table covers every battle in every mode and reports direction and magnitude against the explicit-off path', () => {
   const table = deltaTable()
+  assert.deepStrictEqual(MODES.map(([mode]) => mode), ['off', 'default', 'observation', 'instances'])
   assert.deepStrictEqual(table.map(row => row.name), Object.keys(BATTLES))
   for (const row of table) {
     assert.deepStrictEqual(Object.keys(row.results), MODES.map(([mode]) => mode), row.name)
-    assert.ok(!('removalObservation' in row.results.default), row.name)
+    assert.deepStrictEqual(Object.keys(row.deltas), ['default', 'observation', 'instances'], row.name)
+    // The explicit-off control counts nothing; the default performs the declared removals.
+    assert.ok(!('removalObservation' in row.results.off), row.name)
+    // The default row is the instances row, in the result and in the delta.
+    assert.deepStrictEqual(row.results.default, row.results.instances, row.name)
+    assert.deepStrictEqual(row.deltas.default, row.deltas.instances, row.name)
+    // Observation on top of the default adds nothing.
+    assert.deepStrictEqual(row.results.observation, row.results.default, row.name)
     assert.deepStrictEqual(row.deltas.observation.wins, [0, 0, 0], row.name)
     assert.equal(row.deltas.observation.seconds, 0, row.name)
-    for (const mode of ['observation', 'instances']) {
+    for (const mode of ['default', 'observation', 'instances']) {
       const d = row.deltas[mode]
       assert.equal(d.damage.length, 2, row.name)
       for (const side of d.damage) assert.equal(side.delta, side.now - side.was, row.name)
       assert.equal(d.cells.filter(c => c.side === 0 || c.side === 1).length, d.cells.length, row.name)
     }
   }
-  // The only numbers that move are DVA's own damage, and only once its stacks are consumed.
-  const moved = table.filter(row => row.deltas.instances.cells.length > 0)
+  // The only numbers that move against the explicit-off path are DVA's own damage, and only once
+  // its stacks are consumed.
+  const moved = table.filter(row => row.deltas.default.cells.length > 0)
   assert.deepStrictEqual(moved.map(row => row.name), ['dva', 'carlieDebuffWithDva'])
   for (const row of moved) {
-    assert.deepStrictEqual(row.deltas.instances.cells.map(c => [c.side, c.slot]), [[0, 1]], row.name)
-    assert.ok(row.deltas.instances.cells[0].percent > 0, row.name)
-    assert.deepStrictEqual(row.deltas.instances.wins, [0, 0, 0], row.name)
-    assert.equal(row.deltas.instances.seconds, 0, row.name)
+    assert.deepStrictEqual(row.deltas.default.cells.map(c => [c.side, c.slot]), [[0, 1]], row.name)
+    assert.ok(row.deltas.default.cells[0].percent > 0, row.name)
+    assert.deepStrictEqual(row.deltas.default.wins, [0, 0, 0], row.name)
+    assert.equal(row.deltas.default.seconds, 0, row.name)
   }
-  // The two battles whose declared buffs are never carried count nothing in either opt-in mode.
+  // The two battles whose declared buffs are never carried count nothing in any mode.
   for (const name of ['plain', 'schuylerDebuffs']) {
-    assert.equal(table.find(row => row.name === name).tallies.instances, null, name)
+    const row = table.find(r => r.name === name)
+    assert.equal(row.tallies.off, null, name)
+    assert.equal(row.tallies.default, null, name)
+    assert.equal(row.tallies.instances, null, name)
   }
 })
 

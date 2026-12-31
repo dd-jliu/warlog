@@ -551,3 +551,19 @@ test('Adam exclusive mitigation Progress explicitly matches the narrow numerical
   const row=h.slice(start,h.indexOf('</li>',start));for(const term of terms)assert.ok(row.includes(term),lang+' '+term)
  }
 })
+
+test('Progress states the default-on buff removal, its 61 declared clauses and what is not modeled, in every language', () => {
+  for (const [locale, title, terms] of [
+    ['zh', '驱散 · 增益移除（默认开启）', ['默认执行已声明的增益移除', '显式关闭才不执行', '默认 V4 不受影响', '声明恰好 61 条', '同侧净化 59 条', 'DVA 自身层数消耗 2 条', '500640 / 500641', '未建模', '充能被格挡消耗', 'ASSUMPTION', '501820 / 501821 从不被授予', '501921 携带的效果也不被读取']],
+    ['en', 'Dispel · buff removal (on by default)', ['performs the declared buff removals by default', 'explicit off', 'default V4 engine is unaffected', 'Exactly 61 clauses', '59 own-side purifications', '2 DVA stack consumptions', '500640 / 500641', 'not modeled', 'consumed by that block', 'ASSUMPTION', '501820 / 501821 are never granted', 'effect 501921 carries is never read']],
+    ['de', 'Bann · Buff-Entfernung (standardmäßig aktiv)', ['führt die deklarierten Buff-Entfernungen standardmäßig aus', 'ausdrückliches Ausschalten', 'Standard-Engine V4 ist nicht betroffen', 'genau 61 Klauseln', '59 eigene Reinigungen', '2 DVA-Stapelverbräuche', '500640 / 500641', 'nicht modelliert', 'durch diesen Block verbraucht', 'ASSUMPTION', '501820 / 501821 werden nie vergeben', 'Effekt von 501921 wird nie gelesen']]
+  ]) {
+    const html = progressEngineHtml(locale)
+    const block = html.match(/data-progress-current-rules>([\s\S]*?)<\/div>/)?.[1] ?? ''
+    const rows = [...block.matchAll(/<li><strong>([^<]+)<\/strong><p>([^<]+)<\/p><\/li>/g)]
+    const row = rows.find(r => r[1] === title)
+    assert.ok(row, locale + ' removal row')
+    for (const term of terms) assert.ok(row[2].includes(term), locale + ': ' + term)
+    assert.equal(html.split(title).length - 1, 1, locale + ' one removal row')
+  }
+})

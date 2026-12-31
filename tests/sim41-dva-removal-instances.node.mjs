@@ -1,7 +1,9 @@
 // Buff removal (dispel), increment one: the first real removal behaviour, DVA's stack consumption
 // under `dispelInstances`. 501745 grants ten instances of 501740 and of 501741 and every 501755
-// cast removes the oldest one of each. Both options stay off by default, so no shipped number
-// moves; this file pins the opt-in behaviour and the instance helpers it rests on.
+// cast removes the oldest one of each. `dispelInstances` is on by default since the owner's
+// ruling of 2026-12-31, so DVA's numbers move unless a caller passes `dispelInstances: false`;
+// this file pins the default behaviour, the explicit-off control and the instance helpers it
+// rests on.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -14,11 +16,14 @@ const baseline = JSON.parse(readFileSync(new URL('./fixtures/v41-removal-default
 const run = (pair, opts = {}, model = REMOVAL_MODEL, runs = RUNS) => simulate4(pair[0], pair[1], model, runs, { ...RUN_OPTS, ...opts })
 const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual} is not ${expected}`)
 
-test('under dispelInstances, 75952 decays by 0.03 per 501755 cast and reaches zero after ten casts', () => {
+test('by default 75952 decays by 0.03 per 501755 cast and reaches zero after ten casts', () => {
   const pair = dvaBattle()
-  const base = run(pair)
-  assert.deepStrictEqual(base, baseline.dva)
-  const result = run(pair, { dispelInstances: true })
+  // The default performs the removals; naming the switch changes nothing, and an explicit false
+  // returns the object the engine returned before this increment.
+  const result = run(pair)
+  assert.deepStrictEqual(run(pair, { dispelInstances: true }), result)
+  const off = run(pair, { dispelInstances: false })
+  assert.deepStrictEqual(off, baseline.dva)
   const events = result.trace.filter(e => e.modeledTrigger === 'removal-instances' && e.removalSkillId === 501755)
   // The battle casts 501755 fifteen times; the first ten find a live stack and each emits one
   // event, the last five find nothing and emit none (tests/sim41-removal-event-gate.node.mjs).
@@ -36,21 +41,24 @@ test('under dispelInstances, 75952 decays by 0.03 per 501755 cast and reaches ze
   assert.equal(result.removalObservation.castsWithRemoval, 10 * RUNS)
   assert.equal(result.removalObservation.instances, 20 * RUNS)
   assert.deepStrictEqual(result.removalObservation.instancesById, { 501740: 10 * RUNS, 501741: 10 * RUNS })
-  // The opt-in behaviour really is different from the default: the stock engine holds one 501740
-  // entry (+0.03 for the whole fight), the option holds ten that are consumed one per cast, so
-  // DVA's total damage moves. This is an expectation about the option, not about a shipped number.
-  assert.notEqual(result.damage[0][0], base.damage[0][0], 'DVA damage must move once the stacks are consumed')
-  for (const key of ['wins', 'runs', 'seconds']) assert.deepStrictEqual(result[key], base[key], key)
+  // The default really is different from the explicit-off path: with the switch off the stock
+  // engine holds one 501740 entry (+0.03 for the whole fight), with it on ten that are consumed
+  // one per cast, so DVA's total damage moves. This is an expectation about the ruling of
+  // 2026-12-31, not about a fitted number.
+  assert.notEqual(result.damage[0][0], off.damage[0][0], 'DVA damage must move once the stacks are consumed')
+  for (const key of ['wins', 'runs', 'seconds']) assert.deepStrictEqual(result[key], off[key], key)
 })
 
-test('a non-DVA battle is byte-identical to the baseline under dispelInstances', () => {
+test('a non-DVA battle is byte-identical to the baseline by default and with the switch off', () => {
   const pair = plainBattle()
-  const result = run(pair, { dispelInstances: true })
+  const result = run(pair)
   assert.deepStrictEqual(result, baseline.plain)
   assert.equal(JSON.stringify(result), JSON.stringify(baseline.plain))
   assert.ok(!('removalObservation' in result))
-  const dva = run(dvaBattle())
-  assert.deepStrictEqual(dva, baseline.dva)
+  assert.deepStrictEqual(run(pair, { dispelInstances: false }), baseline.plain)
+  // DVA's battle is no longer the pre-increment object by default; with the switch off it is.
+  assert.notDeepStrictEqual(run(dvaBattle()), baseline.dva)
+  assert.deepStrictEqual(run(dvaBattle(), { dispelInstances: false }), baseline.dva)
 })
 
 test('an instance that has run out is neither counted nor removed', () => {

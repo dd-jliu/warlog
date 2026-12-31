@@ -1,9 +1,10 @@
 // Buff removal (dispel), increment two: the widened declaration gate (the replay's
-// enableCandidates list) and the shipped path of the battles that carry a removal-capable skill.
-// Both engine switches stay off by default, so every battle here returns the result object main
-// returns, key for key; the opt-in paths are pinned only where the delta table relies on them.
-// No corpus is read: the replay's enableCandidates list travels as a fixture, and each clause
-// carries the replay's own entry as its evidence record.
+// enableCandidates list) and the default path of the battles that carry a removal-capable skill.
+// `dispelInstances` is on by default since the owner's ruling of 2026-12-31, so every battle here
+// returns the result object the engine returns by default, key for key, and the explicit-off path
+// returns the object it returned before the flip. No corpus is read: the replay's
+// enableCandidates list travels as a fixture, and each clause carries the replay's own entry as
+// its evidence record.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -14,6 +15,8 @@ import { BATTLES, runBattle } from '../scripts/dispel-default-on-delta.mjs'
 const incrementOne = JSON.parse(readFileSync(new URL('./fixtures/v41-removal-default-baseline.json', import.meta.url), 'utf8'))
 const incrementTwo = JSON.parse(readFileSync(new URL('./fixtures/v41-removal-default-baseline-2.json', import.meta.url), 'utf8'))
 const whitelist = JSON.parse(readFileSync(new URL('./fixtures/v41-removal-enable-candidates.json', import.meta.url), 'utf8'))
+const defaultOn = JSON.parse(readFileSync(new URL('./fixtures/v41-removal-default-on-baseline.json', import.meta.url), 'utf8'))
+// The explicit-off path: the object the engine returned before the default was flipped.
 const baseline = { ...incrementOne, ...incrementTwo }
 const without = (result, key) => { const { [key]: _drop, ...rest } = result; return rest }
 
@@ -108,32 +111,43 @@ test('every declared id is in the generated evidence for its relation, and the g
   assert.deepStrictEqual({ ...declaredRemovalClauseOf(502190) }, { effectId: 5021452, skillId: 502190, self: [501820], own: [], enemy: [] })
 })
 
-test('the shipped path of every battle is the main baseline, key for key', () => {
+test('the default path of every battle is the pinned default baseline, and the explicit-off path the pre-flip one, key for key', () => {
   for (const name of Object.keys(BATTLES)) {
     const result = runBattle(name)
-    assert.deepStrictEqual(result, baseline[name], name)
-    assert.equal(JSON.stringify(result), JSON.stringify(baseline[name]), name)
-    assert.ok(!('removalObservation' in result), name)
-    // A switch is read only when it is exactly true.
-    assert.deepStrictEqual(runBattle(name, { dispelObservation: false, dispelInstances: false }), baseline[name], name)
+    assert.deepStrictEqual(result, defaultOn[name], name)
+    assert.equal(JSON.stringify(result), JSON.stringify(defaultOn[name]), name)
+    // Naming the switch changes nothing; an explicit false returns the pre-flip object.
+    assert.deepStrictEqual(runBattle(name, { dispelInstances: true }), defaultOn[name], name)
+    const off = runBattle(name, { dispelInstances: false })
+    assert.deepStrictEqual(off, baseline[name], name)
+    assert.equal(JSON.stringify(off), JSON.stringify(baseline[name]), name)
+    assert.ok(!('removalObservation' in off), name)
+    // `dispelObservation` is still off by default, and naming it false changes nothing.
+    assert.deepStrictEqual(runBattle(name, { dispelObservation: false }), defaultOn[name], name)
+    assert.deepStrictEqual(runBattle(name, { dispelInstances: false, dispelObservation: false }), baseline[name], name)
   }
 })
 
 test('dispelObservation counts what a removal would take and moves nothing, in every battle', () => {
   for (const name of Object.keys(BATTLES)) {
+    // By default the removals happen, and observation on top of the default adds nothing.
     const base = runBattle(name)
-    const observed = runBattle(name, { dispelObservation: true })
+    assert.equal('removalObservation' in base, COUNTS[name], name)
+    assert.deepStrictEqual(runBattle(name, { dispelObservation: true }), base, name)
+    // Over the explicit-off path, observation counts what a removal would take and moves nothing.
+    const off = runBattle(name, { dispelInstances: false })
+    const observed = runBattle(name, { dispelInstances: false, dispelObservation: true })
     assert.equal('removalObservation' in observed, COUNTS[name], name)
     if (!COUNTS[name]) {
-      assert.deepStrictEqual(observed, base, name)
+      assert.deepStrictEqual(observed, off, name)
       continue
     }
     const counters = observed.removalObservation
     assert.ok(counters.castsWithRemoval > 0 && counters.instances > 0, name)
-    for (const key of ['wins', 'damage', 'seconds', 'series']) assert.deepStrictEqual(observed[key], base[key], `${name} ${key}`)
-    // The whole rest of the object, the trace included, is the shipped object.
-    assert.deepStrictEqual(without(observed, 'removalObservation'), base, name)
-    assert.deepStrictEqual(Object.keys(observed).filter(k => !(k in base)), ['removalObservation'], name)
+    for (const key of ['wins', 'damage', 'seconds', 'series']) assert.deepStrictEqual(observed[key], off[key], `${name} ${key}`)
+    // The whole rest of the object, the trace included, is the explicit-off object.
+    assert.deepStrictEqual(without(observed, 'removalObservation'), off, name)
+    assert.deepStrictEqual(Object.keys(observed).filter(k => !(k in off)), ['removalObservation'], name)
   }
 })
 

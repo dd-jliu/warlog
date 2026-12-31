@@ -10,8 +10,9 @@ import { removesOf, REMOVABLE_BUFF_IDS } from './skillremoves.js'
 // Increment one enabled exactly one clause: DVA's 501755 consuming one 501740 and one 501741 from
 // itself per cast. Increment two (2026-12-31) widens the gate to the whole `enableCandidates` list
 // of the independent replay: its 61 (skill, buff, side) entries on 51 casting skills, one declared
-// id each. The two engine switches (`dispelObservation`, `dispelInstances`) are still off by
-// default, so a caller that passes neither sees the increment-one behaviour byte for byte.
+// id each. The engine switch `dispelInstances` is on by default and only an explicit `false`
+// turns it off, so a caller that passes nothing performs the declared removals; the switch
+// `dispelObservation` stays off unless it is asked for.
 //
 // Source of every clause below: the `enableCandidates` section of `node scripts/removal-replay.mjs`
 // run over the frozen 147-report corpus, as committed on main at aaeecc3, read on 2026-12-31.

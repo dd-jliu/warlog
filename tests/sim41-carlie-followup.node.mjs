@@ -33,6 +33,10 @@ function opening(side=0,ew=30,kind='valid',slot=1){
 }
 const run=(f,version='v4.1',seed=4,reports=[f.r,f.r],options={})=>simulate4WithEngine(...f.p,{...model,seed},1,{engineVersion:version,trace:true,openedReports:reports,...options})
 const events=(r,side)=>r.trace.filter(e=>e.heroId===hero&&e.side===side&&[parent,child].includes(e.skillId))
+// The removal diagnostic of the dispel path is not a cast: it carries no `hits`, so a reader that
+// scans a trace for hits skips it instead of reading `hits` off it.
+const isRemovalDiagnostic=e=>e.modeledTrigger==='removal-instances'
+const firstDeath=o=>o.trace.find(e=>!isRemovalDiagnostic(e)&&e.side===1&&e.hits.some(h=>h.slot===1&&h.hpAfter===0))
 const receipt=r=>r.engineExperiment?.applied?.filter(isCarlieFollowupReceipt)??[]
 for(const side of [0,1])for(const ew of [10,19,20,29,30])test('own tactic precedes existing shot at both clocks, side '+side+' EW'+ew,()=>{
  for(const slot of [1,3,5]){
@@ -64,18 +68,37 @@ for(const s of [0,1])test('opposing tactic cannot activate parentless Carlie; no
 test('actual death before/after first use cannot yield later child; no target cannot yield a child',()=>{
  const f=opening(),foe=f.p[1].heroes[0];foe.id=50020;foe.skills=[{skillId:502005,skillLv:30,slot:1}]
  foe.effects=[{effectId:50015,value:500000}];for(const u of f.p[0].heroes.slice(1))u.hp=1e9
- let before=false,after=false
+ let before=false,after=false,diagnostics=0
  for(const atk of [500000,53000,24000,17000,13000,10000]){
   foe.effects[0].value=atk
   for(let seed=1;seed<=35&&!(before&&after);seed++){
-   const o=run(f,'v4.1',seed),dead=o.trace.find(e=>e.side===1&&e.hits.some(h=>h.slot===1&&h.hpAfter===0))
+   const o=run(f,'v4.1',seed),dead=firstDeath(o)
+   if(o.trace.some(isRemovalDiagnostic))diagnostics++
    if(!dead)continue
    assert.equal(receipt(o).length,1)
    assert.deepEqual(o.trace.slice(o.trace.indexOf(dead)+1).filter(e=>e.side===0&&e.heroId===hero&&[parent,child].includes(e.skillId)),[])
    before||=dead.t<9090;after||=dead.t>9090&&dead.t<18180&&events(o,0).filter(e=>e.skillId===parent).length===1
   }
  }
- assert.ok(before&&after);for(const h of f.p[1].heroes)h.hp=0;assert.deepEqual(run(f).trace,[])
+ assert.ok(before&&after)
+ // The default performs the declared removals, so these traces carry the diagnostic and the
+ // reader above reads them without touching its `hits`.
+ assert.ok(diagnostics>0)
+ for(const h of f.p[1].heroes)h.hp=0;assert.deepEqual(run(f).trace,[])
+})
+test('a removal diagnostic without hits is skipped by the death reader',()=>{
+ const hit=slot=>({slot,damage:5,crit:false,absorbed:0,hpAfter:slot===1?0:9})
+ const cast=(t,slots)=>({t,side:1,slot:1,heroId:50020,skillId:502005,hits:slots.map(hit)})
+ const diagnostic={t:2,side:1,slot:1,heroId:50020,removalSkillId:502005,modeledTrigger:'removal-instances',removed:[501921],instancesAfter:{},effectsAfter:{},hp:[[0],[0]]}
+ // Before the death, between two hits and after it: the reader finds the same death it finds
+ // without the diagnostic, and never reads `hits` off the diagnostic.
+ for(const trace of [[cast(1,[2]),diagnostic,cast(3,[1])],[cast(1,[2]),cast(2,[1]),diagnostic],[diagnostic,cast(3,[1])]]){
+  assert.equal(firstDeath({trace}),trace.find(e=>e.hits&&e.hits.some(h=>h.slot===1&&h.hpAfter===0)))
+ }
+ // With no death among the casts, the reader answers undefined instead of throwing.
+ assert.equal(firstDeath({trace:[cast(1,[2]),diagnostic]}),undefined)
+ assert.equal(isRemovalDiagnostic(diagnostic),true)
+ assert.equal(isRemovalDiagnostic(cast(1,[2])),false)
 })
 for(const kind of ['base-parent','duplicate','wrong-slot','bad-lv','bad-extra','level','rank','wire','duel','awaken','summon','overcap'])test('does not replace legacy schedule with incomplete or conflicting proof: '+kind,()=>{
  for(const side of [0,1]){

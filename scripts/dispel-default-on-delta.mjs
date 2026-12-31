@@ -1,15 +1,19 @@
-// WL-DISPEL-2A: what the two removal (dispel) switches would do if they were on by default.
+// WL-DISPEL-2A: what the removal (dispel) switches do, against the path that has them off.
 //
-// Runs one fixed set of battles three times -- as shipped (neither switch), with
-// `dispelObservation: true` and with `dispelInstances: true` -- and prints, per battle, in which
-// direction and by how much `wins`, `damage` and `seconds` move. With `--tests` it also runs the
-// existing node suite with both switches forced on (scripts/dispel-force-on.mjs, which rewrites
-// the two option reads at load time and never writes src/sim41-core.js) and lists the tests that
-// go red, with the first lines of each failure.
+// `dispelInstances` is on by default since the owner's ruling of 2026-12-31, so this script runs
+// one fixed set of battles in four modes -- with `dispelInstances: false` (the explicit-off
+// control), as shipped (the default), with `dispelObservation: true` and with
+// `dispelInstances: true` -- and prints, per battle, in which direction and by how much `wins`,
+// `damage` and `seconds` move against the explicit-off path. The default row and the explicit
+// `dispelInstances: true` row are the same run. With `--tests` it also runs the existing node
+// suite with both switches forced on (scripts/dispel-force-on.mjs, which rewrites the two option
+// reads at load time and never writes src/sim41-core.js) and lists the tests that go red, with
+// the first lines of each failure.
 //
 // Run:  node scripts/dispel-default-on-delta.mjs                     the table
 //       node scripts/dispel-default-on-delta.mjs --json out.json     the table, and every result object
-//       node scripts/dispel-default-on-delta.mjs --default-only      only the shipped results, JSON on stdout
+//       node scripts/dispel-default-on-delta.mjs --default-only      only the default results, JSON on stdout
+//       node scripts/dispel-default-on-delta.mjs --off-only          only the explicit-off results, JSON on stdout
 //       node scripts/dispel-default-on-delta.mjs --tests             the table, then the forced-on suite
 //       node scripts/dispel-default-on-delta.mjs --tests --tests-json out.json [--tests-tap out.tap]
 //
@@ -32,13 +36,17 @@ const hero = (id, skills) => ({
 const fillers = count => PLAIN_LINEUP.slice(0, count).map(([id, skills]) => hero(id, skills))
 const fixed = () => FIXED_LINEUP.map(([id, skills]) => hero(id, skills))
 
-// The three modes every battle is run in. `default` is what a caller that passes neither switch
-// gets; the two others are the opt-in paths of src/sim41-core.js.
+// The four modes every battle is run in. `off` is the explicit `dispelInstances: false` control,
+// the path the engine took before the default was flipped; `default` is what a caller that passes
+// nothing gets; the two others name the switches of src/sim41-core.js explicitly.
 export const MODES = [
+  ['off', { dispelInstances: false }],
   ['default', {}],
   ['observation', { dispelObservation: true }],
   ['instances', { dispelInstances: true }]
 ]
+// The mode every delta is measured against.
+export const BASELINE_MODE = 'off'
 
 // Carlie (50019) casts 501960 once at 1,144 ms, which puts 501921 (75968 -0.12) on up to five
 // enemy heroes. The other side fields skills whose declared clauses purify 501921 from their own
@@ -92,14 +100,14 @@ export function deltaOf (base, other) {
   }
 }
 
-// Every battle in every mode, with the deltas of the two opt-in modes against the shipped one.
+// Every battle in every mode, with the deltas of the other modes against the explicit-off one.
 export function deltaTable () {
   return Object.keys(BATTLES).map(name => {
     const results = Object.fromEntries(MODES.map(([mode, opts]) => [mode, runBattle(name, opts)]))
     return {
       name,
       results,
-      deltas: Object.fromEntries(MODES.filter(([mode]) => mode !== 'default').map(([mode]) => [mode, deltaOf(results.default, results[mode])])),
+      deltas: Object.fromEntries(MODES.filter(([mode]) => mode !== BASELINE_MODE).map(([mode]) => [mode, deltaOf(results[BASELINE_MODE], results[mode])])),
       tallies: Object.fromEntries(MODES.map(([mode]) => [mode, results[mode].removalObservation ?? null]))
     }
   })
@@ -108,8 +116,8 @@ export function deltaTable () {
 function printTable (table) {
   const pad = (s, n) => String(s).padEnd(n)
   const lpad = (s, n) => String(s).padStart(n)
-  console.log('dispel default-on delta  (runs ' + RUNS + ', model seed ' + REMOVAL_MODEL.seed + ', trace on)')
-  console.log('wins are side0-side1-draws; damage is the side total over its five heroes; a delta is opt-in minus shipped')
+  console.log('dispel delta against the explicit-off path  (runs ' + RUNS + ', model seed ' + REMOVAL_MODEL.seed + ', trace on)')
+  console.log('wins are side0-side1-draws; damage is the side total over its five heroes; a delta is the mode minus off')
   for (const row of table) {
     console.log('')
     console.log('== ' + row.name)
@@ -208,8 +216,9 @@ function main () {
   const args = process.argv.slice(2)
   const flag = name => args.includes(name)
   const value = name => (args.includes(name) ? args[args.indexOf(name) + 1] : null)
-  if (flag('--default-only')) {
-    const out = Object.fromEntries(Object.keys(BATTLES).map(name => [name, runBattle(name)]))
+  if (flag('--default-only') || flag('--off-only')) {
+    const opts = flag('--off-only') ? { dispelInstances: false } : {}
+    const out = Object.fromEntries(Object.keys(BATTLES).map(name => [name, runBattle(name, opts)]))
     process.stdout.write(JSON.stringify(out, null, 2) + '\n')
     return
   }

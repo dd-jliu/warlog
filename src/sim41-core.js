@@ -213,17 +213,18 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const hasTroops = [0, 1].map(j => units[j].some(u => num(u.soldiers) > 0))
   let seconds = 0
 
-  // Buff removal (dispel). Off unless one of the two opt-in options is set, so a plain call keeps
-  // the stock carried-entry shape, the stock live-effects reader, the stock result object and the
-  // stock random sequence. `dispelObservation` counts what a removal would take and mutates
-  // nothing; `dispelInstances` also performs the declared removals and lets a declared stacking
-  // grant hand out instances. Both act only on the hand-written clauses of
+  // Buff removal (dispel). `dispelInstances` is on by default: a plain call performs the declared
+  // removals and lets a declared stacking grant hand out instances, and only an explicit
+  // `opts.dispelInstances === false` turns it off (the owner's ruling of 2026-12-31, which
+  // deliberately ends increment one's promise that a plain call is byte-identical to the engine
+  // before it). `dispelObservation` stays off unless it is asked for; it counts what a removal
+  // would take and mutates nothing. Both act only on the hand-written clauses of
   // src/sim41-removal-declarations.js, which themselves require the generated evidence row.
   // No model field gates this: builtinModel4 declares no `removals`, so reading one would close
   // the gate for every caller. The removal path draws no random number, never reads or writes
   // adamCounterRun, never touches the shield list and deletes by buff id only.
   const removalObservation = opts.dispelObservation === true
-  const removalInstances = opts.dispelInstances === true
+  const removalInstances = opts.dispelInstances !== false
   const removalOn = useBuffs && (removalObservation || removalInstances)
   // The ids whose live instances are summed; null keeps the stock reader exactly as it was.
   const removalAdditiveIds = removalOn ? REMOVAL_STACKING_IDS : null
@@ -412,7 +413,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       const out = new Map()
       for (const [id, buff] of list) {
         if (removalAdditiveIds?.has(id) && Array.isArray(buff.instances)) {
-          // A declared additive id under `dispelInstances`: the live instances are summed, so two
+          // A declared additive id under `dispelInstances` (on unless it is explicitly false): the
+          // live instances are summed, so two
           // live 501740 instances read as 75952 +0.06. Every other id keeps the stock reader
           // below, whatever it carries. An entry whose instances have all run out is dropped
           // exactly as an expired stock entry is.
@@ -672,8 +674,9 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           expiresAt:at+baseBarrier.windowMs,valueBps:baseBarrier.valueBps,recipients}
       }
       if (useBuffs && sk.buffs.length) {
-        // A declared stacking grant under `dispelInstances` hands out instances instead of the
-        // stock single entry. Null in every other case, so the chain below is the stock chain.
+        // A declared stacking grant under `dispelInstances` (on unless it is explicitly false)
+        // hands out instances instead of the stock single entry. Null in every other case, so the
+        // chain below is the stock chain.
         const removalGrant = removalInstances ? removalInstanceGrantOf(sk.id) : null
         // The declared ids the compiled skill actually carries. A declared id it does not carry
         // (501741 has no effect the engine reads, so the stock compiler drops it) is granted by the

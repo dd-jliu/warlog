@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { SIMULATOR_BATTLE_COUNT, simulationDockText, simulationScore, simulatorResultHtml, isSimulatorOpeningClock, simulationRulesEmptyText } from '../src/simulator-result.js'
 
 test('regular dock count and localized labels share one 500-battle batch size',()=>{
@@ -48,5 +49,19 @@ test('unrecognized evidence is not displayed as a first-attack change or as no a
     assert.equal(simulationRulesEmptyText(lang,false,'unchanged'),'unchanged')
     assert.match(simulationRulesEmptyText(lang,true,'unchanged'),p)
     assert.doesNotMatch(simulationRulesEmptyText(lang,true,'unchanged'),/opening attack|首攻|ersten Angriff/i)
+  }
+})
+
+test('the default-on buff removal is not listed among the experimental rules',()=>{
+  // The rule notes are built from engine receipts only and the removal path emits none, so no
+  // builder describes it. A builder that adds it to the experimental list fails here.
+  const notes=readFileSync(new URL('../src/simulator-rule-notes.js',import.meta.url),'utf8')
+  assert.doesNotMatch(notes,/removal|dispel/i)
+  const result={wins:[225,250,25],seconds:42.5,modelId:'<fit-model>',seed:1397,schedule:[[],[]],statsHtml:'',
+    removalObservation:{castsWithRemoval:30,instances:60,instancesById:{501740:30,501741:30}}}
+  for(const lang of ['zh','en','de']){
+    const html=simulatorResultHtml(result,lang)
+    assert.match(html,/data-sim-experimental-notes hidden/)
+    assert.doesNotMatch(html,/removal|dispel|移除|驱散|Entfernung/i)
   }
 })

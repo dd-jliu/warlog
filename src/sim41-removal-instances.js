@@ -3,8 +3,8 @@
 // The engine's carried entry is one buff id -> { until, effects }. An entry may also carry
 // `instances: [{ until, effects }]`; absent means today's single instance. Nothing in this module
 // runs unless the caller has already decided the id is declared (see
-// src/sim41-removal-declarations.js) and the `dispelInstances` option is on, so an undeclared id
-// keeps the stock entry shape and the stock reader.
+// src/sim41-removal-declarations.js) and `dispelInstances` is not explicitly false (it is on by
+// default), so an undeclared id keeps the stock entry shape and the stock reader.
 //
 // Every function here takes `at` and refuses an instance whose `until <= at`. The wire never
 // removes an expired instance (0 of 4,811 corpus rows), and the skill dict's lifetimes are

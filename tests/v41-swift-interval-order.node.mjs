@@ -121,8 +121,16 @@ function checkedNativeCore(source) {
   // 77dcd4f99791748ce934bf84b6a3826ff6ded5b27b2ad8910680954f3091df6b to the core with the
   // condition. The pin only proves the source; the behaviour is proved by
   // tests/sim41-removal-event-gate.node.mjs.
+  // WL-DISPEL-2A-DEFAULT-ON (owner ruling 2026-12-31) makes `dispelInstances` default on: the read
+  // becomes `opts.dispelInstances !== false`, so only an explicit false turns the removal path
+  // off, and the comment above it says so. This fixture passes no removal option and compiles no
+  // declared clause, so no clause runs: its clock, payments, shield ledger, draws and transform
+  // anchors are unchanged, and the pin moves from
+  // 85b741aa66d31d5fb67cafb1c6e4112e270c1b1b3c408e3eb7bd3522dbb32670 to the core with the
+  // default. The pin only proves the source; the behaviour is proved by
+  // tests/sim41-removal-event-gate.node.mjs and tests/sim41-removal-declarations.node.mjs.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '85b741aa66d31d5fb67cafb1c6e4112e270c1b1b3c408e3eb7bd3522dbb32670','native core drift; review fixture transform before running')
+    'd41eba04c7ec614ac7d2189e6a1d75482795a588d669e799dea3f54368824d82','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)
