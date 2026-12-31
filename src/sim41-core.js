@@ -148,6 +148,9 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const useShields = m.shields !== 0
   const useDrone = m.drone !== 0
   const droneNote = droneReceipt([a, b], opts.droneInputNote && useDrone)
+  // The moment a drone skill has to reach before its damage is released, so that a channel the
+  // log shows opening on the drone's second tick cannot open on its first. Off unless asked for.
+  const firstDamageGate = Number(opts.droneFirstDamageGate) > 0 ? Number(opts.droneFirstDamageGate) : 0
   // The same chip receipt as the V4 core: display evidence, read before any fight runs.
   const chipNote = chipReceipt([a, b], opts.chipInputNote === true,
     units.map(s => s.filter(u => u.slot === 7).flatMap(u => (u.skills || []).map(x => x.id))))
@@ -639,7 +642,9 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       let removalEnemyTargets = null
       // A hero hits whenever its skill has a ratio; the drone only when the model lets it and the
       // record carries an attack for it, so a record without one fights exactly as it did before.
-      if ((ak < heroes[aj] || (useDrone && me.attack > 0)) && sk.ratio > 0 && sk.enemyCount > 0 && live.length) {
+      // The gate holds a drone's damage back to its own first logged tick; a hero is never held.
+      const gated = firstDamageGate > 0 && ak >= heroes[aj] && at < firstDamageGate
+      if (!gated && (ak < heroes[aj] || (useDrone && me.attack > 0)) && sk.ratio > 0 && sk.enemyCount > 0 && live.length) {
         const ctx = { alive: heroLive.map(k => k + 1), attack: {}, hp: {} }
         for (const k of heroLive) {
           ctx.attack[k + 1] = units[foeSide][k].attack
