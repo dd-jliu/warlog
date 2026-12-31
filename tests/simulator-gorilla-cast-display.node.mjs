@@ -11,7 +11,9 @@
 // side j landed, summed over the runs and divided by their number - the same `dmg` the support
 // accumulator takes, so a part of a hit a shield took counts, as it does there. The trace keeps
 // the first run only, so with one run it is the whole fight and the identity is exact; with more
-// runs the result is the mean of the same sum. Counter hits are not part of this definition.
+// runs the result is the mean of the same sum. Since Step 3 (ruling A of 2026-12-31) the Gorilla's
+// counter hits count as well: the row is everything the Gorilla dealt, and the counter receipt
+// keeps that part apart.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -122,15 +124,45 @@ test('the switch on registers the measured table and reports damageGorilla, whic
       // This fixture has no drone, so the support accumulator carries the same hits and nothing else.
       assert.equal(one.damageSupport[side], one.damageGorilla[side], key + ' damageSupport')
       assert.ok(r.damageGorilla[side] > 0 && r.damageGorilla[side] <= r.damageSupport[side], key + ' over the runs')
-      // The counter opt-in the switch carries is a no-op in the engine as it stands at cf81689.
-      // This is the one assertion that moves when an engine starts reading it.
-      assert.equal(JSON.stringify(run(pair, engine, opts)), JSON.stringify(r), key + ' gorillaCounter')
       // The damage table shows the number in the Gorilla's row, where it showed the unknown dash.
       const html = simStats(named(pair), r)
       const name = (side ? 'Right' : 'Left') + ' Gorilla'
       assert.deepEqual(values(html, side ? 'b' : 'a', name), [short(r.damageGorilla[side]), short(r.takenSupport[side])], key + ' row')
       assert.doesNotMatch(html, new RegExp('title="' + name + '">\\s*<div class=gs-face>[^]*?<b>—</b>'), key + ' row still unknown')
     }
+  }
+})
+
+test('the switch carries the counter opt-in: the Gorilla row is casts and counters together, and the receipt keeps the counter part', () => {
+  const { opts, reason } = resolveGorillaCast(true)
+  assert.equal(reason, null)
+  assert.equal(opts.gorillaCounter, true)
+  const cast = { gorillaCast: opts.gorillaCast, gorillaRatios: opts.gorillaRatios }
+  for (const pair of pairs) {
+    const side = sideOf(pair)
+    // V4 has no counter mechanism, so there the option leaves the cast arm exactly where it was.
+    assert.equal(JSON.stringify(run(pair, 'v4', opts)), JSON.stringify(run(pair, 'v4', cast)), pair.name + '/v4')
+    // V4.1, one run: the trace is the whole fight. Every slot-6 hit of the Gorilla's side is in
+    // the row, and what the casts do not account for is what the receipt calls counter damage.
+    const one = run(pair, 'v4.1', opts, 1)
+    const isCounter = e => e.modeledTrigger === 'gorilla-riot-counter'
+    const all = one.trace.filter(e => e.slot === 6 && e.side === side).flatMap(e => e.hits)
+    const casts = one.trace.filter(e => e.slot === 6 && e.side === side && !isCounter(e)).flatMap(e => e.hits)
+    const counters = one.trace.filter(e => e.slot === 6 && e.side === side && isCounter(e)).flatMap(e => e.hits)
+    assert.ok(counters.length > 0, pair.name + ' no counter on the trace')
+    assert.equal(one.damageGorilla[side], sum(all, h => h.damage), pair.name + ' damageGorilla, casts and counters')
+    assert.equal(one.damageGorilla[1 - side], 0, pair.name + ' the side without a Gorilla')
+    const receipt = one.engineRules.gorillaCounter
+    closeTo(one.damageGorilla[side] - sum(casts, h => h.damage), receipt.counterDamageBySide[side], pair.name + ' counter part')
+    closeTo(sum(counters, h => h.damage), receipt.counterDamageBySide[side], pair.name + ' counter hits against the receipt')
+    assert.equal(receipt.counterHitsBySide[side], counters.length, pair.name + ' counter hit count')
+    // Five runs: the row is a mean and the receipt a total, so the receipt's part is never more
+    // than what the row sums to.
+    const five = run(pair, 'v4.1', opts)
+    assert.ok(five.damageGorilla[side] * runs >= five.engineRules.gorillaCounter.counterDamageBySide[side], pair.name + ' counter part exceeds the row')
+    // The damage table shows the total.
+    const name = (side ? 'Right' : 'Left') + ' Gorilla'
+    assert.deepEqual(values(simStats(named(pair), five), side ? 'b' : 'a', name), [short(five.damageGorilla[side]), short(five.takenSupport[side])], pair.name + ' row')
   }
 })
 

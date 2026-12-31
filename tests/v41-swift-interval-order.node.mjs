@@ -140,21 +140,38 @@ function checkedNativeCore(source) {
   // proved by tests/sim41-gorilla-riot-cast-step1.node.mjs, which pins the whole result of both
   // engines by hash against the engine as it is at 7761696 with the seam absent, so a core that
   // matches a hash but changed what it pays would fail there rather than pass on the hash.
-  // WL-GORILLA-DISPLAY adds the additive `result.damageGorilla` accumulator: one imported
-  // predicate, one tally that is null unless `opts.gorillaCast === true` with a registered ratio,
-  // one branch beside the support tally in the ordinary hit path, and one conditional result key.
-  // This fixture carries no Gorilla and passes neither option, so the tally stays null, the branch
-  // and the key never run, and its clock, payments, shield ledger, draws and transform anchors
-  // are unchanged: the pin moves from
-  // 772a5c874de168939b5dda557f836348fa796ede34f4d4f5dc0a7f1e61ce6d40 to the core with the
-  // accumulator. The pin only proves the source; the behaviour is proved by
-  // tests/sim41-gorilla-riot-cast-step1.node.mjs and
-  // tests/sim41-gorilla-riot-cast-step2.node.mjs, which pin the whole result of both engines by
-  // hash for every off arm against the engine as it was before the Gorilla seam existed, and by
-  // tests/simulator-gorilla-cast-display.node.mjs, which pins the on arm's Gorilla damage against
-  // the slot-6 hits on the trace.
+  // WL-GORILLA-STEP3 adds the Gorilla's counter as a second strict opt-in on top of that seam:
+  // one import, the gate and the per-responder rows before the run loop, a per-run own-cast count
+  // and pending list, a recorder call in the hit loop, a recorder and a settle beside the Adam
+  // ones, an own-cast count and a settle hook beside the Adam settle hook, and an engineRules
+  // receipt. It is armed only when opts.gorillaCounter === true AND opts.gorillaCast === true AND a
+  // registered ratio map, and only for a Gorilla whose compiled Riot Shot rows give it a
+  // normal-attack row. This Swift/Lucius fixture passes no such option and carries no Gorilla at
+  // all, so none of the added code runs: its clock, payments, shield ledger, draws and transform
+  // anchors are unchanged, and the pin moves from
+  // 772a5c874de168939b5dda557f836348fa796ede34f4d4f5dc0a7f1e61ce6d40 (the core as WL-GORILLA-STEP2
+  // left it) to the core with the mechanism. Every insertion sits outside the source-text anchors
+  // the detached observers in tests/ and scripts/ rely on, and the Adam counter's own lines are
+  // untouched. The pin only proves the source; the behaviour is proved by
+  // tests/sim41-gorilla-riot-cast-step3.node.mjs, which replays the counter off the trace and pins
+  // the whole result of the counter arm by hash, and by the Step 1 and Step 2 files, which still
+  // pin every arm that existed before it.
+  // WL-GORILLA-DISPLAY adds the additive `result.damageGorilla` accumulator on top of that: one
+  // imported predicate, one tally that is null unless `opts.gorillaCast === true` with a registered
+  // ratio, one branch beside the support tally in the ordinary hit path, one beside the Gorilla
+  // counter's tally (ruling A of 2026-12-31: a counter hit is the Gorilla's damage as much as a
+  // cast is), and one conditional result key. This fixture carries no Gorilla and passes neither
+  // option, so the tally stays null, the branches and the key never run, and its clock, payments,
+  // shield ledger, draws and transform anchors are unchanged: the pin moves from
+  // 3eca9dac8f5a80153da44a0dbf38e13e4ee3e83dc10ea01ec1bc9f50272e7207 (the core as WL-GORILLA-STEP3
+  // left it) to the core with the accumulator. The pin only proves the source; the behaviour is
+  // proved by tests/sim41-gorilla-riot-cast-step1.node.mjs,
+  // tests/sim41-gorilla-riot-cast-step2.node.mjs and tests/sim41-gorilla-riot-cast-step3.node.mjs,
+  // which pin the whole result of both engines by hash for every off arm against the engine as it
+  // was before the Gorilla seam existed, and by tests/simulator-gorilla-cast-display.node.mjs,
+  // which pins the Gorilla's damage against the slot-6 hits on the trace.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '6a2df32100fd1f42a696bec69b940a7e627e53ba738d78018d13f8ec443c2585','native core drift; review fixture transform before running')
+    '2857890f788647ec2ba8bba0a5607b88333939d80373924d53330e5935f49e4c','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

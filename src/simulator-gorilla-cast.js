@@ -3,8 +3,9 @@
 // and the engine options the switch stands for are then nothing at all rather than a flag set to
 // false. On, the measured table goes through the projection first: only a registration
 // (`reason === null`) reaches the engine, and a refusal leaves the engine options untouched and
-// names its reason on the page instead. The switch also carries the counter opt-in, which the
-// engine does not read until that step lands.
+// names its reason on the page instead. The switch also carries the counter opt-in (Step 3): one
+// control means the Gorilla fights, so the two options travel together. The engine still reads
+// each strictly, and a caller that passes one without the other gets nothing new.
 import { GORILLA_RIOT_CAST_RATIOS, REASON, projectGorillaRiotCastRatios } from './sim41-gorilla-riot-cast.js'
 
 const copy = {
