@@ -90,8 +90,8 @@ test('known rows: DVA 5017550, Lucius 5021550 and 5021450', () => {
   const dva = removesOfEffectId(5017550)
   // DVA's own pair, always removed together from the caster, and Murphy's two charges from the
   // hit target. The table also records the sporadic 501921 team cleanse (3 self and 12 ally rows
-  // on this effect row); increment two's clause declares it, because the replay's
-  // enableCandidates list has the pair. The charges stay undeclared.
+  // on this effect row); increment two's clause declares it for `own`, the side the replay's
+  // enableCandidates entry names. The charges stay undeclared.
   for (const id of [501740, 501741]) assert.ok(dva.self.includes(id), `5017550 self must include ${id}`)
   assert.deepStrictEqual(dva.enemy, [500640, 500641])
   assert.deepStrictEqual(dva.self.filter(id => id !== 501921), [501740, 501741])
@@ -141,9 +141,15 @@ test('the declaration gate enables the replay enableCandidates clauses and every
     }
     // The enemy side is the replay's ASSUMPTION zone (500640 / 500641) and is not declared at all.
     assert.deepStrictEqual(clause.enemy, [])
+    // One declared id per replay entry, in the relation the entry names.
+    assert.equal(clause.self.length + clause.own.length, clause.evidence.length, String(clause.skillId))
+    for (const record of clause.evidence) {
+      const declaredIn = clause.self.includes(record.id) ? 'self' : clause.own.includes(record.id) ? 'ally' : 'enemy'
+      assert.equal(declaredIn, record.side, `skill ${clause.skillId} buff ${record.id}`)
+    }
   }
   const dva = declaredRemovalClauseOf(501755)
-  assert.deepStrictEqual({ ...dva }, { effectId: 5017550, skillId: 501755, self: [501740, 501741, 501921], own: [501921], enemy: [] })
+  assert.deepStrictEqual({ ...dva }, { effectId: 5017550, skillId: 501755, self: [501740, 501741], own: [501921], enemy: [] })
   // Every skill whose evidence is outside the enableCandidates list stays switched off: the
   // enemy-only rows of the ASSUMPTION zone, the 1-2 row pairs, the blacklisted 724045, and
   // skills without any removal row.

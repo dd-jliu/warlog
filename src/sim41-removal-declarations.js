@@ -9,24 +9,28 @@ import { removesOf, REMOVABLE_BUFF_IDS } from './skillremoves.js'
 //
 // Increment one enabled exactly one clause: DVA's 501755 consuming one 501740 and one 501741 from
 // itself per cast. Increment two (2026-12-31) widens the gate to the whole `enableCandidates` list
-// of the independent replay: 61 (skill, buff) pairs on 51 casting skills, 93 declared
-// (skill, buff, relation) ids. The two engine switches (`dispelObservation`, `dispelInstances`)
-// are still off by default, so a caller that passes neither sees the increment-one behaviour
-// byte for byte.
+// of the independent replay: its 61 (skill, buff, side) entries on 51 casting skills, one declared
+// id each. The two engine switches (`dispelObservation`, `dispelInstances`) are still off by
+// default, so a caller that passes neither sees the increment-one behaviour byte for byte.
 //
 // Source of every clause below: the `enableCandidates` section of `node scripts/removal-replay.mjs`
 // run over the frozen 147-report corpus, as committed on main at aaeecc3, read on 2026-12-31.
-// `source` names it per clause. `evidence` is the replay's own record for the pair, one line per
-// pair: `level` (strong = 10 rows or more across 3 reports or more; moderate = 3 rows or more),
-// `rows`, `reports`, `singleSideEvidence`, `casterSides` ([rows cast by report side 0, rows cast by
-// report side 1]) and the replay cross-tab's split of `rows` into `selfRows` and `allyRows`.
+// `source` names it per clause. `evidence` is the replay's own entry, one line per entry: `id`,
+// `side` and `purpose` as the replay prints them, `level` (strong = 10 rows or more across 3
+// reports or more; moderate = 3 rows or more), `rows`, `reports`, `singleSideEvidence` and
+// `casterSides` ([rows cast by report side 0, rows cast by report side 1]).
 //
-// What is declared:
+// What is declared: exactly the replay's 61 entries, each for the side its entry names (`self` to
+// `self`, `ally` to `own`):
 //  - own-side purification: 501820 / 501821 / 501921 removed from the caster (`self`) or from
 //    another unit of the caster's side (`own`);
 //  - DVA's own stack consumption: 501740 / 501741 removed from the caster.
 // What is not declared:
-//  - `singleSideEvidence` pairs (25 of the 61) are declared like the rest, and flagged: every row
+//  - The other own-side relation of a pair. The replay lists one entry per (skill, buff), with
+//    `side` the majority relation, and its cross-tab has rows on the other own-side relation for
+//    32 of the 61 pairs (500645 / 501921: 8 ally rows and 2 self rows, for one). Those rows are
+//    not declared: the whitelist entry names one side.
+//  - `singleSideEvidence` entries (25 of the 61) are declared like the rest, and flagged: every row
 //    was cast by one report side only. The relation is relative to the caster, so this is not
 //    "one team's ability"; it says the corpus never showed the other side fielding that skill.
 //  - The enemy side (500640 / 500641 removed from a unit of the other side, the replay's
@@ -48,10 +52,6 @@ import { removesOf, REMOVABLE_BUFF_IDS } from './skillremoves.js'
 // wire on 2,419 of the 2,567 own-side casts and over-cleanses on 148 (145 of them with two or more
 // hero carriers). A per-skill target rule would need a change in src/sim41-core.js, which this
 // increment does not touch.
-//
-// ASSUMPTION (both relations): 32 of the 61 pairs were seen removing the same buff from the caster
-// and from an ally. The replay's `side` is the majority relation; a clause declares both relations
-// where the cross-tab has rows for both and the generated table lists the id under both.
 
 // Where the clauses come from, repeated by every clause's `source`.
 export const REMOVAL_CLAUSE_SOURCE = 'scripts/removal-replay.mjs enableCandidates @ aaeecc3, 2026-12-31'
@@ -63,24 +63,24 @@ export const REMOVAL_CLAUSES = [
     effectId: 5006450,
     skillId: 500645,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"moderate","rows":10,"reports":2,"singleSideEvidence":true,"casterSides":[10,0],"selfRows":2,"allyRows":8}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":10,"reports":2,"singleSideEvidence":true,"casterSides":[10,0]}
     ]
   },
   {
     effectId: 5006550,
     skillId: 500655,
     enabled: true,
-    self: [501821],
+    self: [],
     own: [501821],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501821,"level":"strong","rows":101,"reports":26,"singleSideEvidence":false,"casterSides":[42,59],"selfRows":25,"allyRows":76}
+      {"id":501821,"side":"ally","purpose":"own-purify","level":"strong","rows":101,"reports":26,"singleSideEvidence":false,"casterSides":[42,59]}
     ]
   },
   {
@@ -92,129 +92,129 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"strong","rows":12,"reports":9,"singleSideEvidence":false,"casterSides":[1,11],"selfRows":0,"allyRows":12}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"strong","rows":12,"reports":9,"singleSideEvidence":false,"casterSides":[1,11]}
     ]
   },
   {
     effectId: 5006620,
     skillId: 500662,
     enabled: true,
-    self: [501820],
+    self: [],
     own: [501820],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":6,"reports":3,"singleSideEvidence":false,"casterSides":[3,3],"selfRows":1,"allyRows":5}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"moderate","rows":6,"reports":3,"singleSideEvidence":false,"casterSides":[3,3]}
     ]
   },
   {
     effectId: 5007100,
     skillId: 500755,
     enabled: true,
-    self: [501821],
+    self: [],
     own: [501821],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
-    note: "The 13 rows of 501821 are split over two exclusive-weapon effect rows: 5007150 (9 ally rows) and 5007100 (1 ally row and 3 self rows). The clause names 5007100, the row that carries both relations; the accessor merges both rows for this skill.",
+    note: "The 13 rows of 501821 are split over two exclusive-weapon effect rows: 5007150 (9 ally rows) and 5007100 (1 ally row and 3 self rows). The entry side is ally; the clause names 5007100, and the accessor merges both rows for this skill.",
     evidence: [
-      {"id":501821,"level":"strong","rows":13,"reports":5,"singleSideEvidence":false,"casterSides":[1,12],"selfRows":3,"allyRows":10}
+      {"id":501821,"side":"ally","purpose":"own-purify","level":"strong","rows":13,"reports":5,"singleSideEvidence":false,"casterSides":[1,12]}
     ]
   },
   {
     effectId: 5008450,
     skillId: 500845,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"moderate","rows":10,"reports":2,"singleSideEvidence":false,"casterSides":[5,5],"selfRows":2,"allyRows":8}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":10,"reports":2,"singleSideEvidence":false,"casterSides":[5,5]}
     ]
   },
   {
     effectId: 5008550,
     skillId: 500855,
     enabled: true,
-    self: [501820],
+    self: [],
     own: [501820],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"strong","rows":36,"reports":21,"singleSideEvidence":false,"casterSides":[19,17],"selfRows":1,"allyRows":35}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"strong","rows":36,"reports":21,"singleSideEvidence":false,"casterSides":[19,17]}
     ]
   },
   {
     effectId: 5009450,
     skillId: 500945,
     enabled: true,
-    self: [501820, 501921],
+    self: [501820],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"strong","rows":21,"reports":14,"singleSideEvidence":false,"casterSides":[6,15],"selfRows":21,"allyRows":0},
-      {"id":501921,"level":"moderate","rows":9,"reports":2,"singleSideEvidence":false,"casterSides":[5,4],"selfRows":2,"allyRows":7}
+      {"id":501820,"side":"self","purpose":"own-purify","level":"strong","rows":21,"reports":14,"singleSideEvidence":false,"casterSides":[6,15]},
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":9,"reports":2,"singleSideEvidence":false,"casterSides":[5,4]}
     ]
   },
   {
     effectId: 5009550,
     skillId: 500955,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"strong","rows":16,"reports":3,"singleSideEvidence":true,"casterSides":[16,0],"selfRows":3,"allyRows":13}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"strong","rows":16,"reports":3,"singleSideEvidence":true,"casterSides":[16,0]}
     ]
   },
   {
     effectId: 5010050,
     skillId: 501005,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"moderate","rows":5,"reports":1,"singleSideEvidence":true,"casterSides":[5,0],"selfRows":1,"allyRows":4}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":5,"reports":1,"singleSideEvidence":true,"casterSides":[5,0]}
     ]
   },
   {
     effectId: 5013750,
     skillId: 501375,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"moderate","rows":6,"reports":1,"singleSideEvidence":true,"casterSides":[6,0],"selfRows":1,"allyRows":5}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":6,"reports":1,"singleSideEvidence":true,"casterSides":[6,0]}
     ]
   },
   {
     effectId: 5014150,
     skillId: 501415,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"moderate","rows":6,"reports":1,"singleSideEvidence":true,"casterSides":[6,0],"selfRows":1,"allyRows":5}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":6,"reports":1,"singleSideEvidence":true,"casterSides":[6,0]}
     ]
   },
   {
     effectId: 5015450,
     skillId: 501545,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"strong","rows":31,"reports":6,"singleSideEvidence":false,"casterSides":[10,21],"selfRows":6,"allyRows":25}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"strong","rows":31,"reports":6,"singleSideEvidence":false,"casterSides":[10,21]}
     ]
   },
   {
@@ -226,146 +226,146 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501821,"level":"moderate","rows":9,"reports":7,"singleSideEvidence":false,"casterSides":[1,8],"selfRows":9,"allyRows":0}
+      {"id":501821,"side":"self","purpose":"own-purify","level":"moderate","rows":9,"reports":7,"singleSideEvidence":false,"casterSides":[1,8]}
     ]
   },
   {
     effectId: 5016450,
     skillId: 501645,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"moderate","rows":12,"reports":2,"singleSideEvidence":true,"casterSides":[12,0],"selfRows":2,"allyRows":10}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":12,"reports":2,"singleSideEvidence":true,"casterSides":[12,0]}
     ]
   },
   {
     effectId: 5017550,
     skillId: 501755,
     enabled: true,
-    self: [501740, 501741, 501921],
+    self: [501740, 501741],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
-    note: "DVA 501755. Self half: the wire shows one 501740 and one 501741 removed from the caster on 965 of 1,021 casts, always together (docs/V41-REMOVAL-CENSUS.md). The 501921 cleanse (12 ally rows and 3 self rows on effect row 5017550) is declared as the replay's enableCandidates list has it. The enemy half (500640/500641, 59 and 30 rows) is NOT declared: see the ASSUMPTION note above.",
+    note: "DVA 501755. The self half: the wire shows one 501740 and one 501741 removed from the caster on 965 of 1,021 casts, always together (docs/V41-REMOVAL-CENSUS.md). The 501921 cleanse is declared for `own`, the side the replay entry names (ally, 15 rows). The enemy half (500640/500641, 59 and 30 rows) is NOT declared: see the ASSUMPTION note above.",
     evidence: [
-      {"id":501740,"level":"strong","rows":965,"reports":87,"singleSideEvidence":false,"casterSides":[534,431],"selfRows":965,"allyRows":0},
-      {"id":501741,"level":"strong","rows":965,"reports":87,"singleSideEvidence":false,"casterSides":[534,431],"selfRows":965,"allyRows":0},
-      {"id":501921,"level":"strong","rows":15,"reports":3,"singleSideEvidence":true,"casterSides":[0,15],"selfRows":3,"allyRows":12}
+      {"id":501740,"side":"self","purpose":"dva-consume","level":"strong","rows":965,"reports":87,"singleSideEvidence":false,"casterSides":[534,431]},
+      {"id":501741,"side":"self","purpose":"dva-consume","level":"strong","rows":965,"reports":87,"singleSideEvidence":false,"casterSides":[534,431]},
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"strong","rows":15,"reports":3,"singleSideEvidence":true,"casterSides":[0,15]}
     ]
   },
   {
     effectId: 5017650,
     skillId: 501765,
     enabled: true,
-    self: [501820, 501821, 501921],
+    self: [501820, 501821],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":3,"reports":3,"singleSideEvidence":false,"casterSides":[2,1],"selfRows":3,"allyRows":0},
-      {"id":501821,"level":"strong","rows":30,"reports":12,"singleSideEvidence":false,"casterSides":[18,12],"selfRows":30,"allyRows":0},
-      {"id":501921,"level":"moderate","rows":6,"reports":1,"singleSideEvidence":true,"casterSides":[6,0],"selfRows":1,"allyRows":5}
+      {"id":501820,"side":"self","purpose":"own-purify","level":"moderate","rows":3,"reports":3,"singleSideEvidence":false,"casterSides":[2,1]},
+      {"id":501821,"side":"self","purpose":"own-purify","level":"strong","rows":30,"reports":12,"singleSideEvidence":false,"casterSides":[18,12]},
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":6,"reports":1,"singleSideEvidence":true,"casterSides":[6,0]}
     ]
   },
   {
     effectId: 5018450,
     skillId: 501845,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"strong","rows":14,"reports":3,"singleSideEvidence":false,"casterSides":[5,9],"selfRows":3,"allyRows":11}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"strong","rows":14,"reports":3,"singleSideEvidence":false,"casterSides":[5,9]}
     ]
   },
   {
     effectId: 5018550,
     skillId: 501855,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"moderate","rows":5,"reports":1,"singleSideEvidence":true,"casterSides":[5,0],"selfRows":1,"allyRows":4}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":5,"reports":1,"singleSideEvidence":true,"casterSides":[5,0]}
     ]
   },
   {
     effectId: 5019050,
     skillId: 501905,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"moderate","rows":5,"reports":1,"singleSideEvidence":true,"casterSides":[0,5],"selfRows":1,"allyRows":4}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":5,"reports":1,"singleSideEvidence":true,"casterSides":[0,5]}
     ]
   },
   {
     effectId: 5020050,
     skillId: 502005,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"moderate","rows":11,"reports":2,"singleSideEvidence":true,"casterSides":[11,0],"selfRows":2,"allyRows":9}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":11,"reports":2,"singleSideEvidence":true,"casterSides":[11,0]}
     ]
   },
   {
     effectId: 5020150,
     skillId: 502015,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"moderate","rows":10,"reports":2,"singleSideEvidence":false,"casterSides":[5,5],"selfRows":2,"allyRows":8}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":10,"reports":2,"singleSideEvidence":false,"casterSides":[5,5]}
     ]
   },
   {
     effectId: 5021450,
     skillId: 502145,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"moderate","rows":11,"reports":2,"singleSideEvidence":true,"casterSides":[11,0],"selfRows":2,"allyRows":9}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":11,"reports":2,"singleSideEvidence":true,"casterSides":[11,0]}
     ]
   },
   {
     effectId: 5021550,
     skillId: 502155,
     enabled: true,
-    self: [501820, 501821],
+    self: [],
     own: [501820, 501821],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"strong","rows":10,"reports":8,"singleSideEvidence":false,"casterSides":[6,4],"selfRows":3,"allyRows":7},
-      {"id":501821,"level":"strong","rows":322,"reports":43,"singleSideEvidence":false,"casterSides":[137,185],"selfRows":89,"allyRows":233}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"strong","rows":10,"reports":8,"singleSideEvidence":false,"casterSides":[6,4]},
+      {"id":501821,"side":"ally","purpose":"own-purify","level":"strong","rows":322,"reports":43,"singleSideEvidence":false,"casterSides":[137,185]}
     ]
   },
   {
     effectId: 5021650,
     skillId: 502165,
     enabled: true,
-    self: [501820, 501821],
+    self: [501820],
     own: [501821],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":3,"reports":3,"singleSideEvidence":false,"casterSides":[2,1],"selfRows":3,"allyRows":0},
-      {"id":501821,"level":"strong","rows":33,"reports":8,"singleSideEvidence":false,"casterSides":[27,6],"selfRows":5,"allyRows":28}
+      {"id":501820,"side":"self","purpose":"own-purify","level":"moderate","rows":3,"reports":3,"singleSideEvidence":false,"casterSides":[2,1]},
+      {"id":501821,"side":"ally","purpose":"own-purify","level":"strong","rows":33,"reports":8,"singleSideEvidence":false,"casterSides":[27,6]}
     ]
   },
   {
@@ -378,68 +378,68 @@ export const REMOVAL_CLAUSES = [
     source: REMOVAL_CLAUSE_SOURCE,
     note: "The 5 rows of 501820 are logged under the exclusive-weapon effect row 5021452; 502190 x 10 has no removal row of its own.",
     evidence: [
-      {"id":501820,"level":"moderate","rows":5,"reports":2,"singleSideEvidence":false,"casterSides":[4,1],"selfRows":5,"allyRows":0}
+      {"id":501820,"side":"self","purpose":"own-purify","level":"moderate","rows":5,"reports":2,"singleSideEvidence":false,"casterSides":[4,1]}
     ]
   },
   {
     effectId: 5022450,
     skillId: 502245,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"moderate","rows":6,"reports":1,"singleSideEvidence":true,"casterSides":[6,0],"selfRows":1,"allyRows":5}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":6,"reports":1,"singleSideEvidence":true,"casterSides":[6,0]}
     ]
   },
   {
     effectId: 5022550,
     skillId: 502255,
     enabled: true,
-    self: [501820, 501821],
+    self: [],
     own: [501820, 501821],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":8,"reports":6,"singleSideEvidence":true,"casterSides":[0,8],"selfRows":2,"allyRows":6},
-      {"id":501821,"level":"strong","rows":103,"reports":29,"singleSideEvidence":false,"casterSides":[30,73],"selfRows":31,"allyRows":72}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"moderate","rows":8,"reports":6,"singleSideEvidence":true,"casterSides":[0,8]},
+      {"id":501821,"side":"ally","purpose":"own-purify","level":"strong","rows":103,"reports":29,"singleSideEvidence":false,"casterSides":[30,73]}
     ]
   },
   {
     effectId: 5026050,
     skillId: 502605,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"strong","rows":21,"reports":4,"singleSideEvidence":true,"casterSides":[0,21],"selfRows":4,"allyRows":17}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"strong","rows":21,"reports":4,"singleSideEvidence":true,"casterSides":[0,21]}
     ]
   },
   {
     effectId: 5026150,
     skillId: 502615,
     enabled: true,
-    self: [501821],
+    self: [],
     own: [501821],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501821,"level":"strong","rows":10,"reports":7,"singleSideEvidence":false,"casterSides":[1,9],"selfRows":3,"allyRows":7}
+      {"id":501821,"side":"ally","purpose":"own-purify","level":"strong","rows":10,"reports":7,"singleSideEvidence":false,"casterSides":[1,9]}
     ]
   },
   {
     effectId: 5027050,
     skillId: 502705,
     enabled: true,
-    self: [501921],
+    self: [],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501921,"level":"moderate","rows":12,"reports":2,"singleSideEvidence":true,"casterSides":[12,0],"selfRows":2,"allyRows":10}
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":12,"reports":2,"singleSideEvidence":true,"casterSides":[12,0]}
     ]
   },
   {
@@ -447,11 +447,11 @@ export const REMOVAL_CLAUSES = [
     skillId: 502715,
     enabled: true,
     self: [501821],
-    own: [501821],
+    own: [],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501821,"level":"strong","rows":24,"reports":8,"singleSideEvidence":false,"casterSides":[15,9],"selfRows":12,"allyRows":12}
+      {"id":501821,"side":"self","purpose":"own-purify","level":"strong","rows":24,"reports":8,"singleSideEvidence":false,"casterSides":[15,9]}
     ]
   },
   {
@@ -463,7 +463,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501821,"level":"moderate","rows":5,"reports":2,"singleSideEvidence":true,"casterSides":[0,5],"selfRows":0,"allyRows":5}
+      {"id":501821,"side":"ally","purpose":"own-purify","level":"moderate","rows":5,"reports":2,"singleSideEvidence":true,"casterSides":[0,5]}
     ]
   },
   {
@@ -475,7 +475,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501821,"level":"moderate","rows":5,"reports":2,"singleSideEvidence":false,"casterSides":[3,2],"selfRows":0,"allyRows":5}
+      {"id":501821,"side":"ally","purpose":"own-purify","level":"moderate","rows":5,"reports":2,"singleSideEvidence":false,"casterSides":[3,2]}
     ]
   },
   {
@@ -487,7 +487,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":3,"reports":3,"singleSideEvidence":false,"casterSides":[2,1],"selfRows":0,"allyRows":3}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"moderate","rows":3,"reports":3,"singleSideEvidence":false,"casterSides":[2,1]}
     ]
   },
   {
@@ -499,7 +499,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501821,"level":"moderate","rows":3,"reports":1,"singleSideEvidence":true,"casterSides":[0,3],"selfRows":0,"allyRows":3}
+      {"id":501821,"side":"ally","purpose":"own-purify","level":"moderate","rows":3,"reports":1,"singleSideEvidence":true,"casterSides":[0,3]}
     ]
   },
   {
@@ -511,7 +511,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501821,"level":"moderate","rows":3,"reports":1,"singleSideEvidence":true,"casterSides":[0,3],"selfRows":0,"allyRows":3}
+      {"id":501821,"side":"ally","purpose":"own-purify","level":"moderate","rows":3,"reports":1,"singleSideEvidence":true,"casterSides":[0,3]}
     ]
   },
   {
@@ -523,7 +523,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501821,"level":"moderate","rows":6,"reports":2,"singleSideEvidence":false,"casterSides":[3,3],"selfRows":0,"allyRows":6}
+      {"id":501821,"side":"ally","purpose":"own-purify","level":"moderate","rows":6,"reports":2,"singleSideEvidence":false,"casterSides":[3,3]}
     ]
   },
   {
@@ -535,7 +535,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":5,"reports":2,"singleSideEvidence":false,"casterSides":[2,3],"selfRows":0,"allyRows":5}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"moderate","rows":5,"reports":2,"singleSideEvidence":false,"casterSides":[2,3]}
     ]
   },
   {
@@ -547,7 +547,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"strong","rows":23,"reports":12,"singleSideEvidence":false,"casterSides":[7,16],"selfRows":0,"allyRows":23}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"strong","rows":23,"reports":12,"singleSideEvidence":false,"casterSides":[7,16]}
     ]
   },
   {
@@ -559,7 +559,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"strong","rows":10,"reports":6,"singleSideEvidence":false,"casterSides":[2,8],"selfRows":0,"allyRows":10}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"strong","rows":10,"reports":6,"singleSideEvidence":false,"casterSides":[2,8]}
     ]
   },
   {
@@ -571,8 +571,8 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"strong","rows":21,"reports":9,"singleSideEvidence":false,"casterSides":[10,11],"selfRows":0,"allyRows":21},
-      {"id":501821,"level":"moderate","rows":5,"reports":4,"singleSideEvidence":false,"casterSides":[2,3],"selfRows":0,"allyRows":5}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"strong","rows":21,"reports":9,"singleSideEvidence":false,"casterSides":[10,11]},
+      {"id":501821,"side":"ally","purpose":"own-purify","level":"moderate","rows":5,"reports":4,"singleSideEvidence":false,"casterSides":[2,3]}
     ]
   },
   {
@@ -584,7 +584,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":3,"reports":2,"singleSideEvidence":true,"casterSides":[3,0],"selfRows":0,"allyRows":3}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"moderate","rows":3,"reports":2,"singleSideEvidence":true,"casterSides":[3,0]}
     ]
   },
   {
@@ -596,7 +596,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":4,"reports":1,"singleSideEvidence":true,"casterSides":[0,4],"selfRows":0,"allyRows":4}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"moderate","rows":4,"reports":1,"singleSideEvidence":true,"casterSides":[0,4]}
     ]
   },
   {
@@ -608,7 +608,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":3,"reports":3,"singleSideEvidence":false,"casterSides":[1,2],"selfRows":0,"allyRows":3}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"moderate","rows":3,"reports":3,"singleSideEvidence":false,"casterSides":[1,2]}
     ]
   },
   {
@@ -620,7 +620,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":3,"reports":2,"singleSideEvidence":true,"casterSides":[3,0],"selfRows":0,"allyRows":3}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"moderate","rows":3,"reports":2,"singleSideEvidence":true,"casterSides":[3,0]}
     ]
   },
   {
@@ -632,7 +632,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":3,"reports":2,"singleSideEvidence":false,"casterSides":[2,1],"selfRows":0,"allyRows":3}
+      {"id":501820,"side":"ally","purpose":"own-purify","level":"moderate","rows":3,"reports":2,"singleSideEvidence":false,"casterSides":[2,1]}
     ]
   },
   {
@@ -644,20 +644,20 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"strong","rows":17,"reports":12,"singleSideEvidence":false,"casterSides":[9,8],"selfRows":17,"allyRows":0}
+      {"id":501820,"side":"self","purpose":"own-purify","level":"strong","rows":17,"reports":12,"singleSideEvidence":false,"casterSides":[9,8]}
     ]
   },
   {
     effectId: 8000050,
     skillId: 800005,
     enabled: true,
-    self: [501820, 501921],
+    self: [501820],
     own: [501921],
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":5,"reports":4,"singleSideEvidence":false,"casterSides":[1,4],"selfRows":5,"allyRows":0},
-      {"id":501921,"level":"moderate","rows":6,"reports":1,"singleSideEvidence":true,"casterSides":[0,6],"selfRows":1,"allyRows":5}
+      {"id":501820,"side":"self","purpose":"own-purify","level":"moderate","rows":5,"reports":4,"singleSideEvidence":false,"casterSides":[1,4]},
+      {"id":501921,"side":"ally","purpose":"own-purify","level":"moderate","rows":6,"reports":1,"singleSideEvidence":true,"casterSides":[0,6]}
     ]
   },
   {
@@ -669,7 +669,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":4,"reports":3,"singleSideEvidence":true,"casterSides":[4,0],"selfRows":4,"allyRows":0}
+      {"id":501820,"side":"self","purpose":"own-purify","level":"moderate","rows":4,"reports":3,"singleSideEvidence":true,"casterSides":[4,0]}
     ]
   },
   {
@@ -681,7 +681,7 @@ export const REMOVAL_CLAUSES = [
     enemy: [],
     source: REMOVAL_CLAUSE_SOURCE,
     evidence: [
-      {"id":501820,"level":"moderate","rows":7,"reports":5,"singleSideEvidence":true,"casterSides":[7,0],"selfRows":7,"allyRows":0}
+      {"id":501820,"side":"self","purpose":"own-purify","level":"moderate","rows":7,"reports":5,"singleSideEvidence":true,"casterSides":[7,0]}
     ]
   }
 ]

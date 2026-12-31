@@ -1,0 +1,859 @@
+{
+  "source": "scripts/removal-replay.mjs enableCandidates @ aaeecc3, 2026-12-31",
+  "enableCandidates": [
+    {
+      "skillId": 500645,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 10,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 10,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 500655,
+      "buffId": 501821,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 101,
+      "reports": 26,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 42,
+        "1": 59
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 500660,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 12,
+      "reports": 9,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 1,
+        "1": 11
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 500662,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 6,
+      "reports": 3,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 3,
+        "1": 3
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 500755,
+      "buffId": 501821,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 13,
+      "reports": 5,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 1,
+        "1": 12
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 500845,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 10,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 5,
+        "1": 5
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 500855,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 36,
+      "reports": 21,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 19,
+        "1": 17
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 500945,
+      "buffId": 501820,
+      "side": "self",
+      "purpose": "own-purify",
+      "rows": 21,
+      "reports": 14,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 6,
+        "1": 15
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 500945,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 9,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 5,
+        "1": 4
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 500955,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 16,
+      "reports": 3,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 16,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 501005,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 5,
+      "reports": 1,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 5,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 501375,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 6,
+      "reports": 1,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 6,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 501415,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 6,
+      "reports": 1,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 6,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 501545,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 31,
+      "reports": 6,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 10,
+        "1": 21
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 501562,
+      "buffId": 501821,
+      "side": "self",
+      "purpose": "own-purify",
+      "rows": 9,
+      "reports": 7,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 1,
+        "1": 8
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 501645,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 12,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 12,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 501755,
+      "buffId": 501740,
+      "side": "self",
+      "purpose": "dva-consume",
+      "rows": 965,
+      "reports": 87,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 534,
+        "1": 431
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 501755,
+      "buffId": 501741,
+      "side": "self",
+      "purpose": "dva-consume",
+      "rows": 965,
+      "reports": 87,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 534,
+        "1": 431
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 501755,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 15,
+      "reports": 3,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 0,
+        "1": 15
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 501765,
+      "buffId": 501820,
+      "side": "self",
+      "purpose": "own-purify",
+      "rows": 3,
+      "reports": 3,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 2,
+        "1": 1
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 501765,
+      "buffId": 501821,
+      "side": "self",
+      "purpose": "own-purify",
+      "rows": 30,
+      "reports": 12,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 18,
+        "1": 12
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 501765,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 6,
+      "reports": 1,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 6,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 501845,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 14,
+      "reports": 3,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 5,
+        "1": 9
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 501855,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 5,
+      "reports": 1,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 5,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 501905,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 5,
+      "reports": 1,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 0,
+        "1": 5
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 502005,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 11,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 11,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 502015,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 10,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 5,
+        "1": 5
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 502145,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 11,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 11,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 502155,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 10,
+      "reports": 8,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 6,
+        "1": 4
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 502155,
+      "buffId": 501821,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 322,
+      "reports": 43,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 137,
+        "1": 185
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 502165,
+      "buffId": 501820,
+      "side": "self",
+      "purpose": "own-purify",
+      "rows": 3,
+      "reports": 3,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 2,
+        "1": 1
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 502165,
+      "buffId": 501821,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 33,
+      "reports": 8,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 27,
+        "1": 6
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 502190,
+      "buffId": 501820,
+      "side": "self",
+      "purpose": "own-purify",
+      "rows": 5,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 4,
+        "1": 1
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 502245,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 6,
+      "reports": 1,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 6,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 502255,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 8,
+      "reports": 6,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 0,
+        "1": 8
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 502255,
+      "buffId": 501821,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 103,
+      "reports": 29,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 30,
+        "1": 73
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 502605,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 21,
+      "reports": 4,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 0,
+        "1": 21
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 502615,
+      "buffId": 501821,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 10,
+      "reports": 7,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 1,
+        "1": 9
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 502705,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 12,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 12,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 502715,
+      "buffId": 501821,
+      "side": "self",
+      "purpose": "own-purify",
+      "rows": 24,
+      "reports": 8,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 15,
+        "1": 9
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 714126,
+      "buffId": 501821,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 5,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 0,
+        "1": 5
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 714129,
+      "buffId": 501821,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 5,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 3,
+        "1": 2
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 714144,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 3,
+      "reports": 3,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 2,
+        "1": 1
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 714147,
+      "buffId": 501821,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 3,
+      "reports": 1,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 0,
+        "1": 3
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 714164,
+      "buffId": 501821,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 3,
+      "reports": 1,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 0,
+        "1": 3
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 714166,
+      "buffId": 501821,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 6,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 3,
+        "1": 3
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 744024,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 5,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 2,
+        "1": 3
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 744026,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 23,
+      "reports": 12,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 7,
+        "1": 16
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 744044,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 10,
+      "reports": 6,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 2,
+        "1": 8
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 744045,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 21,
+      "reports": 9,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 10,
+        "1": 11
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 744045,
+      "buffId": 501821,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 5,
+      "reports": 4,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 2,
+        "1": 3
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 744046,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 3,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 3,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 744047,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 4,
+      "reports": 1,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 0,
+        "1": 4
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 744064,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 3,
+      "reports": 3,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 1,
+        "1": 2
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 744065,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 3,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 3,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 744066,
+      "buffId": 501820,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 3,
+      "reports": 2,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 2,
+        "1": 1
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 800004,
+      "buffId": 501820,
+      "side": "self",
+      "purpose": "own-purify",
+      "rows": 17,
+      "reports": 12,
+      "evidence": "strong",
+      "casterSides": {
+        "0": 9,
+        "1": 8
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 800005,
+      "buffId": 501820,
+      "side": "self",
+      "purpose": "own-purify",
+      "rows": 5,
+      "reports": 4,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 1,
+        "1": 4
+      },
+      "singleSideEvidence": false
+    },
+    {
+      "skillId": 800005,
+      "buffId": 501921,
+      "side": "ally",
+      "purpose": "own-purify",
+      "rows": 6,
+      "reports": 1,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 0,
+        "1": 6
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 800006,
+      "buffId": 501820,
+      "side": "self",
+      "purpose": "own-purify",
+      "rows": 4,
+      "reports": 3,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 4,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    },
+    {
+      "skillId": 800024,
+      "buffId": 501820,
+      "side": "self",
+      "purpose": "own-purify",
+      "rows": 7,
+      "reports": 5,
+      "evidence": "moderate",
+      "casterSides": {
+        "0": 7,
+        "1": 0
+      },
+      "singleSideEvidence": true
+    }
+  ]
+}
