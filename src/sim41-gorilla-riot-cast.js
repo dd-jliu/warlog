@@ -9,6 +9,11 @@
 // (`damageOverAttack.n` is 0 for each of them), so the engine has nothing to fall back on. A row
 // whose cast count moved is a row measured over a different population, and a ratio registered
 // against it would be a number attached to a skill the log no longer describes.
+//
+// A validated map comes back branded, and the seam reads the brand. That is what makes "through the
+// projection" a property of the object rather than a convention a caller can skip: a hand-written
+// map, including one that carries a ratio for a row this module refuses to validate, compiles
+// nothing.
 import { skillOf } from './skillmodel.js'
 import { castIntervalOf } from './castinterval.js'
 
@@ -46,6 +51,30 @@ export const REASON = {
   enemySlots: 'gorilla-riot-cast-enemy-slots-drift',
   ratioMissing: 'gorilla-riot-cast-ratio-missing',
   ratioInvalid: 'gorilla-riot-cast-ratio-not-a-positive-number',
+  // A row the projection never validates. The dict rows are not all castable damage rows: 800023 is
+  // a buff on a cadence that the pool shows opening at t=0 on the shared random stream, so a ratio
+  // attached to it would make the Gorilla a candidate at once and rewrite the enemy hero-slot state
+  // the design excludes. The projection has no learned shape for such a row and cannot vouch for it.
+  unregistered: 'gorilla-riot-cast-row-not-validated-by-projection',
+  // A map the caller wrote instead of one this module handed back.
+  unvalidated: 'gorilla-riot-cast-ratio-map-not-a-registration',
+}
+
+// The brand that turns a validated ratio map into a registration. Only this module sets it, so the
+// only way to a compile-able row is through the checks below; the seam reads it and nothing else.
+const REGISTRATION = Symbol('gorillaRiotCastRegistration')
+
+// The ids a registration carries, or null when the map was never validated here.
+export function gorillaRatioRegistrationIds(ratios) {
+  const ids = ratios?.[REGISTRATION]
+  return Array.isArray(ids) ? [...ids] : null
+}
+
+// The named reason the seam compiles nothing for: the map was written by hand, so no row on it has
+// ever been checked against the learned table. The reason a projection refuses at registration
+// time is the one on its own result, and a buff-only id never gets that far.
+export function gorillaRatioRegistrationReason(ratios) {
+  return gorillaRatioRegistrationIds(ratios) ? null : REASON.unvalidated
 }
 
 const slotsAgree = (a, b) => {
@@ -80,15 +109,21 @@ export function gorillaRiotCastDriftReason() {
 // Turn a caller's ratio map into a registration. The ratios are the caller's: Step 1 only wires the
 // cast, and while the Gorilla's attack stays 0 a registered row cannot deal anything, so the
 // numbers are inert here and become the fit's own only when the attack effect is wired. Every id
-// must be carried by a row that agrees with the pin, and every ratio must be a positive finite
-// number; anything else refuses the whole map rather than compiling the rows that happen to agree.
+// must be one of the four rows, must be carried by a row that agrees with the pin, and must have a
+// positive finite ratio; anything else refuses the whole map rather than compiling the rows that
+// happen to agree. A refusal hands back `ratios: null`, and a plain object that never came through
+// here is not a registration at all, so the seam compiles nothing behind either.
 export function projectGorillaRiotCastRatios(ratios) {
   if (ratios === null || typeof ratios !== 'object') return { ratios: null, reason: REASON.ratioMissing }
+  const unregistered = Object.keys(ratios).filter(id => !GORILLA_RIOT_CAST_IDS.includes(Number(id)))
+  if (unregistered.length) return { ratios: null, reason: REASON.unregistered + ':' + unregistered.join(',') }
   const drift = gorillaRiotCastDriftReason()
   if (drift) return { ratios: null, reason: drift }
   const missing = GORILLA_RIOT_CAST_IDS.filter(id => !Object.hasOwn(ratios, id))
   if (missing.length) return { ratios: null, reason: REASON.ratioMissing + ':' + missing.join(',') }
   const bad = GORILLA_RIOT_CAST_IDS.filter(id => !(Number(ratios[id]) > 0) || !Number.isFinite(Number(ratios[id])))
   if (bad.length) return { ratios: null, reason: REASON.ratioInvalid + ':' + bad.join(',') }
-  return { ratios: Object.fromEntries(GORILLA_RIOT_CAST_IDS.map(id => [id, Number(ratios[id])])), reason: null }
+  const registration = Object.fromEntries(GORILLA_RIOT_CAST_IDS.map(id => [id, Number(ratios[id])]))
+  registration[REGISTRATION] = [...GORILLA_RIOT_CAST_IDS]
+  return { ratios: registration, reason: null }
 }

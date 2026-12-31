@@ -1,12 +1,15 @@
 // The Gorilla cast seam (Step 1): supportOf(side, opts) compiles the Gorilla's own rows only when
-// a caller sets opts.gorillaCast and a projection has registered a ratio for the row. These tests
-// hold the four things that make that step reviewable: the flag-off output is byte-identical to the
-// engine before the change (captured from 7761696 with the seam absent), the flag alone changes
-// nothing while no projection is registered, a registered projection puts slot-6 casts on the trace
-// with the opening at exactly 1,500 ms, and a dict row that no longer matches the learned table is
-// refused by name rather than compiled. The hashes are the behavioural pin the moved core hash in
-// tests/v41-swift-interval-order.node.mjs cannot be: a broken core that still matches a hash would
-// fail here.
+// a caller sets opts.gorillaCast and this run carries a registration the projection handed back.
+// These tests hold the things that make that step reviewable: the flag-off output is byte-identical
+// to the engine before the change (captured from 7761696 with the seam absent), the flag alone
+// changes nothing while no projection is registered, a registered projection puts slot-6 casts on
+// the trace with the opening at exactly 1,500 ms, a dict row that no longer matches the learned
+// table is refused by name rather than compiled, and a ratio that never went through the projection
+// compiles nothing. The last one is the whole point of the registration: the same Gorilla carries
+// 800023, a buff row the pool shows opening at t=0 on the shared random stream, and a ratio handed
+// straight to opts would make it a candidate at once. The hashes are the behavioural pin the moved
+// core hash in tests/v41-swift-interval-order.node.mjs cannot be: a broken core that still matches
+// a hash would fail here.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -17,10 +20,12 @@ import { simulate4WithEngine } from '../src/sim41.js'
 import {
   GORILLA_RIOT_CAST_IDS, GORILLA_RIOT_CAST_LEARNED, REASON,
   gorillaRiotCastDriftReason, gorillaRiotCastRowReason, projectGorillaRiotCastRatios,
+  gorillaRatioRegistrationIds, gorillaRatioRegistrationReason,
 } from '../src/sim41-gorilla-riot-cast.js'
 import { pairs, model, runs, runOpts, RIOT_SKILLS, NON_RIOT_SKILLS } from '../scripts/fixtures/gorilla-riot-cast-step1.mjs'
 
 const sha256 = v => createHash('sha256').update(v).digest('hex')
+const sum = (arr, f) => arr.reduce((t, v) => t + f(v), 0)
 const engines = ['v4', 'v4.1']
 const run = (pair, engineVersion, extra) =>
   simulate4WithEngine(pair.a, pair.b, model, runs, { ...runOpts, engineVersion, ...extra })
@@ -76,6 +81,21 @@ const registered = () => {
 }
 const castEvents = r => r.trace.filter(e => e.slot === 6)
 const gorillaOf = (side, opts) => supportOf(side, opts).find(u => u.slot === 6) || null
+const plain = map => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, v]))
+const closeTo = (a, b, label) => assert.ok(Math.abs(a - b) < 0.5, label + ': ' + a + ' vs ' + b)
+// Design §7 Step 1 (iii), written out instead of left implicit in the result hashes: the seam adds a
+// cast and nothing else. The roster-shaped arrays keep their five rows, the support arrays stay
+// separate, and what a side took still equals what the other side dealt once its support terms are
+// added in (the identity tests/stats.test.js pins for a plain engine).
+const assertShapeAndConservation = (r, label) => {
+  for (const key of ['damage', 'taken']) assert.deepEqual(r[key].map(row => row.length), [5, 5], label + ' ' + key)
+  for (const key of ['damageSupport', 'takenSupport']) assert.equal(r[key].length, 2, label + ' ' + key)
+  for (const j of [0, 1]) {
+    const took = sum(r.taken[j], v => v) + r.takenSupport[j]
+    const dealt = sum(r.damage[1 - j], v => v) + r.damageSupport[1 - j]
+    closeTo(took, dealt, label + ' side ' + j + ' took against what side ' + (1 - j) + ' dealt')
+  }
+}
 
 test('the seam is off by default: every arm is byte-identical to the engine before the change', () => {
   assert.equal(gorillaRiotCastDriftReason(), null, 'the learned table must match the dict to run these pins')
@@ -86,6 +106,7 @@ test('the seam is off by default: every arm is byte-identical to the engine befo
       assert.equal(sha256(JSON.stringify(r.trace)), PRE_TRACE[`${pair.name}/${engine}`])
       assert.equal(castEvents(r).length, 0)
       assert.equal(Object.keys(r).join(','), engine === 'v4' ? KEYS_V4 : KEYS_V41)
+      assertShapeAndConservation(r, pair.name + ' ' + engine + ' flag off')
     }
     for (const side of [pair.a, pair.b]) {
       const g = gorillaOf(side)
@@ -152,6 +173,7 @@ test('the flag with a projection puts slot-6 casts on the trace, opening at exac
       assert.deepEqual(events.map(e => e.hits.length), events.map(() => 0))
       assert.deepEqual(r.damageSupport, [0, 0])
       assert.equal(Object.keys(r).join(','), engine === 'v4' ? KEYS_V4 : KEYS_V41, 'no new result field')
+      assertShapeAndConservation(r, key + ' with a registration')
       return sha256(JSON.stringify(r.trace))
     })
     assert.equal(perEngine[0], perEngine[1], 'both engines cast the same rows at the same times')
@@ -192,10 +214,13 @@ test('the opening is the learned first cast, not the fitted interval: 1,415 ms a
       assert.equal(reason, REASON.intervalMs + ':' + id)
     })
     assert.ok(String(gorillaRiotCastDriftReason()).startsWith(REASON.intervalMs + ':'))
+    const fresh = projectGorillaRiotCastRatios(ratios())
+    assert.equal(fresh.ratios, null, 'a drifted dict must not hand out a new registration')
+    assert.ok(String(fresh.reason).startsWith(REASON.intervalMs + ':'))
     for (const pair of pairs) {
       for (const engine of engines) {
-        // Registered by hand here: the projection refuses this dict, and this arm is about the
-        // clock, not about the refusal.
+        // The registration was taken before the drift, and the seam trusts the registration rather
+        // than re-reading the live table: a fresh projection against this dict is refused below.
         const r = run(pair, engine, { gorillaCast: true, gorillaRatios: map })
         const events = castEvents(r)
         for (const id of GORILLA_RIOT_CAST_IDS) {
@@ -270,11 +295,18 @@ test('a drifted learned row is refused by name, and the engine compiles nothing 
 })
 
 test('a registration is all four rows or nothing', () => {
-  assert.deepEqual(projectGorillaRiotCastRatios(ratios()), { ratios: ratios(), reason: null })
+  const p = projectGorillaRiotCastRatios(ratios())
+  assert.equal(p.reason, null)
+  assert.deepEqual(Object.keys(p.ratios).map(Number), GORILLA_RIOT_CAST_IDS)
+  assert.deepEqual(plain(p.ratios), ratios(), 'the registration carries the caller ratios and nothing else')
+  assert.deepEqual(gorillaRatioRegistrationIds(p.ratios), GORILLA_RIOT_CAST_IDS)
+  assert.equal(gorillaRatioRegistrationReason(p.ratios), null)
+  assert.deepEqual(JSON.parse(JSON.stringify(p.ratios)), ratios(), 'the brand stays out of a report')
+  assert.equal(projectGorillaRiotCastRatios(p.ratios).reason, null, 'a registration re-projects')
   for (const bad of [null, undefined, 1, 'x', []]) {
-    const p = projectGorillaRiotCastRatios(bad)
-    assert.ok(String(p.reason).startsWith(REASON.ratioMissing), String(bad) + ' -> ' + p.reason)
-    assert.equal(p.ratios, null)
+    const q = projectGorillaRiotCastRatios(bad)
+    assert.ok(String(q.reason).startsWith(REASON.ratioMissing), String(bad) + ' -> ' + q.reason)
+    assert.equal(q.ratios, null)
   }
   const partial = { 800003: 1, 800004: 1 }
   assert.match(String(projectGorillaRiotCastRatios(partial).reason), new RegExp('^' + REASON.ratioMissing + ':800005,800006$'))
@@ -284,7 +316,89 @@ test('a registration is all four rows or nothing', () => {
   }
   const numbers = projectGorillaRiotCastRatios(Object.fromEntries(GORILLA_RIOT_CAST_IDS.map((id, k) => [id, String(0.5 + k)])))
   assert.equal(numbers.reason, null)
-  assert.deepEqual(numbers.ratios, { 800003: 0.5, 800004: 1.5, 800005: 2.5, 800006: 3.5 })
+  assert.deepEqual(plain(numbers.ratios), { 800003: 0.5, 800004: 1.5, 800005: 2.5, 800006: 3.5 })
+})
+
+// The MEDIUM, from the caller side: a ratio for a row the projection does not validate. 800023 is a
+// buff on a 760 ms cadence whose learned first cast is t=0, and the design excludes it because a
+// cast there takes a draw from the shared stream and writes the enemy hero-slot buff state. Passing
+// it through opts used to be enough to compile it.
+test('a ratio passed straight through opts compiles nothing, so no row opens at t=0', () => {
+  assert.equal(skillModel['800023'].firstCastMs, 0, 'the row this test is about opens at t=0')
+  assert.equal(skillModel['800023'].damageOverAttack.median, null, 'and has no fitted ratio to fall back on')
+  for (const pair of pairs) {
+    for (const engine of engines) {
+      for (const [label, map] of [
+        ['buff-only ratio', { 800023: 1 }],
+        ['buff-only among the four', { ...ratios(), 800023: 1 }],
+        ['the four rows written by hand', ratios()],
+        ['an empty map', {}],
+      ]) {
+        const r = run(pair, engine, { gorillaCast: true, gorillaRatios: map })
+        const events = castEvents(r)
+        assert.equal(sha256(JSON.stringify(r)), PRE[`${pair.name}/${engine}`], label + ' silently compiled')
+        assert.equal(sha256(JSON.stringify(r.trace)), PRE_TRACE[`${pair.name}/${engine}`], label + ' trace moved')
+        assert.equal(events.length, 0, label + ' cast')
+        assert.equal(events.filter(e => e.t === 0).length, 0, label + ' cast at t=0')
+        assert.equal(gorillaRatioRegistrationReason(map), REASON.unvalidated, label)
+        for (const side of [pair.a, pair.b]) {
+          assert.deepEqual(gorillaOf(side, { gorillaCast: true, gorillaRatios: map })?.skills ?? [], [], label + ' rows')
+        }
+      }
+    }
+  }
+  // The dict median is no way in either: with a fitted ratio on a row and nothing registered, the
+  // unit stays as it was. Step 2 owns that number, and it reaches the engine through a registration.
+  const target = skillModel['800004']
+  const saved = target.damageOverAttack
+  try {
+    target.damageOverAttack = { n: 10, median: 2 }
+    for (const pair of pairs) {
+      for (const engine of engines) {
+        const r = run(pair, engine, { gorillaCast: true })
+        assert.equal(sha256(JSON.stringify(r)), PRE[`${pair.name}/${engine}`], 'a fitted median compiled without a registration')
+        assert.equal(castEvents(r).length, 0)
+      }
+      for (const side of [pair.a, pair.b]) {
+        assert.deepEqual(gorillaOf(side, { gorillaCast: true })?.skills ?? [], [])
+      }
+    }
+  } finally {
+    target.damageOverAttack = saved
+  }
+  assert.equal(skillModel['800004'].damageOverAttack, saved)
+  // A caller that writes on a registration it already holds is still filtered row by row, so the
+  // ratio guard is not dead weight behind the brand.
+  const tampered = registered()
+  tampered[800005] = 0
+  assert.deepEqual(gorillaOf(pairs[0].b, { gorillaCast: true, gorillaRatios: tampered }).skills.map(r => r.id),
+    [800003, 800004, 800006], 'a zeroed ratio must not stay a candidate')
+})
+
+// The same row from the projection side: registering it is refused by name, and the refusal hands
+// back no map, so there is nothing for the seam to compile even for a caller that keeps going.
+test('the projection refuses a row it does not validate, and hands back nothing behind it', () => {
+  for (const id of NON_RIOT_SKILLS.map(s => s.skillId)) {
+    const p = projectGorillaRiotCastRatios({ ...ratios(), [id]: 1 })
+    assert.equal(p.ratios, null, 'a buff-only row must not hand back a ratio map: ' + id)
+    assert.match(String(p.reason), new RegExp('^' + REASON.unregistered + ':' + id + '$'), String(id))
+    const alone = projectGorillaRiotCastRatios({ [id]: 1 })
+    assert.equal(alone.ratios, null)
+    assert.ok(String(alone.reason).startsWith(REASON.unregistered), String(alone.reason))
+    assert.equal(gorillaRatioRegistrationIds(alone.ratios), null)
+    for (const pair of pairs) {
+      for (const engine of engines) {
+        const r = run(pair, engine, { gorillaCast: true, gorillaRatios: p.ratios })
+        assert.equal(sha256(JSON.stringify(r)), PRE[`${pair.name}/${engine}`], id + ' silently compiled')
+        assert.equal(castEvents(r).length, 0)
+        assert.equal(castEvents(r).filter(e => e.t === 0).length, 0, id + ' cast at t=0')
+      }
+    }
+  }
+  // A key that is not a row at all is refused the same way, so no typo reaches the engine.
+  assert.match(String(projectGorillaRiotCastRatios({ ...ratios(), nonsense: 1 }).reason),
+    new RegExp('^' + REASON.unregistered + ':nonsense$'))
+  assert.equal(gorillaRiotCastDriftReason(), null, 'these refusals are about the map, not the table')
 })
 
 test('the learned table is the table the engine reads', () => {

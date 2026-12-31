@@ -156,7 +156,7 @@ test('selected-side or coherently edited actor payload cannot alter the decoded 
 })
 
 test('a modeled attack-speed writer on either side or support vetoes only the EW30 dispatch candidate',()=>{
- const {pair,original}=scenario(), l=pair.map(lineUp4), sup=pair.map(supportOf)
+ const {pair,original}=scenario(), l=pair.map(lineUp4), sup=pair.map(side => supportOf(side))
  assert.equal(mcgregorEw30FirstNormalChanges(pair,[original,null],l,sup).length,1)
  // There is no stock normal-speed writer in the measured fixture. Model an
  // explicit writer to verify veto, no assumed approximation to its effect.

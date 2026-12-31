@@ -290,7 +290,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   if (!isDemo) {
     const ordinary = marshallRapidStartSides(pair, opts.marshallOpenedReports, lineups)
     const tesla = pair.map(roster => heroesOf(roster).filter(hero => hero?.id === 50016).length === 1)
-    if ((ordinary.some(Boolean) || tesla.some(Boolean)) && noModeledTacticSpeedChanges([...lineups, ...pair.map(supportOf)])) {
+    if ((ordinary.some(Boolean) || tesla.some(Boolean)) && noModeledTacticSpeedChanges([...lineups, ...pair.map(side => supportOf(side, opts))])) {
       for (const [side, roster] of pair.entries()) {
         if (!ordinary[side]) continue
         const raw = heroesOf(roster)
@@ -647,7 +647,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   }
   let swiftAllUnits
   const swiftPeers = useBuffs ?
-    ()=>swiftAllUnits??=lineups.map((heroes,j)=>[...heroes,...supportOf(pair[j])]) : null
+    ()=>swiftAllUnits??=lineups.map((heroes,j)=>[...heroes,...supportOf(pair[j], opts)]) : null
   for (const row of swiftLow) {
     const unit = lineups[row.side][row.projected.slot - 1]
     const receipt = finalizeV41SwiftLowStar(row.projected, unit, swiftPeers, row.side)
@@ -671,7 +671,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     if(entry){lineups[side][entry.receipt.slot-1]=entry.unit;applied.push({side,...entry.receipt})}
   }
   const mcgregorReports = opts.mcgregorEw30OpenedReports ?? opts.openedReports
-  if (!isDemo && mcgregorReports) for (const entry of mcgregorEw30FirstNormalChanges(pair,mcgregorReports,lineups,pair.map(supportOf))) {
+  if (!isDemo && mcgregorReports) for (const entry of mcgregorEw30FirstNormalChanges(pair,mcgregorReports,lineups,pair.map(side => supportOf(side, opts)))) {
     const {side,slot,skillId,firstMs}=entry
     const unit=lineups[side][slot-1]
     lineups[side][slot-1]={...unit,skills:unit.skills.map(sk=>sk.id===skillId?{...sk,at:firstMs}:sk)}
@@ -689,7 +689,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
   // the zero- to four-star rows are projected table-only below.
   const murphyBaseReports=Object.hasOwn(opts,'murphyBaseReports')?opts.murphyBaseReports:opts.openedReports
   if(!isDemo&&useBuffs&&Array.isArray(murphyBaseReports)&&murphyBaseReports.length===2&&
-     pair.some(p=>p?.heroes?.some(isMurphyBaseTopCarry))&&noModeledTacticSpeedChanges([...lineups,...pair.map(supportOf)])){
+     pair.some(p=>p?.heroes?.some(isMurphyBaseTopCarry))&&noModeledTacticSpeedChanges([...lineups,...pair.map(side => supportOf(side, opts))])){
     for(const [side,p] of pair.entries()){
       if(!murphyBaseReports[side]||lineups[side].length!==5||
          !lineups[side].every((u,k)=>u?.army&&u.slot===k+1&&u.id===p.heroes[k]?.id))continue
@@ -794,7 +794,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     // Marshall base Command Strategy zero- to four-star (500810-500814).
     // Code-state safety: abstain when any already compiled skill on either
     // side writes the live 75151 attack marker or the 75750 tactic-speed stat.
-    if (marshallBaseCommandLowStarSafe([...lineups, ...pair.map(supportOf)])) {
+    if (marshallBaseCommandLowStarSafe([...lineups, ...pair.map(side => supportOf(side, opts))])) {
       for (const [side, roster] of pair.entries()) {
         const raw = heroesOf(roster)
         lineups[side] = lineups[side].map((unit, i) => {
@@ -819,7 +819,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     // fitted top 500825) is already compiled, so the existing report-gated
     // opening recipient correction is never doubled.
     if (marshallBaseRapidStartLowStarSafe(
-        pair.map((roster, j) => [...lineups[j], ...supportOf(roster)]),
+        pair.map((roster, j) => [...lineups[j], ...supportOf(roster, opts)]),
         pair.flatMap(roster => heroesOf(roster)),
         pair.map(roster => heroesOf(roster)))) {
       for (const [side, roster] of pair.entries()) {
@@ -848,7 +848,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     // The projection also abstains whenever any g501310 row (including the
     // fitted top 501315 and the EW10+ 501355) is already compiled.
     if (mcgregorUnyieldingLowStarSafe(
-        pair.map((roster, j) => [...lineups[j], ...supportOf(roster)]),
+        pair.map((roster, j) => [...lineups[j], ...supportOf(roster, opts)]),
         pair.flatMap(roster => heroesOf(roster)),
         pair.map(roster => heroesOf(roster)))) {
       for (const [side, roster] of pair.entries()) {
@@ -880,7 +880,7 @@ function experimentFor(a, b, opts, model = builtinModel4) {
     // a marker that changes nothing; src/sim41-core.js is their only reader
     // and arms a counter for exactly the units that carry one.
     if (adamCounterDefenseLowStarSafe(
-        pair.map((roster, j) => [...lineups[j], ...supportOf(roster)]),
+        pair.map((roster, j) => [...lineups[j], ...supportOf(roster, opts)]),
         pair.flatMap(roster => heroesOf(roster)),
         pair.map(roster => heroesOf(roster)))) {
       for (const [side, roster] of pair.entries()) {

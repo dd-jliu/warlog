@@ -112,7 +112,7 @@ test('dynamic tactic-speed writers on enemy originals or their drone prevent the
   assert.equal(table(simulate4WithEngine(...x.pair,m,1,x.opts)).length,1)
   try {
    model.buffs={...saved,900001:{effects:{75750:{value:.1}},on:id===700105?{ally:1}:{self:1},durationMs:5000,perCast:1,n:1,allySlots:{1:1},enemySlots:{}}}
-   assert.equal(noModeledTacticSpeedChanges([...x.pair.map(lineUp4),...x.pair.map(supportOf)]),false,String(id))
+   assert.equal(noModeledTacticSpeedChanges([...x.pair.map(lineUp4),...x.pair.map(side => supportOf(side))]),false,String(id))
    // The table-only projection reads no modeled tactic-speed writer.
    assert.equal(table(simulate4WithEngine(...x.pair,m,1,x.opts)).length,1,String(id))
   } finally {model.buffs=saved}

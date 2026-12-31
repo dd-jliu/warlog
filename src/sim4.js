@@ -45,6 +45,7 @@ import { skillLevels } from './dict/skilllevels.js'
 import { droneSkills } from './dict/droneskills.js'
 import { heroSkills } from './dict/heroskills.js'
 import { castIntervalOf } from './castinterval.js'
+import { gorillaRatioRegistrationIds } from './sim41-gorilla-riot-cast.js'
 import { targetRules, pickTarget } from './targetrules.js'
 import { droneReceipt } from './sim-drone-receipt.js'
 import { DEALT_STATE_EXPONENT, TAKEN_STATE_EXPONENT, dealtModifier, stateScale, takenModifier } from './buffmodel.js'
@@ -357,16 +358,20 @@ export function gorillaHp(gorilla) {
   const hp = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value
   return Math.max(0, num(hp))
 }
-// The Gorilla's own rows, compiled the way every other unit's rows are. Two fields come from the
-// log rather than from the fit: the row goes off at the moment the pool shows the first cast,
-// because a fitted interval is a gap and not an opening, and it repeats on the cadence the skill
-// table declares. A row the pool has no ratio for is dropped, which is the whole reason the unit
-// stays as it was until a projection registers one: the Gorilla's fitted rows carry no damage
-// ratio, so without a registration nothing here survives the filter and no candidate is added.
+// The Gorilla's own rows, compiled the way every other unit's rows are, and only for the rows a
+// projection registered. The registration is what carries the authority: a map the caller wrote
+// itself is refused, and so is a row on it that never went through the projection's checks, because
+// the dict has rows the design excludes (a buff-only row opens at t=0 on the shared stream) and
+// nothing here can tell one from the other. Two fields come from the log rather than from the fit:
+// the row goes off at the moment the pool shows the first cast, because a fitted interval is a gap
+// and not an opening, and it repeats on the cadence the skill table declares.
 function gorillaRowsOf(gorilla, opts) {
-  const ratios = opts?.gorillaRatios
+  const ids = gorillaRatioRegistrationIds(opts?.gorillaRatios)
+  if (!ids) return []
+  const ratios = opts.gorillaRatios
   return loadoutOf(gorilla)
-    .map(row => ({ ...row, ratio: Number(ratios?.[row.id]) || row.ratio }))
+    .filter(row => ids.includes(row.id))
+    .map(row => ({ ...row, ratio: Number(ratios[row.id]) }))
     .filter(row => row.ratio > 0)
     .map(row => {
       const s = skillOf(row.id)
