@@ -9,7 +9,7 @@ import { simulate4 } from '../src/sim41-core.js'
 import { lineUp4 } from '../src/sim4.js'
 import { skillRemoves, skillRemovesTotals, REMOVED_BUFF_IDS } from '../src/dict/skillremoves.js'
 import { removesOf, removesOfEffectId, effectIdsOf, skillsOfEffectId, EXCLUSIVE_WEAPON_EFFECT_IDS } from '../src/skillremoves.js'
-import { REMOVAL_CLAUSES, declaredRemovalClauseOf } from '../src/sim41-removal-declarations.js'
+import { REMOVAL_CLAUSES, REMOVAL_CLAUSE_SOURCE, declaredRemovalClauseOf } from '../src/sim41-removal-declarations.js'
 import { plainBattle, dvaBattle, REMOVAL_MODEL, RUN_OPTS, RUNS } from './helpers/v41-removal-battles.mjs'
 
 const baseline = JSON.parse(readFileSync(new URL('./fixtures/v41-removal-default-baseline.json', import.meta.url), 'utf8'))
@@ -90,7 +90,8 @@ test('known rows: DVA 5017550, Lucius 5021550 and 5021450', () => {
   const dva = removesOfEffectId(5017550)
   // DVA's own pair, always removed together from the caster, and Murphy's two charges from the
   // hit target. The table also records the sporadic 501921 team cleanse (3 self and 12 ally rows
-  // on this effect row); the clause below does not declare it.
+  // on this effect row); increment two's clause declares it, because the replay's
+  // enableCandidates list has the pair. The charges stay undeclared.
   for (const id of [501740, 501741]) assert.ok(dva.self.includes(id), `5017550 self must include ${id}`)
   assert.deepStrictEqual(dva.enemy, [500640, 500641])
   assert.deepStrictEqual(dva.self.filter(id => id !== 501921), [501740, 501741])
@@ -127,21 +128,26 @@ test('the accessor resolves skill id to wire effect row, including the five excl
   assert.equal(removesOf(501755), removesOf(501755))
 })
 
-test('the declaration gate enables exactly one clause and every enabled clause is evidenced', () => {
+test('the declaration gate enables the replay enableCandidates clauses and every enabled clause is evidenced', () => {
   const enabled = REMOVAL_CLAUSES.filter(c => c.enabled)
-  assert.equal(enabled.length, 1)
+  assert.equal(enabled.length, 51)
   for (const clause of enabled) {
-    const evidence = removesOfEffectId(clause.effectId)
-    assert.ok(evidence, `clause ${clause.effectId} has no generated row`)
-    assert.ok(evidence.rows >= 100, `clause ${clause.effectId} has only ${evidence.rows} rows`)
+    const evidence = removesOf(clause.skillId)
+    assert.ok(evidence, `skill ${clause.skillId} has no generated row`)
+    assert.ok(evidence.effectIds.includes(clause.effectId), `clause ${clause.effectId} is not an effect row of skill ${clause.skillId}`)
+    assert.equal(clause.source, REMOVAL_CLAUSE_SOURCE)
     for (const relation of ['self', 'own', 'enemy']) for (const id of clause[relation]) {
       assert.ok(evidence[relation].includes(id), `clause ${clause.effectId} ${relation} ${id} is not in the evidence`)
     }
+    // The enemy side is the replay's ASSUMPTION zone (500640 / 500641) and is not declared at all.
+    assert.deepStrictEqual(clause.enemy, [])
   }
   const dva = declaredRemovalClauseOf(501755)
-  assert.deepStrictEqual({ ...dva }, { effectId: 5017550, skillId: 501755, self: [501740, 501741], own: [], enemy: [500640, 500641] })
-  // Declared but inert: the enemy half names buffs the engine never carries, which the DVA
-  // observation test above shows as an empty enemy count.
-  // Every other removal-capable skill, and every skill without evidence, stays switched off.
-  for (const id of [502155, 502145, 502245, 500945, 501765, 500745, 500755, 501745, 500615]) assert.equal(declaredRemovalClauseOf(id), null, String(id))
+  assert.deepStrictEqual({ ...dva }, { effectId: 5017550, skillId: 501755, self: [501740, 501741, 501921], own: [501921], enemy: [] })
+  // Every skill whose evidence is outside the enableCandidates list stays switched off: the
+  // enemy-only rows of the ASSUMPTION zone, the 1-2 row pairs, the blacklisted 724045, and
+  // skills without any removal row.
+  for (const id of [500705, 501345, 501605, 500661, 500775, 502115, 502265, 714124, 800025, 724045, 500745, 501745, 500615]) {
+    assert.equal(declaredRemovalClauseOf(id), null, String(id))
+  }
 })
