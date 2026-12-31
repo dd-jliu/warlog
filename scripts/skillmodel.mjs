@@ -13,6 +13,15 @@
 // The report writes `buffDuration` as the moment the buff expires (applyTime + lifetime), so a
 // lifetime is `buffDuration - applyTime`. A `remove` row repeats the raw of the application it
 // removes: it is a receipt, never a new application, and contributes no lifetime sample.
+// ── Counter casts and phase-11 registrations ─────────────────────────────────
+// A cast that resolves with a phase-2 target carrying `attackBack` is a COUNTER (the rule of
+// scripts/warlog-events.mjs; phase 11 is neither necessary nor sufficient for it). A counter is
+// not an ordinary cast, so it stays out of casts, casters, castsWithDamage, intervalMs,
+// firstCastMs, burst, zeroGapShare and damageOverAttack and is counted per skill instead. Hits,
+// crits, buffs, shields, the target rule and the buff state are not cast statistics and are
+// measured over every cast, counter or not.
+// A phase-11 row is an opening REGISTRATION: it is never a cast and never joins one, whatever
+// action id it carries.
 // ─────────────────────────────────────────────────────────────────────────────
 import { readFileSync, writeFileSync } from 'node:fs'
 import { sideOfIndex } from '../src/analyze.js'
@@ -169,7 +178,7 @@ export function fitReports(reports) {
       skills.set(id, s = {
         heroes: new Set(), casters: new Set(), casts: 0, castsWithDamage: 0, hits: 0, critHits: 0,
         gaps: [], zeroGaps: 0, moments: new Map(), enemyTargets: new Map(), allyTargets: new Map(), enemySlots: new Map(),
-        ratios: [], buffs: new Map(), last: new Map(), state: { n: 0, dealt: 0, taken: 0 },
+        ratios: [], buffs: new Map(), last: new Map(), state: { n: 0, dealt: 0, taken: 0 }, counterCasts: 0,
         shield: { casts: 0, totals: [], perAttack: [], durations: [], slots: new Map() },
         rule: { n: 0, ok: Object.fromEntries(Object.keys(targetRules).map(name => [name, 0])) }
       })
@@ -178,7 +187,7 @@ export function fitReports(reports) {
   }
 
   let skipped = 0
-  const left = { castsWithoutTime: 0, buffRowsWithoutApplyTime: 0, removeRows: 0, hitsWithoutTime: 0 }
+  const left = { castsWithoutTime: 0, buffRowsWithoutApplyTime: 0, removeRows: 0, hitsWithoutTime: 0, registrationRows: 0, counterCasts: 0 }
   for (const report of reports) {
     const units = new Map((report.units || []).map(u => [u.index, u]))
     const dead = deathTimes(report)
@@ -200,6 +209,9 @@ export function fitReports(reports) {
     const casts = new Map()
     for (const a of report.actions || []) {
       if (a.skillId == null) continue
+      // A phase-11 row registers a skill at the opening; it is not a cast and never resolves one,
+      // so it is counted here and left out of the cast entirely.
+      if (a.phase === 11) { left.registrationRows++; continue }
       let c = casts.get(a.id)
       if (!c) casts.set(a.id, c = { casterIndex: a.casterIndex, skillId: a.skillId, times: [], unknown: false, declare: null, resolve: [] })
       // A row's own time is the moment; a row of the opening block is the start (0) when the cast
@@ -216,14 +228,18 @@ export function fitReports(reports) {
       if (!caster || casterSide < 0) { skipped++; continue }
       const s = get(c.skillId)
       const who = report.id + ':' + c.casterIndex
-      s.casts++
+      // A counter resolves with a phase-2 target that carries attackBack. It is counted on its
+      // own and stays out of the ordinary cast statistics below.
+      const counter = c.resolve.some(a => a.phase === 2 && (a.targets || []).some(t => t.attackBack === true))
+      if (counter) { s.counterCasts++; left.counterCasts++ }
+      else { s.casts++; s.casters.add(who) }
       s.heroes.add(caster.heroId)
-      s.casters.add(who)
       // The moment of a cast is the earliest of its rows. A cast without any time stays out of
       // every cadence and moment measure when one of its rows has an unknown time, instead of
       // counting as the start.
       const time = c.times.length ? Math.min(...c.times) : (c.unknown ? null : 0)
-      if (time == null) left.castsWithoutTime++
+      if (counter) { /* a counter is not part of the cadence */ }
+      else if (time == null) left.castsWithoutTime++
       else {
         const last = s.last.get(who)
         if (last != null) {
@@ -287,8 +303,11 @@ export function fitReports(reports) {
           s.hits++
           if (t.crit) s.critHits++
           else if (hitAttack > 0) {
-            s.ratios.push(t.damage / hitAttack)
-            // The buff state the ratio is measured in: what the caster and the target carried.
+            // Only an ordinary cast's hit is a sample of what the skill deals per point of attack.
+            if (!counter) s.ratios.push(t.damage / hitAttack)
+            // The buff state a hit is measured in: what the caster and the target carried. Every
+            // such hit contributes a state sample, a counter's included, so a refit of buffState
+            // is the same measurement whatever the cast columns do.
             // A row whose time is unknown places no hit, so it contributes no state either.
             if (when == null) left.hitsWithoutTime++
             else {
@@ -355,7 +374,7 @@ export function fitReports(reports) {
         for (const d of shieldDurations) s.shield.durations.push(d)
         for (const [k, v] of shieldSlots) s.shield.slots.set(k, (s.shield.slots.get(k) || 0) + v)
       }
-      if (damaged) s.castsWithDamage++
+      if (damaged && !counter) s.castsWithDamage++
     }
   }
 
@@ -424,12 +443,17 @@ export function fitReports(reports) {
       } : {})
     }
   }
-  return { table, skipped, left }
+  // How many counter casts each skill resolved, keyed by skill id: what the ordinary cast
+  // statistics left out. It is a report of the fit, not a column of the table.
+  const counter = Object.fromEntries([...skills].filter(([, s]) => s.counterCasts > 0).sort((a, b) => b[1].counterCasts - a[1].counterCasts).map(([id, s]) => [id, s.counterCasts]))
+  return { table, skipped, left, counter }
 }
 
 // The columns whose meaning this generator owns, as opposed to the pool they were fitted from:
 // how long a buff lasts (durationMs) and the buff state a hit was measured in (buffState).
 export const SEMANTIC_COLUMNS = ['durationMs', 'buffState']
+// The ordinary cast statistics: the columns a counter cast is left out of.
+export const CAST_COLUMNS = ['casts', 'castsWithDamage', 'intervalMs', 'firstCastMs', 'damageOverAttack']
 
 export function readDict(text) {
   const marker = 'export const skillModel = '
@@ -441,13 +465,20 @@ export function readDict(text) {
 // Takes only the named columns out of a fresh fit and writes them into a base table, so a refit
 // can correct the semantics of those columns without also moving every number that only moved
 // because the pool did. A base row the fit never saw keeps what the base says and is counted.
-export function mergeColumns(base, fitted, columns) {
+// `only` restricts a column to the skills it names: { casts: ['502605', ...] } moves casts for
+// those skills alone, and a column it does not name is moved for every skill. This is how the
+// counter refit lands on the skills that resolve counters and nowhere else.
+export function mergeColumns(base, fitted, columns, only = null) {
   const out = JSON.parse(JSON.stringify(base))
   const moved = { durationMs: 0, buffState: 0, skillsNotInFit: 0, rowsNotInFit: 0 }
+  const castMoved = Object.fromEntries(CAST_COLUMNS.map(c => [c, 0]))
+  const limits = {}
+  for (const col of Object.keys(only || {})) limits[col] = new Set([...only[col]].map(String))
+  const within = (col, id) => !limits[col] || limits[col].has(id)
   for (const [id, s] of Object.entries(out)) {
     const f = fitted[id]
     if (!f) { moved.skillsNotInFit++; continue }
-    if (columns.includes('durationMs')) {
+    if (columns.includes('durationMs') && within('durationMs', id)) {
       for (const [buffId, b] of Object.entries(s.buffs || {})) {
         const fb = f.buffs?.[buffId]
         if (!fb) { moved.rowsNotInFit++; continue }
@@ -465,9 +496,14 @@ export function mergeColumns(base, fitted, columns) {
         } else moved.rowsNotInFit++
       }
     }
-    if (columns.includes('buffState')) { s.buffState = f.buffState; moved.buffState++ }
+    if (columns.includes('buffState') && within('buffState', id)) { s.buffState = f.buffState; moved.buffState++ }
+    for (const col of CAST_COLUMNS) {
+      if (!columns.includes(col) || !within(col, id)) continue
+      s[col] = f[col]
+      castMoved[col]++
+    }
   }
-  return { table: out, moved }
+  return { table: out, moved, castMoved }
 }
 
 const COLUMNS_NOTE = [
@@ -484,42 +520,73 @@ const COLUMNS_NOTE = [
 ]
 
 export function renderDict(table, reportCount, merge) {
-  const head = merge
-    ? [
-      '// Generated by scripts/skillmodel.mjs: ' + merge.columns.join(' and ') + ' refitted from ' +
-        reportCount + ' reports and merged into the published table (' + merge.baseLabel + '). Do not edit by hand.',
-      '// MIXED PROVENANCE: ' + merge.columns.join(', ') + ' come from these ' + reportCount +
+  const head = []
+  if (merge) {
+    // The cast columns may be merged for a named set of skills only; the header has to say which.
+    const cast = merge.columns.filter(c => CAST_COLUMNS.includes(c))
+    const rest = merge.columns.filter(c => !CAST_COLUMNS.includes(c))
+    const skills = Array.isArray(merge.skills) ? merge.skills : null
+    const one = !!skills && skills.length === 1
+    const named = skills
+      ? (one ? 'the one named skill ' : 'the ' + skills.length + ' named skills ') + skills.join(', ')
+      : 'every skill'
+    const restLabel = rest.length ? rest.join(', ') + ' refitted for every skill' : ''
+    const castLabel = cast.length ? cast.join(', ') + ' refitted for ' + named : ''
+    const refitted = [restLabel, castLabel].filter(Boolean).join(' and ')
+    const fromFit = [rest.length ? rest.join(', ') + ' (every skill)' : '', cast.length ? cast.join(', ') + ' (' + named + ')' : ''].filter(Boolean).join('; ')
+    head.push(
+      '// Generated by scripts/skillmodel.mjs: from ' + reportCount + ' reports, ' + refitted +
+        ', merged into the table at ' + merge.baseLabel + '. Do not edit by hand.',
+      '// MIXED PROVENANCE: ' + fromFit + ' come from these ' + reportCount +
         ' reports; every other column is the published table\'s, fitted from an older pool (65 reports',
       '// plus 18 entries merged from a second 16-report export). The two pools are not the same',
       '// corpus, so a ratio from the published columns and the buffState that divides it were',
       '// measured on different fights.'
-    ]
-    : ['// Generated by scripts/skillmodel.mjs from ' + reportCount + ' reports. Do not edit by hand.']
+    )
+    if (cast.length && skills) {
+      head.push(
+        '// COUNTER CASTS: for ' + named + ' casts, castsWithDamage, intervalMs, firstCastMs and',
+        '// damageOverAttack count ordinary casts only - a cast that resolves with a phase-2 attackBack',
+        '// target is a counter and is left out. The other columns of ' + (one ? 'that skill' : 'those skills'),
+        '// (hits, critHits, casters, burst, zeroGapShare, buffs, shields, targetRule, buffState) are',
+        '// unchanged and still describe every cast, counter included.'
+      )
+    }
+  } else {
+    head.push('// Generated by scripts/skillmodel.mjs from ' + reportCount + ' reports. Do not edit by hand.')
+  }
   return [...head, ...COLUMNS_NOTE, 'export const skillModel = ' + JSON.stringify(table), ''].join('\n')
 }
 
 const isMain = process.argv[1] && process.argv[1].endsWith('skillmodel.mjs')
 if (isMain) {
   const args = process.argv.slice(2)
-  const FLAGS = ['base', 'base-label', 'columns']
+  const FLAGS = ['base', 'base-label', 'columns', 'cast-skills']
   const flag = name => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : null }
   const path = args.find((a, i) => !a.startsWith('--') && !FLAGS.some(f => args[i - 1] === '--' + f))
-  if (!path) { console.error('usage: node scripts/skillmodel.mjs <reports.csv> [--base <published dict.js> --base-label <sha> --columns durationMs,buffState]'); process.exit(1) }
+  if (!path) { console.error('usage: node scripts/skillmodel.mjs <reports.csv> [--base <dict.js> --base-label <sha> --columns durationMs,buffState,casts,castsWithDamage,intervalMs,firstCastMs,damageOverAttack --cast-skills <id,id,...>]'); process.exit(1) }
   const rows = parseCsv(readFileSync(path, 'utf8'))
   const reports = rows.slice(1).map(r => { try { return JSON.parse(r[2]) } catch { return null } }).filter(Boolean)
   if (!reports.length) { console.error('no reports in ' + path); process.exit(1) }
-  const { table, skipped, left } = fitReports(reports)
+  const { table, skipped, left, counter } = fitReports(reports)
   const basePath = flag('base')
   let out = table, merge = null
   if (basePath) {
     const columns = (flag('columns') || SEMANTIC_COLUMNS.join(',')).split(',').map(c => c.trim()).filter(Boolean)
-    const merged = mergeColumns(readDict(readFileSync(basePath, 'utf8')), table, columns)
+    // --cast-skills restricts the cast columns to the named skills; without it they are merged
+    // for every skill in the base.
+    const skills = (flag('cast-skills') || '').split(',').map(s => s.trim()).filter(Boolean)
+    const only = skills.length ? Object.fromEntries(CAST_COLUMNS.map(c => [c, skills])) : null
+    const merged = mergeColumns(readDict(readFileSync(basePath, 'utf8')), table, columns, only)
     out = merged.table
-    merge = { columns, baseLabel: flag('base-label') || basePath }
+    merge = { columns, baseLabel: flag('base-label') || basePath, skills: skills.length ? skills : null }
     console.log('merged columns', columns.join(','), '| duration rows moved', merged.moved.durationMs, '| buffState rows moved', merged.moved.buffState, '| base skills not in the fit', merged.moved.skillsNotInFit, '| base rows not in the fit', merged.moved.rowsNotInFit)
+    if (columns.some(c => CAST_COLUMNS.includes(c))) {
+      console.log('cast columns moved' + (skills.length ? ' for ' + (skills.length === 1 ? 'the one named skill' : skills.length + ' named skills') : ' for every base skill'), '|', CAST_COLUMNS.map(c => c + ' ' + merged.castMoved[c]).join(' | '))
+    }
   }
   writeFileSync(new URL('../src/dict/skillmodel.js', import.meta.url), renderDict(out, reports.length, merge))
   console.log('reports', reports.length, '| skills', Object.keys(table).length, '| casts', Object.values(table).reduce((n, s) => n + s.casts, 0), '| casts skipped', skipped)
-  console.log('left out: casts without a time', left.castsWithoutTime, '| buff rows without an apply time', left.buffRowsWithoutApplyTime, '| remove rows', left.removeRows, '| hits without a time', left.hitsWithoutTime)
+  console.log('left out: casts without a time', left.castsWithoutTime, '| buff rows without an apply time', left.buffRowsWithoutApplyTime, '| remove rows', left.removeRows, '| hits without a time', left.hitsWithoutTime, '| phase-11 registration rows', left.registrationRows, '| counter casts', left.counterCasts, 'over', Object.keys(counter).length, 'skills')
   console.log('wrote src/dict/skillmodel.js')
 }

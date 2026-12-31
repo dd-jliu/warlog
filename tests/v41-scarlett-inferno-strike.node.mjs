@@ -32,10 +32,10 @@ test('the fitted five-star branch dispatches on the modeled clock and selects on
   const a = lineup(id, 30)
   const compiled = lineUp4(a)[0].skills.find(s => s.id === id)
   assert.deepEqual([compiled.at, compiled.every, compiled.slots, compiled.gorilla, compiled.enemyCount],
-    [1058, 4000, { 1: 249, 2: 115, 3: 31, 4: 54, 5: 9 }, 7, 1])
+    [1000, 4000, { 1: 249, 2: 115, 3: 31, 4: 54, 5: 9 }, 7, 1])
   for (const seed of [981, 1397, 2281]) {
     const native = rows(a, 'v4', seed)
-    assert.deepEqual(native.map(x => [x.skillId, x.t]), [1058, 5058, 9058].map(t => [id, t]))
+    assert.deepEqual(native.map(x => [x.skillId, x.t]), [1000, 5000, 9000].map(t => [id, t]))
     assert.ok(native.every(x => x.hits.length === 1))
     assert.deepEqual(rows(a, 'v4.1', seed), native)
   }

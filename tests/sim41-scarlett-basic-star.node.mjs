@@ -39,9 +39,9 @@ test('inexact rank, ambiguous weapon, wrong-slot and competing carries stay unsc
     assert.equal(applied(run(h,'v4.1')).some(x=>x.heroId===50026),false)
   }
   const h=actor(5); h.star=26
-  assert.equal(lineUp4({ heroes:[h] })[0].skills[0].at,1058)
+  assert.equal(lineUp4({ heroes:[h] })[0].skills[0].at,1000)
   const v4=casts(run(h,'v4')), alpha=casts(run(h,'v4.1'))
-  assert.deepEqual(v4.map(row=>row.t),[1058,5058,9058])
+  assert.deepEqual(v4.map(row=>row.t),[1000,5000,9000])
   assert.deepEqual(alpha,v4)
   assert.deepEqual(applied(run(h,'v4.1')),[])
 })

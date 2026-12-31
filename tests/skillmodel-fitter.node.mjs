@@ -1,11 +1,12 @@
 // The fitter's time and expiry semantics, exercised on hand-built reports:
 //   node --test tests/skillmodel-fitter.node.mjs
 // buffDuration is an absolute expiry timestamp, a row without a time is the opening only when no
-// timed row precedes it, and a remove row is a receipt. Each of those has a test here.
+// timed row precedes it, and a remove row is a receipt. Each of those has a test here. So does a
+// counter cast (a phase-2 target with attackBack) and a phase-11 registration.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  applyTimesOf, buffExpiry, buffLifetime, fitReports, mergeColumns, readDict, renderDict, SEMANTIC_COLUMNS
+  applyTimesOf, buffExpiry, buffLifetime, fitReports, mergeColumns, readDict, renderDict, SEMANTIC_COLUMNS, CAST_COLUMNS
 } from '../scripts/skillmodel.mjs'
 
 const SENTINEL = 99999999
@@ -25,6 +26,16 @@ function cast(id, skill, time, buff, target = 6) {
     {
       id, order: id * 2, phase: 3, skillId: skill, casterIndex: 1, time,
       targets: [{ index: target, buffChanges: [{ buffId: buff.buffId, buffDuration: buff.buffDuration, remove: buff.remove, effectChanges: buff.effects || [] }] }]
+    }
+  ]
+}
+// One cast that resolves a hit in phase 2; a counter marks the target it lands on with attackBack.
+function hit(id, skill, time, damage, counter = false, target = 6) {
+  return [
+    { id, order: id * 2 - 1, phase: 1, skillId: skill, casterIndex: 1, time, targets: [{ index: target }] },
+    {
+      id, order: id * 2, phase: 2, skillId: skill, casterIndex: 1, time,
+      targets: [{ index: target, damage, ...(counter ? { attackBack: true } : {}) }]
     }
   ]
 }
@@ -156,4 +167,79 @@ test('a merged dict says so in its header and round-trips', () => {
   assert.match(text, /MIXED PROVENANCE/)
   assert.match(text, /dc18802/)
   assert.deepEqual(readDict(text), { 1: { casts: 1 } })
+})
+
+test('a counter cast is left out of the ordinary cast statistics and counted on its own', () => {
+  // Two ordinary casts 4000 ms apart, then two counters 4000 ms apart that hit three times as hard.
+  const { table, left, counter } = fitReports([report([
+    ...hit(1, 502605, 1000, 1000),
+    ...hit(2, 502605, 5000, 1000),
+    ...hit(3, 502605, 6000, 3000, true),
+    ...hit(4, 502605, 10000, 3000, true)
+  ])])
+  const s = table[502605]
+  assert.equal(s.casts, 2)
+  assert.equal(s.castsWithDamage, 2)
+  assert.equal(s.intervalMs, 4000)
+  assert.equal(s.firstCastMs, 1000)
+  assert.deepEqual(s.damageOverAttack, { n: 2, p25: 1, median: 1, p75: 1 })
+  // Hits and the buff state they were measured in are not cast statistics: every cast counts.
+  assert.equal(s.hits, 4)
+  assert.equal(s.buffState.n, 4)
+  assert.deepEqual(counter, { 502605: 2 })
+  assert.equal(left.counterCasts, 2)
+  // Without the filter the counters would be 4 casts with an 1000 ms median ratio.
+  assert.equal(fitReports([report([
+    ...hit(1, 502605, 1000, 1000),
+    ...hit(2, 502605, 5000, 1000),
+    ...hit(3, 502605, 6000, 3000),
+    ...hit(4, 502605, 10000, 3000)
+  ])]).table[502605].casts, 4)
+})
+
+test('a phase-11 row is a registration: it is never a cast and never resolves one', () => {
+  const actions = [
+    // A registration of its own id: no declare, so nothing was ever counted for it.
+    { id: 9, order: 1, phase: 11, skillId: 501315, casterIndex: 1, time: 0 },
+    // A registration that reuses the id of a cast: it must not join that cast's resolve rows.
+    { id: 1, order: 2, phase: 11, skillId: 501315, casterIndex: 1, time: 0, targets: [{ index: 6, damage: 5000 }] },
+    ...hit(1, 501315, 1000, 1000)
+  ]
+  const { table, left, counter } = fitReports([report(actions)])
+  assert.equal(left.registrationRows, 2)
+  assert.equal(table[501315].casts, 1)
+  assert.equal(table[501315].hits, 1)
+  assert.deepEqual(table[501315].damageOverAttack, { n: 1, p25: 1, median: 1, p75: 1 })
+  assert.deepEqual(counter, {})
+})
+
+test('mergeColumns moves the cast columns for the named skills only', () => {
+  const base = {
+    1: { casts: 5, castsWithDamage: 4, intervalMs: 1058, firstCastMs: 1000, damageOverAttack: { n: 4, median: 2.7158 }, buffState: { n: 4, dealt: 1, taken: 1 } },
+    2: { casts: 7, castsWithDamage: 6, intervalMs: 1000, firstCastMs: 1000, damageOverAttack: { n: 6, median: 0.7 }, buffState: { n: 6, dealt: 1, taken: 1 } }
+  }
+  const fitted = {
+    1: { casts: 330, castsWithDamage: 287, intervalMs: 4000, firstCastMs: 1000, damageOverAttack: { n: 187, median: 2.409 }, buffState: { n: 381, dealt: 2, taken: 3 } },
+    2: { casts: 3603, castsWithDamage: 3203, intervalMs: 1000, firstCastMs: 1000, damageOverAttack: { n: 2355, median: 0.6976 }, buffState: { n: 3008, dealt: 4, taken: 5 } }
+  }
+  const only = Object.fromEntries(CAST_COLUMNS.map(c => [c, ['1']]))
+  const { table, moved, castMoved } = mergeColumns(base, fitted, [...SEMANTIC_COLUMNS, ...CAST_COLUMNS], only)
+  assert.deepEqual(table[1], fitted[1])
+  // Skill 2 keeps every cast column the base published; only buffState, which no limit names,
+  // is moved for it.
+  assert.deepEqual(table[2], { ...base[2], buffState: fitted[2].buffState })
+  assert.deepEqual(moved, { durationMs: 0, buffState: 2, skillsNotInFit: 0, rowsNotInFit: 0 })
+  assert.deepEqual(castMoved, { casts: 1, castsWithDamage: 1, intervalMs: 1, firstCastMs: 1, damageOverAttack: 1 })
+  // The base is not written through.
+  assert.equal(base[1].intervalMs, 1058)
+})
+
+test('a dict merged for named skills says which, and that their counters are out', () => {
+  const text = renderDict({ 502605: { casts: 330 } }, 147, {
+    columns: [...SEMANTIC_COLUMNS, ...CAST_COLUMNS], baseLabel: '418fd3a', skills: ['502605']
+  })
+  assert.match(text, /the one named skill 502605/)
+  assert.match(text, /COUNTER CASTS/)
+  assert.match(text, /418fd3a/)
+  assert.deepEqual(readDict(text), { 502605: { casts: 330 } })
 })

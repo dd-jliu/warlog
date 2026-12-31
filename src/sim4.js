@@ -43,6 +43,7 @@
 import { skillOf } from './skillmodel.js'
 import { skillLevels } from './dict/skilllevels.js'
 import { droneSkills } from './dict/droneskills.js'
+import { heroSkills } from './dict/heroskills.js'
 import { castIntervalOf } from './castinterval.js'
 import { targetRules, pickTarget } from './targetrules.js'
 import { droneReceipt } from './sim-drone-receipt.js'
@@ -184,6 +185,17 @@ function sourceIdOf(id, unitId) {
   return best
 }
 
+// The source table row of a skill: what it declares for the cast before the first repeat (cd)
+// and for the repeat itself (iv). Built once out of the hero skill table.
+let sourceRows = null
+function sourceRowOf(id) {
+  if (!sourceRows) {
+    sourceRows = new Map()
+    for (const hero of Object.values(heroSkills)) for (const row of hero.skills || []) sourceRows.set(row.id, row)
+  }
+  return sourceRows.get(id) || null
+}
+
 // What a skill's level does to the damage it deals. The ratio the engine reads was measured at the
 // level the pool cast that skill at, so a skill keeps that ratio at its reference level and moves
 // away from it only as far as the log shows the level to matter (see src/dict/skilllevels.js). A
@@ -232,12 +244,19 @@ export function loadoutOf(u) {
       // same gap in every report (see scripts/castinterval.mjs). The log still says when the
       // first cast goes off.
       const declared = castIntervalOf(id) || castIntervalOf(source)
+      // A skill whose source row declares an opening that differs from its repeat (cd !== iv) and
+      // whose fitted entry shows exactly those two numbers opens at the declared cd: the table
+      // and the log agree on both, so the opening is not the repeat. Every other skill with a
+      // cadence keeps the fitted interval as its opening.
+      const row = sourceRowOf(id)
+      const declaredOpening = row && row.cd != null && row.iv != null && row.cd !== row.iv &&
+        s.firstCastMs === row.cd && s.intervalMs === row.iv ? row.cd : null
       return {
         id,
         // A skill with a cadence is cast on it; one that is cast once goes off at the moment the
         // log shows and never again.
         every: once ? Infinity : (declared ? declared.ms : s.intervalMs),
-        at: once ? s.firstCastMs : s.intervalMs,
+        at: once ? s.firstCastMs : (declaredOpening ?? s.intervalMs),
         // What the level the record carries for this skill does to it.
         ratio: (s.damageOverAttack.median ?? 0) * levelFactor(id, source, level),
         enemyCount: modeReaching(s.enemyTargets),

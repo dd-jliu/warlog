@@ -41,12 +41,12 @@ const anchored = ([heroId, groupId, native, weaponLevels, firstMs, repeatMs, sel
     // Use the existing measured median at its native reference, not a sibling's
     // level estimate extrapolated into an unobserved skill. This is rank-only.
     const modeled = loadoutOf({ id: heroId, skills: [{ skillId:entry.skillId }] })[0]
-    // Only the exact Scarlett donor may differ from the source opening;
-    // lower ranks follow the declared 1000 ms, not the fitted 1058 ms.
-    const donorFirst = scarlett && entry.skillId === 502605 ? 1058 : firstMs
-    if (modeled?.id !== entry.skillId || modeled.at !== donorFirst || modeled.every !== repeatMs ||
+    // Every donor opens at the declared first cast and repeats on the declared interval; the
+    // exact Scarlett donor is no exception. Its dictionary row has to show the clock the source
+    // declares: firstCastMs = firstMs and intervalMs = repeatMs.
+    if (modeled?.id !== entry.skillId || modeled.at !== firstMs || modeled.every !== repeatMs ||
         (scarlett && (entry.skillId !== 502605 || modeled.rule !== null ||
-          measured.firstCastMs !== firstMs || measured.intervalMs !== donorFirst)) ||
+          measured.firstCastMs !== firstMs || measured.intervalMs !== repeatMs)) ||
         !Number.isFinite(modeled.ratio) || !(modeled.ratio > 0) || modeled.enemyCount !== 1 ||
         modeled.shield || modeled.buffs.length || !Object.values(modeled.slots).some(v => v > 0)) return []
     return [{ ...entry, modeled, samples: measured.damageOverAttack.n }]
