@@ -176,10 +176,13 @@ export function simStats(sides, sim, summaries = null) {
       ...(p.heroes || []).map((u, k) => ({ name: u.name, face: face(u.id, u.weapon), level: u.level, damage: sim.damage[j][k], injured: sim.taken[j][k] })),
       ...(p.gorilla && sim.takenSupport ? [{ name: p.gorilla.name, face: face(p.gorilla.id), damage: sim.damageGorilla ? sim.damageGorilla[j] : null, injured: gorillaHp(p.gorilla) > 0 ? sim.takenSupport[j] : null }] : [])
     ],
-    drone: p.droneUnit ? { name: '无人机', label: '无人机', face: droneFace(p.droneUnit.level, p.droneSkin), skipped: sim.droneDirectDamageSkipped?.[j], level: p.droneUnit.level, damage: sim.damageSupport ? sim.damageSupport[j] : null, injured: null } : null
+    // The engine keeps the Gorilla's hits inside the side's support accumulator, so a side that
+    // carries both would otherwise show the drone row as the two of them together. The Gorilla has
+    // a row of its own, so it leaves this one.
+    drone: p.droneUnit ? { name: '无人机', label: '无人机', face: droneFace(p.droneUnit.level, p.droneSkin), skipped: sim.droneDirectDamageSkipped?.[j], level: p.droneUnit.level, damage: sim.damageSupport ? (sim.damageGorilla ? sim.damageSupport[j] - (sim.damageGorilla[j] || 0) : sim.damageSupport[j]) : null, injured: null } : null
   }))
-  // With the Gorilla casting, the support total the drone band shows carries the Gorilla's hits too.
+  // With the Gorilla casting, its damage has a row of its own and is taken out of the drone band.
   const note = '模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模'
-    + (sim.damageGorilla ? '；已开启 Gorilla 施法：猩猩伤害单列，并计入无人机一栏的合计' : '')
+    + (sim.damageGorilla ? '；已开启 Gorilla 施法：猩猩伤害单列，不计入无人机一栏' : '')
   return statsHtml(model, note, simulatedTroopsLine, summaries, SIM_DRONE_LABELS)
 }

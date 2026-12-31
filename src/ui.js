@@ -109,10 +109,17 @@ function drawGorillaCastPicker(){
 }
 function changeGorillaCast(event){
  gorillaCastOn=event.currentTarget.checked===true
- gorillaCastReason=gorillaCastOn?resolveGorillaCast(true).reason:null
+ noteGorillaCastReason(gorillaCastOn?resolveGorillaCast(true).reason:null)
  activeSimulation=null
  resultStale=!!last
  draw()
+}
+// The projection's reason is an internal slug and dictionary row id. The page shows mapped copy,
+// so the key only ever leaves here, into the console.
+function noteGorillaCastReason(reason){
+ if(gorillaCastReason===reason)return
+ gorillaCastReason=reason
+ if(reason)console.info('gorilla cast refused: '+reason)
 }
 function drawEngineResult(){renderSimulatorEngineResult(main,last,language)}
 function versusHtml(){
@@ -826,7 +833,7 @@ export async function run(){
  const runModel={...model,seed:((Math.random()*4294967296)>>>0)||1}
  // Off, or refused by the projection: no engine option at all, so the run is the run it was.
  const gorillaCast=resolveGorillaCast(gorillaCastOn)
- gorillaCastReason=gorillaCast.reason
+ noteGorillaCastReason(gorillaCast.reason)
  const job={count:0,isCurrent:()=>activeSimulation===job&&page===0&&engineVersion===requestedEngine&&selected.every((state,i)=>state===states[i]&&state.h.length===lineups[i].length&&state.h.every((h,k)=>h===lineups[i][k]))}
  activeSimulation=job
  paintSimulationProgress()

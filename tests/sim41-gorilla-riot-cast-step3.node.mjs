@@ -474,13 +474,27 @@ test('the family rules are the module\'s: the double gate, the normal row, the a
   // file is exempt.
   const SWITCH = 'simulator-gorilla-cast.js'
   const PASSES = /gorillaCounter\s*:\s*true/
+  // Every source file under src/, not just the top level. src/.build is the bundler's output
+  // directory - generated from the files walked here - so it is the one directory skipped.
+  const BUILD_DIR = '.build'
+  const sources = []
+  const walk = (dir, rel) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) { if (entry.name !== BUILD_DIR) walk(new URL(entry.name + '/', dir), rel + entry.name + '/') }
+      else if (entry.isFile() && /\.(js|mjs)$/.test(entry.name)) sources.push(rel + entry.name)
+    }
+  }
+  walk(new URL('../src/', import.meta.url), '')
+  // The reach is what the earlier version of this loop lacked, so pin it: src/dict's 29 files are
+  // walked, and the count cannot quietly fall back to the top level.
+  assert.ok(sources.some(p => p.startsWith('dict/')), 'the scan does not reach src/dict/')
+  assert.ok(sources.length >= 222, 'the scan reached only ' + sources.length + ' files under src/')
   const passing = []
-  for (const f of readdirSync(new URL('../src/', import.meta.url), { withFileTypes: true })) {
-    if (!f.isFile() || !/\.(js|mjs)$/.test(f.name)) continue
-    const text = readFileSync(new URL('../src/' + f.name, import.meta.url), 'utf8')
-    if (PASSES.test(text)) passing.push(f.name)
-    if (f.name === SWITCH) continue
-    assert.ok(!PASSES.test(text), f.name + ' turns the counter on')
+  for (const path of sources) {
+    const text = readFileSync(new URL('../src/' + path, import.meta.url), 'utf8')
+    if (PASSES.test(text)) passing.push(path)
+    if (path === SWITCH) continue
+    assert.ok(!PASSES.test(text), path + ' turns the counter on')
   }
   // The exemption is one file and no more: the switch is the only file under src/ that passes the
   // option, so a second file that started passing it would fail here whatever it is called.

@@ -17,6 +17,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { simulate4WithEngine } from '../src/sim41.js'
 import { short, simStats } from '../src/stats.js'
 import { skillModel } from '../src/dict/skillmodel.js'
@@ -97,7 +98,8 @@ test('the switch on registers the measured table and reports damageGorilla, whic
   const { opts, reason } = resolveGorillaCast(true)
   assert.equal(reason, null)
   assert.equal(opts.gorillaCast, true)
-  // The counter opt-in travels with the switch; no engine reads it yet, which the last loop proves.
+  // The counter opt-in travels with the switch; Step 3's engine reads it, and the counter arm is
+  // what the next test pins.
   assert.equal(opts.gorillaCounter, true)
   assert.deepEqual(gorillaRatioRegistrationIds(opts.gorillaRatios), GORILLA_RIOT_CAST_IDS)
   assert.equal(gorillaRatioRegistrationReason(opts.gorillaRatios), null)
@@ -186,6 +188,46 @@ test('damageGorilla is the Gorilla alone: the drone keeps its own share of damag
   }
 })
 
+// A shown cell back to a number, so a row can be checked against the engine's own arithmetic.
+const shown = text => (text === '—' ? null : /M$/.test(text) ? parseFloat(text) * 1e6 : Number(text.replace(/,/g, '')))
+
+test('a side that carries both the Gorilla and a drone shows each of them alone, and the rows sum to the total', () => {
+  const { opts } = resolveGorillaCast(true)
+  const side = 1
+  // The Gorilla and the drone on the same side, which a real lineup can do. The drone's first cast
+  // is at 9,000 ms, so the fight has to run past the fixture's six seconds for both to land.
+  const droneUnit = { id: 1000, level: 100, attack: 70000, skills: [{ slot: 1, skillId: 700105, skillLv: 34 }] }
+  const pair = { name: 'gorilla-defends-same-side-drone', a: pairs[0].a, b: { ...pairs[0].b, droneUnit } }
+  const gorillaName = 'Right Gorilla'
+  for (const engine of engines) {
+    const one = simulate4WithEngine(pair.a, pair.b, { ...model, cap: 12 }, 1, { ...runOpts, engineVersion: engine, ...opts })
+    assert.ok(one.damageGorilla[side] > 0, engine + ' the Gorilla dealt nothing')
+    const droneHits = one.trace.filter(e => e.side === side && e.slot === 7).flatMap(e => e.hits)
+    const droneOnly = sum(droneHits, h => h.damage)
+    assert.ok(droneHits.length > 0 && droneOnly > 0, engine + ' the drone dealt nothing')
+    // The engine itself puts both units in one support accumulator, which is what the row must split.
+    closeTo(one.damageSupport[side], one.damageGorilla[side] + droneOnly, engine + ' damageSupport is the two units together')
+
+    const heroes = (pair.b.heroes || []).map((h, k) => 'Hero' + k)
+    const sides = named(pair).map((s, j) => (j ? { ...s, heroes: (s.heroes || []).map((h, k) => ({ ...h, name: heroes[k] })) } : s))
+    const html = simStats(sides, one)
+    const [gorillaShown] = values(html, 'b', gorillaName)
+    const [droneShown] = values(html, 'b', '无人机')
+    assert.ok(gorillaShown && droneShown, engine + ' a row is missing: ' + gorillaShown + ' / ' + droneShown)
+    assert.ok(Math.abs(shown(gorillaShown) - one.damageGorilla[side]) <= 1, engine + ' Gorilla row: ' + gorillaShown)
+    assert.ok(Math.abs(shown(droneShown) - droneOnly) <= 1, engine + ' drone row must be the drone alone: ' + droneShown + ' vs ' + droneOnly)
+    // Nothing counted twice, nothing dropped: the two bands together are the side's support damage.
+    assert.ok(Math.abs(shown(gorillaShown) + shown(droneShown) - one.damageSupport[side]) <= 2, engine + ' rows against damageSupport')
+    // And the whole table: every hero row plus the Gorilla plus the drone is everything the side
+    // dealt. The fixture's heroes are unnamed, so name them for the row lookup.
+    const shownHeroes = heroes.map(n => shown(values(html, 'b', n)[0]))
+    const heroTotal = (pair.b.heroes || []).reduce((t, _h, k) => t + one.damage[side][k], 0)
+    assert.ok(shownHeroes.every(Number.isFinite), engine + ' a hero row is unknown')
+    assert.ok(Math.abs(shownHeroes.reduce((t, v) => t + v, 0) - heroTotal) <= heroes.length, engine + ' hero rows against the engine')
+    assert.ok(Math.abs(shownHeroes.reduce((t, v) => t + v, 0) + shown(gorillaShown) + shown(droneShown) - (heroTotal + one.damageSupport[side])) <= heroes.length + 2, engine + ' the side total is not the sum of its rows')
+  }
+})
+
 test('a refused projection leaves the switch without effect, and the page copy names the reason', () => {
   // What the page does with a refusal: no engine option, and the reason the projection gave.
   const named1 = REASON.casts + ':800005'
@@ -219,10 +261,32 @@ test('a refused projection leaves the switch without effect, and the page copy n
       }
     }
   }
+  // The page never shows the internal key. `named1` is a build-level validation slug with a
+  // dictionary row id appended, and no language may leak it, its slug, or anything shaped like one.
+  const internalKey = /[a-z]+(?:-[a-z]+)+(?::\d+)?/
+  const reasons = [...Object.values(REASON), ...Object.values(REASON).map(r => r + ':800005')]
   for (const language of ['zh', 'en', 'de']) {
     const line = simulatorGorillaCastCopy(language).refused(named1)
-    assert.ok(line.includes(named1) && line.length > named1.length, language + ' ' + line)
+    assert.ok(!line.includes(named1), language + ' leaks the refusal key: ' + line)
+    assert.ok(!line.includes(REASON.casts), language + ' leaks the slug: ' + line)
+    assert.ok(!/\d{6}/.test(line), language + ' leaks a numeric id: ' + line)
+    assert.ok(line.length > 8, language + ' empty copy: ' + line)
+    for (const reason of reasons) {
+      const text = simulatorGorillaCastCopy(language).refused(reason)
+      assert.ok(!internalKey.test(text), language + ' ' + reason + ' -> ' + text)
+      assert.ok(!text.includes(String(reason).split(':')[0]), language + ' ' + reason + ' -> ' + text)
+    }
   }
+  // Every slug the projection can name maps to a line of its own, so none of them falls through to
+  // the raw key, and the three languages are three separate strings.
+  const kinds = new Set(Object.values(REASON).map(r => simulatorGorillaCastCopy('en').refused(r)))
+  assert.equal(kinds.size, 4, 'refusal copy collapses to one line per kind: ' + [...kinds].join(' | '))
+  assert.equal(new Set(['zh', 'en', 'de'].map(l => simulatorGorillaCastCopy(l).refused(REASON.casts))).size, 3)
+  // An unknown reason is still readable copy, not the key.
+  const unknown = simulatorGorillaCastCopy('en').refused('gorilla-riot-cast-some-future-drift:42')
+  assert.ok(!unknown.includes('gorilla-riot-cast'), unknown)
+  // The raw key survives where it belongs: the receipt the caller reads.
+  assert.equal(resolveGorillaCast(true, () => ({ ratios: null, reason: named1 })).reason, named1)
 })
 
 test('the control is off by default and carries its copy in three languages', () => {
@@ -237,4 +301,9 @@ test('the control is off by default and carries its copy in three languages', ()
   assert.match(simulatorGorillaCastCopy('zh').label, /实验/)
   assert.match(simulatorGorillaCastCopy('en').label, /experimental/)
   assert.match(simulatorGorillaCastCopy('de').label, /experimentell/)
+  // The control is a labelled row, not a text field: the global `input{flex:1}` must not stretch the
+  // checkbox, and the label carries the 44px touch target the neighbouring controls have.
+  const page = readFileSync(new URL('../src/page.html', import.meta.url), 'utf8')
+  assert.match(page, /\.sim-gorilla-cast input\[type=checkbox\]\s*\{[^}]*flex:\s*none/, 'the checkbox still inherits input{flex:1}')
+  assert.match(page, /\.sim-gorilla-cast label\s*\{[^}]*min-height:\s*44px/, 'the switch has no 44px touch target')
 })
