@@ -150,7 +150,10 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const droneNote = droneReceipt([a, b], opts.droneInputNote && useDrone)
   // The moment a drone skill has to reach before its damage is released, so that a channel the
   // log shows opening on the drone's second tick cannot open on its first. Off unless asked for.
-  const firstDamageGate = Number(opts.droneFirstDamageGate) > 0 ? Number(opts.droneFirstDamageGate) : 0
+  // A gate only from a real count of milliseconds: a number, or a string that reads as one. An
+  // array, an object or a boolean must not arm it, so Number()'s coercions are not accepted.
+  const gateInput = typeof opts.droneFirstDamageGate === 'string' ? Number(opts.droneFirstDamageGate.trim()) : opts.droneFirstDamageGate
+  const firstDamageGate = typeof gateInput === 'number' && Number.isFinite(gateInput) && gateInput > 0 ? gateInput : 0
   // The same chip receipt as the V4 core: display evidence, read before any fight runs.
   const chipNote = chipReceipt([a, b], opts.chipInputNote === true,
     units.map(s => s.filter(u => u.slot === 7).flatMap(u => (u.skills || []).map(x => x.id))))

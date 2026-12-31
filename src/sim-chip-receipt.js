@@ -21,7 +21,9 @@ export function chipReceipt(sides, enabled, castIds = [null, null]) {
       branch: chips.branch,
       verified: chips.verified,
       branchOnly: chips.branchOnly,
-      familyAgreement: chips.familyAgreement,
+      // The ids no worn chip accounts for. The family ratio this used to carry is gone: a side that
+      // wears one chip per slot contains every family digit by construction, so it always scored 1.
+      orphans: chips.orphans,
       cfgIds: chips.cfgIds,
       lv: chips.lv,
       stars: chips.stars

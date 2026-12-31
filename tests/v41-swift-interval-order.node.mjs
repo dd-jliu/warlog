@@ -169,8 +169,19 @@ function checkedNativeCore(source) {
   // a changed native HP debit. The pin only proves the source; the behaviour is proved by
   // tests/chip-receipt-gate.node.mjs, which pins both engines' whole fight output with each switch on
   // and shows the gate holding back the 7000 ms opening the skill pool gives 700107.
+  // The review of WL-CHIP-STEP0 replaces that one gate read with three lines that take only a count of
+  // milliseconds: a string is trimmed and passed through `Number`, and the value is used only when it is
+  // a finite number above zero, so an array, an object or a boolean can no longer arm the gate through
+  // `Number`'s coercions. This fixture passes no `droneFirstDamageGate`, so `gateInput` is undefined,
+  // `firstDamageGate` is still 0 and `gated` is still false: its clock, payments, shield ledger, draws
+  // and transform anchors are unchanged, and the pin moves from
+  // c76208db1442924df99d65a66474b571fd3344b89ee401ac425fabb0e94e41c8 (the core with the two switches) to
+  // the core with the tighter read. The byte-pin test below still rejects a changed native HP debit, and
+  // the narrowed range is pinned by the added arm in tests/chip-receipt-gate.node.mjs, which asserts
+  // that every non-count input, from `[9000]` to `{ ms: 9000 }` to `true`, leaves the fight digest at
+  // the default arm while `'9000'` leaves it at the `9000` arm.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    'c76208db1442924df99d65a66474b571fd3344b89ee401ac425fabb0e94e41c8','native core drift; review fixture transform before running')
+    '8f032e1a4340c1b19ac8bd855f3d79e08ea286d148785c02a7a35b8b3f216771','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

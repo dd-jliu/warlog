@@ -1,6 +1,7 @@
 // Pins for the chip receipt, the chip id enumeration and the drone first-damage gate.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { builtinModel4 } from '../src/sim4.js'
 import { simulate4WithEngine } from '../src/sim41.js'
 import { chipSkillsOf, isChipSkillId, CHIP_BRANCH_DIGIT } from '../src/chip-skills.js'
@@ -16,7 +17,8 @@ const side = (carried = droneSkills, worn = chips) => ({
   chips: worn.slice()
 })
 const opts = { taken: true, support: true }
-const key = r => JSON.stringify(Object.entries(r).filter(([k]) => k !== 'chipNote'))
+// The whole result, so a change to any field of any arm shows up as a different digest.
+const digest = r => createHash('sha256').update(JSON.stringify(r)).digest('hex')
 
 test('the chip id shape is the carried id, with no star derivation', () => {
   assert.equal(isChipSkillId(714046), true)
@@ -34,9 +36,9 @@ test('chipSkillsOf registers the ids the drone carries and classifies the branch
   assert.equal(got.branch, 2)
   assert.equal(got.verified, true)
   assert.equal(got.branchOnly, false)
-  assert.equal(got.familyAgreement, 1)
   assert.deepEqual(got.stars, [6, 6, 6, 6])
   assert.deepEqual(got.lv, [357, 357, 357, 357])
+  assert.deepEqual(got.orphans, [], 'one worn chip per family accounts for every carried id')
 })
 
 test('a star of ten or more is branch-only, and so is a mixed branch list', () => {
@@ -50,6 +52,12 @@ test('a star of ten or more is branch-only, and so is a mixed branch list', () =
   assert.equal(mixed.verified, false)
   const off = chipSkillsOf(side([{ skillId: 714063 }]).droneUnit, chips)
   assert.equal(off.verified, false, 'a 6 in the branch digit is the Tank branch, not the Aircraft one the chips show')
+  assert.deepEqual(off.orphans, [714063], 'no worn chip shows a 6 with a 0 behind it, so the id is an orphan')
+  // The star-10 displacement is the one rule that binds these: cfgId 1502 is the Aircraft branch, so
+  // a star of ten is the id with the branch digit one higher and a zero in the last place.
+  const rolled = chipSkillsOf(side([{ skillId: 714050 }, { skillId: 724050 }]).droneUnit,
+    [1502, 2502, 3502, 4502].map(cfgId => ({ cfgId, lv: 357, star: 10 })))
+  assert.deepEqual(rolled.orphans, [], 'the rolled digit binds the star-10 ids')
   const bare = chipSkillsOf(side().droneUnit, [])
   assert.deepEqual(bare.skillIds, [])
   assert.equal(bare.verified, false)
@@ -90,6 +98,35 @@ for (const engineVersion of ['v4', 'v4.1']) {
     assert.equal(note[0].carried, 2)
     assert.equal(note[0].withDamage, 0, 'the pool gives no chip skill a damage ratio')
     assert.equal(note[1].branch, 2)
+  })
+  test(engineVersion + ': nine truthy chip inputs that are not true leave no receipt and no change', () => {
+    const a = side([...droneSkills, { skillId: 714046 }, { skillId: 744024 }])
+    const b = side([...droneSkills, { skillId: 724025 }])
+    const plain = run(a, b)
+    const off = digest(plain)
+    for (const chipInputNote of [1, 2, 'true', '1', '0', [], [1], {}, () => true]) {
+      const out = run(a, b, { chipInputNote })
+      assert.equal(Object.hasOwn(out, 'chipNote'), false, 'the switch is === true, not truthy: ' + String(chipInputNote))
+      assert.equal(digest(out), off, 'an arm that takes no receipt has to fight identically: ' + String(chipInputNote))
+    }
+    assert.equal(digest(run(a, b, { chipInputNote: undefined })), off)
+    assert.equal(digest(run(a, b, { chipInputNote: null })), off)
+    assert.equal(digest(run(a, b, { chipInputNote: false })), off)
+    assert.equal(digest(run(a, b, { chipInputNote: 0 })), off)
+    assert.equal(Object.hasOwn(run(a, b, { chipInputNote: true }), 'chipNote'), true,
+      'and the one value that is exactly true is the arm that does report')
+  })
+  test(engineVersion + ': the gate takes only a count of milliseconds, and a numeric string reads as one', () => {
+    const early = side([...droneSkills, { skillId: 700107, skillLv: 34 }]), b = side()
+    const off = digest(run(early, b))
+    const on = digest(run(early, b, { droneFirstDamageGate: 9000 }))
+    assert.notEqual(on, off, 'the arm has to move the digest before the coercions mean anything')
+    assert.equal(digest(run(early, b, { droneFirstDamageGate: '9000' })), on, 'a numeric string is the same gate as the number')
+    assert.equal(digest(run(early, b, { droneFirstDamageGate: ' 9000 ' })), on, 'surrounding spaces do not change the reading')
+    for (const notGate of [undefined, null, false, 0, -1, NaN, Infinity, [9000], { ms: 9000 }, '9x00', true, () => 9000]) {
+      assert.equal(digest(run(early, b, { droneFirstDamageGate: notGate })), off,
+        'only a finite positive number, or a string that reads as one, arms the gate: ' + String(notGate))
+    }
   })
   test(engineVersion + ': the gate is the wire that holds a drone hit back', () => {
     const a = side([...droneSkills, { skillId: 714046 }]), b = side()
