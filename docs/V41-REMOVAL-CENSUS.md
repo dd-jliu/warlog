@@ -1,7 +1,7 @@
 # V41 removal (dispel) census
 
 What the corpus shows about skills that remove another unit's buff, what the V4.1 engine does
-with it in the first increment, and what is deliberately left out.
+with it, and what is deliberately left out.
 
 - Evidence table the engine reads: `src/dict/skillremoves.js` (generated, keyed by wire `effectId`).
 - Hand-written gate: `src/sim41-removal-declarations.js`.
@@ -9,7 +9,14 @@ with it in the first increment, and what is deliberately left out.
 - Machine-readable companion of this document: `docs/V41-REMOVAL-CENSUS.json`.
 - Generator: `scripts/skillremoves.mjs` (corpus path list in, table out).
 
-Nothing here moves a shipped number. Both engine options are off by default.
+**Current state (owner ruling of 2026-12-31).** `dispelInstances` is on by default: a plain call
+performs the declared removals, and only an explicit `opts.dispelInstances === false` turns them
+off. The ruling deliberately ends the first increment's promise that a plain call is
+byte-identical to the engine before it; with `dispelInstances: false` the result is that object
+again. `dispelObservation` stays off unless it is asked for. The gate declares the 61 (skill,
+buff, side) clauses of the independent replay's `enableCandidates` list (59 own-side
+purifications and 2 DVA stack consumptions) and no enemy-side clause. Sections 3 to 5 describe
+the first increment as it shipped and are kept as history.
 
 ## 1. What a removal is on the wire
 
@@ -162,23 +169,29 @@ enemy half as **declared but inert**, and the engine never carries 500640/500641
 increment, so neither reading is implemented. The own-side cleanses of 501820/501821/501921 and
 DVA's own stack consumption are not affected by this alternative.
 
-## 4. What the engine does in this increment
+## 4. What the engine does
 
-Two options, both off by default, both acting only on the hand-written clauses:
+Two options, both acting only on the hand-written clauses:
 
-- `opts.dispelObservation === true` — counts what a removal would take, mutates nothing, and
-  emits `result.removalObservation = { castsWithRemoval, instances, instancesById }` only when
-  the count is non-zero. Everything else in the result object, the trace included, is identical
-  to the default run.
-- `opts.dispelInstances === true` — performs the declared removals and lets the declared stacking
-  grant hand out instances. It also emits the counter above and, when `trace` is on, one
-  `modeledTrigger: 'removal-instances'` event per cast that has a declared clause.
+- `opts.dispelObservation === true` — still off by default. Counts what a removal would take,
+  mutates nothing, and emits `result.removalObservation = { castsWithRemoval, instances,
+  instancesById }` only when the count is non-zero. Over `dispelInstances: false` everything else
+  in the result object, the trace included, is identical to that run; on top of the default it
+  adds nothing.
+- `opts.dispelInstances` — on by default since the owner's ruling of 2026-12-31; only an explicit
+  `opts.dispelInstances === false` turns it off (`null`, `undefined` and every other value count
+  as on). It performs the declared removals and lets the declared stacking grant hand out
+  instances. It also emits the counter above and, when `trace` is on, one
+  `modeledTrigger: 'removal-instances'` event per cast that removed something. The ruling
+  deliberately ends the first increment's promise that a plain call is byte-identical to the
+  engine before it.
 
-The gate: `src/sim41-removal-declarations.js` lists the clauses that are switched on. This
-increment enables exactly one, `5017550` (DVA 501755): `self [501740, 501741]`,
-`enemy [500640, 500641]`, `own []`. A clause is honoured only when the generated table has its
-effect row with at least 100 rows and every declared id in the same relation; a test asserts that
-for every enabled clause.
+The gate: `src/sim41-removal-declarations.js` lists the clauses that are switched on. It now
+declares the 61 (skill, buff, side) clauses of the independent replay's `enableCandidates` list,
+and no enemy-side clause. A clause is honoured only when the generated table has its effect row
+and every declared id in the same relation; tests assert that for every enabled clause. The
+first increment (history) enabled exactly one, `5017550` (DVA 501755): `self [501740, 501741]`,
+`enemy [500640, 500641]`, `own []`.
 
 Where it runs: in the cast body, after the `sk.buffs` recipient loop and the `sk.shield` grant and
 before `settleStorm` / `settleSteel` / `settleLuciusBreak`. The removal path draws no random

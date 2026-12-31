@@ -102,8 +102,9 @@ function checkedNativeCore(source) {
   // option flags and tally before the run loop, one declared-additive branch in the live-effects
   // reader, the enemy-target capture, the declared stacking grant branch inside the stock buff
   // chain, the removal block after the shield grant, one removal trace event under
-  // `dispelInstances` and the `removalObservation` receipt. Every one of those is behind
-  // `opts.dispelObservation === true` / `opts.dispelInstances === true` plus a declared clause
+  // `dispelInstances` and the `removalObservation` receipt. As increment one shipped it, every
+  // one of those was behind `opts.dispelObservation === true` / `opts.dispelInstances === true`
+  // plus a declared clause (the default changed later, see below)
   // (src/sim41-removal-declarations.js), and this fixture sets neither option and compiles no
   // DVA 501755 row, so none of the added code runs: its clock, payments, shield ledger, draws
   // and transform anchors are unchanged, and the pin moves from

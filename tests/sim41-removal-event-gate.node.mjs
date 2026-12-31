@@ -89,3 +89,16 @@ test('when a cast removes instances, one event per cast carries exactly the inst
     [1350, 501545, [501921]]
   ])
 })
+
+test('only a literal false turns the removals off: null, undefined and every other value count as on', () => {
+  const on = run('dva')
+  assert.equal(on.removalObservation.castsWithRemoval, 10)
+  // The read is `opts.dispelInstances !== false`, so only the literal false closes it. A caller
+  // that passes nothing, undefined, null or a non-boolean gets the default.
+  for (const value of [undefined, null, true, 0, '', NaN, 'false']) {
+    assert.deepStrictEqual(run('dva', { dispelInstances: value }), on, `dispelInstances: ${String(value)}`)
+  }
+  const off = run('dva', { dispelInstances: false })
+  assert.equal('removalObservation' in off, false)
+  assert.notDeepStrictEqual(off, on)
+})
