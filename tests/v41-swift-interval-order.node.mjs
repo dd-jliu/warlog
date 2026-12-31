@@ -156,8 +156,21 @@ function checkedNativeCore(source) {
   // tests/sim41-gorilla-riot-cast-step3.node.mjs, which replays the counter off the trace and pins
   // the whole result of the counter arm by hash, and by the Step 1 and Step 2 files, which still
   // pin every arm that existed before it and are unchanged.
+  // WL-CHIP-STEP0 and WL-CHIP-STEP1.5 add two opt-in lines to this core: the chip receipt
+  // (`opts.chipInputNote === true`, a display-only count that reads the unit list before the first
+  // fight and attaches `result.chipNote`) and `firstDamageGate`, one `Number(opts.droneFirstDamageGate)`
+  // read beside the drone receipt plus a `!gated &&` term on the existing support-damage condition.
+  // This fixture passes neither option, so `chipReceipt` returns null and `firstDamageGate` is 0,
+  // which makes `gated` false and leaves that condition exactly as it was: its clock, payments,
+  // shield ledger, draws and transform anchors are unchanged, and the pin moves from
+  // 3eca9dac8f5a80153da44a0dbf38e13e4ee3e83dc10ea01ec1bc9f50272e7207 (the core as WL-GORILLA-STEP3
+  // left it) to the core with the two switches. Both insertions sit outside every source-text anchor
+  // the detached observers in tests/ and scripts/ rely on, and the byte-pin test below still rejects
+  // a changed native HP debit. The pin only proves the source; the behaviour is proved by
+  // tests/chip-receipt-gate.node.mjs, which pins both engines' whole fight output with each switch on
+  // and shows the gate holding back the 7000 ms opening the skill pool gives 700107.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '3eca9dac8f5a80153da44a0dbf38e13e4ee3e83dc10ea01ec1bc9f50272e7207','native core drift; review fixture transform before running')
+    'c76208db1442924df99d65a66474b571fd3344b89ee401ac425fabb0e94e41c8','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)
