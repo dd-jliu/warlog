@@ -255,7 +255,7 @@ function fillSquadFromReportInternal(saved,original,restorePrepared){
   }
   let droneUnit = saved.droneUnit
   if (!droneUnit) droneUnit = original.droneUnit ?? droneUnit
-  else if (droneUnit.id === original.droneUnit?.id) droneUnit = fill(droneUnit, original.droneUnit, ['level', 'skills', 'attack'])
+  else if (droneUnit.id === original.droneUnit?.id) droneUnit = fill(droneUnit, original.droneUnit, ['level', 'skills', 'attack', 'chips'])
   const withTime = fill(saved, original, ['battleTime', 'droneSkin', 'weaponStrengTotalLv'])
   if (heroes.every((hero, index) => hero === saved.heroes[index]) && gorilla === saved.gorilla && droneUnit === saved.droneUnit) {
     return withTime === saved ? saved : copyAidPlayer(keepSwiftOpeningOnCopy(withTime, saved, original), saved, original, restorePrepared)
