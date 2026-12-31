@@ -15,8 +15,9 @@ off. The ruling deliberately ends the first increment's promise that a plain cal
 byte-identical to the engine before it; with `dispelInstances: false` the result is that object
 again. `dispelObservation` stays off unless it is asked for. The gate declares the 61 (skill,
 buff, side) clauses of the independent replay's `enableCandidates` list (59 own-side
-purifications and 2 DVA stack consumptions) and no enemy-side clause. Sections 3 to 5 describe
-the first increment as it shipped and are kept as history.
+purifications and 2 DVA stack consumptions) and no enemy-side clause. Sections 3 and 5 describe
+the first increment as it shipped and are kept as history; section 4 describes the current
+behaviour.
 
 ## 1. What a removal is on the wire
 
