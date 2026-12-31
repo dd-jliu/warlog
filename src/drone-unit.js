@@ -17,7 +17,10 @@ const droneAttack = u => {
 
 export function droneUnitOf(unit) {
   if (!unit) return undefined
-  const projected = { id: unit.heroId, level: unit.level, skills: structuredClone(unit.skills || []) }
+  // The worn chips travel with the drone they are worn on, so a saved record can tell a
+  // chip-shaped skill from one the drone carries in its own kit.
+  const projected = { id: unit.heroId, level: unit.level, skills: structuredClone(unit.skills || []),
+    chips: structuredClone(unit.chips || unit.skillChipInfos || []) }
   const attack = droneAttack(unit)
   if (attack !== undefined) projected.attack = attack
   return projected
