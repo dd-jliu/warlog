@@ -445,7 +445,9 @@ corpusTest('corpus: the engine projection carries no post-battle drone statistic
       const p = toPlayer(report, j)
       if (p.droneUnit) {
         drones++
-        assert.deepEqual(Object.keys(p.droneUnit).sort(), ['attack', 'id', 'level', 'skills'])
+        // chips is a pre-battle input (the chip loadout the drone wears), so it belongs to the same side of
+        // the line as attack/level/skills; the post-battle statistic this test forbids is hero.stat, checked below.
+        assert.deepEqual(Object.keys(p.droneUnit).sort(), ['attack', 'chips', 'id', 'level', 'skills'])
       }
       for (const hero of p.heroes) assert.equal(hero.stat, undefined)
     }
