@@ -83,6 +83,11 @@ test('the receipt is off unless the opt is exactly true, and counts the engine c
   assert.equal(got[1].branch, 3)
   assert.deepEqual(got[0].cfgIds, [1502])
   assert.equal(got[1].verified, true)
+  assert.deepEqual(got[0].orphans, [], 'the worn 1502 at star 6 accounts for 714046')
+  assert.deepEqual(got[1].orphans, [], 'the worn 2503 at star 5 accounts for 724025')
+  assert.equal(Object.hasOwn(got[0], 'familyAgreement'), false, 'the family ratio is out of the receipt')
+  const stray = chipReceipt([side([{ skillId: 714063 }], chips.slice(0, 1)), b], true)[0]
+  assert.deepEqual(stray.orphans, [714063], 'a worn 1502 shows the Aircraft digit, so the Tank id is unaccounted for')
 })
 
 for (const engineVersion of ['v4', 'v4.1']) {
