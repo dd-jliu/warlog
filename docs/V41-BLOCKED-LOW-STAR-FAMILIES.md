@@ -428,6 +428,25 @@ the engine counter-attack §3.2 asked for, on branch `wl-adam-wiring-20261230`. 
    best-supported rule, and it wins in 65 of the 85 reports that carry Adam counters (loses in
    3, ties in 17). Alternative reading: the most recent attacker, which the engine can be
    switched to by reversing one loop in `adamCounterTarget`.
+   **On record — where that measurement was anchored, and the Gorilla's own rule (owner ruling,
+   2026-12-31).** *Recorded with the ruling:* the published rule's evidence base was measured with
+   the attacker window anchored at the counter's **damage action**; the most recent attacker
+   reproduced 48.1% of Adam's counters there, which is why the rule was published as "the earliest
+   attacker inside a trailing 1500 ms window". *Measured:* the Gorilla design study (the same
+   147-report corpus, 631 Gorilla `attackBack` counters) anchored the window at the counter's
+   **declare** instead. The declare carries the timestamp of a plain incoming hit on that Gorilla in
+   631 of 631 cases, and the counter's target is the caster of that hit in 630 of 631 (99.8%); for
+   the other responders the declare equals an incoming hit's time in 93.9-100% of cases. With the
+   window anchored at the damage action, "the target is the caster of the triggering hit" matches 0
+   of the 631 Gorilla counters, and the published "earliest attacker inside 1500 ms" matches 398 of
+   631 (63.1%) when anchored at the declare. *Interpretation:* these are two anchorings of one
+   measurement, not a finding that the published Adam rule is wrong - a declare stamped with the
+   triggering hit's own time is consistent with "the counter is caused by that hit", and which
+   attacker the published rule selects depends on where the window is placed. The owner ruled that
+   Adam's rule, its pins and its published numbers are not re-estimated or changed. The Gorilla's
+   counter (`src/sim41-gorilla-riot-counter.js`, off unless a caller opts in) uses "the caster of
+   the triggering hit" for itself, which is what its own wire shows, and shares no state with the
+   Adam mechanism.
 6. **ASSUMPTION — dedicated random stream.** The counter's own crit roll, spread roll and marker
    recipient draws come from a second LCG seeded from the model seed, never from the shared
    `rand()`. A battle with the counter enabled and one with it disabled (the same lineups with

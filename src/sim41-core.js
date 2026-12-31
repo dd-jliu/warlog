@@ -41,6 +41,8 @@ import { heroSkills } from './dict/heroskills.js'
 import { adamCounterDefenseLowStarCounterMarkers, adamCounterDefenseLowStarCounterMarkersOf,
   ADAM_COUNTER_DEFENSE_LOW_STAR_COUNTER_TUPLES, ADAM_COUNTER_DEFENSE_LOW_STAR_IDS,
   ADAM_COUNTER_DEFENSE_NO_NORMAL_ATTACK_REASON } from './sim41-adam-counter-defense-low-star.js'
+import { gorillaCounterRegistrationIds, gorillaCounterNormalRowsOf, gorillaCounterArmed,
+  GORILLA_COUNTER_ARMING_OWN_CASTS, GORILLA_COUNTER_TARGET_RULE } from './sim41-gorilla-riot-counter.js'
 import { declaredRemovalClauseOf, removalInstanceGrantOf, REMOVAL_STACKING_IDS } from './sim41-removal-declarations.js'
 import { liveInstancesOf, summedEffectsOf, grantInstances, removeOldestInstance } from './sim41-removal-instances.js'
 
@@ -178,6 +180,16 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   const adamCounterMarkerSkills = units.map(team => team.map(u => u.skills.map(adamCounterMarkersOf)))
   const adamCounter = useBuffs && adamCounterMarkerSkills.some(team => team.some(list => list.some(Boolean)))
     ? { hits: [0, 0], damage: [0, 0], suppressed: 0, skippedWithoutNormalAttack: 0, noTarget: 0 } : null
+  // The Gorilla's counter (WL-GORILLA-STEP3) is a second, strict opt-in on top of the cast seam:
+  // it needs opts.gorillaCounter === true as well as opts.gorillaCast === true and a registration,
+  // and it exists only for a Gorilla whose compiled Riot Shot rows give it a normal-attack row.
+  // With any of those missing nothing below runs and the battle is bit-identical to the engine
+  // without it. The family rules (which row, when it is armed, who it hits) are owned by
+  // src/sim41-gorilla-riot-counter.js; this file only settles the hit.
+  const gorillaCounterIds = gorillaCounterRegistrationIds(opts)
+  const gorillaCounterRows = gorillaCounterIds ? units.map(team => team.map(u => gorillaCounterNormalRowsOf(u, gorillaCounterIds))) : null
+  const gorillaCounter = gorillaCounterRows?.some(team => team.some(rows => rows.length))
+    ? { hits: [0, 0], damage: [0, 0], suppressed: 0, hitsBeforeArming: 0, responderDown: 0, noTarget: 0, castGateRefused: 0 } : null
   const adamBaseExclusionsBySide=[0,0], adamBaseAmountGrantsBySide=[0,0]
   const adamEwAmountGrantsBySide=[0,0], adamEwWindowGrantsBySide=[0,0]
   let adamExcludedRecipients = 0
@@ -265,6 +277,16 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       for (const [id, until] of adamCounterRun.markers[side][k]) if (until > at) return id
       return null
     }
+    // Per-run Gorilla counter state: how many of its own Riot Shot casts each responder has made
+    // (the arming count), and the triggers waiting to settle at the end of the cast that produced
+    // them. A Gorilla counter hit is refused as a trigger by `resolving`, so a counter never arms
+    // another one. No attacker memory and no last target are kept: the target is the caster of the
+    // triggering hit, and a trigger whose caster cannot be hit is refused rather than redirected.
+    const gorillaCounterRun = gorillaCounter ? {
+      ownCasts: units.map(s => s.map(() => 0)),
+      pending: [],
+      resolving: false
+    } : null
     // The one recording call site. It runs at the end of a hit that dealt
     // damage, for the main line and for a counter hit alike; the resolving
     // guard is what stops a counter from arming another counter.
@@ -362,6 +384,87 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           recordAdamCounterTrigger(tSide, tIndex, side, k, at, dmg, true)
         }
       } finally { adamCounterRun.resolving = false }
+    }
+    // The Gorilla's counter: a plain retaliation against whoever just hit it, settled at the
+    // timestamp of the hit that triggered it (assumption A7: the wire's damage lands 902-1,528 ms
+    // after the declare, which no engine cast models either). It is the Adam skeleton with the
+    // family's own row, arming and target rule:
+    // - the recorder runs at the end of a hit that dealt damage, one pending trigger per responder
+    //   per triggering cast however many hits of that cast landed on it, and only once the
+    //   responder has made GORILLA_COUNTER_ARMING_OWN_CASTS own casts (no marker is read);
+    // - the settle runs at the end of the triggering cast, writes no `next` (the counter is an
+    //   extra action on the wire and consumes no scheduler slot), draws only from counterRand and
+    //   accounts to dealtSupport / takenSupport, so result.damage keeps five rows a side;
+    // - the target is the caster of the triggering hit. A caster that cannot be hit (dead, or not
+    //   a target such as the drone) refuses the counter and is counted; there is no fallback chain.
+    // The hit is computed exactly as the Gorilla's own cast hit is, with the Riot Shot row's
+    // registered ratio, so a counter is the same blow as a cast. A Gorilla counter hit is not fed
+    // to the Adam mechanism and an Adam counter hit does not trigger a Gorilla counter: the two
+    // mechanisms share no state, and nothing here changes what the Adam path does.
+    const recordGorillaCounterTrigger = (side, k, attackerSide, attackerIndex, at, dmg) => {
+      if (!gorillaCounterRows[side][k].length) return
+      if (gorillaCounterRun.resolving) { gorillaCounter.suppressed++; return }
+      if (!(dmg > 0)) return
+      if (!gorillaCounterArmed(gorillaCounterRun.ownCasts[side][k])) { gorillaCounter.hitsBeforeArming++; return }
+      if (gorillaCounterRun.pending.some(p => p.side === side && p.k === k)) return
+      gorillaCounterRun.pending.push({ side, k, at, attackerSide, attackerIndex })
+    }
+    const settleGorillaCounter = (at, bucket) => {
+      const batch = gorillaCounterRun.pending.sort((p, q) => p.side - q.side || p.k - q.k)
+      gorillaCounterRun.pending = []
+      gorillaCounterRun.resolving = true
+      try {
+        for (const p of batch) {
+          const { side, k } = p
+          if (!(hp[side][k] > 0)) { gorillaCounter.responderDown++; continue }
+          const me = units[side][k], sk = me.skills[gorillaCounterRows[side][k][0]]
+          // The gate the Gorilla's own cast goes through, so a record without the attack property
+          // (four of the 251 corpus units) counters as little as it casts.
+          if (!(useDrone && me.attack > 0)) { gorillaCounter.castGateRefused++; continue }
+          const tSide = p.attackerSide, tIndex = p.attackerIndex, foe = units[tSide][tIndex]
+          if (!(foe.target !== false && hp[tSide][tIndex] > 0)) { gorillaCounter.noTarget++; continue }
+          const responderLive = useBuffs ? liveEffects(side, k, at) : null
+          const targetLive = useBuffs ? liveEffects(tSide, tIndex, at) : null
+          const dealtScale = useBuffs ? stateScale(dealtModifier(responderLive), sk.state.dealt, DEALT_STATE_EXPONENT) : 1
+          // The responder's own Attack is reduced by a live 75200 marker on it, as on any cast.
+          const gorillaAttackReduction = responderLive?.get(75200) ?? 0
+          const counterAttack = typeof gorillaAttackReduction === 'number' && Number.isFinite(gorillaAttackReduction) && gorillaAttackReduction > 0
+            ? me.attack * Math.max(0, 1 - gorillaAttackReduction) : me.attack
+          const critChance = Math.max(0, me.critRate - critChanceCut(foe.critTaken) - critChanceCut(targetLive))
+          const critDamage = me.critMult * critDamageShare(foe.critTaken) * critDamageShare(targetLive)
+          const crit = counterRand() < critChance ? critDamage : 1
+          const cut = m.defScale > 0 ? m.defScale / (m.defScale + foe.def) : 1
+          let takenScale = useBuffs ? stateScale(takenModifier(targetLive), sk.state.taken, TAKEN_STATE_EXPONENT) : 1
+          if (targetLive?.get(76050)===.05 && carried[tSide][tIndex].get(501521)?.swiftSelfMitigation===true &&
+              measuredSwiftIncoming(sk)) takenScale*=SWIFT_TAKEN_REPLACEMENT
+          if(murphyBaseGrants&&useBuffs)takenScale*=murphyBasePhysicalFactor(murphyBaseGrants[tSide][tIndex],at,me,sk,targetLive)
+          const counter = counterOver(me.army, foe.army, m, sk.state.countered)
+          const statics = staticDealtOf(me, foe) / sk.state.staticDealt
+          const scale = useScale ? scaleOf(baseScale(side, k, tSide, tIndex)) : 1
+          const dmg = counterAttack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * counterRand()) * crit * cut * counter * statics * dealtScale * takenScale * scale
+          const absorbed = useShields ? absorb(tSide, tIndex, Math.min(shieldOf(tSide, tIndex, at), dmg)) : 0
+          hp[tSide][tIndex] -= dmg - absorbed
+          // A responder is always a Gorilla, so what it deals is support damage on both ends.
+          dealtSupport[side] += dmg
+          if (wantTaken) { if (tIndex < heroes[tSide]) taken[tSide][tIndex] += dmg; else takenSupport[tSide] += dmg }
+          if (bucketMs) dmgSum[side][bucket] += dmg
+          const hit = { slot: foe.slot, damage: dmg, crit: crit > 1, absorbed, hpAfter: Math.max(0, hp[tSide][tIndex]) }
+          gorillaCounter.hits[side]++
+          gorillaCounter.damage[side] += dmg
+          if (events) events.push({
+            t: at, side, slot: me.slot, heroId: me.id, skillId: sk.id,
+            modeledTrigger: 'gorilla-riot-counter', counterTrigger: 'hit',
+            counterOwnCasts: gorillaCounterRun.ownCasts[side][k],
+            counterTargetRule: GORILLA_COUNTER_TARGET_RULE,
+            counterTargetSide: tSide, counterTargetSlot: foe.slot, counterTargetHeroId: foe.id,
+            hits: [hit],
+            hp: [hp[0].map(v => Math.max(0, num(v))), hp[1].map(v => Math.max(0, num(v)))]
+          })
+          // A counter hit is a hit: it goes through the same recorder, where the resolving guard
+          // refuses to arm a counter from it.
+          recordGorillaCounterTrigger(tSide, tIndex, side, k, at, dmg)
+        }
+      } finally { gorillaCounterRun.resolving = false }
     }
     // Keep the new source-owned marker separate from the legacy flattened 76051 map.
     const murphyBaseGrants=murphyBaseActive?base.map(s=>s.map(()=>null)):null
@@ -648,6 +751,8 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
             recordAdamCounterTrigger(foeSide, k, aj, ak, at, dmg)
             if (ak < heroes[aj]) adamCounterRun.lastTarget[aj][ak] = { side: foeSide, index: k }
           }
+          // The Gorilla's counter records the caster of this hit as the trigger's attacker.
+          if (gorillaCounter) recordGorillaCounterTrigger(foeSide, k, aj, ak, at, dmg)
           if(breakProbe){
             const uncertainPacketClock=Number.isSafeInteger(sk.volley)&&sk.volley>1||
               potentialLuciusShieldAt(luciusBreak,foeSide,k,{at,next,hp,basics:luciusBasics,lastProxy:luciusLastProxy})
@@ -979,6 +1084,12 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
       settleSteel(steel,{aj,ak,as,at,hits,next,hp,carried,grants:steelGrants,shortened:steelShortened})
       settleLuciusBreak(luciusBreak,{aj,ak,as,at,hits,next,hp,carried,counts:luciusBreakCounts})
       if (adamCounter && adamCounterRun.pending.length) settleAdamCounter(at, bucket)
+      if (gorillaCounter) {
+        // A responder's own Riot Shot dispatches are the arming count: a cast is a cast whether or
+        // not it landed, as on the wire, where a cast is an action with a declare.
+        if (gorillaCounterRows[aj][ak].includes(as)) gorillaCounterRun.ownCasts[aj][ak]++
+        if (gorillaCounterRun.pending.length) settleGorillaCounter(at, bucket)
+      }
       if(murphyGrant){
         // Count once per actual parent grant dispatch (not per recipient).
         // Keep the former inert scheduler slot as a silent random draw; it has
@@ -1045,6 +1156,17 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
     skippedReason: ADAM_COUNTER_DEFENSE_NO_NORMAL_ATTACK_REASON,
     targetWindowMs: ADAM_COUNTER_TARGET_WINDOW_MS, cooldownGate: false,
     evidence: 'skill-table-estimate', reportVerified: false } }
+  // The Gorilla counter receipt exists only in the arm that asked for it. hitsBeforeArming counts
+  // the hits on an unarmed responder (one per hit, so a multi-hit cast counts once per hit);
+  // noTarget counts the triggers whose caster could not be hit; castGateRefused counts the
+  // triggers of a responder the cast gate would refuse (no attack property, or a drone-off model).
+  if (gorillaCounter) result.engineRules = { ...result.engineRules, gorillaCounter: {
+    counterHitsBySide: gorillaCounter.hits, counterDamageBySide: gorillaCounter.damage,
+    recursionSuppressed: gorillaCounter.suppressed, hitsBeforeArming: gorillaCounter.hitsBeforeArming,
+    responderDown: gorillaCounter.responderDown, noTarget: gorillaCounter.noTarget,
+    castGateRefused: gorillaCounter.castGateRefused,
+    armingOwnCasts: GORILLA_COUNTER_ARMING_OWN_CASTS, targetRule: GORILLA_COUNTER_TARGET_RULE,
+    cooldownGate: false, evidence: 'wire-measured-arming-and-target-rule', reportVerified: false } }
   if (droneNote?.skipped.some(Boolean)) result.droneDirectDamageSkipped = droneNote.skipped
   if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
   if (wantTaken) {
