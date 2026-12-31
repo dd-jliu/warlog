@@ -14,7 +14,7 @@ import { SCARLETT_TOP_WINDOW, usesScarlettTopWindow } from './sim41-scarlett-top
 // Isolated V4.1 local-demo scheduler. Keep the archived V4 source byte-
 // identical. This body is the stock scheduler at e5b68085, with one optional
 // prepared-lineup seam before dispatch. sim41.js is the only application caller.
-import { builtinModel4, supportOf, GORILLA_SLOT } from './sim4.js'
+import { builtinModel4, supportOf, GORILLA_SLOT, gorillaCastRegistered } from './sim4.js'
 import { lineUp41 } from './sim41-lucius-aid-shield-window.js'
 import { murphyTraceObserver } from './sim41-murphy-barrier-trace.js'
 import { pickTarget } from './targetrules.js'
@@ -222,6 +222,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   // What the drone of each side dealt, kept apart from the hero rows: a report counts a hero's
   // share of its side's damage over the heroes alone.
   const dealtSupport = [0, 0]
+  // What the Gorilla of each side dealt, kept apart from the drone's share of dealtSupport so the
+  // damage table can show it: its own casts and, when a caller also asked for the counter, its
+  // counter hits, which are the Gorilla's damage as much as a cast is. Counted only for a call
+  // that put its rows on the field, and otherwise absent from the result rather than zero.
+  const dealtGorilla = gorillaCastRegistered(opts) ? [0, 0] : null
   // What every hero took, including the part of a hit that goes past its last hit point. Off
   // unless it is asked for, so a plain call keeps the shape it returned before.
   const wantTaken = !!opts.taken
@@ -454,8 +459,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           const dmg = counterAttack * sk.ratio * rate * heroFactor(me.id, m) * (1 - spread + 2 * spread * counterRand()) * crit * cut * counter * statics * dealtScale * takenScale * scale
           const absorbed = useShields ? absorb(tSide, tIndex, Math.min(shieldOf(tSide, tIndex, at), dmg)) : 0
           hp[tSide][tIndex] -= dmg - absorbed
-          // A responder is always a Gorilla, so what it deals is support damage on both ends.
+          // A responder is always a Gorilla, so what it deals is support damage on both ends, and
+          // the Gorilla's own damage on its side. The receipt below keeps the counter part apart,
+          // so the two can be told from each other.
           dealtSupport[side] += dmg
+          if (dealtGorilla) dealtGorilla[side] += dmg
           if (wantTaken) { if (tIndex < heroes[tSide]) taken[tSide][tIndex] += dmg; else takenSupport[tSide] += dmg }
           if (bucketMs) dmgSum[side][bucket] += dmg
           const hit = { slot: foe.slot, damage: dmg, crit: crit > 1, absorbed, hpAfter: Math.max(0, hp[tSide][tIndex]) }
@@ -753,7 +761,10 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
           const absorbed = useShields ? absorb(foeSide, k, Math.min(shieldOf(foeSide, k, at), dmg)) : 0
           hp[foeSide][k] -= dmg - absorbed
           if (ak < heroes[aj]) dealt[aj][ak] += dmg
-          else dealtSupport[aj] += dmg
+          else {
+            dealtSupport[aj] += dmg
+            if (dealtGorilla && me.slot === GORILLA_SLOT) dealtGorilla[aj] += dmg
+          }
           if (wantTaken) { if (k < heroes[foeSide]) taken[foeSide][k] += dmg; else takenSupport[foeSide] += dmg }
           if (bucketMs) dmgSum[aj][bucket] += dmg
           hits.push({ slot: foe.slot, damage: dmg, crit: crit > 1, absorbed, hpAfter: Math.max(0, hp[foeSide][k]) })
@@ -1182,6 +1193,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   if (droneNote?.skipped.some(Boolean)) result.droneDirectDamageSkipped = droneNote.skipped
   if (chipNote) result.chipNote = chipNote
   if (opts.support) result.damageSupport = dealtSupport.map(v => v / runs)
+  if (dealtGorilla) result.damageGorilla = dealtGorilla.map(v => v / runs)
   if (wantTaken) {
     result.taken = taken.map(s => s.map(v => v / runs))
     result.takenSupport = takenSupport.map(v => v / runs)

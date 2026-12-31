@@ -39,6 +39,7 @@ import { skillOf } from './skillmodel.js'
 import { builtinModel4, supportOf, simulate4, simulate4Async } from './sim4.js'
 import { pairWithGorillaEntry } from './sim41-gorilla-entry.js'
 import { simulate4 as runTrial, simulate4Async as runTrialAsync } from './sim41-core.js'
+import { withTechInputReceipt } from './sim41-tech-input-note.js'
 import { openedClockCandidates, openedKimberlyTriggerScopes, openedMurphyBarrierScopes, openedMurphyBarrierAmount } from './sim41-opened-report.js'
 import { adamBaseScopes, adamBaseReceipt, adamBaseAmountReceipt, adamBaseWindowReceipt } from './sim41-adam-base-affinity.js'
 import { murphyTraceWriters } from './sim41-murphy-barrier-trace.js'
@@ -1005,20 +1006,23 @@ function withMeasuredGrants(result, meta, trial) {
 }
 
 export function simulate4WithEngine(a, b, model, runs, opts) {
-  if (opts?.engineVersion !== 'v4.1') return simulate4(a, b, model, runs, opts)
+  // The technology input receipt is attached here, outside both engines: neither src/sim4.js nor
+  // src/sim41-core.js reads the option. Only a strict opts.techInputNote === true adds the key.
+  if (opts?.engineVersion !== 'v4.1') return withTechInputReceipt(simulate4(a, b, model, runs, opts), [a, b], opts)
   const { lineups, meta } = experimentFor(a, b, opts, model)
   // Engine selection is independent of per-actor rule admission. Always
   // call the V4.1 scheduler and overwrite any caller-supplied lineup seam.
   const trial = trialOptions(opts, lineups, [a, b], meta.applied)
   const entry = pairWithGorillaEntry([a,b],opts.gorillaEntryReports,meta)
-  return withMeasuredGrants(runTrial(...entry.pair, model, runs, trial), entry.meta, trial)
+  return withTechInputReceipt(withMeasuredGrants(runTrial(...entry.pair, model, runs, trial), entry.meta, trial), [a, b], opts)
 }
 
 export function simulate4AsyncWithEngine(a, b, model, runs, opts, asyncOpts) {
-  if (opts?.engineVersion !== 'v4.1') return simulate4Async(a, b, model, runs, opts, asyncOpts)
+  // See simulate4WithEngine: the receipt is attached here, outside both engines.
+  if (opts?.engineVersion !== 'v4.1') return simulate4Async(a, b, model, runs, opts, asyncOpts).then(value => withTechInputReceipt(value, [a, b], opts))
   const { lineups, meta } = experimentFor(a, b, opts, model)
   const trial = trialOptions(opts, lineups, [a, b], meta.applied)
   const entry = pairWithGorillaEntry([a,b],opts.gorillaEntryReports,meta)
   const result = runTrialAsync(...entry.pair, model, runs, trial, asyncOpts)
-  return result.then(value => value === null ? null : withMeasuredGrants(value, entry.meta, trial))
+  return result.then(value => withTechInputReceipt(value === null ? null : withMeasuredGrants(value, entry.meta, trial), [a, b], opts))
 }

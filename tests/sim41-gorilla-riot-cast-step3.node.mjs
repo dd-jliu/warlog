@@ -24,6 +24,15 @@
 //
 // The level of a counter hit is the Step 2 level and is not calibrated per hit (see that report's
 // MEDIUM-1); the wire acceptance is a corpus measurement, not a pin.
+//
+// WL-GORILLA-DISPLAY then added one key to every arm that casts with the Gorilla:
+// `result.damageGorilla`, the Gorilla's own damage per side. Ruling A of 2026-12-31: a counter hit
+// is the Gorilla's damage as much as a cast is, so it is counted there too, and the receipt keeps
+// the counter hits and damage apart so the two can be told from each other. No other field moved:
+// the goldens below that predate the key (PROJ, NO_ATTACK, COUNTER) are asserted on the result
+// with `damageGorilla` dropped, and the goldens that include it (CAST_NOW, NO_ATTACK_NOW,
+// COUNTER_NOW) were re-captured from the same fixtures, models, runs and options as the originals.
+// Every off arm still has no key at all.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -47,7 +56,12 @@ const run = (pair, engineVersion, extra, { m = model, runsN = runs } = {}) =>
   simulate4WithEngine(pair.a, pair.b, m, runsN, { ...runOpts, engineVersion, ...extra })
 const KEYS_V4 = 'wins,runs,seconds,damage,damageSupport,taken,takenSupport,troops,troopsStart,trace,series'
 const KEYS_V41 = KEYS_V4 + ',engineExperiment'
-const KEYS_V41_COUNTER = 'wins,runs,seconds,damage,engineRules,damageSupport,taken,takenSupport,troops,troopsStart,trace,series,engineExperiment'
+// The arms that cast with the Gorilla, since WL-GORILLA-DISPLAY: the same keys with
+// `damageGorilla` after `damageSupport`.
+const KEYS_ON_V4 = KEYS_V4.replace('damageSupport,', 'damageSupport,damageGorilla,')
+const KEYS_ON_V41 = KEYS_ON_V4 + ',engineExperiment'
+const KEYS_V41_COUNTER = 'wins,runs,seconds,damage,engineRules,damageSupport,damageGorilla,taken,takenSupport,troops,troopsStart,trace,series,engineExperiment'
+const withoutGorillaDamage = (k, v) => (k === 'damageGorilla' ? undefined : v)
 
 // The cf81689 goldens of the Step 2 fixture, as tests/sim41-gorilla-riot-cast-step2.node.mjs pins
 // them (its PRE and PROJ). They are repeated here rather than imported so that this file states
@@ -81,9 +95,19 @@ const PROJ_TRACE = {
 // cast arm is the Step 1 on-arm of the same lineup, as tests/sim41-gorilla-riot-cast-step1.node.mjs
 // pins it (its PROJ).
 const NO_ATTACK = { 'gorilla-without-attack/v4': '00718b5842c727de18ce9f5e8a845c71933b10f43160445280ff0d9996c19f3a', 'gorilla-without-attack/v4.1': 'c524cdfbf0bc02742f8d47b85d7257c8157d3b24bbe5e5d54bf06001364e9a72' }
+// The same cast arms as whole results, with `damageGorilla`: run(pair, engine, ON()) on the
+// merged tree, five runs, same fixtures and options as PROJ and NO_ATTACK above.
+const CAST_NOW = {
+  'gorilla-defends/v4': '494c6c6ac4e1b479997b4fc3a8bbc6cddfd9bb9e9e2c286f1981322609fb2ba6',
+  'gorilla-defends/v4.1': 'e7289b5f23b5f9bd342c138c91e5f9fe54025510ef2a4c270e720d01ac859f66',
+  'gorilla-attacks/v4': 'f66418682be84ee20fc4a1b611f82a9efac5980d34120a018b5cd995f145d37a',
+  'gorilla-attacks/v4.1': '2ba092aaa1a0a333ec4539815379d7bae99c9637a33080ab75f65a37111d02e2',
+}
+const NO_ATTACK_NOW = { 'gorilla-without-attack/v4': '287cd6eec47964080b3b77b8359dc17502581c39725446375aa5f6345f87d1a7', 'gorilla-without-attack/v4.1': '0c7e2769a2cb2b052d2843aeca0ba463d18726f7a4609c1ea0391db1dcfe5834' }
 const NO_ATTACK_TRACE = { 'gorilla-without-attack/v4': 'd5b7703f04feba3c6c9e9a200a22bb9deeeeb8b05930ef9518c53eb8c836b9f1', 'gorilla-without-attack/v4.1': 'd5b7703f04feba3c6c9e9a200a22bb9deeeeb8b05930ef9518c53eb8c836b9f1' }
 const offGolden = key => [PRE[key] ?? (key.startsWith('gorilla-without-attack') ? PRE[key.replace('gorilla-without-attack', 'gorilla-defends')] : null), PRE_TRACE[key] ?? PRE_TRACE[key.replace('gorilla-without-attack', 'gorilla-defends')]]
 const castGolden = key => [PROJ[key] ?? NO_ATTACK[key], PROJ_TRACE[key] ?? NO_ATTACK_TRACE[key]]
+const castNow = key => CAST_NOW[key] ?? NO_ATTACK_NOW[key]
 
 // The counter arm of every fixture pair on V4.1, five runs, with trace, taken, support, troops and
 // bucketMs on: the behavioural pin the moved core hash cannot be. A core that matches a hash but
@@ -95,6 +119,16 @@ const COUNTER = {
   'single-row': 'd1d0953b44947062a871a59121565d8328d30ece486b8e73bd383b8cde3e3b69',
   'drone-hits-gorilla': 'b4ff60df62289c4ae2e7b16e6d8ee4852914629f292f82a63bec532bb29666dc',
   'gorilla-without-attack': '506ac98f0412ea6a8813ca54bf022825f8228fceeffbbb9b171516f2c7613c4b',
+}
+// The same counter arms as whole results, with `damageGorilla` (ruling A: the Gorilla's casts and
+// counters both count): run(pair, 'v4.1', BOTH(), { m }) on the merged tree, five runs.
+const COUNTER_NOW = {
+  'gorilla-defends': 'c884c3fcd55907863f4c09b89643dc6c0ed8bd6837d97c13db2664ed2996e8a4',
+  'gorilla-attacks': '36eb53040d6d1d68239d13926589c0c865b22f5b32efa59bd8009ffc4732b574',
+  'duel': 'c84ea920d76bc2befcde305ba960f6ef9a48d168e6bb691acc77e748cd32aaee',
+  'single-row': 'f7c03cd5ddee5457239d4fb7d151ad9f5679f74144d815087876ea0d8c2aac7a',
+  'drone-hits-gorilla': '19209444b896395ff520861d44254a106e04fc1ddd8ee74de39ab652c1b37a31',
+  'gorilla-without-attack': 'ab262b816730bd3e001dd8bd3a703028a6f11edf3f091fb57e2b0d80d53984db',
 }
 const COUNTER_TRACE = {
   'gorilla-defends': '026b9b0efd363beca22f7fcc1b38ffc59a2a21e7b3d5ae9e05d11583cff065a8',
@@ -198,19 +232,22 @@ test('the counter is a second strict opt-in: every arm that existed at cf81689 i
       }
       // The Step 2 on-arm: the flag with a registration, and nothing else.
       const castOnly = run(pair, engine, { gorillaCast: true, gorillaRatios: map })
-      assert.equal(sha256(JSON.stringify(castOnly)), cast, key + ' cast arm')
+      assert.equal(sha256(JSON.stringify(castOnly, withoutGorillaDamage)), cast, key + ' cast arm')
+      assert.equal(sha256(JSON.stringify(castOnly)), castNow(key), key + ' cast arm with damageGorilla')
       assert.equal(sha256(JSON.stringify(castOnly.trace)), castTrace, key + ' cast arm trace')
-      assert.equal(Object.keys(castOnly).join(','), engine === 'v4' ? KEYS_V4 : KEYS_V41, key + ' cast arm keys')
+      assert.equal(Object.keys(castOnly).join(','), engine === 'v4' ? KEYS_ON_V4 : KEYS_ON_V41, key + ' cast arm keys')
       assert.equal(counterEvents(castOnly).length, 0, key + ' cast arm counters')
       // The counter option is a strict true as well.
       for (const value of [undefined, null, false, 0, 1, 'true', {}]) {
         const r = run(pair, engine, { gorillaCast: true, gorillaRatios: map, gorillaCounter: value })
-        assert.equal(sha256(JSON.stringify(r)), cast, key + ' counter=' + String(value))
+        assert.equal(sha256(JSON.stringify(r, withoutGorillaDamage)), cast, key + ' counter=' + String(value))
+        assert.equal(sha256(JSON.stringify(r)), castNow(key), key + ' counter=' + String(value) + ' with damageGorilla')
       }
       // With all three, V4.1 gets the counter and a receipt, and V4 is where its cast arm left it.
       const both = run(pair, engine, { gorillaCast: true, gorillaRatios: map, gorillaCounter: true })
       if (engine === 'v4') {
-        assert.equal(sha256(JSON.stringify(both)), cast, key + ' has no counter mechanism')
+        assert.equal(sha256(JSON.stringify(both, withoutGorillaDamage)), cast, key + ' has no counter mechanism')
+        assert.equal(sha256(JSON.stringify(both)), castNow(key), key + ' V4 both arms')
         assert.equal(receipt(both), null)
         continue
       }
@@ -327,12 +364,19 @@ test('the counter\'s damage lands in the support accumulators and result.damage 
     // One run, no drone: what the Gorilla's casts and counters add up to is exactly what its
     // side's support accumulator carries. In the duel a counter can land on the enemy Gorilla, so
     // the other side's support term carries it too.
+    const rc = receipt(r)
     for (const side of [0, 1]) {
       const mine = r.trace.filter(e => e.slot === 6 && e.side === side).flatMap(e => e.hits)
       closeTo(sum(mine, h => h.damage), r.damageSupport[side], label + ' Gorilla damage against damageSupport side ' + side)
       if (pair === duel) assert.ok(mine.some(h => h.slot === 6), 'the duel never hit the enemy Gorilla')
+      // Ruling A: the Gorilla's row is everything the Gorilla dealt, its casts and its counters.
+      // One run, so the trace is the whole fight and the sum is exact.
+      assert.equal(r.damageGorilla[side], sum(mine, h => h.damage), label + ' damageGorilla side ' + side)
+      // The receipt keeps the counter part apart: what is left of the row once the casts are taken
+      // off is what the receipt reports as counter damage.
+      const casts = r.trace.filter(e => e.slot === 6 && e.side === side && !isCounter(e)).flatMap(e => e.hits)
+      closeTo(r.damageGorilla[side] - sum(casts, h => h.damage), rc.counterDamageBySide[side], label + ' counter part of damageGorilla side ' + side)
     }
-    const rc = receipt(r)
     for (const side of [0, 1]) {
       const counters = counterEvents(r).filter(e => e.side === side)
       closeTo(sum(counters.flatMap(e => e.hits), h => h.damage), rc.counterDamageBySide[side], label + ' counter damage receipt side ' + side)
@@ -347,6 +391,11 @@ test('the counter\'s damage lands in the support accumulators and result.damage 
   assert.deepEqual(both.damage.map(row => row.length), cast.damage.map(row => row.length))
   for (const j of [0, 1]) assert.ok(both.damageSupport[j] > cast.damageSupport[j], 'side ' + j + ' support damage did not grow')
   assertShapeAndConservation(both, 'duel five runs')
+  // Over five runs the row is a mean and the receipt a total, so the receipt's counter damage is
+  // a part of what the row sums to, never more than it.
+  const rc = receipt(both)
+  for (const j of [0, 1]) assert.ok(both.damageGorilla[j] * runs >= rc.counterDamageBySide[j], 'side ' + j + ' counter damage exceeds the Gorilla row')
+  assert.ok(rc.counterDamageBySide[0] + rc.counterDamageBySide[1] > 0, 'the duel never countered in five runs')
 })
 
 test('a counter writes no scheduler slot and draws only from the counter stream', () => {
@@ -417,18 +466,46 @@ test('the family rules are the module\'s: the double gate, the normal row, the a
   assert.equal(GORILLA_UNIT_ID, 1000000)
   assert.equal(GORILLA_COUNTER_TARGET_RULE, 'triggering-caster')
   // Nothing under src/ turns the counter on: the option is the caller's, and the only reader of
-  // the option in the engine is the gate above.
-  for (const f of readdirSync(new URL('../src/', import.meta.url), { withFileTypes: true })) {
-    if (!f.isFile() || !/\.(js|mjs)$/.test(f.name)) continue
-    const text = readFileSync(new URL('../src/' + f.name, import.meta.url), 'utf8')
-    assert.ok(!/gorillaCounter\s*:\s*true/.test(text), f.name + ' turns the counter on')
+  // the option in the engine is the gate above. One named file is exempt (ruling B of
+  // 2026-12-31): src/simulator-gorilla-cast.js is the Simulator page's own switch, which the
+  // owner asked to pass gorillaCast and gorillaCounter together behind one control. It is a
+  // caller, not the engine - it passes the option only when the projection handed back a
+  // registration, and tests/simulator-gorilla-cast-display.node.mjs pins that - and no engine
+  // file is exempt.
+  const SWITCH = 'simulator-gorilla-cast.js'
+  const PASSES = /gorillaCounter\s*:\s*true/
+  // Every source file under src/, not just the top level. src/.build is the bundler's output
+  // directory - generated from the files walked here - so it is the one directory skipped.
+  const BUILD_DIR = '.build'
+  const sources = []
+  const walk = (dir, rel) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) { if (entry.name !== BUILD_DIR) walk(new URL(entry.name + '/', dir), rel + entry.name + '/') }
+      else if (entry.isFile() && /\.(js|mjs)$/.test(entry.name)) sources.push(rel + entry.name)
+    }
   }
+  walk(new URL('../src/', import.meta.url), '')
+  // The reach is what the earlier version of this loop lacked, so pin it: src/dict's 29 files are
+  // walked, and the count cannot quietly fall back to the top level.
+  assert.ok(sources.some(p => p.startsWith('dict/')), 'the scan does not reach src/dict/')
+  assert.ok(sources.length >= 222, 'the scan reached only ' + sources.length + ' files under src/')
+  const passing = []
+  for (const path of sources) {
+    const text = readFileSync(new URL('../src/' + path, import.meta.url), 'utf8')
+    if (PASSES.test(text)) passing.push(path)
+    if (path === SWITCH) continue
+    assert.ok(!PASSES.test(text), path + ' turns the counter on')
+  }
+  // The exemption is one file and no more: the switch is the only file under src/ that passes the
+  // option, so a second file that started passing it would fail here whatever it is called.
+  assert.deepEqual(passing, [SWITCH], 'the files under src/ that pass the counter option')
 })
 
 test('the counter arm is pinned: the whole result and trace of every fixture pair, by hash', () => {
   for (const [pair, m] of [...pairs.map(p => [p, model]), [duel, model], [singleRow, longModel], [dronePair, longModel], [pairWithoutAttack, model]]) {
     const r = run(pair, 'v4.1', BOTH(), { m })
-    assert.equal(sha256(JSON.stringify(r)), COUNTER[pair.name], pair.name)
+    assert.equal(sha256(JSON.stringify(r)), COUNTER_NOW[pair.name], pair.name)
+    assert.equal(sha256(JSON.stringify(r, withoutGorillaDamage)), COUNTER[pair.name], pair.name + ' without damageGorilla')
     assert.equal(sha256(JSON.stringify(r.trace)), COUNTER_TRACE[pair.name], pair.name + ' trace')
   }
 })

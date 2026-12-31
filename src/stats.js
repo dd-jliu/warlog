@@ -162,7 +162,10 @@ export function statsPanel(a, report, language = 'zh') {
 }
 
 // A simulated fight: the same panel over the averages of the runs. The Gorilla is on the field
-// and takes damage, so it has a row of its own. The drone has its band: it deals the damage its hits land, which
+// and takes damage, so it has a row of its own. What it dealt is shown only when the engine
+// reported it (`damageGorilla`, which a call that casts with the Gorilla carries and a plain call
+// does not); without it the Gorilla's direct damage stays unknown rather than zero. The drone has
+// its band: it deals the damage its hits land, which
 // is what the engine replays and less than the equivalent damage a report totals for it, and it
 // takes none, because the engine has no hit points for it. A hit a shield took still counts as
 // damage taken, the way the report counts it.
@@ -171,9 +174,15 @@ export function simStats(sides, sim, summaries = null) {
     name: p.name,
     rows: [
       ...(p.heroes || []).map((u, k) => ({ name: u.name, face: face(u.id, u.weapon), level: u.level, damage: sim.damage[j][k], injured: sim.taken[j][k] })),
-      ...(p.gorilla && sim.takenSupport ? [{ name: p.gorilla.name, face: face(p.gorilla.id), damage: null, injured: gorillaHp(p.gorilla) > 0 ? sim.takenSupport[j] : null }] : [])
+      ...(p.gorilla && sim.takenSupport ? [{ name: p.gorilla.name, face: face(p.gorilla.id), damage: sim.damageGorilla ? sim.damageGorilla[j] : null, injured: gorillaHp(p.gorilla) > 0 ? sim.takenSupport[j] : null }] : [])
     ],
-    drone: p.droneUnit ? { name: '无人机', label: '无人机', face: droneFace(p.droneUnit.level, p.droneSkin), skipped: sim.droneDirectDamageSkipped?.[j], level: p.droneUnit.level, damage: sim.damageSupport ? sim.damageSupport[j] : null, injured: null } : null
+    // The engine keeps the Gorilla's hits inside the side's support accumulator, so a side that
+    // carries both would otherwise show the drone row as the two of them together. The Gorilla has
+    // a row of its own, so it leaves this one.
+    drone: p.droneUnit ? { name: '无人机', label: '无人机', face: droneFace(p.droneUnit.level, p.droneSkin), skipped: sim.droneDirectDamageSkipped?.[j], level: p.droneUnit.level, damage: sim.damageSupport ? (sim.damageGorilla ? sim.damageSupport[j] - (sim.damageGorilla[j] || 0) : sim.damageSupport[j]) : null, injured: null } : null
   }))
-  return statsHtml(model, '模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模', simulatedTroopsLine, summaries, SIM_DRONE_LABELS)
+  // With the Gorilla casting, its damage has a row of its own and is taken out of the drone band.
+  const note = '模拟含兵力、猩猩承伤、护盾与无人机命中伤害；无人机承伤未建模'
+    + (sim.damageGorilla ? '；已开启 Gorilla 施法：猩猩伤害单列，不计入无人机一栏' : '')
+  return statsHtml(model, note, simulatedTroopsLine, summaries, SIM_DRONE_LABELS)
 }

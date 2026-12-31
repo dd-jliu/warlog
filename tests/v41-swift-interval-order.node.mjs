@@ -180,8 +180,23 @@ function checkedNativeCore(source) {
   // the narrowed range is pinned by the added arm in tests/chip-receipt-gate.node.mjs, which asserts
   // that every non-count input, from `[9000]` to `{ ms: 9000 }` to `true`, leaves the fight digest at
   // the default arm while `'9000'` leaves it at the `9000` arm.
+  // WL-GORILLA-DISPLAY is the other lineage off the same 3eca9dac8f5a… core, and it moves this pin
+  // for its own reasons: the additive `result.damageGorilla` accumulator, one imported predicate, one
+  // tally that is null unless `opts.gorillaCast === true` with a registered ratio, one branch beside
+  // the support tally in the ordinary hit path, one beside the Gorilla counter's tally (ruling A of
+  // 2026-12-31: a counter hit is the Gorilla's damage as much as a cast is), and one conditional
+  // result key. This fixture carries no Gorilla and passes neither option, so the tally stays null,
+  // the branches and the key never run, and its clock, payments, shield ledger, draws and transform
+  // anchors are unchanged.
+  // The two lineages each moved the pin — the chip lines to
+  // 8f032e1a4340c1b19ac8bd855f3d79e08ea286d148785c02a7a35b8b3f216771 and the Gorilla display lines to
+  // 2857890f788647ec2ba8bba0a5607b88333939d80373924d53330e5935f49e4c — and neither value is this file.
+  // Merging them keeps both changes in one core: the `firstDamageGate` read with its `!gated` term,
+  // and the three `dealtGorilla` accounting sites. The pin below is the merged file's own sha256,
+  // re-measured rather than inherited, and the merge is behaviour-free for a fixture that passes
+  // neither option because every off arm of the chip, Gorilla and display suites still passes on it.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '8f032e1a4340c1b19ac8bd855f3d79e08ea286d148785c02a7a35b8b3f216771','native core drift; review fixture transform before running')
+    '50ec6c996b605ee3315f84c8b16746cfd55a8a5c3e6da9078baaf5094785b465','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)
