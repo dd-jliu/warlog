@@ -45,7 +45,7 @@ import { skillLevels } from './dict/skilllevels.js'
 import { droneSkills } from './dict/droneskills.js'
 import { heroSkills } from './dict/heroskills.js'
 import { castIntervalOf } from './castinterval.js'
-import { gorillaRatioRegistrationIds } from './sim41-gorilla-riot-cast.js'
+import { gorillaRatioRegistrationAttackEffect, gorillaRatioRegistrationIds } from './sim41-gorilla-riot-cast.js'
 import { targetRules, pickTarget } from './targetrules.js'
 import { droneReceipt } from './sim-drone-receipt.js'
 import { DEALT_STATE_EXPONENT, TAKEN_STATE_EXPONENT, dealtModifier, stateScale, takenModifier } from './buffmodel.js'
@@ -378,9 +378,19 @@ function gorillaRowsOf(gorilla, opts) {
       return { ...row, at: s.firstCastMs ?? row.at, every: castIntervalOf(row.id)?.ms ?? row.every }
     })
 }
+// What a record carries for one effect id. The engine reads a hero's attack through `attackOf`,
+// which looks for 50015; the Gorilla's attack is the property a registration names, so it is read
+// the same way here, by id.
+const effectValueOf = (u, effectId) => {
+  const e = (u?.effects || []).find(x => x.effectId === effectId)
+  return e ? num(e.value) : 0
+}
 export function supportOf(side, opts = {}) {
   // Off unless a caller asks for it: with the flag off the Gorilla is the unit it has always been.
   const gorillaCast = opts?.gorillaCast === true
+  // The attack comes from the same registration the rows do, so a flag without a registration, a
+  // registration without the flag and a hand-written map all leave the Gorilla dealing nothing.
+  const gorillaAttackEffect = gorillaCast ? gorillaRatioRegistrationAttackEffect(opts?.gorillaRatios) : null
   const out = []
   const gorilla = side?.gorilla
   const hp = gorillaHp(gorilla)
@@ -388,7 +398,7 @@ export function supportOf(side, opts = {}) {
     out.push({
       id: gorilla.id,
       hp,
-      attack: 0,
+      attack: gorillaAttackEffect ? effectValueOf(gorilla, gorillaAttackEffect) : 0,
       def: defenseOf(gorilla),
       critRate: 0,
       critMult: 1,
@@ -398,8 +408,10 @@ export function supportOf(side, opts = {}) {
       soldiers: num(gorilla.soldiers),
       ...scaleFields(gorilla, true),
       ...staticFields(gorilla, null),
-      // A row makes the Gorilla a cast candidate; it deals nothing while attack stays 0, because the
-      // damage branch of the gate reads the attack the log fits against.
+      // A row makes the Gorilla a cast candidate, and with a registration behind the flag the
+      // attack is the property the ratio was measured against, so the cast deals what the log
+      // shows it deal. Crit stays off: the ratio was measured on hits that were not critical and
+      // the record's own crit rate does not reproduce the one the log shows (assumption A2).
       skills: gorillaCast ? gorillaRowsOf(gorilla, opts) : []
     })
   }
