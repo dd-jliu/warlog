@@ -45,13 +45,21 @@ import { removesOf, REMOVABLE_BUFF_IDS } from './skillremoves.js'
 //
 // ASSUMPTION (ally sweep): an `own` id is taken from every other living unit of the caster's side
 // that carries it. The replay counts the relation, not which ally was chosen. The audit in
-// scripts/dispel-own-target-audit.mjs measures the difference on the same corpus: of the 387
-// own-side casts with two or more hero carriers, 242 cleansed every hero carrier and 145 left at
-// least one (97 of those cleansed only the caster), and the split is skill-specific (500655
-// cleansed all 40, 501765 cleansed only the caster in 28 of 29). The engine therefore matches the
-// wire on 2,419 of the 2,567 own-side casts and over-cleanses on 148 (145 of them with two or more
-// hero carriers). A per-skill target rule would need a change in src/sim41-core.js, which this
-// increment does not touch.
+// scripts/dispel-own-target-audit.mjs measures the difference on the same corpus, with the expiry
+// encodings applied: of the 2,567 own-side casts, 387 had two or more hero carriers, 242 of those
+// cleansed every hero carrier and 145 left at least one. A full sweep therefore matches the wire
+// on 2,422 of the 2,567 casts (2,567 - 145) and would over-clear on 117, the casts that left a
+// carrier still live. The 145 are 28 false residue (every instance of the left carrier had
+// already expired), 93 casts that cleansed the caster and nothing else (36 declared self, 57
+// declared ally) and 24 partial purifications; 3 further casts had exactly one hero carrier and
+// left it, and belong to neither count. An earlier reading of the same audit said 2,419 and 148:
+// it counted those 3 and applied no expiry. The split is skill-specific: 500655:501821 cleared
+// every live hero carrier on 43 of 43 casts, 501765:501821 on 2 of 30 and 501562:501821 on 1 of
+// 9. What a cast takes from each carrier is settled: one layer per carrier on every cast (641 of
+// 641 purify casts and 1,930 of 1,930 DVA casts), and the removal row names the newest live layer
+// on 3,090 of 3,090 rows. The wire's `buffDuration` has three encodings and must be read per buff
+// id; 501921 and Murphy's charges carry a value that says nothing about expiry. A per-skill target
+// rule would need a change in src/sim41-core.js, which this increment does not touch.
 
 // Where the clauses come from, repeated by every clause's `source`.
 export const REMOVAL_CLAUSE_SOURCE = 'scripts/removal-replay.mjs enableCandidates @ aaeecc3, 2026-12-31'
