@@ -43,6 +43,7 @@
 import { skillOf } from './skillmodel.js'
 import { skillLevels } from './dict/skilllevels.js'
 import { droneSkills } from './dict/droneskills.js'
+import { DRONE_KIT_BURST_DEFAULT, DRONE_KIT_BURST_OFFSETS, isDroneKitSkillId } from './drone-kit-burst.js'
 import { heroSkills } from './dict/heroskills.js'
 import { castIntervalOf } from './castinterval.js'
 import { gorillaRatioRegistrationAttackEffect, gorillaRatioRegistrationIds } from './sim41-gorilla-riot-cast.js'
@@ -217,7 +218,7 @@ function levelFactor(id, source, level) {
 // it carries that the pool has only seen a skill of the same group cast. A skill the table does not
 // know and no group stands in for, one only other heroes cast, and one that is cast once and does
 // nothing the engine reads are left out.
-export function loadoutOf(u) {
+export function loadoutOf(u, opts = {}) {
   const carried = (u.skills || []).map(s => s.skillId)
   const levels = (u.skills || []).map(s => num(s.skillLv))
   const from = carried.map(id => sourceIdOf(id, u.id))
@@ -281,7 +282,16 @@ export function loadoutOf(u) {
         shield: shieldOfSkill(s)
       }
     })
+    // The kit channel shows three `7001xx` rows per cycle in the log but one damage event: the rows are
+    // one cast's phases, and the damage sits on phase 2 — the tick the engine already keeps. With the
+    // switch on the row grid is laid over that event, so a kit skill books three damage events instead.
+    .flatMap(row => kitBurstRow(opts, row) ? DRONE_KIT_BURST_OFFSETS.map(o => ({ ...row, at: row.at + o })) : [row])
 }
+
+// Only a kit skill that repeats is laid out over its cycle: a once-cast kit row keeps the single
+// moment the log shows, and the earliest component has to stay on the clock.
+const kitBurstRow = (opts, row) => (opts?.droneKitBurst ?? DRONE_KIT_BURST_DEFAULT) &&
+  isDroneKitSkillId(row.id) && row.every < Infinity && row.at + Math.min(...DRONE_KIT_BURST_OFFSETS) > 0
 
 // The skills a unit carries that the engine leaves out of its cast list: the pool has never seen
 // the unit cast them and no measured skill of the same group stands in for them, or what it read
@@ -422,7 +432,7 @@ export function supportOf(side, opts = {}) {
   }
   const drone = side?.droneUnit
   if (drone && Array.isArray(drone.skills)) {
-    out.push({ id: drone.id, hp: Infinity, attack: num(drone.attack), def: 0, critRate: 0, critMult: 1, army: null, slot: 7, target: false, soldiers: 0, ...scaleFields(drone, false), ...staticFields(drone, null), skills: loadoutOf(drone) })
+    out.push({ id: drone.id, hp: Infinity, attack: num(drone.attack), def: 0, critRate: 0, critMult: 1, army: null, slot: 7, target: false, soldiers: 0, ...scaleFields(drone, false), ...staticFields(drone, null), skills: loadoutOf(drone, opts) })
   }
   return out
 }
