@@ -7,7 +7,15 @@ import { builtinModel4, lineUp4, simulate4 } from '../src/sim4.js'
 import { simulate4 as nativeAlpha } from '../src/sim41-core.js'
 import { simulate4AsyncWithEngine, simulate4WithEngine } from '../src/sim41.js'
 import { progressEngineHtml } from '../src/simulator-progress.js'
+import { simulationRulePresentation, simulatorEngineCopy } from '../src/simulator-rule-notes.js'
+import { simulationRulesEmptyText } from '../src/simulator-result.js'
 import { skillOf } from '../src/skillmodel.js'
+
+const unlistedCopy = {
+  zh: '本次引擎记录了调整，但暂时没有对应的显示说明。',
+  en: 'The engine recorded an adjustment that this view cannot describe yet.',
+  de: 'Die Engine hat eine Anpassung erfasst, für die hier noch keine Beschreibung vorliegt.',
+}
 
 const sk = (skillId,slot,skillLv) => ({ skillId,slot,skillLv })
 const parent = sk(502145,1,40), aid = sk(502190,2,1), team = sk(502165,3,40)
@@ -140,7 +148,7 @@ test('public Alpha applies the aid-only rule and V4, disabled shields and async 
   assert.deepEqual(withoutMeta(next),plainAlpha)
 })
 
-test('new localized notes describe an already-applied aid shield, not the team shield or a new trigger',()=>{
+test('a 3000 → 3000 aid receipt is not listed as an enabled rule, and claims no adjustment',()=>{
   const h=lucius({skills:[parent,aid,team]}), separate=applyV41LuciusTeamShieldWindow(h,lineUp4([h])[0])
   const exact=applyV41LuciusAidShieldWindow(h,separate.unit)
   const rows=[{...separate.applied,side:0,slot:1},{...exact.applied,side:0,slot:1}]
@@ -154,6 +162,16 @@ test('new localized notes describe an already-applied aid shield, not the team s
     assert.ok(!text[0].includes('<color')&&!text[0].includes('502190'),lang)
     // The team shield is already exact, so no team-shield note is emitted for it.
     assert.equal(v41LuciusTeamShieldWindowNotes(rows,lang).length,0)
+    // The wording builder is kept for the progress panel; the enabled-rule list must not show it.
+    const view=simulationRulePresentation({engineApplied:[rows[1]]},lang)
+    assert.deepEqual(view.sides,[[],[]],lang)
+    assert.deepEqual(view.rest,[],lang)
+    assert.equal(view.showScope,false,lang)
+    // Positive control for the exclusion: the unlisted wording is exactly what a row that
+    // really changed something would produce, so silence here means "listed, with no claim".
+    assert.equal(simulationRulesEmptyText(lang,true,''),unlistedCopy[lang])
+    assert.notEqual(view.message,unlistedCopy[lang],lang)
+    assert.equal(view.message,simulationRulesEmptyText(lang,false,simulatorEngineCopy(lang).unchanged),lang)
   }
   for(const [lang,p] of [['zh','援护护盾，生效后持续 3 秒'],['en','aid shield lasts 3 seconds after application'],
     ['de','Unterstützungsschild nach der Anwendung 3 Sekunden']]){
@@ -178,8 +196,10 @@ test('pre-EW30 aid uses its own exact expiry, without changing the proxy or EW30
     assert.ok(isV41LuciusAidShieldWindow(meta))
     for (const bad of [{weapon:30},{skillId:502190},{effectId:5021452},{markerId:502123},{fromMs:18715}])
       assert.ok(!isV41LuciusAidShieldWindow({...meta,...bad}))
-    for (const lang of ['zh','en','de'])
+    for (const lang of ['zh','en','de']) {
       assert.equal(v41LuciusAidShieldWindowNotes([meta],lang).length,1)
+      assert.deepEqual(simulationRulePresentation({engineApplied:[meta]},lang).sides,[[],[]],lang)
+    }
     for (const bad of [{weapon:0},{weapon:30},{weapon:String(weapon)},
       {skills:[sk(502145,1,cap+1),early]},{skills:[sk(502145,1,cap),early,sk(502190,4,1)]}]) {
       const wrong={...h,...bad}, compiled=lineUp4([wrong])[0]

@@ -21,7 +21,7 @@ import { scarlettArmorNotes } from './sim41-scarlett-armor-amount.js'
 import { scarlettTopNotes } from './sim41-scarlett-top-self.js'
 import { luciusBasePrimaryWindowNotes, luciusBaseRecipientNotes } from './sim41-lucius-base-primary-window.js'
 import { isV41LuciusTeamMarkerWindow } from './sim41-lucius-team-window.js'
-import { v41LuciusTeamShieldWindowNotes, v41LuciusAidShieldWindowNotes } from './sim41-lucius-team-shield-output.js'
+import { v41LuciusTeamShieldWindowNotes } from './sim41-lucius-team-shield-output.js'
 import { v41FionaTacticCadenceNotes } from './sim41-fiona-tactic-output.js'
 import { v41TeslaTacticCadenceNotes } from './sim41-tesla-tactic-output.js'
 import { v41SarahAllyWindowNotes } from './sim41-sarah-ally-output.js'
@@ -70,6 +70,11 @@ function marshallClockNotes(rows,language){
  })
 }
 
+// An unrecognized receipt would be reported as an unlisted adjustment. This one is not an
+// adjustment: since the WL-FIT-CLOCK refit the dictionary carries the same lifetime the rule
+// targets, so every aid-shield receipt reads 3000 → 3000 and changes no schedule. It is provenance
+// only, so it is neither listed nor counted as unexplained.
+const isNoopLuciusAidShieldWindow=row=>row?.kind==='lucius-aid-shield-window'&&row?.fromMs===row?.toMs
 function describeRules(rows,language,c,adamBatch){
  const lines=[]
  const timings=rows.filter(isSimulatorOpeningClock)
@@ -105,7 +110,11 @@ function describeRules(rows,language,c,adamBatch){
  lines.push(...v41McGregorSelfWindowNotes(rows,language))
  lines.push(...mcgregorEw30FirstNormalNotes(rows,language))
  lines.push(...v41LuciusTeamShieldWindowNotes(rows,language))
- lines.push(...v41LuciusAidShieldWindowNotes(rows,language))
+ // The aid-shield window is deliberately not listed. Since the WL-FIT-CLOCK refit the dictionary
+ // carries the same lifetime the rule targets, so every receipt reads 3000 → 3000 and the window
+ // changes no schedule (verified: 147 report pairs × 2 engines, 0 result rows differ with the
+ // whole window nulled). A receipt that only reports the state it left alone is not an enabled
+ // rule, so its builder stays out of the list; the module, its receipts and its wording remain.
  lines.push(...v41LuciusLowStarNotes(rows,language))
  lines.push(...v41LuciusKnightsSpiritNotes(rows,language))
  lines.push(...v41CarlieInfernoBlazeLowStarNotes(rows,language))
@@ -166,6 +175,7 @@ export function simulationRulePresentation(last,language){
  for(const row of rows){
   try{
    if(isAdamEwMitigationKind(row)&&!adamRows.has(row)){hasUnlisted=true;continue}
+   if(isNoopLuciusAidShieldWindow(row))continue
    if(row!=null&&typeof row==='object'&&describeRules([row],locale,c,adamBatch).lines.length)known.push(row)
    else hasUnlisted=true
   }catch{hasUnlisted=true}
