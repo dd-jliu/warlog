@@ -7,7 +7,7 @@ import { heroArmy } from './lookup.js'
 import { sideOfIndex } from './analyze.js'
 import { bindTroopPlayer } from './gorilla-entry-source.js'
 import { bindSwiftOpeningPlayer,keepSwiftOpeningOnCopy } from './swift-opening-taken.js'
-import { droneUnitOf } from './drone-unit.js'
+import { droneUnitOf, DRONE_FINAL_ATTACK_DEFAULT } from './drone-unit.js'
 import { reportHpOf, withValidReportHp } from './report-hp.js'
 import { simulatorSnapshotIdentity } from './sim-selection-memory.js'
 import {luciusAidReportState,sameLuciusAidReportOrigin} from './read.js'
@@ -173,7 +173,7 @@ export function playerKey(p) {
 }
 
 // The report side minus the outcome: no lost, no damage, no crit, no duration.
-export function toPlayer(report, side, opts = {}) {
+export function toPlayer(report, side, opts) {
   const x = report.sides[side]
   const p = { v: 1, reportId: report.id, side }
   if (report.battleTime != null) p.battleTime = report.battleTime
@@ -257,9 +257,9 @@ function fillSquadFromReportInternal(saved,original,restorePrepared,opts){
   if (!droneUnit) droneUnit = original.droneUnit ?? droneUnit
   else if (droneUnit.id === original.droneUnit?.id) {
     droneUnit = fill(droneUnit, original.droneUnit, ['level', 'skills', 'attack', 'chips'])
-    // A stored record was projected with the order the engine has always used, so an armed restore
-    // has to let the report's bonus-included value win. Off, nothing here is ever overwritten.
-    if (opts?.droneFinalAttack === true && original.droneUnit?.attack != null &&
+    // An armed restore has to let the report's bonus-included value win; off, nothing here moves.
+    // Same decision as drone-unit.js's read, so it reads the same single default.
+    if ((opts?.droneFinalAttack ?? DRONE_FINAL_ATTACK_DEFAULT) && original.droneUnit?.attack != null &&
       droneUnit.attack !== original.droneUnit.attack) droneUnit = { ...droneUnit, attack: original.droneUnit.attack }
   }
   const withTime = fill(saved, original, ['battleTime', 'droneSkin', 'weaponStrengTotalLv'])
@@ -290,7 +290,7 @@ export function fillWeaponStrengthen(saved, report) {
   return next===saved?saved:prior&&sameLuciusAidReportOrigin(prior.root.report,report)?copyAidPlayer(next,saved):invalidCopy(next,saved)
 }
 
-export function restoreSimulationInputs(player, report, opts = {}) {
+export function restoreSimulationInputs(player, report, opts) {
   if (report?.id == null || report.id !== player.reportId || !report.sides?.[player.side]?.heroes) return player
   return fillSquadFromReportInternal(player,toPlayer(report,player.side,opts),true,opts)
 }

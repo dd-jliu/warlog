@@ -6,18 +6,22 @@ const num = v => typeof v === 'number' && Number.isFinite(v) ? v : 0
 // with the switch off nothing here changes, and no published number moves.
 const DRONE_ATTACK_BASE = 50082
 const DRONE_ATTACK_FINAL = 50099
+// The single source for the switch's answer when a caller states no preference: flipping this one
+// line is the whole default change, at every read site. `??` (not `||`) is what lets an explicit
+// `false` still mean "no" while an absent option means "whatever this line says".
+export const DRONE_FINAL_ATTACK_DEFAULT = false
 const droneAttack = (unit, opts) => {
   const of = id => {
     const e = (unit?.effects || []).find(x => x.effectId === id)
     return e?.value
   }
   const base = of(DRONE_ATTACK_BASE), final = of(DRONE_ATTACK_FINAL)
-  const effective = opts?.droneFinalAttack === true ? num(final) || num(base) : num(base) || num(final)
+  const effective = (opts?.droneFinalAttack ?? DRONE_FINAL_ATTACK_DEFAULT) ? num(final) || num(base) : num(base) || num(final)
   // Preserve a recorded zero for display without changing the engine's existing positive fallback.
   return effective > 0 || (effective === 0 && (final === 0 || base === 0)) ? effective : undefined
 }
 
-export function droneUnitOf(unit, opts = {}) {
+export function droneUnitOf(unit, opts) {
   if (!unit) return undefined
   // The worn chips travel with the drone they are worn on, so a saved record can tell a
   // chip-shaped skill from one the drone carries in its own kit.
