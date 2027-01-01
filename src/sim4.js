@@ -282,9 +282,9 @@ export function loadoutOf(u, opts = {}) {
         shield: shieldOfSkill(s)
       }
     })
-    // The kit channel is one damage event per cycle to the engine today and three to the log. With
-    // the switch on the measured shape is laid over the event the entry already has, so a kit
-    // skill becomes one row per logged action and every other row is left exactly as it was.
+    // The kit channel shows three `7001xx` rows per cycle in the log but one damage event: the rows are
+    // one cast's phases, and the damage sits on phase 2 — the tick the engine already keeps. With the
+    // switch on the row grid is laid over that event, so a kit skill books three damage events instead.
     .flatMap(row => kitBurstRow(opts, row) ? DRONE_KIT_BURST_OFFSETS.map(o => ({ ...row, at: row.at + o })) : [row])
 }
 

@@ -1,8 +1,8 @@
 // WL-KIT-CADENCE: the drone's own kit channel repeats on a 9000 ms cycle and the report shows three
-// damage actions land inside each one. Every assertion here is a positive one: it names the moment
-// each action goes off, rather than the absence of a change. The corpus evidence behind the offsets
-// is 734 of 734 complete cycles carrying exactly three actions at cycleStart + [0, +2000, +2000]
-// with cycleStart = 7000 + n*9000, measured by /tmp/wl-cadence/measure-cadence.mjs.
+// `7001xx` rows inside each one. They are one cast's phases (1 declaration, 2 damage, 3 buff) and only
+// phase 2 carries damage, so every assertion here pins where a row goes off — not how many damage
+// events the report holds. The evidence behind the offsets is 734 of 734 complete cycles carrying
+// exactly three rows at cycleStart + [0, +2000, +2000] with cycleStart = 7000 + n*9000.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -42,7 +42,7 @@ test('off leaves the kit row exactly where it is; on lays the measured cycle ove
   assert.deepEqual(kitRows(on).map(r => r.at).sort((x, y) => x - y), [7000, 9000, 9000],
     'on replays the report grid: 7000, then the two actions on the 9000 tick')
   assert.deepEqual(kitRows(on).map(r => r.every), [9000, 9000, 9000], 'each action repeats on the declared cycle')
-  // One action is one cast, so the ratio is the same row three times: the burst is a count, not a coefficient.
+  // Three rows, one cast: the ratio repeats unchanged, so the burst is a count and not a coefficient.
   assert.deepEqual(new Set(kitRows(on).map(r => r.ratio)), new Set([kitRows(off)[0].ratio]),
     'every burst action carries the same ratio as the single off-arm action')
   // The chip family is untouched in both arms, same rows and same moments.
