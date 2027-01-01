@@ -195,8 +195,17 @@ function checkedNativeCore(source) {
   // and the three `dealtGorilla` accounting sites. The pin below is the merged file's own sha256,
   // re-measured rather than inherited, and the merge is behaviour-free for a fixture that passes
   // neither option because every off arm of the chip, Gorilla and display suites still passes on it.
+  // WL-CHIP-FLIP-PRECOND forwards the fight's `opts` to this core's own `chipReceipt` call, so the
+  // fourth argument matches src/sim4.js:496 and the v4.1 engine stops booking the off-arm sentence on
+  // the chip-damage arm. It is one argument plus its comment: `chipReceipt` returns null unless
+  // `opts.chipInputNote === true`, and `opts` is read nowhere else in it, so this fixture passes no
+  // such option, `chipNote` stays null, and its clock, payments, shield ledger, draws and transform
+  // anchors are unchanged. The pin moves from
+  // 50ec6c996b605ee3315f84c8b16746cfd55a8a5c3e6da9078baaf5094785b465 to the core with the argument.
+  // The pin only proves the source; the behaviour is proved by the forward test in
+  // tests/chip-damage.node.mjs, which asserts this engine's receipt reads the switch.
   assert.equal(createHash('sha256').update(source).digest('hex'),
-    '50ec6c996b605ee3315f84c8b16746cfd55a8a5c3e6da9078baaf5094785b465','native core drift; review fixture transform before running')
+    '9b690503ada5ec06d51f76f3e829bb4590125cb43790c242e939f9274b6e2e2a','native core drift; review fixture transform before running')
   return source.toString('utf8')
 }
 let core=checkedNativeCore(nativeCore)

@@ -154,9 +154,11 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   // array, an object or a boolean must not arm it, so Number()'s coercions are not accepted.
   const gateInput = typeof opts.droneFirstDamageGate === 'string' ? Number(opts.droneFirstDamageGate.trim()) : opts.droneFirstDamageGate
   const firstDamageGate = typeof gateInput === 'number' && Number.isFinite(gateInput) && gateInput > 0 ? gateInput : 0
-  // The same chip receipt as the V4 core: display evidence, read before any fight runs.
+  // The same chip receipt as the V4 core: display evidence, read before any fight runs. `opts` goes
+  // all the way through, as in src/sim4.js: it is the only thing that tells the receipt whether the
+  // chip damage switch is on, and without it this engine books the off-arm sentence on the on arm.
   const chipNote = chipReceipt([a, b], opts.chipInputNote === true,
-    units.map(s => s.filter(u => u.slot === 7).flatMap(u => (u.skills || []).map(x => x.id))))
+    units.map(s => s.filter(u => u.slot === 7).flatMap(u => (u.skills || []).map(x => x.id))), opts)
   // The scale turns on the power of both sides, so a record that carries none is left unscaled.
   const power = [num(a?.power), num(b?.power)]
   const useScale = m.scale !== 0 && power[0] > 0 && power[1] > 0

@@ -201,6 +201,44 @@ test('a chip cast reaches the result, and the receipt says how many of them did'
   assert.deepEqual(supportOf(side()).find(u => u.slot === 7).skills.map(r => r.ratio).sort((x, y) => x - y), [0, 0, 0.8771])
 })
 
+// WL-CHIP-FLIP-PRECOND (item 76): the V4.1 core called chipReceipt with three arguments where the
+// V4 core passes the fight's opts as a fourth, so the v4.1 engine booked the off-arm sentence on the
+// on arm (receipt.json at 114dd29 reads v4.1:on withDamage 0 against v4:on 832). The call site now
+// forwards opts, and this is the tooth for it: src/sim41-core.js is an uninstrumented import here, so
+// only a fresh engine call can show the receipt changed with the switch. The off arm is asserted in
+// its positive form too: the same fixture still books the chips as carried and kept, with zero
+// damage, so a receipt that merely went empty would not pass either.
+test('both engines forward the switch to their own receipt, so v4.1 on books chip damage', () => {
+  const model = { ...builtinModel4, cap: 120000, seed: 1397 }
+  const chipOnly = drone([FITTED.id, 5], [THIN.id, 1])
+  const note = (engineVersion, chipDamage) => simulate4WithEngine(
+    { ...side(), droneUnit: chipOnly }, { ...side(), droneUnit: chipOnly }, model, 5,
+    { support: true, engineVersion, chipInputNote: true, ...(chipDamage === undefined ? {} : { chipDamage }) }).chipNote
+  // The on arm, per engine: the two chips the fixture carries and keeps are the two it books.
+  for (const engineVersion of ['v4', 'v4.1']) {
+    const on = note(engineVersion, true)
+    assert.equal(on.length, 2, engineVersion + ': a side of the receipt is missing')
+    for (const j of [0, 1]) {
+      assert.deepEqual([on[j].carried, on[j].kept], [2, 2], engineVersion + ': the switch does not change the cast list')
+      assert.equal(on[j].withDamage, 2, engineVersion + ' on has to book both chip ratios in its own receipt')
+      assert.equal(on[j].extrapolated, 1, engineVersion + ' on marks the one-sample row it booked')
+    }
+    const off = note(engineVersion, undefined)
+    const explicitOff = note(engineVersion, false)
+    for (const [label, arm] of [['off', off], ['explicit false', explicitOff]]) {
+      for (const j of [0, 1]) {
+        assert.equal(arm[j].withDamage, 0, engineVersion + ' ' + label + ' books no chip damage')
+        assert.equal(arm[j].extrapolated, 0, engineVersion + ' ' + label + ' marks nothing as carried over')
+        assert.deepEqual([arm[j].carried, arm[j].kept], [2, 2],
+          engineVersion + ' ' + label + ' still reports the casts it keeps: the sentence is the off one, not an empty note')
+      }
+    }
+  }
+  // The two engines now answer the same question the same way, which is the whole point of forwarding.
+  assert.deepEqual(note('v4.1', true), note('v4', true), 'v4.1 and v4 receipts read the switch identically')
+  assert.deepEqual(note('v4.1', false), note('v4', false), 'and they read the published arm identically')
+})
+
 // The published bundle is the artifact a reader sees, and nothing in the repo gates that it was
 // rebuilt from this source (docs name no byte count, and src/.build is gitignored). The copy below is
 // asserted in it, so a stale artifact fails the gate instead of shipping the old sentence.
