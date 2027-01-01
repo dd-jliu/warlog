@@ -73,8 +73,11 @@ wants the ON arm passes `{ droneKitBurst: true }`.
   remaining coverage question — not cadence (settled above), and not the per-hit coefficient, where
   the two calibers are 0.84 % apart (measured `0.8697 × attack` over the 4,084 damage rows against
   the fitted `ratio` `0.8771`). `src/sim4.js` exports one per-side scalar (`result.damageSupport`),
-  so answering it needs a kit/chip ledger. That is **item 72** (`warlog-wl-support-ledger`), not this
-  branch, and this branch deliberately does not model chip-skill damage.
+  so answering it needs a kit/chip ledger. That was **item 72** (`warlog-wl-support-ledger`), delivered on
+  branch `wl/support-ledger-20270101` as `opts.supportLedger` (off by default, v4 only), and this branch
+  deliberately did not model chip-skill damage. **It still does not**: the chip channel arrived in item 74
+  on `wl/chip-damage-impl-20270101`, behind `src/chip-damage.js` whose default is off, and it changes no
+  number quoted here. See `docs/CHIP-DAMAGE-MODEL.md`.
 - **Whether the row grid is worth keeping.** `[-2000, 0, 0]` reproduces the report's row timestamps;
   it does not reproduce its damage count. `tests/drone-kit-burst.node.mjs` pins the switch's
   behaviour — where the rows land, that chips do not move, that the default is off — and asserts

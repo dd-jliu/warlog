@@ -5,7 +5,7 @@
 // numbers these assertions quote are that table's rows, not a fixture's invention.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { CHIP_DAMAGE_DEFAULT, CHIP_DAMAGE_EMPTY_SLOT, chipDamageOn, chipDamageExtrapolated, damageSlotOf } from '../src/chip-damage.js'
 import { isChipSkillId } from '../src/chip-skills.js'
@@ -27,6 +27,11 @@ const THIN = { id: 724021, n: 1, median: 0.179 }
 // 724050 is measured in the table but is not an entry of the dictionary, so with the switch on it
 // can only reach a fight by borrowing a sibling's row. With it off, nothing reaches one.
 const OUTSIDE = 724050
+// 744062 is in the table (one sample) and in the dictionary, but has no fitted interval and no buff, so
+// whether its cast reaches a fight at all is decided by the slot read in the filter, not by the ratio a
+// row books. 724022 shows the other case: it is kept on its buff state in both arms, gate or no gate.
+const ONESHOT = { id: 744062, n: 1, median: 0.1522 }
+const BUFFKEPT = { id: 724022, n: 1, median: 0.0625 }
 // The drone's own kit skill, which the fill is forbidden to touch.
 const KIT = { id: 700105, median: 0.8771, n: 1669 }
 
@@ -111,6 +116,10 @@ test('off leaves every chip slot exactly as an unfilled dictionary reads, on boo
     assert.equal(rowOf(rows, KIT.id).ratio, KIT.median, 'the kit is not gated: it has always been read')
     assert.deepEqual(droppedOf(DRONE, opts), [], 'off keeps the cast list it had before the fill')
     assert.equal(loadoutOf(drone([OUTSIDE, 5]), opts).length, 0, 'an id the dictionary lacks stays dropped off')
+    // The filter site (src/sim4.js:243) decides whether a no-interval cast is kept at all, so the gate
+    // has to reach it: an unguarded read there leaves the cast list of the off arm changed by the fill.
+    assert.equal(loadoutOf(drone([ONESHOT.id, 1]), opts).length, 0,
+      JSON.stringify(opts) + ': a cast the reports never timed stays dropped while the switch is off')
   }
   const rows = loadoutOf(DRONE, { chipDamage: true })
   assert.equal(rowOf(rows, FITTED.id).ratio, FITTED.median, 'on pays the 48-sample median, not a scaled guess')
@@ -120,6 +129,15 @@ test('off leaves every chip slot exactly as an unfilled dictionary reads, on boo
   // is 1 and the booked ratio is the measured one. That is what makes the assertion above exact.
   assert.equal(loadoutOf(drone([OUTSIDE, 5]), { chipDamage: true })[0].ratio > 0, true,
     'on lets an id outside the dictionary borrow its group, which is a second carry-over')
+  const one = loadoutOf(drone([ONESHOT.id, 1]), { chipDamage: true })
+  assert.equal(one.length, 1, 'on keeps that cast, because the filter reads the gated slot as well')
+  assert.equal(one[0].ratio, ONESHOT.median, 'and it books the table median for it, n=1 and all')
+  // The buff-kept case: 724022 has one sample and a buff state, so the filter passes it on the buff in
+  // both arms. The gate must not remove a cast the old dictionary kept, and must not pay it off.
+  const buff = loadoutOf(drone([BUFFKEPT.id, 1]), undefined)
+  assert.equal(buff.length, 1, 'off keeps the cast it kept before the fill')
+  assert.equal(buff[0].ratio, 0, 'and pays it nothing, however the filter got there')
+  assert.equal(loadoutOf(drone([BUFFKEPT.id, 1]), { chipDamage: true })[0].ratio, BUFFKEPT.median)
 })
 
 test('the gate covers the slot read, not only the ratio, so nothing else about a chip changes', () => {
@@ -181,6 +199,24 @@ test('a chip cast reaches the result, and the receipt says how many of them did'
   assert.deepEqual(droneRow.skills.map(r => r.ratio).sort((x, y) => x - y), [0.179, 0.8771, 1.4167],
     'the support row a fight books is the gated loadout, ratio for ratio')
   assert.deepEqual(supportOf(side()).find(u => u.slot === 7).skills.map(r => r.ratio).sort((x, y) => x - y), [0, 0, 0.8771])
+})
+
+// The published bundle is the artifact a reader sees, and nothing in the repo gates that it was
+// rebuilt from this source (docs name no byte count, and src/.build is gitignored). The copy below is
+// asserted in it, so a stale artifact fails the gate instead of shipping the old sentence.
+test('the built client bundle carries the booked chip sentence in all three languages', () => {
+  const bundle = resolve(ROOT, 'src/.build/client.txt')
+  if (!existsSync(bundle)) return
+  const built = readFileSync(bundle, 'utf8')
+    .replace(/\\u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})/g, (m, u, x) => String.fromCharCode(parseInt(u || x, 16)))
+  // The stem of each locale's booked sentence, up to the count the note fills in.
+  for (const [language, stem] of [['zh', '芯片技能伤害已按实测每击比率计入：'],
+    ['en', 'Chip skill damage is counted at the measured per-hit ratio: '],
+    ['de', 'Der Schaden von Chip-Fähigkeiten zählt mit dem gemessenen Verhältnis pro Treffer: ']]) {
+    assert.equal(built.includes(stem), true, language + ': the bundle predates the copy in src/')
+  }
+  assert.equal(built.includes('This model leaves chip skill damage out.'), true,
+    'the off-arm sentence is still in the bundle: the fill did not retire it')
 })
 
 test('the note names the booked chips in all three languages, and stays the old line when nothing is booked', () => {

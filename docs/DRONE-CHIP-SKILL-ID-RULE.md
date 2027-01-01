@@ -1,6 +1,6 @@
 # Drone skill chip ids: shape, branch digit and the star-10 displacement
 
-Evidence state: **game-table rows verified against the report sample; not verified in a live game test.** The rule is read out of `lw_drone_skillchip` at table_version 41443 and is consistent with every chip-shaped id in the 147 decoded reports of the V4 sample pool. Nothing here changes a simulated fight: the pool gives none of these ids a damage ratio.
+Evidence state: **game-table rows verified against the report sample; not verified in a live game test.** The rule is read out of `lw_drone_skillchip` at table_version 41443 and is consistent with every chip-shaped id in the 147 decoded reports of the V4 sample pool. Nothing here changes a simulated fight **while the chip damage switch is off**: the ids got a damage ratio in the dictionary on 2027-01-01 (see the dated section at the end and `docs/CHIP-DAMAGE-MODEL.md`), and `src/chip-damage.js` — whose exported default is `false` — is what keeps a fight from reading it. Every figure in this document is an off-arm figure and stays the anchor for the off arm.
 
 ## Scope
 
@@ -99,7 +99,7 @@ For the same reason the **family ratio was retracted** as acceptance evidence. I
 
 Over the sample: 292 drone sides, 1737 carried ids over 290 sides (quality-5 shape), all 1737 present among the table's 198 quality-5 ids and 0 outside it; 282 verified, 10 branch-only, 0 unverified; **ORPHAN 0 / 1737**, of which 36 bind only through the star-10 roll. Widening the filter to `^7[1-4][1-4]\d\d\d$` (quality 4 and 5) counts 1739 carried ids instead of 1737 — the two the shipped shape drops are `713070` (report ending 049786, side 0, worn cfgId 1401 at star 10) and `733066` (ending 894863, side 1, cfgId 4401 at star 6) — and nothing else moves: ORPHAN is still 0 and the classification is still 282 / 10 / 0. Requiring the family digit to match as well is also 0 orphans over these 1737 ids, so the shipped orphan test is narrow rather than wrong on this sample. The one id that binds only because a worn row omits its star is `734060` on the side ending 896240 (cfgId 4501, `lv` 590, no `star`) — the sample's single malformed chip row. It is counted, not diagnosed; see Open items.
 
-`withDamage` is 0 over 1668 kept ids **per engine** (both engines together: 3336 kept of 3474 carried, 138 dropped): no chip id in the pool has a damage ratio, so this module cannot turn a chip into a hit, and none of it is on the fight path.
+`withDamage` is 0 over 1668 kept ids **per engine** (both engines together: 3336 kept of 3474 carried, 138 dropped) **with the chip damage switch off, which is how it ships**: with the switch off no chip entry's ratio is read, so this module cannot turn a chip into a hit and none of it is on the fight path. The same run with the switch on keeps 1682 ids per engine and books damage for 832 of them, 59 of those marked `extrapolated`; that arm is measured in `docs/CHIP-DAMAGE-MODEL.md`, and v4.1's receipt reports the off reading because `src/sim41-core.js` calls `chipReceipt` without the fight's options.
 
 ## Open items
 
@@ -107,7 +107,7 @@ Recorded here so the next batch does not re-derive them; none is implemented.
 
 - Field-absent is the only real form in this sample: 2 sides carry no `chips` field (reports ending 348308 and 141147, both side 1), and an empty list appears on 0 sides. Those two reach `branchOnly` through `branch === null`, which lumps "nothing worn" together with "branch not derivable", so the receipt cannot tell them apart from a side whose worn rows span two branches. The empty-list case needs its own classification, but it is a hypothesis until some pool shows one; it is a Step 3 question about what the receipt should say.
 - The malformed worn row above: of the sample's 1160 worn chip rows, 1 is missing `star` and 0 are missing `lv`, so whether a missing `lv` behaves the same way is untested rather than rare.
-- Whether Step 3 should give chip skills a damage channel at all is a modelling decision (reserved by the coordinator), and it needs the attribute table (`effects`, `power`, `number`, `index`, `data`), which was parsed but not interpreted.
+- Whether Step 3 should give chip skills a damage channel at all **was answered on 2027-01-01 (item 74): the channel exists, behind a switch that ships off.** What is still open is the modelling, not the permission: 23 of the 64 filled ids are carry-overs of four hits or fewer, 18 measured ids have no dictionary entry at all, and 28 filled ids declare no interval so they fire once at their fitted `firstCastMs`. See `docs/CHIP-DAMAGE-MODEL.md`. The attribute table (`effects`, `power`, `number`, `index`, `data`) is still parsed and uninterpreted; the channel was built from the measured ratio alone, not from it.
 - The receipt's inputs are validated by their consumers, not before the work is done; and `chipNote` is not in the option whitelist that `src/ui.js` passes through, so the three-language line the receipt feeds is currently unreachable.
 
 ## Reproduction
@@ -115,3 +115,44 @@ Recorded here so the next batch does not re-derive them; none is implemented.
 `tools/dict/README.md` steps 1-2 give the endpoint and the archive name for the version and md5 above: the file is `table_41443_ce3eb2d9b5b3e1bbe0743b9917d16f0f.data`, pinned by SHA-256 `885c16b7602d4c036980f7830ff2b1a5ae81263ec96d956ad4e9f25f1e19816a`, and the claims above are members **inside** it: `lw_drone_skillchip`, `lw_drone_skillchip_attribute`. The 147 decoded reports of the V4 sample pool are an internal artifact held outside the repository, so they are not addressable from a clone; the corpus counts above are stated as counts, and the report ids appear here only as their last six digits.
 
 Reading the rows without executing them means walking the compiled prototype's constant pool: the header is the game's Lua 5.3 form (format byte 1 plus four size fields, where stock Lua 5.3 expects format 0 and five), the ids are little-endian int64 constants, and each row's field order is the one `patch_header.py` and `dump.lua` assume. Nothing from the archive was executed, and no Lua interpreter was installed for this read. Then, over the decoded sample, group each drone side's `7[1-4]4\d\d\d` ids by branch digit and each worn chip's `cfgId % 10` against the digits in the same family slot; the two histograms above are the whole result.
+
+## 2027-01-01: chip damage channel opened behind a switch (item 74)
+
+`scripts/chip-damage-snapshot.mjs` filled 64 of the 133 chip entries of `src/dict/skillmodel.js` with a
+measured `damageOverAttack` slot, from the WL-CHIP-RATIO candidate table (83 lines / 16 columns / 82 keys:
+43 with n>=5, 23 with n=2-4, 16 with n=1; sha256 `0f056e7d9175663281a3350d2e51cc7182bcd74245bb0f4bfb40c19f81a6b52e`).
+`src/chip-damage.js` owns the single default that lets a fight read them and it is `false`, so every number
+above this section is unchanged in the arm that ships. Modelling, coverage and overshoot are in
+`docs/CHIP-DAMAGE-MODEL.md`.
+
+**Caliber corrections carried over from the research line.** These five sentences fix claims that were made
+in the `/tmp` research reports, which are delivered artifacts and are not edited here; the corrected wording
+belongs to the repository.
+
+1. **`34.58 %` was wrong; the ratio-over-own-attack share is `33.882 %`.** Wherever a fit was quoted as
+   covering 34.58 % of the ledger, the measured value on the same rows is 33.882 %.
+2. **`r != 1` is 6 rows, and every one of them is a kit id.** The chip family is `r == 1` throughout the
+   source table, so "the ratio varies across the group" never describes a chip; it describes `7001xx`.
+3. **43 keys cover `91.51 %` of the chip observations** (765 of 836 observed hits), not "almost all of them
+   in the dictionary": 82 keys were measured, 64 of them are entries of the dictionary, and the 18 that are
+   not reach a fight only through the same-group fallback.
+4. **The `x3.67` factor holds for `700105` alone.** It is `700105`'s ledger-to-row printing ratio, not a kit
+   family constant, and it says nothing about a chip id. Quoting it as a general multiplier overstates it.
+5. **Row amounts are never a denominator.** A drone unit's `skillDamageMap` is exactly its `stat.damage`
+   (282/282 sides, ratio 1.000000) and is the ledger; the same bucket on action rows prints only
+   465,728,226 = **30.26 %** of the kit ledger, and **0** of the chip ledger. Coverage is always
+   `engine / ledger`; row sums are disclosure only.
+
+**Reproduced here, and self-verified (已自核).** The receipt arithmetic this document pins was re-run on the
+fill branch, both arms, 147 decoded reports, `seed 1397`, runs 1 (`chipNote` is display-only, so runs do not
+move it): per engine **carried 1737, kept 1668, dropped 69, withDamage 0**, i.e. both engines together
+**3336 kept of 3474 carried, 138 dropped** — the numbers above, byte-equal to the delivered claim. Command:
+
+```
+node /tmp/wl-chipimpl/receipt.mjs /tmp/wl-chipimpl/work/inst   # receipt.json
+```
+
+With the switch on the same run reads kept 1682 and withDamage 832 per engine, of which 59 ids carry
+`extrapolated:true`. The v4.1 row of that table reports 0 withDamage while the switch is on because
+`src/sim41-core.js:158` calls `chipReceipt` without passing the fight options; the fight itself is gated,
+only the receipt line is not.
