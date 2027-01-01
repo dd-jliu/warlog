@@ -36,6 +36,7 @@ import {adamEwMitigationReport,isAdamEwMitigationCarry,bindAdamEwPresentation} f
 import {browserDvaSteelSource,isDvaSteelCarry} from './sim41-dva-steel-barrage.js'
 import { SIMULATOR_BATTLE_COUNT, simulationDockText, simulationScore, simulatorResultHtml } from './simulator-result.js'
 import { simulatorGorillaCastHtml, simulatorGorillaCastCopy, resolveGorillaCast } from './simulator-gorilla-cast.js'
+import { simulatorAssumptionsHtml } from './simulator-assumptions.js'
 import { simulationSideSummary, simulationSideSummaryHtml } from './sim-side-summary.js'
 import { battleTimeMs, compareSquadPower, mergeSquadSnapshots, orderSquadTimeline, squadIdentity, squadTimeline } from './squad-history.js'
 import { battleDate, bindGrowthTips, growthMarkers, squadProgressHtml } from './squad-progress.js'
@@ -750,7 +751,7 @@ export function draw(){
  <div id=result>${last?`<p class="result-status" role="status"${resultStale?'':' hidden'}>阵容已修改。下方显示上次模拟结果，请重新模拟。</p>`+simulatorResultHtml(last,language,{omissionsOpen}):''}</div>
  <div class="grid sim-lineups">${states.map((s,i)=>s.player?playerCard({state:s,index:i,mode:'sim',lang:language}):emptyLineup(i)).join('')}</div>
  ${buffs?`<section class=card>${buffs}</section>`:''}
- <details class=sim-assumptions${assumptionsOpen?' open':''}><summary>试算假设与限制</summary><p>每个英雄按样本池里实测的间隔，释放它携带且被样本池见过该英雄释放的技能；一次命中造成 战报里的英雄攻击 × 该技能实测的伤害/攻击 比值，再按模型的浮动比例随机变化，并按该英雄战报里的暴击率与暴击伤害暴击。目标按技能选：能解释九成以上施法的规则直接重演，其余按实测的站位权重抽取，猩猩按实测比例分摊命中。战前生命直接取战报里的值；战报没有下发生命值的英雄按 0 处理。兵种克制：坦克受到导弹的伤害减少 27.5%，导弹受到飞机的伤害减少 27.5%，飞机受到坦克的伤害减少 27.5%，其余组合不减伤。增益效果按实测重演：一次施法把它带的增益发给实测落点的单位，命中按施法者与目标当时的增益状态相对该技能实测时的状态缩放；暴击类增益与控制未重演；护盾按实测重演：一次施法把护盾发给实测落点的己方单位，命中先扣护盾再扣生命；命中再乘上承伤刻度：按目标抗性包、双方战力比与目标装备拟合的倍率，把技能表预测值校到战报实际值（实测只解释刻度方差的 16%，新战报里约四成单位落在 0.8–1.25 倍之间）；猩猩带战报里的生命与士兵入场，只承伤、不施放技能；模型包含已支持的无人机技能伤害和增益，无人机不会被选为攻击目标；样本池里没有的技能不释放；只施放一次的技能按实测时刻施放一次。胜负按剩余兵力判：单位剩余士兵按剩余生命比例折算，一方士兵全灭即判负。超过模型的时长上限仍未分胜负计平局。仅用于比较假设，不是游戏公式。${gorillaCastOn?'本次已开启 Gorilla 施法（实验）：猩猩按实测比例施放 Riot Shot，伤害在伤害表里单列、不计入无人机一栏；其命中会改变战斗进程。':''}</p></details>
+ ${simulatorAssumptionsHtml(model.counter,gorillaCastOn,assumptionsOpen,language)}
  <p>仅使用有权查看的战报。支持单场 5 对 5 PvP，未知英雄显示编号。</p>`
  drawEngineResult()
  if(omissionsFocused)main.querySelector('[data-sim-omissions] summary')?.focus({preventScroll:true})
