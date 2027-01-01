@@ -68,6 +68,11 @@ test('the assumptions paragraph row keys en and de translations to the exact zh 
   assert.ok(ASSUMPTIONS_ROW.includes('["' + ASSUMPTIONS_PARA + '",'), 'row is not keyed to the reviewed zh sentence')
 })
 
+test('the simulator passes chipInputNote through the opts whitelist', () => {
+  const call = uiSrc.match(/simulate4AsyncWithEngine\(sides\[0\],sides\[1\],runModel,SIMULATOR_BATTLE_COUNT,\{[^]*?\},\{/)
+  assert.ok(call, 'simulator engine call not found')
+  assert.ok(call[0].includes('droneInputNote:true,chipInputNote:true'), 'chipInputNote is not whitelisted: ' + call[0].slice(0, 120))
+})
 
 test('chipInputNote:true answers with the receipt and the line renders in three languages', () => {
   const side = () => ({ heroes: Array.from({ length: 5 }, (_, i) => ({ id: 50006 + i, hp: 1e7, soldiers: 100, gear: [], skills: [] })) })
