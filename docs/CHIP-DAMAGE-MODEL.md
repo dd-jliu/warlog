@@ -97,12 +97,20 @@ The gate wraps the **slot read**, not the ratio, because the same slot answers t
 one process that runs both arms has to get both, not whichever was asked first.
 
 Both engines read their drone rows out of `supportOf` in `src/sim4.js` (`src/sim41-core.js:132` calls it), so
-one gate covers v4 and v4.1 and `src/sim41-core.js` is untouched — its sha256 is still
-`50ec6c996b605ee3315f84c8b16746cfd55a8a5c3e6da9078baaf5094785b465`.
+one gate covers v4 and v4.1.
 
-**One known asymmetry, disclosed rather than fixed:** `src/sim41-core.js:158` calls `chipReceipt` with three
-arguments, so in the ON arm the v4.1 receipt line reports the off reading (`withDamage: 0`). The fight is
-gated; only the sentence about it is not. Editing the core module is forbidden on this ticket, so this stays.
+**The receipt asymmetry is closed** (WL-CHIP-FLIP-PRECOND, item 76, on top of `b22db4f`). The v4.1 core used to
+call `chipReceipt` with three arguments where `src/sim4.js:496` passes the fight's `opts` as a fourth, so on the
+ON arm its receipt line reported the off reading: `receipt.json` over the 147-report corpus reads `v4.1:on`
+`withDamage: 0` against `v4:on` `832`. It now forwards `opts`, at `src/sim41-core.js:160`. The fight was always
+gated; the sentence about it is now gated too. `tests/chip-damage.node.mjs` pins the reading per engine and per
+arm — v4.1 on books both chip ratios (`withDamage: 2`, `extrapolated: 1`), off and explicit false still report
+the same carried and kept counts with zero damage, so an empty note fails the assertion as loudly as an
+unforwarded one. `chipReceipt` is display-only and returns null unless `opts.chipInputNote === true`, so nothing
+in the published arm moves: the core is now
+`9b690503ada5ec06d51f76f3e829bb4590125cb43790c242e939f9274b6e2e2a` (re-pinned in
+`tests/v41-swift-interval-order.node.mjs`, which is the only pin this moves) and the off-arm anchor of section 5
+reproduces byte for byte.
 
 ## 4. Display copy
 
@@ -156,7 +164,16 @@ support damage on either arm, so no ratio exists; none was excluded for being no
 p10 `1.242`, median `1.659`, p90 `2.369`, min `0.276`, max `42.969`. **6 of 286 sides go below 1.0** — chip
 damage shortening a fight costs more kit damage than it adds. The `42.969` is a small-denominator artifact,
 not an overshoot: report `1447880430568505503` side 0 reads off `7,020` and on `301,647`, and its chip bucket
-`294,615` is 0.022 % of the chip ledger.
+`294,615` is 0.022 % of the chip ledger. v4.1 on the same 286 columns reads p10 `1.241`, median `1.661`,
+p90 `2.372`, min `0.431`, max `42.221`, `belowOne: 6`.
+
+**Quantile caliber of those medians:** they are the **floor-index** quantile of `aggregate.mjs:56`,
+`ratios[Math.min(len - 1, Math.floor(p * len))]`, which at `n = 286` takes sorted index `143`
+(`Math.floor(0.5 * 286) = 143`). A nearest-rank read of the same sorted array — index `Math.ceil(p * n) - 1`,
+i.e. `142` — gives v4 `1.645` and v4.1 `1.655`. The two calibers differ on **this one statistic only**: p10
+(`1.242` / `1.241`), p90 (`2.369` / `2.372`), min and max are identical under both, because at `n = 286` the
+floor and nearest-rank indices coincide for `p = 0.1` and `p = 0.9` and straddle only the middle pair, which
+happens to hold two distinct values. Quote the caliber with the number whenever either median is repeated.
 
 **Caliber of the flip itself:** the joint is a single global boolean read inside the fight, so every number
 above is **both sides switched on, per engine** (两侧同切 / v4 / v4.1). A one-side-only figure (本侧切) is not
@@ -171,16 +188,42 @@ No reading in the ON arm exceeds its own ledger: chip 35.79 % of `1,320,406,556.
 kit-burst switch (`x2.68`, 22.6 % survival, kit bucket 122.86 %), which *added damage actions per cycle*; this
 fill adds no action and no cadence, it only lets an existing cast book a number.
 
-**Conclusion on cadence: chips do not need a cadence constraint added in this ticket.** The split of the ON
-arm's chip bucket, by whether the paying id declares a fitted interval (`/tmp/wl-chipimpl/cadence.mjs`,
-runs 20, same instrument, `cadence.json`): of `472,257,441` chip damage over **26 distinct paying ids**,
-**97.62 % comes from ids that repeat at their dictionary `intervalMs`** — a value the dictionary already
-published, measured from the reports, not invented here — 1.84 % from the 28 filled ids that declare no
-interval and therefore fire once at their fitted `firstCastMs`, and 0.54 % from the same-group fallback for
-ids absent from the dictionary. The kept-cast count moves from 1,668 to 1,682 per engine (+14 of 1,737), which
-is the filter site letting 14 no-interval casts through, not a multiplier. Top repeat payers `724045`
-(117,828,715), `724025` (63,448,795), `724066` (49,127,224); top single-cast payers `724070` (5,043,243),
-`724042` (3,002,715).
+**Conclusion on cadence: chips do not need a cadence constraint added, and the conclusion now rests on the
+runs-200 per-id ledger.** The split of the ON arm's chip bucket, by whether the paying id declares a fitted
+interval, was first taken at runs 20 (`/tmp/wl-chipimpl/cadence.mjs`, same instrument, `cadence.json`): of
+`472,257,441` chip damage over **26 distinct paying ids**, **97.62 % comes from ids that repeat at their
+dictionary `intervalMs`** — a value the dictionary already published, measured from the reports, not invented
+here — 1.84 % from filled ids that declare no interval and therefore fire once at their fitted `firstCastMs`,
+and 0.54 % from the same-group fallback for ids absent from the dictionary.
+
+**The same split at the runs-200 per-id caliber (WL-CHIP-FLIP-PRECOND, item 76).** `runs200.jsonl` carries the
+two-arm support totals but no per-id ledger, so the split was recomputed at the caliber every other figure in
+this section quotes. Instrument `/tmp/wl-precond/cadence200.mjs` over an instrument copy (`b22db4f` + this branch
++ the `d67f213` per-channel split, which is what exposes `damageSupportLedger`; the delivered tree does not
+carry it), **`seed 1397`, runs 200, 147 reports, both sides switched together, engine `v4`** — v4.1 is absent
+because `src/sim41-core.js` owns that engine's accumulation and exports no per-id split (hence the `n/a` in
+section 5), and the runs-20 reading was taken through the same `engineVersion: 'v4'` call, so the two are one
+caliber. Ledger rows `/tmp/wl-precond/cadence200-rows.jsonl` (sha `41655fcc83e8d6de26604dd2afd7dd75705575ffe483b955e5b46d95385933a0`,
+278 rows over **143 of 147 reports** — 4 reports pay no chip damage on either side), fold `/tmp/wl-precond/fold200.mjs`,
+result `/tmp/wl-precond/cadence200.json` (sha `28d0a2ee9eaa0a92f0e746238545858ed993088c80a111dd05aa2ef279a35129`).
+The fold keeps every id's amount and its source bucket, and reports the id tables as sorted arrays: an object
+keyed by skill id enumerates numeric keys in ascending index order, which silently inverts a "top 5".
+
+Of `472,600,854` chip damage over **the same 26 distinct paying ids**:
+
+| bucket | runs 200 amount | share | ids | runs 20 share | Δ |
+|---|---|---|---|---|---|
+| repeats at dictionary `intervalMs` | 461,834,381 | **97.72 %** | 19 | 97.62 % | +0.10 pp |
+| no fitted interval, one cast at `firstCastMs` | 8,185,217 | **1.73 %** | 5 | 1.84 % | −0.11 pp |
+| absent from the dictionary, same-group fallback | 2,581,256 | **0.55 %** | 2 | 0.54 % | +0.01 pp |
+
+All three are within ±5 pp, so the conclusion is restated at runs 200 and unchanged. The fallback ids are
+`724049` (1,525,429) and `724050` (1,055,827). Largest repeat payers `724045` 118,169,171, `724025` 63,411,346,
+`724066` 49,250,274, `724046` 44,020,433, `724028` 35,361,071; largest single-cast payers `724070` 4,520,085,
+`724042` 3,035,264, `724062` 430,585. Carry-over amounts at this caliber: `5,091,355` of the repeat bucket is
+`extrapolated` (1.1 % of it, 1.08 % of the total) and all `8,185,217` of the single-cast bucket is (1.73 % of the
+total). The kept-cast count moves from 1,668 to 1,682 per engine (+14 of 1,737), which is the filter site
+letting 14 no-interval casts through, not a multiplier.
 
 Two carry-over classes must travel with any published ON-arm figure: 59 of the 832 chip ids kept with damage
 per engine are `extrapolated` (n<=4), and an id absent from the dictionary borrows a sibling's median (the
@@ -220,13 +263,70 @@ Two caliber lessons from the same line, recorded so they are not repeated:
 ```
 node scripts/chip-damage-snapshot.mjs --mode check --csv <table.csv> \
   --csv-sha256 0f056e7d9175663281a3350d2e51cc7182bcd74245bb0f4bfb40c19f81a6b52e --dict src/dict/skillmodel.js
-node --test tests/chip-damage.node.mjs                                  # 7 tests, both arms, bundle parity
+node --test tests/chip-damage.node.mjs                                  # 8 tests, both arms, both engines' receipts, bundle parity
 node /tmp/wl-qcov/side-support.mjs <clean archive of HEAD> 200          # A1, off arm
 node /tmp/wl-chipimpl/onarm.mjs /tmp/wl-chipimpl/work/inst 200 rows.jsonl   # A2/A3, both arms
 node /tmp/wl-chipimpl/aggregate.mjs rows.jsonl
 node /tmp/wl-chipimpl/cadence.mjs <inst-tree> 20
+node /tmp/wl-precond/cadence200.mjs <inst-tree> 200 /tmp/wl-precond/cadence200-rows.jsonl   # section 6, runs 200 per id
 node /tmp/wl-chipimpl/receipt.mjs <inst-tree>
 ```
 
 The corpus directory is an internal artifact held outside the repository, so these commands are not runnable
 from a clone; the measurements they produced are stated above with their inputs.
+
+## 9. The dictionary has two writers, and one of them erases this fill
+
+`src/dict/skillmodel.js` is written by two independent generators, and they do not know about each other.
+Nothing in `scripts/skillmodel.mjs` imports `scripts/chip-damage-snapshot.mjs`, and nothing in the fit chain
+carries the `damageOverAttack` slot of a chip entry from a base to an output. A refit that does not know this
+silently deletes section 1's fill, and the ON arm then measures nothing while the published arm is unchanged —
+the failure is invisible on the shipped side.
+
+Which run of the other writer is safe:
+
+- `node scripts/skillmodel.mjs <reports.csv> --base src/dict/skillmodel.js ...` is safe. With `--base` the
+  script merges only the named columns into the base table (`scripts/skillmodel.mjs:585`, whose default is
+  `SEMANTIC_COLUMNS = ['durationMs','buffState']` at `:463`), and `damageOverAttack` is not in that default.
+  It sits in `CAST_COLUMNS` (`:465`), so a `--base` merge that does not name it leaves every chip slot exactly
+  as the fill wrote it.
+- A full rewrite with no `--base` — the form `docs/operations.md:211` names,
+  `node scripts/skillmodel.mjs <reports.csv>` — is what erases it: the output table comes from the pool alone,
+  and a self-produced `damageOverAttack` has no `extrapolated` key.
+- Naming `damageOverAttack` in `--columns` on a `--base` run erases it just as hard, for the same reason. The
+  fitter's own slot is `{n, p25, median, p75}`; the fill's is `{n, p25, median, p75, extrapolated}`. The shape
+  assertions at `tests/chip-damage.node.mjs:92-94` (`deepEqual` on the key list, then `p25 === null`) fail
+  first, so the break is loud there — which is the only reason the rewrite is survivable.
+
+**Checklist line:** *after any full rewrite of `src/dict/skillmodel.js` — any `scripts/skillmodel.mjs` run
+without `--base`, and any run whose `--columns` names `damageOverAttack` — re-run
+`node scripts/chip-damage-snapshot.mjs --mode write` on the same candidate table, and prove it with
+`--mode check`.* `--mode check` is the whole proof: it recomputes the fill from the table and reports
+`matches` against the dictionary as it stands, so a dictionary that lost the fill cannot pass it. It is a
+command on a corpus artifact, not a pin: the four shape assertions in `tests/chip-damage.node.mjs` already
+cover the same bytes offline, so this is deliberately left out of `tests/`.
+
+Expected reading, taken on this branch and correct verbatim at `114dd29` and `b22db4f` too because
+`src/dict/skillmodel.js` is byte-identical across all three (`03c0b041…`), with the delivered table pinned by
+sha:
+
+```
+node scripts/chip-damage-snapshot.mjs --mode check \
+  --csv /tmp/wl-chipratio/CHIP-CANDIDATE-TABLE.csv \
+  --csv-sha256 0f056e7d9175663281a3350d2e51cc7182bcd74245bb0f4bfb40c19f81a6b52e \
+  --dict src/dict/skillmodel.js
+```
+
+`rc=0`, one JSON line: `matches:true`, `rows:64`, `buckets {measured:41, thin:14, single:9}`, `outside:18`,
+`unmeasured:69`, `already:64`, `filled:0`, `csvBytes:5287`, `csvLines:83`, `dictBytes 158516` before and after,
+`dictShaBefore == dictShaAfter ==
+03c0b041fbf3ec797ace6bceea93ad8feb1a46ea6151d0bd7c322f74fd662b81`, and `git status --short` leaves
+`src/dict/` out. Any other `matches` or any bucket count that moves says the dictionary changed under the fill,
+and the fix is the `--mode write` re-run above — never an edit of the dictionary by hand.
+
+The rewrite site is one line, `scripts/skillmodel.mjs:598`, and it runs whether or not `--base` was given: with
+a base, `out` is the merged table; without one, it is the fresh fit. `scripts/chip-damage-snapshot.mjs:274` is
+the only other writer of `src/dict/skillmodel.js` on this branch, so those two lines are the whole surface the
+checklist above covers — and it is why re-running the fill, never hand-editing the dictionary, is the fix. To
+tell what a checkout actually holds rather than what its working file says, read the index bytes with
+`git ls-tree HEAD src/dict/skillmodel.js`.

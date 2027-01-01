@@ -213,6 +213,14 @@ the skill dictionary from a pool export, and `node scripts/evaluate.mjs` to run
 the baseline evaluation. See [Simulator versions](simulator.md) for the fitting
 and scoring details.
 
+That regeneration has two writers and the dictionary does not merge them: a run of
+`scripts/skillmodel.mjs` with no `--base` (or with `damageOverAttack` named in `--columns`) erases the chip
+`damageOverAttack` fill, and nothing in the fit chain carries it over. So the checklist line: **after any full
+rewrite of `src/dict/skillmodel.js`, re-run `node scripts/chip-damage-snapshot.mjs --mode write` on the candidate
+table, and `--mode check` is the proof** — it reports `matches:true` against the dictionary as it stands, so a
+dictionary that lost the fill cannot pass it. Its expected reading and why a `--base` merge is the safe form are
+in [Chip damage model](CHIP-DAMAGE-MODEL.md) section 9.
+
 ## API routes
 
 | Method | Path | Purpose |
