@@ -44,6 +44,7 @@ import { skillOf } from './skillmodel.js'
 import { skillLevels } from './dict/skilllevels.js'
 import { droneSkills } from './dict/droneskills.js'
 import { DRONE_KIT_BURST_DEFAULT, DRONE_KIT_BURST_OFFSETS, isDroneKitSkillId } from './drone-kit-burst.js'
+import { chipDamageOn, damageSlotOf } from './chip-damage.js'
 import { heroSkills } from './dict/heroskills.js'
 import { castIntervalOf } from './castinterval.js'
 import { gorillaRatioRegistrationAttackEffect, gorillaRatioRegistrationIds } from './sim41-gorilla-riot-cast.js'
@@ -161,10 +162,12 @@ function shieldOfSkill(s) {
 // this star are unknown, and that changed fights the fallback was never meant to touch. Null when
 // the pool has nothing for the unit at all.
 const sourceCache = new Map()
-function sourceIdOf(id, unitId) {
+function sourceIdOf(id, unitId, opts) {
   const own = skillOf(id)
   if (own) return own.heroes.includes(unitId) ? id : null
-  const key = id + ':' + unitId
+  // The gate decides which siblings are eligible below, so it belongs in the key: one process that
+  // runs both arms has to get both answers, not whichever one was asked first.
+  const key = id + ':' + unitId + (chipDamageOn(opts) ? ':chipDamage' : '')
   if (sourceCache.has(key)) return sourceCache.get(key)
   const d = droneSkills[id]
   let best = null, bestRank = null
@@ -176,7 +179,7 @@ function sourceIdOf(id, unitId) {
       if (!s || !s.heroes.includes(unitId)) continue
       // A hit and nothing else: a source that only hands out a buff or a shield would add an
       // effect this star's values are unknown for.
-      if (!(s.damageOverAttack?.median > 0) || Object.keys(s.buffs || {}).length || s.shields?.perCast > 0) continue
+      if (!(damageSlotOf(otherId, s.damageOverAttack, opts)?.median > 0) || Object.keys(s.buffs || {}).length || s.shields?.perCast > 0) continue
       // The declared ratio first, the star gap second, the id last, so the choice never depends on
       // the order the table happens to be in. A skill that declares no ratio matches none.
       const rank = [d.r != null && o.r === d.r ? 0 : 1, Math.abs(o.s - d.s), otherId]
@@ -221,7 +224,7 @@ function levelFactor(id, source, level) {
 export function loadoutOf(u, opts = {}) {
   const carried = (u.skills || []).map(s => s.skillId)
   const levels = (u.skills || []).map(s => num(s.skillLv))
-  const from = carried.map(id => sourceIdOf(id, u.id))
+  const from = carried.map(id => sourceIdOf(id, u.id, opts))
   // A variant read from a measured skill the unit also carries itself would cast that skill twice.
   const own = new Set(carried.filter((id, k) => from[k] === id))
   const used = new Set()
@@ -237,7 +240,7 @@ export function loadoutOf(u, opts = {}) {
       const s = skillOf(source)
       if (s.intervalMs > 0) return true
       // Cast once, at the moment the log shows: kept when it damages, hands out a buff or shields.
-      return s.firstCastMs != null && (s.damageOverAttack?.median > 0 || Object.keys(s.buffs || {}).length > 0 || s.shields?.perCast > 0)
+      return s.firstCastMs != null && (damageSlotOf(source, s.damageOverAttack, opts)?.median > 0 || Object.keys(s.buffs || {}).length > 0 || s.shields?.perCast > 0)
     })
     .map(([id, source, level]) => {
       const s = skillOf(source)
@@ -261,7 +264,7 @@ export function loadoutOf(u, opts = {}) {
         every: once ? Infinity : (declared ? declared.ms : s.intervalMs),
         at: once ? s.firstCastMs : (declaredOpening ?? s.intervalMs),
         // What the level the record carries for this skill does to it.
-        ratio: (s.damageOverAttack.median ?? 0) * levelFactor(id, source, level),
+        ratio: (damageSlotOf(source, s.damageOverAttack, opts).median ?? 0) * levelFactor(id, source, level),
         enemyCount: modeReaching(s.enemyTargets),
         // The five hero slots, and how often the log shows the skill land on the Gorilla. The
         // drone is never hit, so its share of the declared targets is left out.
@@ -297,8 +300,8 @@ const kitBurstRow = (opts, row) => (opts?.droneKitBurst ?? DRONE_KIT_BURST_DEFAU
 // the unit cast them and no measured skill of the same group stands in for them, or what it read
 // from that group is a cast the engine has nothing to do with. A unit that carries none of these
 // casts everything it carries.
-export function droppedOf(u) {
-  const kept = new Set(loadoutOf(u).map(s => s.id))
+export function droppedOf(u, opts) {
+  const kept = new Set(loadoutOf(u, opts).map(s => s.id))
   return [...new Set((u.skills || []).map(s => s.skillId))].filter(id => !kept.has(id))
 }
 
@@ -491,7 +494,7 @@ function* simulateBatches(a, b, m, runs, opts, batchSize) {
   // What the model does with the chips: carried, kept, dropped, and how many of the kept
   // ones the skill table gives a damage ratio. Display evidence only, taken before any fight runs.
   const chipNote = chipReceipt([a, b], opts.chipInputNote === true,
-    units.map(s => s.filter(u => u.slot === 7).flatMap(u => (u.skills || []).map(x => x.id))))
+    units.map(s => s.filter(u => u.slot === 7).flatMap(u => (u.skills || []).map(x => x.id))), opts)
   // The scale turns on the power of both sides, so a record that carries none is left unscaled.
   const power = [num(a?.power), num(b?.power)]
   const useScale = m.scale !== 0 && power[0] > 0 && power[1] > 0
