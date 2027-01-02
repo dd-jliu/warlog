@@ -21,6 +21,7 @@ import { scarlettArmorNotes } from './sim41-scarlett-armor-amount.js'
 import { scarlettTopNotes } from './sim41-scarlett-top-self.js'
 import { luciusBasePrimaryWindowNotes, luciusBaseRecipientNotes } from './sim41-lucius-base-primary-window.js'
 import { isV41LuciusTeamMarkerWindow } from './sim41-lucius-team-window.js'
+import { isV41LuciusAidShieldWindow } from './sim41-lucius-aid-shield-window.js'
 import { v41LuciusTeamShieldWindowNotes } from './sim41-lucius-team-shield-output.js'
 import { v41FionaTacticCadenceNotes } from './sim41-fiona-tactic-output.js'
 import { v41TeslaTacticCadenceNotes } from './sim41-tesla-tactic-output.js'
@@ -70,11 +71,13 @@ function marshallClockNotes(rows,language){
  })
 }
 
-// An unrecognized receipt would be reported as an unlisted adjustment. This one is not an
-// adjustment: since the WL-FIT-CLOCK refit the dictionary carries the same lifetime the rule
-// targets, so every aid-shield receipt reads 3000 → 3000 and changes no schedule. It is provenance
-// only, so it is neither listed nor counted as unexplained.
-const isNoopLuciusAidShieldWindow=row=>row?.kind==='lucius-aid-shield-window'&&row?.fromMs===row?.toMs
+// The aid-shield note builder was taken out of the listed rules in b22db4f, so no row of this
+// kind renders: the engine only ever emits 3000 → 3000 (sim41-lucius-aid-shield-window.js pins
+// rule.before=3000 and AFTER=3000), a provenance receipt that changes no schedule. Skipping it
+// here must therefore stay exact — only rows isV41LuciusAidShieldWindow accepts are absorbed;
+// anything else with this kind, including a same-value row off the known shape, falls through to
+// the unlisted-adjustment warning rather than being silently swallowed.
+const isNoopLuciusAidShieldWindow=row=>row?.kind==='lucius-aid-shield-window'&&row?.fromMs===row?.toMs&&isV41LuciusAidShieldWindow(row)
 function describeRules(rows,language,c,adamBatch){
  const lines=[]
  const timings=rows.filter(isSimulatorOpeningClock)

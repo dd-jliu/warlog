@@ -332,3 +332,50 @@ for(const side of [0,1])test('Fiona display matches actual optional normal-famil
   const a=simulationScheduleStatus(q.pair,q.alpha.engineExperiment),b=simulationScheduleStatus(q.pair,q.v4.engineExperiment);assert.deepEqual(a,b);assert.ok(a[side][0].scheduled&&!a[side][0].omitted.includes(501415));assert.ok(!simulationOmissionDetails(a)[side][0].omitted.includes(501430))
  }
 })
+
+// WL-LUCIUS-FORWARD-PATH: the no-op absorption must only swallow the exact shape the engine
+// emits (3000 → 3000 on a registered EW effect/marker), never a same-value row off that shape.
+import {isV41LuciusAidShieldWindow} from '../src/sim41-lucius-aid-shield-window.js'
+import {simulationRulesEmptyText} from '../src/simulator-result.js'
+const unlistedCopy={
+ zh:'本次引擎记录了调整，但暂时没有对应的显示说明。',
+ en:'The engine recorded an adjustment that this view cannot describe yet.',
+ de:'Die Engine hat eine Anpassung erfasst, für die hier noch keine Beschreibung vorliegt.',
+}
+const aidRow={kind:'lucius-aid-shield-window',basis:'observed-nominal-lucius-aid-shield-window',heroId:50021,
+ weapon:30,skillId:502190,skillLv:1,effectId:5021452,markerId:502123,fromMs:3000,toMs:3000,side:0,slot:1}
+test('an exact-shape 3000 → 3000 aid receipt stays absorbed with no adjustment claim',()=>{
+ assert.ok(isV41LuciusAidShieldWindow(aidRow))
+ for(const locale of locales){
+  const v=simulationRulePresentation(freeze({engineApplied:[aidRow],engineEffective:'v4.1'}),locale)
+  assert.equal(v.hasUnlisted,false,locale)
+  assert.deepEqual(v.sides,[[],[]],locale);assert.deepEqual(v.rest,[],locale)
+  assert.equal(v.showScope,false,locale);assert.equal(v.showMessage,true,locale)
+  assert.equal(v.message,simulationRulesEmptyText(locale,false,simulatorEngineCopy(locale).unchanged),locale)
+ }
+})
+test('a genuine aid adjustment row 3000 → 4000 raises the unlisted warning, never silence',()=>{
+ const real={...aidRow,toMs:4000}
+ assert.equal(real.fromMs,3000);assert.equal(real.toMs,4000)
+ for(const locale of locales){
+  const v=simulationRulePresentation(freeze({engineApplied:[real],engineEffective:'v4.1'}),locale)
+  assert.equal(v.hasUnlisted,true,locale)
+  assert.equal(v.message,unlistedCopy[locale],locale)
+  assert.equal(v.message,simulationRulesEmptyText(locale,true,''),locale)
+  assert.equal(v.showMessage,true,locale);assert.equal(v.showScope,false,locale)
+  assert.deepEqual(v.sides,[[],[]],locale);assert.deepEqual(v.rest,[],locale)
+ }
+})
+test('a malformed same-value aid row is reported unlisted instead of silently swallowed',()=>{
+ for(const bad of [{effectId:5021900},{markerId:502122},{effectId:5021451},{markerId:502121},{weapon:29},{skillId:502180}]){
+  const row={...aidRow,...bad}
+  assert.equal(row.fromMs,row.toMs,'fixture keeps the same-value shape')
+  assert.equal(isV41LuciusAidShieldWindow(row),false,'fixture is off the engine-emitted shape')
+  for(const locale of locales){
+   const v=simulationRulePresentation(freeze({engineApplied:[row],engineEffective:'v4.1'}),locale)
+   assert.equal(v.hasUnlisted,true,locale+' '+JSON.stringify(bad))
+   assert.equal(v.message,unlistedCopy[locale],locale+' '+JSON.stringify(bad))
+   assert.deepEqual(v.sides,[[],[]],locale);assert.deepEqual(v.rest,[],locale)
+  }
+ }
+})
