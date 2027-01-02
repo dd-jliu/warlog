@@ -106,7 +106,12 @@ for (const engineVersion of ['v4', 'v4.1']) {
     const note = run(a, b, { chipInputNote: true }).chipNote
     assert.equal(note.length, 2)
     assert.equal(note[0].carried, 2)
-    assert.equal(note[0].withDamage, 0, 'the pool gives no chip skill a damage ratio')
+    // WL-CHIP-DAMAGE-FLIP (item 78): with the default on, the one pool chip the dictionary filled
+    // (744024, n=4) now books a ratio; 714046 stays unfilled, so the count is one, not two. The old
+    // zero reading is still owed to the explicit off arm, and it is pinned there.
+    assert.equal(note[0].withDamage, 1, 'the flipped default books the one filled chip of the pool')
+    const offNote = run(a, b, { chipInputNote: true, chipDamage: false }).chipNote
+    assert.equal(offNote[0].withDamage, 0, 'the explicit off arm gives the pool chips no damage ratio')
     assert.equal(note[1].branch, 2)
   })
   test(engineVersion + ': nine truthy chip inputs that are not true leave no receipt and no change', () => {

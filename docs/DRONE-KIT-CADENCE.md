@@ -76,8 +76,11 @@ wants the ON arm passes `{ droneKitBurst: true }`.
   so answering it needs a kit/chip ledger. That was **item 72** (`warlog-wl-support-ledger`), delivered on
   branch `wl/support-ledger-20270101` as `opts.supportLedger` (off by default, v4 only), and this branch
   deliberately did not model chip-skill damage. **It still does not**: the chip channel arrived in item 74
-  on `wl/chip-damage-impl-20270101`, behind `src/chip-damage.js` whose default is off, and it changes no
-  number quoted here. See `docs/CHIP-DAMAGE-MODEL.md`.
+  on `wl/chip-damage-impl-20270101`, behind `src/chip-damage.js` whose default was off at this writing; the
+  WL-CHIP-DAMAGE-FLIP (item 78) turned that default to on, so the engines' published support totals now
+  carry the chip channel. The figures quoted here are row counts and the kit's per-hit caliber, and a chip
+  moves neither, so this document's cadence readings stand as the off-arm anchors for the kit channel.
+  See `docs/CHIP-DAMAGE-MODEL.md`, sections 5, 6 and 10.
 - **Whether the row grid is worth keeping.** `[-2000, 0, 0]` reproduces the report's row timestamps;
   it does not reproduce its damage count. `tests/drone-kit-burst.node.mjs` pins the switch's
   behaviour — where the rows land, that chips do not move, that the default is off — and asserts

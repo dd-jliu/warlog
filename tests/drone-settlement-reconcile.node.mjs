@@ -177,8 +177,10 @@ test('drone band, action-visible damage and the never-hit boundary on a fixture'
   assert.equal(d.asTarget.buffChanges, 1)
   // 744026 is a buff-only skill of the drone that acted; 700105 belongs to the drone that never
   // acted, so that drone's own basic-attack key has no action either.
+  // WL-CHIP-DAMAGE-FLIP (item 78): 744026 was ratio 0 under the old off default; the dictionary
+  // holds a measured median for it (n=40), so the default arm now books 2.0359 on the same fixture.
   assert.deepEqual([...d.keysWithoutAction.entries()], [
-    [744026, { units: 1, reports: new Set(['fixture-1']), total: 400, min: 400, max: 400, keptByEngine: true, ratio: 0 }],
+    [744026, { units: 1, reports: new Set(['fixture-1']), total: 400, min: 400, max: 400, keptByEngine: true, ratio: 2.0359 }],
     [700105, { units: 1, reports: new Set(['fixture-1']), total: 400, min: 400, max: 400, keptByEngine: true, ratio: 0.8771 }],
   ])
   assert.deepEqual([...d.injuredKeys.keys()], [714026])
@@ -407,8 +409,12 @@ corpusTest('corpus: every damage-bearing drone skill is kept by the engine with 
   assert.equal(d.engine.damageSkills.get(700105).kept, 277)
   assert.equal(d.engine.damageSkills.get(700106).kept, 8)
   assert.equal(d.engine.damageSkills.get(700107).kept, 7)
-  // Every map key without a damage action is a buff/shield-only skill (ratio 0) or dropped.
-  for (const [key, cell] of d.keysWithoutAction) assert.equal(cell.ratio === 0 || cell.ratio === null, true, `${key} has no damage ratio`)
+  // Every map key without a damage action is a buff/shield-only skill (ratio 0), dropped (ratio null),
+  // or — since WL-CHIP-DAMAGE-FLIP (item 78) — a chip-family id the dictionary fills: a measured chip
+  // can buff without ever showing a damage action, so its booked median is allowed here and nothing else is.
+  for (const [key, cell] of d.keysWithoutAction) assert.equal(
+    cell.ratio === 0 || cell.ratio === null || (/^7[1-4]4\d{3}$/.test(String(key)) && cell.ratio > 0), true,
+    `${key} is neither dropped, zero, nor a filled chip ratio`)
 })
 
 corpusTest('corpus: settlement against src/soldier-settlement.js', () => {

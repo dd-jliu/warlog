@@ -1,4 +1,5 @@
-// WL-CHIP-DAMAGE (item 74): the chip damage switch ships off, owns its default in one line, and is
+// WL-CHIP-DAMAGE (item 74): the chip damage switch ships on since WL-CHIP-DAMAGE-FLIP (item 78), owns its
+// default in one line, and is
 // the only thing that lets a chip entry's fitted ratio reach a fight. The dictionary behind it is
 // filled by scripts/chip-damage-snapshot.mjs from the WL-CHIP-RATIO candidate table (sha256
 // 0f056e7d9175663281a3350d2e51cc7182bcd74245bb0f4bfb40c19f81a6b52e, 83 lines / 5,287 bytes), and the
@@ -43,10 +44,10 @@ const side = (extra = {}) => ({
   droneUnit: DRONE, chips: [], ...extra
 })
 
-test('the switch ships off, its default is owned by one line, and no reader derives it again', () => {
-  assert.equal(CHIP_DAMAGE_DEFAULT, false, 'chip damage ships off, so nothing published moves')
+test('the switch ships on, its default is owned by one line, and no reader derives it again', () => {
+  assert.equal(CHIP_DAMAGE_DEFAULT, true, 'chip damage ships on, so the fill owns the published numbers')
   const owner = readFileSync(resolve(ROOT, 'src/chip-damage.js'), 'utf8')
-  assert.equal(owner.match(/^export const CHIP_DAMAGE_DEFAULT = false$/gm)?.length, 1, 'exactly one line owns the default')
+  assert.equal(owner.match(/^export const CHIP_DAMAGE_DEFAULT = true$/gm)?.length, 1, 'exactly one line owns the default')
   // Item 67 scattered this answer across five scripts. One `??` in the whole of src/, and it is the
   // one inside the owner's own accessor, is what keeps it from happening twice.
   const sources = readdirSync(resolve(ROOT, 'src')).filter(f => f.endsWith('.js'))
@@ -67,9 +68,9 @@ test('the switch ships off, its default is owned by one line, and no reader deri
     assert.equal(text.includes("from './chip-damage.js'"), true, f + ' does not import the joint')
     assert.equal(text.includes('CHIP_DAMAGE_DEFAULT'), false, f + ' restates the default instead of asking')
   }
-  assert.equal(chipDamageOn(undefined), false)
-  assert.equal(chipDamageOn({}), false)
-  assert.equal(chipDamageOn({ chipDamage: false }), false, 'an explicit false has to mean no')
+  assert.equal(chipDamageOn(undefined), true, 'the flipped default answers yes when the caller states no preference')
+  assert.equal(chipDamageOn({}), true)
+  assert.equal(chipDamageOn({ chipDamage: false }), false, 'an explicit false still means no')
   assert.equal(chipDamageOn({ chipDamage: true }), true)
 })
 
@@ -109,7 +110,9 @@ test('the dictionary holds the candidate table, with the thin rows marked as car
 })
 
 test('off leaves every chip slot exactly as an unfilled dictionary reads, on books the measured ratio', () => {
-  for (const opts of [undefined, {}, { chipDamage: false }]) {
+  // WL-CHIP-DAMAGE-FLIP (item 78): the default moved to on, so the off reading is now only reachable
+  // through an explicit `false`, and the three no-preference shapes below belong to the on arm.
+  for (const opts of [{ chipDamage: false }]) {
     const rows = loadoutOf(DRONE, opts)
     assert.equal(rowOf(rows, FITTED.id).ratio, 0, JSON.stringify(opts) + ': off pays a chip nothing')
     assert.equal(rowOf(rows, THIN.id).ratio, 0)
@@ -121,22 +124,26 @@ test('off leaves every chip slot exactly as an unfilled dictionary reads, on boo
     assert.equal(loadoutOf(drone([ONESHOT.id, 1]), opts).length, 0,
       JSON.stringify(opts) + ': a cast the reports never timed stays dropped while the switch is off')
   }
-  const rows = loadoutOf(DRONE, { chipDamage: true })
-  assert.equal(rowOf(rows, FITTED.id).ratio, FITTED.median, 'on pays the 48-sample median, not a scaled guess')
-  assert.equal(rowOf(rows, THIN.id).ratio, THIN.median, 'on pays the one-sample median too, marked as it is')
-  assert.equal(rowOf(rows, KIT.id).ratio, KIT.median, 'on leaves the kit alone in the other direction as well')
-  // The skill level of these three ids has no entry in src/dict/skilllevels.js, so the level factor
-  // is 1 and the booked ratio is the measured one. That is what makes the assertion above exact.
-  assert.equal(loadoutOf(drone([OUTSIDE, 5]), { chipDamage: true })[0].ratio > 0, true,
-    'on lets an id outside the dictionary borrow its group, which is a second carry-over')
-  const one = loadoutOf(drone([ONESHOT.id, 1]), { chipDamage: true })
-  assert.equal(one.length, 1, 'on keeps that cast, because the filter reads the gated slot as well')
-  assert.equal(one[0].ratio, ONESHOT.median, 'and it books the table median for it, n=1 and all')
+  for (const opts of [undefined, {}, { chipDamage: true }]) {
+    const rows = loadoutOf(DRONE, opts)
+    assert.equal(rowOf(rows, FITTED.id).ratio, FITTED.median, JSON.stringify(opts ?? 'no opts') + ': on pays the 48-sample median, not a scaled guess')
+    assert.equal(rowOf(rows, THIN.id).ratio, THIN.median, 'on pays the one-sample median too, marked as it is')
+    assert.equal(rowOf(rows, KIT.id).ratio, KIT.median, 'on leaves the kit alone in the other direction as well')
+    // The skill level of these three ids has no entry in src/dict/skilllevels.js, so the level factor
+    // is 1 and the booked ratio is the measured one. That is what makes the assertion above exact.
+    assert.equal(loadoutOf(drone([OUTSIDE, 5]), opts)[0].ratio > 0, true,
+      'on lets an id outside the dictionary borrow its group, which is a second carry-over')
+    const one = loadoutOf(drone([ONESHOT.id, 1]), opts)
+    assert.equal(one.length, 1, 'on keeps that cast, because the filter reads the gated slot as well')
+    assert.equal(one[0].ratio, ONESHOT.median, 'and it books the table median for it, n=1 and all')
+  }
   // The buff-kept case: 724022 has one sample and a buff state, so the filter passes it on the buff in
   // both arms. The gate must not remove a cast the old dictionary kept, and must not pay it off.
-  const buff = loadoutOf(drone([BUFFKEPT.id, 1]), undefined)
+  const buff = loadoutOf(drone([BUFFKEPT.id, 1]), { chipDamage: false })
   assert.equal(buff.length, 1, 'off keeps the cast it kept before the fill')
   assert.equal(buff[0].ratio, 0, 'and pays it nothing, however the filter got there')
+  assert.equal(loadoutOf(drone([BUFFKEPT.id, 1]), undefined)[0].ratio, BUFFKEPT.median,
+    'the default arm now pays it the table median, as the on arm always did')
   assert.equal(loadoutOf(drone([BUFFKEPT.id, 1]), { chipDamage: true })[0].ratio, BUFFKEPT.median)
 })
 
@@ -145,31 +152,38 @@ test('the gate covers the slot read, not only the ratio, so nothing else about a
   const unmeasured = Object.keys(skillModel()).filter(k => isChipSkillId(k) && skillOf(Number(k)).damageOverAttack.n === 0)
   assert.equal(unmeasured.length, 133 - 64)
   for (const id of unmeasured.slice(0, 8)) {
-    assert.equal(damageSlotOf(Number(id), skillOf(Number(id)).damageOverAttack, undefined), CHIP_DAMAGE_EMPTY_SLOT,
+    assert.equal(damageSlotOf(Number(id), skillOf(Number(id)).damageOverAttack, { chipDamage: false }), CHIP_DAMAGE_EMPTY_SLOT,
       id + ': the gated read hands back the shared empty slot, not a copy of a dictionary row')
     assert.deepEqual(damageSlotOf(Number(id), skillOf(Number(id)).damageOverAttack, { chipDamage: true }),
       { n: 0, p25: null, median: null, p75: null }, id + ': an entry the table never measured stays empty on')
+    assert.deepEqual(damageSlotOf(Number(id), skillOf(Number(id)).damageOverAttack, undefined),
+      { n: 0, p25: null, median: null, p75: null }, id + ': the default arm reads the same empty entry the on arm does')
   }
   // The accessor is the whole gate: a gated read hands back the pre-fill slot, byte for byte.
   assert.deepEqual(CHIP_DAMAGE_EMPTY_SLOT, { n: 0, p25: null, median: null, p75: null })
   assert.equal(damageSlotOf(KIT.id, skillOf(KIT.id).damageOverAttack, undefined).median, KIT.median,
     'a non-chip id is never blanked, whatever the switch says')
-  assert.equal(damageSlotOf(FITTED.id, skillOf(FITTED.id).damageOverAttack, undefined).median, null)
+  assert.equal(damageSlotOf(FITTED.id, skillOf(FITTED.id).damageOverAttack, { chipDamage: false }).median, null,
+    'explicit false still hands back the pre-fill slot')
+  assert.equal(damageSlotOf(FITTED.id, skillOf(FITTED.id).damageOverAttack, undefined).median, FITTED.median,
+    'the default reads the filled slot now')
   assert.equal(damageSlotOf(FITTED.id, skillOf(FITTED.id).damageOverAttack, { chipDamage: true }).median, FITTED.median)
   assert.equal(chipDamageExtrapolated(THIN.id, skillOf(THIN.id).damageOverAttack, { chipDamage: true }), true)
-  assert.equal(chipDamageExtrapolated(THIN.id, skillOf(THIN.id).damageOverAttack, undefined), false)
+  assert.equal(chipDamageExtrapolated(THIN.id, skillOf(THIN.id).damageOverAttack, undefined), true,
+    'the default flags the carry-over the on arm flags')
+  assert.equal(chipDamageExtrapolated(THIN.id, skillOf(THIN.id).damageOverAttack, { chipDamage: false }), false)
   assert.equal(chipDamageExtrapolated(FITTED.id, skillOf(FITTED.id).damageOverAttack, { chipDamage: true }), false)
 })
 
 test('a chip cast reaches the result, and the receipt says how many of them did', () => {
   const model = { ...builtinModel4, cap: 120000, seed: 1397 }
-  // A drone with chips and no kit skill: with the switch off its support total is exactly zero, so
-  // any non-zero number on the same fixture with the switch on can only be chip damage. That is the
-  // positive form of the claim, and it cannot be satisfied by a fight that merely changed shape.
+  // A drone with chips and no kit skill: with the switch explicitly off its support total is exactly
+  // zero, so any non-zero number on the same fixture with the switch on can only be chip damage. That
+  // is the positive form of the claim, and it cannot be satisfied by a fight that merely changed shape.
   const chipOnly = drone([FITTED.id, 5], [THIN.id, 1])
-  const off = simulate4({ ...side(), droneUnit: chipOnly }, { ...side(), droneUnit: chipOnly }, model, 40, { support: true })
+  const off = simulate4({ ...side(), droneUnit: chipOnly }, { ...side(), droneUnit: chipOnly }, model, 40, { support: true, chipDamage: false })
   const on = simulate4({ ...side(), droneUnit: chipOnly }, { ...side(), droneUnit: chipOnly }, model, 40, { support: true, chipDamage: true })
-  assert.deepEqual([off.damageSupport[0], off.damageSupport[1]], [0, 0], 'a chip-only drone supports nothing while the switch is off')
+  assert.deepEqual([off.damageSupport[0], off.damageSupport[1]], [0, 0], 'a chip-only drone supports nothing while the switch is explicitly off')
   assert.equal(Number.isFinite(on.damageSupport[0]) && on.damageSupport[0] > 0, true,
     `a chip cast has to reach the result: ${on.damageSupport[0]}`)
   assert.equal(Number.isFinite(on.damageSupport[1]) && on.damageSupport[1] > 0, true,
@@ -184,38 +198,50 @@ test('a chip cast reaches the result, and the receipt says how many of them did'
   // The same through V4.1, which reaches the field through the one supportOf call in src/sim4.js.
   // Chip-only again: with a kit on the field, more damage per tick can end a fight sooner and *lower*
   // the support total, which is a real effect and not what this assertion is about.
-  const c = simulate4WithEngine({ ...side(), droneUnit: chipOnly }, { ...side(), droneUnit: chipOnly }, model, 20, { support: true, engineVersion: 'v4.1' })
+  const c = simulate4WithEngine({ ...side(), droneUnit: chipOnly }, { ...side(), droneUnit: chipOnly }, model, 20, { support: true, engineVersion: 'v4.1', chipDamage: false })
   const d = simulate4WithEngine({ ...side(), droneUnit: chipOnly }, { ...side(), droneUnit: chipOnly }, model, 20, { support: true, engineVersion: 'v4.1', chipDamage: true })
-  assert.deepEqual([c.damageSupport[0], c.damageSupport[1]], [0, 0], 'v4.1 off books no chip damage')
+  assert.deepEqual([c.damageSupport[0], c.damageSupport[1]], [0, 0], 'v4.1 on the explicit off arm books no chip damage')
   assert.equal(d.damageSupport[0] > 0, true, `v4.1 reads the gate too: ${d.damageSupport[0]}`)
   // Two of the three ids are chips: `700105` is the kit skill, so it is never counted as carried and
   // never counted as paying damage, in either arm.
   const note = chipReceipt([side(), side()], true, [[FITTED.id, THIN.id, KIT.id], [FITTED.id]], { chipDamage: true })
   assert.deepEqual([note[0].kept, note[0].withDamage, note[0].extrapolated], [2, 2, 1])
   assert.deepEqual([note[1].kept, note[1].withDamage, note[1].extrapolated], [1, 1, 0])
-  const offNote = chipReceipt([side(), side()], true, [[FITTED.id, THIN.id, KIT.id], [FITTED.id]])
-  assert.deepEqual([offNote[0].withDamage, offNote[0].extrapolated], [0, 0], 'the published arm books no chip damage')
+  const offNote = chipReceipt([side(), side()], true, [[FITTED.id, THIN.id, KIT.id], [FITTED.id]], { chipDamage: false })
+  assert.deepEqual([offNote[0].withDamage, offNote[0].extrapolated], [0, 0], 'the explicit false arm books no chip damage')
   const droneRow = supportOf(side(), { chipDamage: true }).find(u => u.slot === 7)
   assert.deepEqual(droneRow.skills.map(r => r.ratio).sort((x, y) => x - y), [0.179, 0.8771, 1.4167],
     'the support row a fight books is the gated loadout, ratio for ratio')
-  assert.deepEqual(supportOf(side()).find(u => u.slot === 7).skills.map(r => r.ratio).sort((x, y) => x - y), [0, 0, 0.8771])
+  assert.deepEqual(supportOf(side()).find(u => u.slot === 7).skills.map(r => r.ratio).sort((x, y) => x - y), [0.179, 0.8771, 1.4167],
+    'the default states no preference and gets the on reading, ratio for ratio')
+  assert.deepEqual(supportOf(side(), { chipDamage: false }).find(u => u.slot === 7).skills.map(r => r.ratio).sort((x, y) => x - y), [0, 0, 0.8771],
+    'and the explicit false arm still reads the pre-fill row')
 })
 
 // WL-CHIP-FLIP-PRECOND (item 76): the V4.1 core called chipReceipt with three arguments where the
 // V4 core passes the fight's opts as a fourth, so the v4.1 engine booked the off-arm sentence on the
 // on arm (receipt.json at 114dd29 reads v4.1:on withDamage 0 against v4:on 832). The call site now
 // forwards opts, and this is the tooth for it: src/sim41-core.js is an uninstrumented import here, so
-// only a fresh engine call can show the receipt changed with the switch. The off arm is asserted in
-// its positive form too: the same fixture still books the chips as carried and kept, with zero
-// damage, so a receipt that merely went empty would not pass either.
+// a fresh engine call shows the receipt changed with the switch, given src/sim41.js:1011 routes the
+// version — the engineExperiment assertion below is what shows the routing itself, so the receipt
+// claim cannot go green on a call that never reached the engine it claims to show. The off arm is
+// asserted in its positive form too: the same fixture still books the chips as carried and kept, with
+// zero damage, so a receipt that merely went empty would not pass either.
+// WL-CHIP-DAMAGE-FLIP (item 78): the default is on now, so the no-preference arm belongs to the
+// on reading and the off sentence is pinned on an explicit false.
 test('both engines forward the switch to their own receipt, so v4.1 on books chip damage', () => {
   const model = { ...builtinModel4, cap: 120000, seed: 1397 }
   const chipOnly = drone([FITTED.id, 5], [THIN.id, 1])
-  const note = (engineVersion, chipDamage) => simulate4WithEngine(
+  const run = (engineVersion, chipDamage) => simulate4WithEngine(
     { ...side(), droneUnit: chipOnly }, { ...side(), droneUnit: chipOnly }, model, 5,
-    { support: true, engineVersion, chipInputNote: true, ...(chipDamage === undefined ? {} : { chipDamage }) }).chipNote
+    { support: true, engineVersion, chipInputNote: true, ...(chipDamage === undefined ? {} : { chipDamage }) })
+  const note = (engineVersion, chipDamage) => run(engineVersion, chipDamage).chipNote
   // The on arm, per engine: the two chips the fixture carries and keeps are the two it books.
   for (const engineVersion of ['v4', 'v4.1']) {
+    // Route first: if src/sim41.js:1011 stopped honoring engineVersion, every assertion under it
+    // would be describing the other engine. v4 returns no engineExperiment, hence the ?? 'v4'.
+    assert.equal(run(engineVersion, true).engineExperiment?.effective ?? 'v4', engineVersion,
+      engineVersion + ': src/sim41.js:1011 routed this call to its own engine')
     const on = note(engineVersion, true)
     assert.equal(on.length, 2, engineVersion + ': a side of the receipt is missing')
     for (const j of [0, 1]) {
@@ -223,9 +249,10 @@ test('both engines forward the switch to their own receipt, so v4.1 on books chi
       assert.equal(on[j].withDamage, 2, engineVersion + ' on has to book both chip ratios in its own receipt')
       assert.equal(on[j].extrapolated, 1, engineVersion + ' on marks the one-sample row it booked')
     }
-    const off = note(engineVersion, undefined)
+    const defaultArm = note(engineVersion, undefined)
+    assert.deepEqual(defaultArm, on, engineVersion + ': the flipped default books what the on arm books')
     const explicitOff = note(engineVersion, false)
-    for (const [label, arm] of [['off', off], ['explicit false', explicitOff]]) {
+    for (const [label, arm] of [['explicit false', explicitOff]]) {
       for (const j of [0, 1]) {
         assert.equal(arm[j].withDamage, 0, engineVersion + ' ' + label + ' books no chip damage')
         assert.equal(arm[j].extrapolated, 0, engineVersion + ' ' + label + ' marks nothing as carried over')
@@ -236,7 +263,7 @@ test('both engines forward the switch to their own receipt, so v4.1 on books chi
   }
   // The two engines now answer the same question the same way, which is the whole point of forwarding.
   assert.deepEqual(note('v4.1', true), note('v4', true), 'v4.1 and v4 receipts read the switch identically')
-  assert.deepEqual(note('v4.1', false), note('v4', false), 'and they read the published arm identically')
+  assert.deepEqual(note('v4.1', false), note('v4', false), 'and they read the explicit-off arm identically')
 })
 
 // The published bundle is the artifact a reader sees, and nothing in the repo gates that it was

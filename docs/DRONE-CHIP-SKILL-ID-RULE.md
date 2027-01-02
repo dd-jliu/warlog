@@ -1,6 +1,6 @@
 # Drone skill chip ids: shape, branch digit and the star-10 displacement
 
-Evidence state: **game-table rows verified against the report sample; not verified in a live game test.** The rule is read out of `lw_drone_skillchip` at table_version 41443 and is consistent with every chip-shaped id in the 147 decoded reports of the V4 sample pool. Nothing here changes a simulated fight **while the chip damage switch is off**: the ids got a damage ratio in the dictionary on 2027-01-01 (see the dated section at the end and `docs/CHIP-DAMAGE-MODEL.md`), and `src/chip-damage.js` — whose exported default is `false` — is what keeps a fight from reading it. Every figure in this document is an off-arm figure and stays the anchor for the off arm.
+Evidence state: **game-table rows verified against the report sample; not verified in a live game test.** The rule is read out of `lw_drone_skillchip` at table_version 41443 and is consistent with every chip-shaped id in the 147 decoded reports of the V4 sample pool. Nothing here changed a simulated fight **while the chip damage switch was off**: the ids got a damage ratio in the dictionary on 2027-01-01 (see the dated section at the end and `docs/CHIP-DAMAGE-MODEL.md`), and `src/chip-damage.js` — whose exported default was then `false` — is what kept a fight from reading it. The switch shipped on 2027-01-02 (WL-CHIP-DAMAGE-FLIP, item 78), so every figure in this document is an off-arm figure and stays the anchor for an explicit `{ chipDamage: false }`, not the shipped reading.
 
 ## Scope
 
@@ -121,8 +121,9 @@ Reading the rows without executing them means walking the compiled prototype's c
 `scripts/chip-damage-snapshot.mjs` filled 64 of the 133 chip entries of `src/dict/skillmodel.js` with a
 measured `damageOverAttack` slot, from the WL-CHIP-RATIO candidate table (83 lines / 16 columns / 82 keys:
 43 with n>=5, 23 with n=2-4, 16 with n=1; sha256 `0f056e7d9175663281a3350d2e51cc7182bcd74245bb0f4bfb40c19f81a6b52e`).
-`src/chip-damage.js` owns the single default that lets a fight read them and it is `false`, so every number
-above this section is unchanged in the arm that ships. Modelling, coverage and overshoot are in
+`src/chip-damage.js` owns the single default that lets a fight read them and it was `false`, so every number
+above this section was unchanged in the arm that shipped; the WL-CHIP-DAMAGE-FLIP (item 78) turned that
+default to `true`, which makes those numbers the explicit-off anchors. Modelling, coverage and overshoot are in
 `docs/CHIP-DAMAGE-MODEL.md`.
 
 **Caliber corrections carried over from the research line.** These five sentences fix claims that were made
